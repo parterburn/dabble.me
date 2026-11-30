@@ -80,6 +80,28 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
+  ['/api/v1/session.x_1', '/api/v1/session.a-b'].each do |path|
+    it "throttles the app's sign-in posted to #{path} against the same email" do
+      statuses = Array.new(6) do |index|
+        post path,
+          params: { email: 'app-variant@example.com', password: 'wrong-password' }.to_json,
+          headers: { 'CONTENT_TYPE' => 'application/json' },
+          env: { 'REMOTE_ADDR' => "203.0.113.#{index + 200}" }
+        response.status
+      end
+
+      expect(statuses.first(5)).to all(eq(401))
+      expect(statuses.last).to eq(429)
+    end
+  end
+
+  it 'strips any extension the router accepts as a format when matching throttled paths' do
+    paths = ['/api/v1/session/code/verify.a-b', '/api/v1/account_deletion.x_1', '/oauth/token.%E2%82%AC']
+    normalized = paths.map { |path| Rack::Attack.auth_path(Rack::Attack::Request.new(Rack::MockRequest.env_for(path))) }
+
+    expect(normalized).to eq(['/api/v1/session/code/verify', '/api/v1/account_deletion', '/oauth/token'])
+  end
+
   it "counts the app's sign-in against the email it signs in, not a decoy user[email]" do
     statuses = Array.new(6) do |index|
       post '/api/v1/session',
@@ -144,7 +166,7 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
-  ['/users/sign_in.json', '/users/sign_in/', '/users/sign_in.html'].each do |path|
+  ['/users/sign_in.json', '/users/sign_in/', '/users/sign_in.html', '/users/sign_in.a-b', '/users/sign_in.%E2%82%AC'].each do |path|
     it "throttles sign-in attempts posted to #{path}" do
       statuses = Array.new(6) do |index|
         post path,
