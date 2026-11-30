@@ -78,6 +78,8 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > Terms of Use: https://dabble.me/terms
 > Privacy Policy: https://dabble.me/privacy
 
+The description must end with those two links: App Review requires a working Terms of Use (EULA) link in the description, or a custom EULA in App Information, for any app that sells an auto-renewable subscription (guideline 3.1.2). App Information → License Agreement stays on Apple's standard EULA, which dabble.me/terms also points to for the app.
+
 **Keywords (100)**: these don't repeat words already in the name or subtitle, which Apple indexes anyway, and use no third-party trademarks (guideline 2.3.7).
 
 ```
@@ -130,37 +132,43 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 - Group display name: Dabble Me PRO.
 - Introductory offer on each: Free, 2 weeks, all territories, new subscribers.
 - **Review screenshot (required for each subscription, not shown on the store):** Settings → Plan on a Free account, from TestFlight or the simulator, with both plans, the trial line, Restore Purchases and the Terms/Privacy links in view. One iPhone screenshot can serve both products.
-- **Review notes for each subscription:** "Unlocks Dabble Me PRO for the signed-in account: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. Buy in Settings → Plan with a Free account; the PRO demo account already has PRO."
+- **Review notes for each subscription:** "Unlocks Dabble Me PRO for the signed-in account: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. Buy in Settings → Plan with a Free account; the demo account is on the Free plan, so it can buy PRO in the sandbox."
 - Family Sharing: off.
 
 ## App Review information
 
-- **Sign-in required:** yes. Create a production demo account (for example `appreview@dabble.me`) on **PRO**, with a few entries that include photos and hashtags, and a password (no 2FA) so the reviewer can sign in with "Use Password Instead". It must have no real journal content, since it appears in the demo video. Put the demo email and password in App Review Information's username and password fields too; reviewers read those first.
+- **Sign-in required:** yes. The production demo account (`demo@dabble.ex`) is on the **Free** plan, so the reviewer can buy PRO with it in the sandbox. It has a few entries with photos and hashtags, and a password (no 2FA) so the reviewer can sign in with "Use Password Instead". It must have no real journal content, since it appears in the demo video. Put the demo email and password in App Review Information's username and password fields too; reviewers read those first.
 - **Demo video:** record it on a physical iPhone with the TestFlight build (TestFlight purchases are sandbox). A simulator recording buys against the local `.storekit` file, so the server never verifies the purchase. Show, in one take: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, then a new account (sign-up by code), Restore Purchases (before buying: the button goes once the account is PRO), buying PRO Monthly, PRO unlocking, and Settings → Account → Delete Account. One clean take only: afterwards that Apple Account's subscription belongs to the deleted account.
 - **Notes for the reviewer** (the six answers App Review asked for under guideline 2.1, led by what changed for a resubmission; fill in the bracketed lines):
 
 > RESUBMISSION: WHAT CHANGED
-> - Sign-in (2.1): build [N] fixes password sign-in, which failed in the build you reviewed. The demo account below signs in with its password.
-> - In-app purchase (2.1 / 3.1): the build you reviewed did not include the subscriptions. Build [N] adds PRO Monthly and PRO Yearly, submitted with this version, and the purchase works in the sandbox. See Paid Features.
+> - Sign-in (2.1): this build fixes password sign-in, which failed in the build you reviewed. The demo account in Sign-In Information signs in with its password, on iPhone and iPad.
+> - In-app purchase (2.1 / 3.1.1): the build you reviewed did not include the subscriptions. This build adds PRO Monthly and PRO Yearly, submitted with this version. PRO can now be bought in the app with In-App Purchase; nothing in the app links to buying it elsewhere.
+> - Terms of Use (3.1.2): the App Store description now ends with links to our Terms of Use (EULA), https://dabble.me/terms, and Privacy Policy, https://dabble.me/privacy. The Terms cover App Store subscriptions (billing, auto-renewal, cancelling in Settings, refunds through Apple). Both links are also on the Plan screen in the app.
 >
 > 1. SCREEN RECORDING
-> [link or "attached"]. Recorded on an iPhone [model], iOS [version], build 1.2 ([N]). It shows: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, creating a new account, Restore Purchases, buying PRO in the sandbox, PRO features unlocking, and deleting the account in the app.
+> One video is attached to this submission ([length]), recorded on an iPhone [model], iOS [version], version 1.2 ([N]). It shows, in order:
+> - 0:00 Sign-in: signing in to the demo account with its password.
+> - 0:40 Subscription: creating a new account, viewing the plans, buying PRO in the sandbox, and PRO features unlocking.
+> - 1:25 Account deletion: deleting that new account in the app, from Settings > Account > Delete Account.
 >
 > 2. PURPOSE AND AUDIENCE
-> Dabble Me is a private daily journal for adults. It asks "How was your day?" once a day, by notification or email, and shows past entries back (On This Day). There is no social feed; each person sees only their own journal. The app is free to download; Dabble Me PRO is an auto-renewable subscription sold in the app with Apple's in-app purchase.
+> Dabble Me is a private daily journal for adults. It asks "How was your day?" once a day, by notification or email, and shows past entries back (On This Day). There is no social feed; each person sees only their own journal. The app is free to download; Dabble Me PRO is an auto-renewable subscription sold in the app with Apple's In-App Purchase.
 >
 > 3. ACCESS
-> Demo account (PRO, no two-factor): [email] / [password]
+> Demo account (Free plan, no two-factor): demo@dabble.ex, password in Sign-In Information.
 > - Tap "I Already Have an Account", enter the email, tap Continue.
-> - On the next screen tap "Use Password Instead", enter the password, tap "Sign In with Password". (Continue also emails a 6-digit code to the demo inbox; you can ignore it.)
+> - On the next screen tap "Use Password Instead", enter the password, tap "Sign In with Password". (Continue also tries to email a 6-digit code; you can ignore it.)
 > New accounts: "Start Your Journal" on the first screen. Enter any email you can read; we email a 6-digit code, and entering it creates the account. No password is needed.
 > Account deletion: Settings > Account (the top row, showing the email) > Delete Account, at the bottom of that page. It shows what will be deleted, asks for the password (or an emailed code for accounts with no password, or a passkey), and confirms once more. The app signs out; the account is deleted an hour later unless the person signs back in.
 >
 > PAID FEATURES
 > Dabble Me PRO: PRO Monthly (me.dabble.ios.pro.monthly) and PRO Yearly (me.dabble.ios.pro.yearly), one subscription group, each with a 2-week free trial for new subscribers.
-> The demo account already has PRO, so please test the purchase with a new account (see Access):
-> - Settings > Plan, or tap Search or Journal > Stats on a Free account. Both plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
+> The demo account is on the Free plan, so you can buy PRO with it in the sandbox:
+> - Settings > Plan, or tap Search or Journal > Stats. Both plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
+> - After the purchase, Settings > Plan shows PRO, and Search and Stats open.
 > - Purchases are verified on our server with the App Store Server API before PRO turns on.
+> - Accounts that subscribed on our website before keep PRO in the app; new subscriptions in the app are In-App Purchase only.
 >
 > 4. EXTERNAL SERVICES
 > - dabble.me: our server, for accounts, sign-in (emailed code, password or passkey, over HTTPS) and journal storage.
