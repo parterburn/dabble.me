@@ -188,7 +188,10 @@ describe 'Day Entries' do
       expect(page).to have_current_path(entries_calendar_path(day: '2016-04-01'), ignore_query: false)
 
       find('.fc-today-button').click
-      expect(page).to have_css('.fc-toolbar h2', text: Time.now.in_time_zone(paid_user.send_timezone).strftime('%B %Y'))
+      # FullCalendar's Today uses the browser's clock, which can be in another month than the
+      # account's time zone for a few hours around a month change.
+      browser_month = page.evaluate_script("new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })")
+      expect(page).to have_css('.fc-toolbar h2', text: browser_month)
       expect(page).to have_current_path(/day=\d{4}-\d{2}-\d{2}/)
     end
   end

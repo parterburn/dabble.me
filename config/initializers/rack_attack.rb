@@ -246,11 +246,13 @@ class Rack::Attack
 
   # Rails routes /users/sign_in.json, /users/sign_in/ and //users/sign_in to
   # the same action as /users/sign_in, so compare a normalized path: no
-  # repeated or trailing slashes and no format extension.
+  # repeated or trailing slashes and no format extension. The router's
+  # (.:format) segment takes anything up to the next "/", "." or "?", so strip
+  # the same here, not only extensions that look like real formats.
   def self.auth_path(req)
     path = req.path.squeeze('/')
     path = path.chomp('/') unless path == '/'
-    path.sub(/\.[a-z0-9]+\z/i, '')
+    path.sub(%r{\.[^/.]+\z}, '')
   end
 
   # Rack::Request#params only reads query strings and form bodies; Rails also
