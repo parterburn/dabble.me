@@ -4,10 +4,13 @@
 # rubocop:disable Metrics/PerceivedComplexity
 # rubocop:disable Metrics/CyclomaticComplexity
 require 'fileutils'
+require 'timeout'
 
 # Handle Emailed Entries
 class EmailProcessor
   ENTRY_NOT_SAVED_COOLDOWN = 24.hours
+  # How long EmailReplyTrimmer may spend on one body. See #trim_reply.
+  TRIM_BUDGET = 2.seconds
 
   def initialize(email)
     @token = pick_meaningful_recipient(email.to, email.cc)
@@ -344,10 +347,20 @@ class EmailProcessor
     inspiration_id
   end
 
+  # Trims the quoted reply within TRIM_BUDGET. If the budget runs out, the text is kept as it
+  # came (quoted reply and all) rather than losing the entry. The gem edits its input in
+  # place, so it gets a copy.
+  def trim_reply(text)
+    Timeout.timeout(TRIM_BUDGET.to_f) { EmailReplyTrimmer.trim(text.dup) }
+  rescue Timeout::Error, Regexp::TimeoutError => e
+    Rails.logger.warn("[EmailProcessor] reply trimming gave up (#{e.class}) on #{text.bytesize} bytes; kept untrimmed")
+    text
+  end
+
   def clean_message(body)
     return nil unless body.present?
 
-    body = EmailReplyTrimmer.trim(body)
+    body = trim_reply(body)
     return unless body.present?
 
     # Drop raw <img> tags. The plain-text part is not run through the HTML
@@ -430,7 +443,7 @@ class EmailProcessor
   def clean_html_version(html)
     return nil unless html.present?
 
-    html = EmailReplyTrimmer.trim(html)
+    html = trim_reply(html)
     return unless html.present?
 
     html = remove_html_document_wrappers(html)

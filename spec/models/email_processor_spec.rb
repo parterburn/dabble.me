@@ -749,6 +749,56 @@ describe EmailProcessor do
     end
   end
 
+  describe '#trim_reply' do
+    subject(:processor) { described_class.allocate }
+
+    def trim(text)
+      processor.send(:trim_reply, text)
+    end
+
+    def elapsed
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      yield
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    end
+
+    it 'still trims the quoted reply from an ordinary email' do
+      body = "Today was good.\n\nOn Mon, Nov 30, 2026 at 9:00 AM Dabble Me <hello@dabble.me> wrote:\n> How was your day?\n"
+
+      expect(trim(body)).to eq('Today was good.')
+    end
+
+    it 'leaves the text it was given unchanged' do
+      body = "Line one\r\nLine two\r\n"
+
+      trim(body)
+
+      expect(body).to eq("Line one\r\nLine two\r\n")
+    end
+
+    it 'keeps the text as it came when trimming runs past its time budget' do
+      stub_const('EmailProcessor::TRIM_BUDGET', 0.05.seconds)
+      allow(EmailReplyTrimmer).to receive(:trim) { sleep 1 }
+
+      result = nil
+      expect(elapsed { result = trim("Entry text\n") }).to be < 0.5
+      expect(result).to eq("Entry text\n")
+    end
+
+    it 'stops trimming that is busy matching when the budget runs out' do
+      stub_const('EmailProcessor::TRIM_BUDGET', 0.1.seconds)
+      haystack = 'a' * 100_000
+      allow(EmailReplyTrimmer).to receive(:trim) do
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        haystack.match?(/a*b/) until Process.clock_gettime(Process::CLOCK_MONOTONIC) - started > 3
+      end
+
+      result = nil
+      expect(elapsed { result = trim("Entry text\n") }).to be < 1
+      expect(result).to eq("Entry text\n")
+    end
+  end
+
   describe '#clean_html_version' do
     subject(:clean_html) { described_class.allocate }
 
