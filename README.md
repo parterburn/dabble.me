@@ -137,6 +137,8 @@ You can run it for yourself, your family or your team, and change anything you l
 
 It's a Rails 8.1 app (Ruby 4.0, PostgreSQL, Redis, Sidekiq, Puma). [`AGENTS.md`](AGENTS.md) has step-by-step setup for a fresh machine, and [`ios/README.md`](ios/README.md) covers the iPhone and iPad app.
 
+[❤️ Sponsor this project](https://github.com/sponsors/parterburn)
+
 ### Third-party services
 
 * [Cloudflare](https://cloudflare.com) managed DNS + free SSL support (free for basic service)
