@@ -34,5 +34,8 @@ Reflection needs a few words
 - On an entry of five words or fewer (or just a photo), Reflection isn't offered: not in Actions, and pulling down past the entry's top doesn't start one.
 - An entry of six words or more offers it as before.
 
+Jump to a Day from the Journal's scroller
+- In the Journal, scroll down a few months, then tap (don't drag) the tab on the right edge. Jump to a Day opens on the month you were reading, not this month.
+
 Unchanged
 - Entries with words look and save exactly as before.
