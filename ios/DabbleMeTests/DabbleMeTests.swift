@@ -858,10 +858,13 @@ struct ReflectionStyleTests {
         #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
     }
 
-    /// Questions about what someone else said or thought get another try: the model invents those.
+    /// Questions about what someone else said or felt get another try (the model invents those);
+    /// one about a thing ("the quiet") doesn't.
     @Test func questionsAboutOthersAreCaught() {
         #expect(JournalIntelligence.asksAboutOthers("**What did Jack say when you yelled?**"))
-        #expect(JournalIntelligence.asksAboutOthers("What did the squirrel think of the quiet?"))
+        #expect(JournalIntelligence.asksAboutOthers("What did Sam feel when the light hit the top?"))
+        #expect(JournalIntelligence.asksAboutOthers("What did she think of it?"))
+        #expect(!JournalIntelligence.asksAboutOthers("**What did the quiet feel like while you walked?**"))
         #expect(!JournalIntelligence.asksAboutOthers("**What did you want to say to Jack at bedtime?**"))
         #expect(!JournalIntelligence.asksAboutOthers("What made today the day you fixed the gate?"))
     }

@@ -167,7 +167,9 @@ enum JournalIntelligence {
                            photo: CGImage? = nil, style: ReflectionStyle = .reflect) async throws -> String {
         let context = recent.isEmpty ? "" : "\n\nMy other recent entries, with their dates (context only, if relevant):\n" + recent.joined(separator: "\n")
         let name = firstName.map { "My name is \($0). " } ?? ""
-        let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)"
+        // Written today or yesterday: "how does it feel now?" is an odd question to ask about it.
+        let recentNote = ["today", "yesterday"].contains(ago.lowercased()) ? "\n\n(I wrote this \(ago.lowercased()), so don't ask how it looks now.)" : ""
+        let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)\(recentNote)"
         let instructions = reflectionBase + style.instructions
         #if canImport(FoundationModels)
         if let photo, #available(iOS 27.0, *), SystemLanguageModel.default.isAvailable {
@@ -209,11 +211,13 @@ enum JournalIntelligence {
         return purplePhrases.contains { lower.contains($0) && !own.contains($0) }
     }
 
-    /// A question about what someone else did, said or thought ("What did Jack say…?", "What did
-    /// the squirrel think…?"): the small model fills those in with things the entry never said.
+    /// A question about what someone else did, said or felt ("What did Jack say…?", "What did she
+    /// think…?"): the small model fills those in with things the entry never said. "What did the
+    /// quiet feel like" is about the writer, so only a name or a person's pronoun counts.
     nonisolated static func asksAboutOthers(_ reply: String) -> Bool {
-        reply.lowercased().replacingOccurrences(of: "*", with: "")
-            .range(of: #"\bwhat did (?!you\b)[a-z]+"#, options: .regularExpression) != nil
+        let text = reply.replacingOccurrences(of: "*", with: "")
+        return text.range(of: #"\b[Ww]hat did (?!You\b)(?:[A-Z][a-z]+|he|she|they|him|her|them)\b"#,
+                          options: .regularExpression) != nil
     }
 
     /// Worth asking for once more: flowery, or a question about someone else.
@@ -224,11 +228,17 @@ enum JournalIntelligence {
     /// The model's reply in the shape its style promises: asked once more if it came out flowery
     /// or asks about someone else,
     /// and for Just Ask, only its question, in bold like the default's closing question.
+    /// Up to three tries: the model tends to repeat a question about someone else on the second.
+    /// If none comes out clean, the first is kept.
     private static func plainReply(_ style: ReflectionStyle, entry: String, _ ask: () async throws -> String) async throws -> String {
         let first = shaped(try await ask(), as: style)
         guard needsAnotherTry(first, entry: entry) else { return first }
-        let second = shaped((try? await ask()) ?? first, as: style)
-        return needsAnotherTry(second, entry: entry) ? first : second
+        for _ in 0..<2 {
+            guard let next = try? await ask() else { break }
+            let reply = shaped(next, as: style)
+            if !needsAnotherTry(reply, entry: entry) { return reply }
+        }
+        return first
     }
 
     /// Just Ask's reply cut to its question (the model sometimes leads in with a remark anyway),
@@ -355,13 +365,15 @@ enum JournalIntelligence {
     Two short, warm sentences, under 45 words, and no question.
     - Pick one thing the writer did, chose or noticed in this entry and say plainly why it counts. Don't retell \
     the entry, and don't start with the date.
-    - If the entry is hard, acknowledge that in a few words first. Never tell them how to feel and don't promise \
-    things will be fine.
+    - If the entry is hard, acknowledge that in a few words first, then encourage what they did to make it right \
+    or look after themselves (an apology, a call, a rest), never the hard thing itself. Never tell them how to \
+    feel and don't promise things will be fine.
+    - Vary your wording; don't lean on stock words like "counts" or "matters".
     - Sound like a friend, not a poster: no "you've got this", no grand statements.
 
     # Example (a different entry)
     Entry: "Rough day. Called Dad even though we're still not great, just to check in."
-    Good: "Calling your dad while things are still raw takes more than it looks like. Doing it on a rough day counts double."
+    Good: "Calling your dad while things are still raw takes more than it looks like, and you did it on a rough day."
     Bad, retells it: "Rough day, and you called your dad to check in."
     """
 
