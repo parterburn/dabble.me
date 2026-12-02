@@ -133,4 +133,15 @@ struct StatsQuestionsTests {
         let answer = ledger.answer(.init(measure: .entries, math: .average, per: .year, fromYear: 2026, toYear: 2026, month: 3))
         #expect(answer.text == "You write about 31 entries a year in March 2026.")
     }
+
+    /// The reader is told the journal's month, so "this month" and "last month" resolve, with
+    /// January's last month in the year before.
+    @Test func instructionsCarryTheJournalMonth() {
+        let january = StatsQuestionReader.instructions(hashtags: [], today: JournalDay("2026-01-14")!)
+        #expect(january.contains("Today is January 2026."))
+        #expect(january.contains("\"last month\" is month 12 of 2025"))
+        let december = StatsQuestionReader.instructions(hashtags: [], today: JournalDay("2026-12-02")!)
+        #expect(december.contains("\"This month\" is month 12 of 2026"))
+        #expect(december.contains("\"last month\" is month 11 of 2026"))
+    }
 }

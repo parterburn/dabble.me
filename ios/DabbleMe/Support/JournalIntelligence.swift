@@ -151,6 +151,9 @@ enum JournalIntelligence {
             }
         }
         #endif
+        // A photo entry of five words or fewer (Reflection's floor without a photo) whose photo
+        // didn't load: too little for the words-only model, so say so rather than reflect on nothing.
+        if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw Failure.noAnswer }
         return try await respond(instructions: lifeCoach, journalText: true, prompt: prompt)
     }
 

@@ -14,7 +14,7 @@ enum StatsQuestionReader {
     static func read(_ text: String, previous: (text: String, query: StatsQuestion)?, hashtags: [String], today: JournalDay) async throws -> StatsQuestion {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
-            let session = LanguageModelSession(instructions: instructions(hashtags: hashtags, year: Int(today.year) ?? 2026))
+            let session = LanguageModelSession(instructions: instructions(hashtags: hashtags, today: today))
             var prompt = ""
             if let previous {
                 prompt += "Previous question (only for context if this one follows up on it): \(previous.text)\n"
@@ -36,11 +36,19 @@ enum StatsQuestionReader {
         throw JournalIntelligence.Failure.unavailable
     }
 
-    private static func instructions(hashtags: [String], year: Int) -> String {
-        """
+    /// The journal's today, so "this month" and "last month" (January's being the previous
+    /// December) resolve as well as "this year".
+    static func instructions(hashtags: [String], today: JournalDay) -> String {
+        let year = Int(today.iso.prefix(4)) ?? 2026
+        let month = Int(today.iso.dropFirst(5).prefix(2)) ?? 1
+        let lastMonth = month == 1 ? 12 : month - 1
+        let lastMonthYear = month == 1 ? year - 1 : year
+        return """
         You turn a question about someone's journaling stats into a query. You never answer it or \
         do any math: code counts the answer from the query.
-        The current year is \(year): "this year" is \(year), "last year" is \(year - 1).
+        Today is \(monthNames[month - 1]) \(year). "This year" is \(year), "last year" is \(year - 1). \
+        "This month" is month \(month) of \(year) (month \(month), fromYear \(year), toYear \(year)); \
+        "last month" is month \(lastMonth) of \(lastMonthYear) (month \(lastMonth), fromYear \(lastMonthYear), toYear \(lastMonthYear)).
         Entries are journal entries (one per day). Words are the words written in them. Photos are \
         entries with a photo. A hashtag is a tag like #Silas in an entry.
         Their hashtags include: \(hashtags.prefix(40).map { "#" + $0 }.joined(separator: ", ")).
@@ -52,6 +60,7 @@ enum StatsQuestionReader {
         - "Which month did I write the most?" → entries, most, per month
         - "What's my quietest year?" → entries, least, per year
         - "How many entries did I write in 2020?" → entries, total, fromYear 2020, toYear 2020
+        - "How many entries did I write this month?" → entries, total, month \(month), fromYear \(year), toYear \(year)
         - "Entries by year" → entries, breakdown, per year
         - "How often do I write on Sundays?" → entries, total, weekday 1
         - "How many times have I mentioned Silas?" → hashtag Silas, total
@@ -62,6 +71,9 @@ enum StatsQuestionReader {
         - "Am I happier than last year?" → unsupported
         """
     }
+
+    private static let monthNames = ["January", "February", "March", "April", "May", "June", "July",
+                                     "August", "September", "October", "November", "December"]
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)

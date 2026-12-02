@@ -2,7 +2,7 @@ Photo-only entries: an entry can now be just a photo all the way through, not on
 
 Ask about your stats
 - Journal > Stats with Apple Intelligence on: the Overview shows three lines ("…" if longer) and "Ask >". Tap it for the full text, sample questions and a field to ask your own.
-- Try the samples ("How many entries do I write per year on average?", "Which year did I write the most?") and your own ("What was my quietest month?", "And in 2019?"). Answers are counted from your entries, and say how.
+- Try the samples ("How many entries do I write per year on average?", "Which year did I write the most?") and your own ("What was my quietest month?", "And last month?"). Answers are counted from your entries, and say how.
 - "Am I happier than last year?" gets "That's not something I can count".
 
 Editing a photo-only entry
@@ -45,7 +45,7 @@ Jump to a Day from the Journal's scroller
 Reflections see the photo (iOS 27)
 - On iOS 27, reflect on an entry that has words and a photo. The reflection can draw on what's in the photo, not just the words.
 - On iOS 26, reflections work as before, from the words alone.
-- If the photo can't be read, the reflection still comes, from the words.
+- If the photo can't be read: from the words, or a "couldn't" note if 5 or fewer.
 
 Spoken punctuation on iOS 27
 - Dictate "It's a real question mark" and "It was a stressful period": the words stay as said, not "a real?" or "a stressful."
