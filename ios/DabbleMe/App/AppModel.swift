@@ -896,6 +896,11 @@ final class AppModel {
         try await api.get("api/v1/stats")
     }
 
+    /// Every day with an entry (counts and hashtags, no text), for questions about Stats.
+    func statsHistory() async throws -> StatsHistory {
+        try await api.get("api/v1/stats/entries")
+    }
+
     /// Every entry of a year (its text capped, as in the timeline), for the year's Rewind.
     func entries(year: Int) async throws -> [EntrySummary] {
         var all: [EntrySummary] = []

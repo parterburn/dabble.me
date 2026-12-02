@@ -884,6 +884,29 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["top_hashtags"]).to eq([{ "tag" => "Outside", "count" => 2 }, { "tag" => "books", "count" => 1 }])
     end
 
+    it "lists every day with an entry for the app's questions: words, photo and hashtags, never text" do
+      travel_to Time.find_zone(pro_user.send_timezone).local(2026, 6, 20, 12) do
+        create(:entry, user: pro_user, date: Time.zone.local(2011, 6, 3), body: "<p>First one #Silas</p>")
+        create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>Morning #silas #hike</p>")
+        create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>Evening #Silas walk</p>")
+        create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 20), body: "<p>Plain</p>")
+        create(:entry, user: free_user, date: Time.zone.local(2026, 6, 20), body: "<p>Not counted #secret</p>")
+        get "/api/v1/stats/entries", headers: auth(pro_user)
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(json["today"]).to eq("2026-06-20")
+      expect(json["days"]).to eq([
+        { "date" => "2011-06-03", "words" => 3, "tags" => ["Silas"] },
+        { "date" => "2026-06-19", "words" => 6, "tags" => %w[silas hike] },
+        { "date" => "2026-06-20", "words" => 1 }
+      ])
+      expect(response.body).not_to include("Morning")
+
+      get "/api/v1/stats/entries", headers: auth(free_user)
+      expect(response).to have_http_status(:forbidden)
+    end
+
     it "keeps a streak going while today is still unwritten" do
       travel_to Time.find_zone(pro_user.send_timezone).local(2026, 6, 20, 12) do
         create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>a</p>")

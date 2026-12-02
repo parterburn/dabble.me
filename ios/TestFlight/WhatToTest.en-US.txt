@@ -1,20 +1,19 @@
-Beside an open entry, the list is now compact: on a wide screen (iPad, or iPhone Duo open), Journal and Search rows show a shorter preview with the photo as a small square at the side, since the open entry on the right already shows it full size. Regular iPhones are unchanged.
+Stats' Overview now opens: tap it for the full text and ask questions about your stats. Answers are counted from your real entries (dates, word counts, hashtags), not guessed by Apple Intelligence.
 
-Journal on a wide screen
-- Open the Journal on an iPad (or an open iPhone Duo). The timeline is on the left, an entry on the right.
-- A row with a photo shows the photo as a small rounded square to the right of its text, not full width under it.
-- Previews stop after about four lines with "Show more". Tapping a row opens it on the right, as before.
-- A photo still processing shows a small placeholder in that square.
-- Songs and dated #tags still show under the text.
+The Overview box
+- Open Journal > Stats with Apple Intelligence on. The Overview shows three lines, ending in "…" when there's more, with "Ask >" at the top right.
+- Tap it. A sheet opens with the whole overview, a few sample questions, and a field to ask your own.
 
-Search on a wide screen
-- Search for something with photo entries. Results use the same compact rows, and tapping one opens it on the right.
-- On an iPad, the entry's date at the top of the right side sits below the Today/Journal/Search/Settings tabs, as it does beside the Journal (it used to slide under them).
+Sample questions (instant, no Apple Intelligence needed to read them)
+- "How many entries do I write per year on average?" The answer counts full calendar years only, and says which (for example 2012 to 2025, leaving out your first year and this year so far).
+- "Which year did I write the most?" shows each year with a bar, the busiest one highlighted.
+- "What day of the week do I write most?", "How many times have I used #<your top tag>?", "How many words do I write per entry?"
+- Check one or two against what you know: the Entries tile, or a year's count in the year menu.
 
-Narrow screens
-- Make the app narrow (iPad Split View, or fold the Duo). The rows go back to the full preview with the photo large under it.
-- On a regular iPhone, the Journal and Search look exactly as before.
+Your own questions
+- Try: "How many entries did I write in 2020?", "What was my quietest month?", "How often do I write on Sundays?", "What's my longest streak?", "When did I first use #<a tag>?", "And in 2019?" after another question.
+- Something that isn't a count ("Am I happier than last year?") gets a plain "That's not something I can count", not a guess.
+- A name you write without a # isn't counted; the answer says so.
 
 Unchanged
-- Today, On This Day and the Photos grid look the same.
-- Everything from the last build (entries opening beside the list, folding and unfolding) works as before.
+- The rest of Stats, and Reflection's follow-up chat, work as before.

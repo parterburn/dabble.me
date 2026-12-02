@@ -1,0 +1,80 @@
+import Foundation
+import Testing
+@testable import DabbleMe
+
+/// The counting behind questions about Stats: every answer here is worked out by hand.
+struct StatsQuestionsTests {
+    /// Mondays from Wednesday June 15, 2011 to today (Wednesday December 2, 2026), plus every
+    /// Friday of 2014; March entries are tagged #Silas (one in 2011 as #silas, with #hike).
+    static let ledger: StatsLedger = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        var day = calendar.date(from: DateComponents(year: 2011, month: 6, day: 15))!
+        let end = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2))!
+        var days: [StatsHistory.Day] = [.init(date: "2011-06-15", words: 50, tags: ["silas", "hike"])]
+        while day <= end {
+            let parts = calendar.dateComponents([.year, .month, .day, .weekday], from: day)
+            if parts.weekday == 2 || (parts.year == 2014 && parts.weekday == 6) {
+                days.append(.init(date: String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!), words: 100,
+                                  photo: parts.day! < 8 ? true : nil, tags: parts.month == 3 ? ["Silas"] : nil))
+            }
+            day = calendar.date(byAdding: .day, value: 1, to: day)!
+        }
+        return StatsLedger(StatsHistory(today: "2026-12-02", days: days.sorted { $0.date < $1.date }))!
+    }()
+
+    @Test func averagesEntriesAYearOverFullYears() {
+        let answer = Self.ledger.answer(.init(measure: .entries, math: .average, per: .year))
+        // 2012–2025: 52 or 53 Mondays a year, plus 2014's 52 Fridays = 783 over 14 years.
+        #expect(answer.text == "You write about 56 entries a year.")
+        #expect(answer.detail == "783 entries over 14 full years, 2012 to 2025. Not counting 2011 (your first year) and 2026 so far.")
+        // Asked as a total per year, it's the same average.
+        #expect(Self.ledger.answer(.init(measure: .entries, per: .year)).text == answer.text)
+    }
+
+    @Test func findsTheBusiestYearAndDay() {
+        let year = Self.ledger.answer(.init(measure: .entries, math: .most, per: .year))
+        #expect(year.text == "Your busiest year was 2014, with 104 entries.")
+        #expect(year.rows.first { $0.highlighted }?.label == "2014")
+        let weekday = Self.ledger.answer(.init(measure: .entries, math: .most, per: .weekday))
+        #expect(weekday.text.hasPrefix("You write most on Mondays, with "))
+    }
+
+    @Test func countsHashtagsWhateverTheirCase() {
+        let answer = Self.ledger.answer(.init(measure: .hashtag, hashtag: "#SILAS"))
+        // Every March Monday from 2012 to 2026 (2011's March was before the first entry), 2014's four
+        // March Fridays, and 2011's #silas.
+        let marchMondays = (2012...2026).reduce(0) { total, year in
+            total + (1...31).filter { day in
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(identifier: "UTC")!
+                return calendar.component(.weekday, from: calendar.date(from: DateComponents(year: year, month: 3, day: day))!) == 2
+            }.count
+        }
+        #expect(answer.text == "You've written \(marchMondays + 4 + 1) entries with #Silas since June 2011.")
+        #expect(marchMondays + 4 + 1 == 71)
+        #expect(Self.ledger.answer(.init(measure: .hashtag, hashtag: "nobody")).text == "You haven't used #nobody in an entry.")
+        #expect(Self.ledger.answer(.init(measure: .topHashtags)).rows.first?.label == "#Silas")
+    }
+
+    @Test func filtersByYear() {
+        #expect(Self.ledger.answer(.init(measure: .entries, fromYear: 2014, toYear: 2014)).text == "You've written 104 entries in 2014.")
+        #expect(Self.ledger.answer(.init(measure: .words, math: .average)).text == "You write about 100 words an entry.")
+    }
+
+    @Test func sayWhatItCantCount() {
+        #expect(Self.ledger.answer(.init(measure: .unsupported)) == StatsLedger.unsupported)
+    }
+
+    @Test func aNewJournalHasNoFullYear() {
+        let ledger = StatsLedger(StatsHistory(today: "2026-12-02", days: [.init(date: "2026-11-01", words: 10), .init(date: "2026-11-20", words: 30)]))!
+        #expect(ledger.answer(.init(measure: .entries, math: .least, per: .year)).text == "You haven't written for a full year yet, so there isn't a quietest one.")
+        #expect(ledger.answer(.init(measure: .entries, math: .average, per: .year)).detail == "2 entries over 32 days, at that pace.")
+    }
+
+    @Test func streaks() {
+        let ledger = StatsLedger(StatsHistory(today: "2026-12-02", days: ["2026-11-01", "2026-11-02", "2026-11-03", "2026-12-01"].map { .init(date: $0, words: 1) }))!
+        #expect(ledger.answer(.init(measure: .longestStreak)).text == "Your longest streak was 3 days in a row, ending November 3, 2026.")
+        #expect(ledger.answer(.init(measure: .currentStreak)).text == "You're on a 1-day streak.")
+    }
+}

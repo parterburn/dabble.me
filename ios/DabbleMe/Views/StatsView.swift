@@ -154,13 +154,16 @@ struct StatsView: View {
 
 /// A few sentences on the stats, written on the device from the numbers alone (no entry text),
 /// once a day (kept for that day, and redone if the entry count changes). In a well with a
-/// minimum height, so the page doesn't jump when it arrives.
+/// minimum height, so the page doesn't jump when it arrives. Cut to three lines; tapped, it opens
+/// in full in a sheet with questions to ask about the stats (`StatsAskSheet`).
 private struct StatsOverview: View {
     let stats: JournalStats
     let today: JournalDay
+    @Environment(AppModel.self) private var model
     @AppStorage("ai.stats.key") private var savedKey = ""
     @AppStorage("ai.stats.text") private var savedText = ""
     @State private var failed = false
+    @State private var asking: StatsAsk?
 
     private var key: String { "2|\(today.iso)|\(stats.totalEntries)|\(stats.totalWords)" }
     /// (One kept from before overviews were given their capital gets it here.)
@@ -169,31 +172,60 @@ private struct StatsOverview: View {
     private var fallback: String { JournalIntelligence.statsFacts(stats, today: today).prefix(3).joined(separator: " ") }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Overview", icon: "slab-sparkles")
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(.tint)
-            if let text = text ?? (failed ? fallback : nil) {
-                Text(text)
-                    .font(.system(.callout, design: .serif))
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("StatsOverview")
-            } else {
-                Text("A few sentences about how and when you write, from the numbers on this page, are being written on your device now.")
-                    .font(.system(.callout, design: .serif))
-                    .lineSpacing(3)
-                    .redacted(reason: .placeholder)
-                    .accessibilityLabel("Writing an overview of your stats")
+        let shown = text ?? (failed ? fallback : nil)
+        Button {
+            asking = StatsAsk(hashtags: stats.topHashtags.map(\.tag)) { [model] in try await model.statsHistory() }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label("Overview", icon: "slab-sparkles")
+                        .font(.caption.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.tint)
+                    Spacer()
+                    if shown != nil {
+                        Text("Ask")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tint)
+                        appIcon("slab-angle-right")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 10, height: 10)
+                            .foregroundStyle(.tint)
+                    }
+                }
+                if let shown {
+                    // Three lines and an ellipsis: the rest is a tap away.
+                    Text(shown)
+                        .font(.system(.callout, design: .serif))
+                        .lineSpacing(3)
+                        .lineLimit(3)
+                        .truncationMode(.tail)
+                        .multilineTextAlignment(.leading)
+                        .transition(.opacity)
+                        .accessibilityIdentifier("StatsOverview")
+                } else {
+                    Text("A few sentences about how and when you write, from the numbers on this page, are being written on your device now.")
+                        .font(.system(.callout, design: .serif))
+                        .lineSpacing(3)
+                        .lineLimit(3)
+                        .redacted(reason: .placeholder)
+                        .accessibilityLabel("Writing an overview of your stats")
+                }
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+            .background(Color("Paper"), in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary))
+            .contentShape(.rect(cornerRadius: 14))
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
-        .background(Color("Paper"), in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary))
+        .buttonStyle(.plain)
+        .disabled(shown == nil)
+        .accessibilityHint("Opens the overview in full, with questions to ask about your stats")
         .animation(.easeOut(duration: 0.25), value: text)
+        .sheet(item: $asking) { ask in
+            StatsAskSheet(overview: shown ?? fallback, samples: StatsSample.all(topHashtag: stats.topHashtags.first?.tag), ask: ask)
+        }
         .task(id: key) {
             guard text == nil else { return }
             failed = false
