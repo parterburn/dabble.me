@@ -2503,9 +2503,9 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(write.waitForExistence(timeout: 15), "Today is unwritten again")
     }
 
-    /// Today's corner: the last five days as dots for someone who's written in them (Stats says
-    /// what they mean), and the year's Rewind by name around the new year, until it's been
-    /// tapped. Either way it opens Stats.
+    /// Today's corner: the last five days as dots for someone who's written in them (tapped, they
+    /// open Stats at this year's grid, zoomed in), and the year's Rewind by name around the new
+    /// year, until it's been tapped. Either way it opens Stats.
     func testTodayCornerNamesTheRewindAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
         var app = launch()
@@ -2517,17 +2517,13 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue((count.value as? String)?.hasSuffix("of the last 5 days have entries.") == true, "\(count.value ?? "")")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists, "Dots, not the number")
         snap("today-corner-count")
+        // Tapped: straight to this year's grid in Stats, zoomed in on the last five days.
         count.tap()
-        let dots = app.buttons["StatsLastFiveDays"]
-        XCTAssertTrue(dots.waitForExistence(timeout: 15))
-        XCTAssertTrue(dots.label.hasSuffix("of the last 5 days have entries."), "Stats spells the dots out: \(dots.label)")
-        snap("stats-last-five-days")
-        // Tapped: this year's grid, zoomed in on the last five days.
-        dots.tap()
         let grid = app.otherElements["Writing days in \(year)"]
-        XCTAssertTrue(grid.waitForExistence(timeout: 10))
+        XCTAssertTrue(grid.waitForExistence(timeout: 15))
         sleep(1) // the scroll and zoom settle
         XCTAssertTrue(grid.isHittable, "Scrolled to this year's grid")
+        XCTAssertFalse(app.buttons["StatsLastFiveDays"].exists, "The grid's circles are the dots: no caption for them")
         snap("stats-last-five-days-zoomed")
         app.terminate()
 

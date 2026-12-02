@@ -69,6 +69,9 @@ final class AppModel {
     var journalTopRequest = 0
     /// The Journal shows Stats (Today's count for the year was tapped).
     var statsRequest = 0
+    /// With `statsRequest`, from Today's five dots: Stats goes to this year's grid, zoomed in on
+    /// those days. Stats sets it back.
+    var statsFocusLastDays = false
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player.
     var journalModeRequest: JournalMode?

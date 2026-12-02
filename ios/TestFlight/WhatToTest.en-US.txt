@@ -19,5 +19,12 @@ A Random Memory
 - With Settings → Shake for Random Entry on, the button at the bottom of A Random Memory says "Shake". Tapping it still shows another memory, and so does shaking.
 - Turn the setting off: the button says "Another" again.
 
+Stats day grid
+- Journal → Stats: the grid of days is circles now, like Today's five dots. Written days are filled olive (or their photo, in a circle), days that went by unwritten are an olive ring, and days still to come are light grey.
+- The "N of the last 5 days have entries" line and its dots are gone from the top of Stats.
+- On Today, tap the five dots in the corner: Stats opens scrolled straight to this year's grid, zoomed in on the last five days.
+- With the Rewind showing in Today's corner instead, tapping it opens Stats at the top as before.
+- Pinch the grid: the circles grow and shrink, and holding a day still shows its preview.
+
 Unchanged
 - Entries with words look and save exactly as before.

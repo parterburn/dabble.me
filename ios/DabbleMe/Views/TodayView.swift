@@ -447,6 +447,8 @@ struct TodayView: View {
         let showsDots = days?.contains(true) == true
         return Button {
             if let rewindYear { rewindTapped = rewindYear }
+            // The dots go straight to the days they stand for: this year's grid, zoomed in.
+            model.statsFocusLastDays = rewindYear == nil && showsDots
             model.selectedTab = .journal
             model.statsRequest += 1
         } label: {
@@ -601,8 +603,8 @@ private extension View {
 
 /// The last five days as a row of marks, oldest first and today's last. A written day is
 /// filled; a day with no entry is an open ring in the same color. Up to five and no further:
-/// nothing to lose that can't be had back within the week. The widget draws the same row;
-/// Stats says what it means.
+/// nothing to lose that can't be had back within the week. The widget draws the same row, and
+/// Stats' grid of days uses the same marks.
 struct LastFiveDays: View {
     let days: [Bool]
     var size: CGFloat = 8
