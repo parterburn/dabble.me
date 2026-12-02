@@ -44,5 +44,9 @@ Reflections see the photo (iOS 27)
 - On iOS 26, reflections work as before, from the words alone.
 - If the photo can't be read, the reflection still comes, from the words.
 
+Spoken punctuation on iOS 27
+- Dictate "It's a real question mark" and "It was a stressful period": the words stay as said, not "a real?" or "a stressful."
+- Dictate "I went to the store period": it still ends with a period ("I went to the store.").
+
 Unchanged
 - Entries with words look and save exactly as before.
