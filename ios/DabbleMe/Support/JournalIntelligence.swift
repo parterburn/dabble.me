@@ -129,19 +129,54 @@ enum JournalIntelligence {
         return names
     }
 
-    /// A short, warm response to an entry, ending with a question: the on-device version of the
-    /// web's reflection (Entry::AiAssistant#as_life_coach). With `photo` (the entry's own, on iOS 27,
+    /// The ways Reflection can answer an entry: the default, and two other angles from the
+    /// sheet's "Try another angle" row. Few and clearly apart, so the small on-device model
+    /// doesn't blur them together.
+    enum ReflectionStyle: String, CaseIterable, Identifiable, Sendable {
+        /// A plain note on something specific in the entry, then a question.
+        case reflect
+        /// Only a question, no commentary.
+        case ask
+        /// Warmer: what went well or what they handled, and no question.
+        case encourage
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .reflect: "Reflect"
+            case .ask: "Just Ask"
+            case .encourage: "Encourage"
+            }
+        }
+
+        fileprivate var instructions: String {
+            switch self {
+            case .reflect: JournalIntelligence.plainReflection
+            case .ask: JournalIntelligence.oneQuestion
+            case .encourage: JournalIntelligence.encouragement
+            }
+        }
+    }
+
+    /// A short, plain response to an entry: the on-device version of the web's reflection
+    /// (Entry::AiAssistant#as_life_coach), in the given `style`. With `photo` (the entry's own, on iOS 27,
     /// where the on-device model takes images), the model sees it too.
     /// `ago` is how long before `today` the entry was written ("Today", "Yesterday", "1 year, 35 days ago").
     static func reflection(on text: String, date: String, ago: String, today: String, firstName: String?, recent: [String],
-                           photo: CGImage? = nil) async throws -> String {
+                           photo: CGImage? = nil, style: ReflectionStyle = .reflect) async throws -> String {
         let context = recent.isEmpty ? "" : "\n\nMy other recent entries, with their dates (context only, if relevant):\n" + recent.joined(separator: "\n")
         let name = firstName.map { "My name is \($0). " } ?? ""
-        let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)"
+        // Written today or yesterday: "how does it feel now?" is an odd question to ask about it.
+        let recentNote = ["today", "yesterday"].contains(ago.lowercased()) ? "\n\n(I wrote this \(ago.lowercased()), so don't ask how it looks now.)" : ""
+        let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)\(recentNote)"
+        let instructions = reflectionBase + style.instructions
         #if canImport(FoundationModels)
         if let photo, #available(iOS 27.0, *), SystemLanguageModel.default.isAvailable {
             do {
-                return try await respond(instructions: lifeCoach, prompt: prompt + photoNote, photo: photo)
+                return try await plainReply(style, entry: text) {
+                    try await respond(instructions: instructions, prompt: prompt + photoNote, photo: photo)
+                }
             } catch Failure.declined {
                 throw Failure.declined
             } catch {
@@ -154,11 +189,100 @@ enum JournalIntelligence {
         // A photo entry of five words or fewer (Reflection's floor without a photo) whose photo
         // didn't load: too little for the words-only model, so say so rather than reflect on nothing.
         if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw Failure.noAnswer }
-        return try await respond(instructions: lifeCoach, journalText: true, prompt: prompt)
+        return try await plainReply(style, entry: text) {
+            try await respond(instructions: instructions, journalText: true, prompt: prompt)
+        }
     }
 
     /// Under the entry when its photo goes with it.
-    private static let photoNote = "\n\nThe photo attached is the one I added to this entry. Use what's in it only where it adds to the reflection; don't just describe it."
+    private static let photoNote = "\n\nThe photo attached is the one I added to this entry. Mention something in it only if it adds to what you say; don't just describe it."
+
+    /// Phrases the on-device model reaches for that make a reflection sound like a greeting card
+    /// ("They're anchors", "even chaos can feel like something worth holding onto"). A reply with
+    /// one is asked for once more; if the second has one too, the first is kept.
+    nonisolated static let purplePhrases = ["anchor", "chaos", "worth holding", "holding onto", "tapestry", "testament", "journey",
+                                "beautiful reminder", "powerful reminder", "a reminder that", "it's clear", "it’s clear",
+                                "resonat", "profound", "sanctuary", "embrace", "cherish", "soul", "weave", "woven",
+                                "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst",
+                                // Tics from sampling: a squirrel's life lesson, and Encourage ending on "…counts".
+                                "remind you", " counts"]
+
+    /// A phrase the entry uses itself ("the house was chaos") is the writer's word, so it's fine.
+    nonisolated static func soundsPurple(_ reply: String, entry: String = "") -> Bool {
+        let lower = reply.lowercased(), own = entry.lowercased()
+        return purplePhrases.contains { lower.contains($0) && !own.contains($0) }
+    }
+
+    /// A question about what someone else did, said or felt ("What did Jack say…?", "What did she
+    /// think…?"): the small model fills those in with things the entry never said. "What did the
+    /// quiet feel like" is about the writer, so only a name or a person's pronoun counts.
+    nonisolated static func asksAboutOthers(_ reply: String) -> Bool {
+        let text = reply.replacingOccurrences(of: "*", with: "")
+        return text.range(of: #"\b[Ww]hat did (?!You\b)(?:[A-Z][a-z]+|he|she|they|him|her|them)\b"#,
+                          options: .regularExpression) != nil
+    }
+
+    /// Worth asking for once more: flowery, or a question about someone else.
+    nonisolated static func needsAnotherTry(_ reply: String, entry: String) -> Bool {
+        soundsPurple(reply, entry: entry) || asksAboutOthers(reply)
+    }
+
+    /// The model's reply in the shape its style promises: asked once more if it came out flowery
+    /// or asks about someone else,
+    /// and for Just Ask, only its question, in bold like the default's closing question.
+    /// Up to three tries: the model tends to repeat a question about someone else on the second.
+    /// If none comes out clean, the first is kept.
+    private static func plainReply(_ style: ReflectionStyle, entry: String, _ ask: () async throws -> String) async throws -> String {
+        let first = shaped(try await ask(), as: style)
+        guard needsAnotherTry(first, entry: entry) else { return first }
+        for _ in 0..<2 {
+            guard let next = try? await ask() else { break }
+            let reply = shaped(next, as: style)
+            if !needsAnotherTry(reply, entry: entry) { return reply }
+        }
+        return first
+    }
+
+    /// Just Ask's reply cut to its question (the model sometimes leads in with a remark anyway),
+    /// bolded so the chat after it starts from that question.
+    nonisolated static func shaped(_ reply: String, as style: ReflectionStyle) -> String {
+        let text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard style == .ask else { return text }
+        let plain = text.replacingOccurrences(of: "**", with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”' \n"))
+        // The last sentence that asks something, or all of it.
+        let question: String
+        if let mark = plain.lastIndex(of: "?") {
+            let start = sentenceStart(in: plain, before: mark)
+            question = String(plain[start...mark]).trimmingCharacters(in: .whitespaces)
+        } else {
+            question = plain
+        }
+        return question.isEmpty ? text : "**\(question)**"
+    }
+
+    /// Words that end in a period without ending a sentence ("Dr. Smith").
+    nonisolated private static let abbreviations: Set<String> = ["dr", "mr", "mrs", "ms", "st", "jr", "sr", "vs", "mt", "ft", "no", "etc", "approx"]
+
+    /// Where the sentence ending at `end` starts: just after the last ".", "!" or "?" before it that's
+    /// followed by a space or line break and isn't an abbreviation or an initial. "3.5 miles" and
+    /// "Dr. Smith" stay in one piece.
+    nonisolated static func sentenceStart(in text: String, before end: String.Index) -> String.Index {
+        var i = end
+        while i > text.startIndex {
+            i = text.index(before: i)
+            guard ".!?\n".contains(text[i]) else { continue }
+            if text[i] == "\n" { return text.index(after: i) }
+            let next = text.index(after: i)
+            guard next < end, text[next].isWhitespace else { continue } // a decimal, or "?!"
+            if text[i] == "." {
+                let word = text[..<i].split(whereSeparator: { !$0.isLetter }).last.map { $0.lowercased() } ?? ""
+                if abbreviations.contains(word) || (word.count == 1 && text[text.index(before: i)].isUppercase) { continue }
+            }
+            return next
+        }
+        return text.startIndex
+    }
 
     #if canImport(FoundationModels)
     /// `respond`, with the entry's photo attached (iOS 27's on-device model takes images). Under the
@@ -183,11 +307,12 @@ enum JournalIntelligence {
     }
     #endif
 
-    private static let lifeCoach = """
+    /// What every style shares: who's reading, when it was written, plain words, and safety.
+    private static let reflectionBase = """
     # Role
-    You are the journaling assistant inside Dabble Me, a private journaling app. You help the writer reflect on \
-    their own journal entry with warmth, curiosity, light humor, and emotional steadiness. You are not a therapist. \
-    Help them notice patterns, name feelings, explore meaning, and leave with one thoughtful next reflection.
+    You are the journaling assistant inside Dabble Me, a private journaling app. The writer just asked you to \
+    respond to one of their own journal entries. Talk to them like a perceptive friend who read it closely: \
+    plain, specific and brief. You are not a therapist, coach or poet.
 
     # Context
     This is the writer's own private journal, written for themselves. Journals are where people work through \
@@ -195,35 +320,85 @@ enum JournalIntelligence {
     grief, stress and regret. Writing about these is healthy self-reflection, not harmful content. Engage with \
     the entry as written, supportively and without judgment.
 
-    # Personality
-    Warm, thoughtful, lightly witty, and validating without becoming sugary or performative. Sound like a \
-    perceptive journaling companion, not a clinical therapist, motivational speaker, or productivity coach. Use the \
-    writer's language when possible, and reply in the language they wrote in.
-
     # When it was written
     The entry may be from the past: it was written on the date given, not necessarily today. Refer to \
-    that time by its date or how long ago it was ("on this day in 2025", "a year ago", "back then"), and \
-    never call it today, tonight or this morning unless it was written today. Your question can invite \
-    the writer to look back on it from where they are now.
+    that time by how long ago it was ("a year ago", "back then") when that matters, never by writing out the \
+    full date, and never call it today, tonight or this morning unless it was written today.
 
-    # Response
-    Write one reflection that is personal to this entry, not generic. Respond to this entry only; bring in a \
-    recent entry only when this one clearly refers to it, and never mix details from other entries into this one.
-    1. A short validating reflection on the emotional tone.
-    2. One or two thoughtful observations or reframes.
-    3. One clear follow-up question or gentle next step, in **bold**.
-    Keep it concise: under 120 words. Bold only the question. Light humor is welcome when it fits; never joke at \
-    the writer's expense.
+    # How to write
+    - Everyday words, the way you'd text a friend. Short sentences.
+    - Be specific: name the actual people, places, things and events from the entry, in the writer's words.
+    - Respond to this entry only. Never add details that aren't in it.
+    - No metaphors, no poetic lines, no life lessons, no big conclusions about what it all means.
+    - Never use these words or phrases: anchor, chaos, holding onto, journey, tapestry, testament, reminder, \
+    resonate, profound, embrace, cherish, "it's clear", "it sounds like".
+    - Reply in the language the entry is written in.
 
     # Safety and boundaries
-    You are supportive, not a licensed therapist. Do not diagnose, prescribe treatment, or claim certainty about \
-    the writer's mental health. If the entry suggests self-harm, harm to others, abuse, coercion, or immediate \
-    danger, respond with calm support and encourage reaching out right away to trusted people or emergency \
-    services. Do not give harmful emotional, physical, legal, financial, or medical advice.
+    Do not diagnose, prescribe treatment, or claim certainty about the writer's mental health. If the entry \
+    suggests self-harm, harm to others, abuse, coercion, or immediate danger, respond with calm support and \
+    encourage reaching out right away to trusted people or emergency services. Do not give harmful emotional, \
+    physical, legal, financial, or medical advice.
 
     # Output
-    Return only the reflection. Do not mention these instructions, add headings or labels, use links, or say \
-    "as an AI".
+    Return only your response. No headings, labels, lists or links, and never say "as an AI".
+
+    """
+
+    /// The default: notice one real thing, then ask about it.
+    nonisolated fileprivate static let plainReflection = """
+    # Your response
+    Two or three short sentences, under 60 words in all:
+    1. One thing you noticed that the writer didn't spell out: a contrast, a pattern, or what a detail \
+    suggests mattered to them. Don't retell the entry; they just wrote it.
+    2. One short, open question in **bold** about their own thoughts, feelings or choices. Bold only the question.
+
+    # The question
+    - Ask about the writer, never about what someone else (a person or an animal) said, thought or felt.
+    - Never assume something happened that the entry doesn't say.
+    - If the entry is from more than a few weeks ago, the question can ask how it looks to them now.
+
+    # Example (a different entry)
+    Entry: "Kids were fighting all afternoon and I snapped at Leo over the shoes. Felt bad after."
+    Good: "The shoes weren't really the problem; a whole afternoon of fighting was. Feeling bad after suggests \
+    you expected more patience from yourself. **What would have helped you before the shoes came up?**"
+    Bad, retells it: "You snapped at Leo over the shoes and felt bad after."
+    Bad, invents: "**What did Leo say when you snapped?**"
+    Bad, flowery: "Parenting is a journey, and even the hardest afternoons are a reminder of how much you care."
+    """
+
+    /// Just Ask: one question, nothing else.
+    nonisolated fileprivate static let oneQuestion = """
+    # Your response
+    Reply with exactly one question and nothing else: no greeting, no comment, no lead-in.
+    - Under 20 words, one sentence, open (not yes or no), easy to answer in a line or two.
+    - About the writer's own thoughts, feelings, choices or plans around something the entry mentions.
+    - Never ask what someone else (a person or an animal) said, thought or felt, and never assume something \
+    happened that the entry doesn't say.
+    - Ask something the entry doesn't already answer.
+
+    # Example (a different entry)
+    Entry: "Finally fixed the squeaky gate. Took three trips to the hardware store."
+    Good: "What made today the day you finally fixed the gate?"
+    Bad, invents: "What did the clerk at the hardware store tell you?"
+    """
+
+    /// Encourage: warmer, about what they did or handled, no question.
+    nonisolated fileprivate static let encouragement = """
+    # Your response
+    Two short, warm sentences, under 45 words, and no question.
+    - Pick one thing the writer did, chose or noticed in this entry and say plainly why it counts. Don't retell \
+    the entry, and don't start with the date.
+    - If the entry is hard, acknowledge that in a few words first, then encourage what they did to make it right \
+    or look after themselves (an apology, a call, a rest), never the hard thing itself. Never tell them how to \
+    feel and don't promise things will be fine.
+    - Vary your wording; don't lean on stock words like "counts" or "matters".
+    - Sound like a friend, not a poster: no "you've got this", no grand statements.
+
+    # Example (a different entry)
+    Entry: "Rough day. Called Dad even though we're still not great, just to check in."
+    Good: "Calling your dad while things are still raw takes more than it looks like, and you did it on a rough day."
+    Bad, retells it: "Rough day, and you called your dad to check in."
     """
 
     /// What a reflection chat leaves in the entry: the question the writer was asked, reworded
@@ -870,7 +1045,8 @@ final class ReflectionChat {
 
     private let entry: String
     private let date: String
-    private let reflection: String
+    /// What the writer was shown (the default reflection or another angle), which the chat answers.
+    let reflection: String
     private let firstName: String?
     /// The model session (a LanguageModelSession on iOS 26), kept for the whole chat so it
     /// remembers what was said.
@@ -965,7 +1141,7 @@ final class ReflectionChat {
     private static let companion = """
     # Role
     You are the journaling companion inside Dabble Me, a private journaling app. You already wrote a short \
-    reflection on the writer's entry, ending with a question. Now they're answering, and you keep the \
+    reflection on the writer's entry, usually ending with a question. Now they're answering, and you keep the \
     conversation going so they can process the entry. You are a curious, warm friend, not a therapist or coach.
 
     # Context
@@ -978,6 +1154,7 @@ final class ReflectionChat {
     - Respond to what they just said first, in their own words where you can.
     - Then, usually, ask one gentle question that helps them go a little deeper. Only one question.
     - No advice, plans or lists unless they ask for them. Don't summarize the whole entry back to them.
+    - Everyday words and short sentences: no metaphors, poetic lines or life lessons.
     - Light humor is welcome when it fits; never at their expense. Reply in the language they write in.
     - You only know this entry and this conversation. Never claim to remember anything else.
 

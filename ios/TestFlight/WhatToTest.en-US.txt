@@ -1,55 +1,32 @@
-Photo-only entries: an entry can now be just a photo all the way through, not only when it's first written. You can edit one, save one after deleting all its words, and Today and the Journal show the full photo without a "📷 Photo" line over it. Stats' Overview now opens to answer questions about your stats, counted from your real entries.
+Opens on a Mac again: the last build quit right away on Apple silicon Macs ("Dabble Me cannot be opened because of a problem"). Apple's Journaling Suggestions framework, behind "Moments from your iPhone", isn't on a Mac, and the app required it. It now uses it only where it's there.
 
-Ask about your stats
-- Journal > Stats with Apple Intelligence on: the Overview shows three lines ("…" if longer) and "Ask >". Tap it for the full text, sample questions and a field to ask your own.
-- Try the samples ("How many entries do I write per year on average?", "Which year did I write the most?") and your own ("What was my quietest month?", "And last month?"). Answers are counted from your entries, and say how.
-- "Am I happier than last year?" gets "That's not something I can count".
+Also new: plainer Reflections with two other angles, dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
 
-Editing a photo-only entry
-- Write a new entry with only a photo and save it.
-- Tap the pencil (on Today, or on the open entry). The editor opens with the photo in its bar.
-- Add a second photo, or change the date, and tap Save. It saves.
-- Type some words and save, then edit again and delete them all. Save is still on, and the entry saves as just its photo.
+On a Mac (Apple silicon)
+- Install this build from TestFlight and open Dabble Me. It opens to Today.
+- Write a new entry and open the lightbulb's Writing ideas. There's no "Add a moment from your iPhone" row (Moments are iPhone-only), and nothing quits.
+- Hold the lightbulb: Moments don't open, and nothing quits.
 
-Still needs words or a photo
-- Edit an entry that has words and a photo. Remove the photo and delete all the words: Save stays off.
-- Edit an entry with words and no photo. Delete all the words: Save stays off.
+On an iPhone
+- Write a new entry, open Writing ideas and tap "Add a moment from your iPhone". Apple's Moments sheet opens. Pick one: its words (and photos, on PRO) go into the entry as before.
+- Hold the lightbulb: the Moments sheet opens, as before.
 
-Today and Journal
-- Today's card for a photo-only entry shows just the photo, no "📷 Photo" line above it.
-- The same entry in the Journal shows just the photo too.
-- Where the photo is small (On This Day rows, and compact rows beside an open entry on iPad or an open iPhone Duo), "📷 Photo" still shows next to it.
+On an iPad
+- Writing ideas has no Moments row, as before, and the composer works normally.
 
-A Random Memory
-- With Settings → Shake for Random Entry on, the button at the bottom of A Random Memory says "Shake". Tapping it still shows another memory, and so does shaking.
-- Turn the setting off: the button says "Another" again.
+Dictation in Reflection and Stats
+- With Settings → Dictation on, a reflection's reply field and the Stats Overview's question field have the composer's mic beside them.
+- Tap the mic, talk, then tap Done (or the mic): the words go into the field once you stop, not as you speak. Holding the mic records until you let go.
+- While it's recording, the X drops what you said and Send waits.
+- Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
 
-Stats day grid
-- Journal → Stats: the grid of days is circles now, like Today's five dots. Written days are filled olive (or their photo, in a circle), days that went by unwritten are an olive ring, and days still to come are light grey.
-- The "N of the last 5 days have entries" line and its dots are gone from the top of Stats.
-- On Today, tap the five dots in the corner: Stats opens scrolled straight to this year's grid, zoomed in on the last five days.
-- Tap a day gone by without an entry (a ring): a new entry opens for that day. Tapping a grey day still to come does nothing.
+Reflection from Actions
+- On Today, swipe an On This Day entry and tap Actions: only the Actions sheet opens, not the entry behind it.
+- Tap Reflection there. It opens once Actions has closed, with the X inside its grey circle and the reply field at the bottom.
+- Same from the Journal and Search lists, and from an open entry's Actions. Edit and Open from Actions still work.
 
-Jump to a Day from Today
-- On Today, tap today's date (next to the calendar icon). Jump to a Day opens on this month.
-- The pencil beside it still edits today's entry.
-
-Reflection needs a few words
-- On an entry of five words or fewer with no photo, Reflection isn't offered: not in Actions, and pulling down past the entry's top doesn't start one.
-- On iOS 27, a short entry with a photo (even a photo-only one) still offers it, since the reflection can see the photo. On iOS 26 it doesn't.
-- An entry of six words or more offers it as before.
-
-Jump to a Day from the Journal's scroller
-- In the Journal, scroll down a few months, then tap (don't drag) the tab on the right edge. Jump to a Day opens on the month you were reading, not this month.
-
-Reflections see the photo (iOS 27)
-- On iOS 27, reflect on an entry that has words and a photo. The reflection can draw on what's in the photo, not just the words.
-- On iOS 26, reflections work as before, from the words alone.
-- If the photo can't be read: from the words, or a "couldn't" note if 5 or fewer.
-
-Spoken punctuation on iOS 27
-- Dictate "It's a real question mark" and "It was a stressful period": the words stay as said, not "a real?" or "a stressful."
-- Dictate "I went to the store period": it still ends with a period ("I went to the store.").
-
-Unchanged
-- Entries with words look and save exactly as before, and the rest of Stats works as before.
+Plainer Reflection, and other angles
+- Reflect on a few entries (an everyday one, a hard one). The reflection should be short and plain, name real details from the entry, and end with one bold question. No "anchors", "chaos" or life lessons.
+- Under it, "Try another angle": tap Just Ask for a single bold question and nothing else. Tap Encourage for a couple of warm, specific sentences and no question. Tap Reflect to go back; it's instant.
+- Reply to any of them: the row goes away and the conversation follows on from what you saw. Sum Up & Add to Entry still works.
+- On iOS 27, a photo entry with few words still gets a reflection from its photo, in each angle.

@@ -42,8 +42,8 @@ final class Dictation {
 
         var message: String {
             switch self {
-            case .microphoneDenied: "Allow the microphone for Dabble Me to speak your entry."
-            case .language: "Speaking an entry isn't available in your language yet."
+            case .microphoneDenied: "Allow the microphone for Dabble Me to hear you."
+            case .language: "Dictation isn't available in your language yet."
             case .download: "Couldn't download what's needed to listen. Check your connection and try again."
             case .nothingHeard: "Didn't hear anything. Try again."
             case .unavailable: "Couldn't start listening. Try again."

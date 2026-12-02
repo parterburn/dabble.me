@@ -20,6 +20,8 @@ struct EntryDetailView: View {
     @State private var textSizeHUD: String?
     @State private var reflection: EntryReflection?
     @State private var showingActions = false
+    /// What was chosen in Actions, done once it has finished closing (see `EntryActions.afterSheet`).
+    @State private var afterActions: (() -> Void)?
     /// How far the entry follows a swipe left (≤ 0); past `swipeThreshold` it opens the actions.
     @State private var swipeOffset: CGFloat = 0
     private let swipeThreshold: CGFloat = 80
@@ -222,20 +224,26 @@ struct EntryDetailView: View {
                 ToolbarItem(placement: .primaryAction) { editButton(for: entry) }
             }
         }
-        .sheet(isPresented: $showingActions) {
+        .sheet(isPresented: $showingActions, onDismiss: {
+            let next = afterActions
+            afterActions = nil
+            next?()
+        }) {
             if let entry {
                 EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
-                    showingActions = false
-                    switch action {
-                    case .open: break // it's open
-                    case .reflect: Task { await reflect(on: entry) }
-                    case .edit: if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
-                    case .delete: Task { await delete() }
-                    case .web: openURL(entry.webUrl)
-                    case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                    afterActions = {
+                        switch action {
+                        case .open: break // it's open
+                        case .reflect: Task { await reflect(on: entry) }
+                        case .edit: if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
+                        case .delete: Task { await delete() }
+                        case .web: openURL(entry.webUrl)
+                        case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                        }
                     }
+                    showingActions = false
                 }
             }
         }
@@ -524,7 +532,7 @@ struct EntryDetailView: View {
     private func reflect(on entry: EntryDetail) async {
         guard reflection == nil else { return }
         let pending = EntryReflection(date: model.dateLine(for: entry.day, fallback: entry.date), entryText: entry.bodyText,
-                                      entryID: entry.id, document: entry.document)
+                                      entryID: entry.id, document: entry.document, entry: entry)
         reflection = pending
         do {
             let text = try await model.reflection(on: entry).text
@@ -995,6 +1003,8 @@ struct EntryReflection: Identifiable {
     /// The entry and its editable content, so a summary of the chat can be added to it.
     var entryID: Int?
     var document: [DocumentBlock]?
+    /// The entry itself, so the sheet can try another angle on it.
+    var entry: EntryDetail?
     var text: String?
 }
 
@@ -1016,6 +1026,17 @@ struct ReflectionSheet: View {
     @State private var field = 0
     @State private var detent = PresentationDetent.medium
     @FocusState private var replying: Bool
+    /// "Try another angle": which one is showing, the ones written so far (Reflect's is
+    /// `reflection.text`), and one being written.
+    @State private var style = JournalIntelligence.ReflectionStyle.reflect
+    @State private var angles: [JournalIntelligence.ReflectionStyle: String] = [:]
+    @State private var writingAngle: JournalIntelligence.ReflectionStyle?
+    @State private var angleError: String?
+
+    /// The reflection as it shows now: the default, or the angle picked below it.
+    private var shownText: String? {
+        style == .reflect ? reflection.text : angles[style]
+    }
 
     var body: some View {
         // Laid out like Random Memory: the title and the X across the top, then the text.
@@ -1035,13 +1056,25 @@ struct ReflectionSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.tint)
                         }
-                        if let text = reflection.text {
-                            // Light Markdown: the reply bolds its closing question.
-                            Text(AttributedString.journal(text))
-                                .font(.system(.title3, design: .serif))
-                                .lineSpacing(4)
-                                .textSelection(.enabled)
-                                .transition(.opacity)
+                        if reflection.text != nil {
+                            if let text = shownText {
+                                // Light Markdown: the reply bolds its closing question.
+                                Text(AttributedString.journal(text))
+                                    .font(.system(.title3, design: .serif))
+                                    .lineSpacing(4)
+                                    .textSelection(.enabled)
+                                    .transition(.opacity)
+                                    .id(style)
+                                    .accessibilityIdentifier("ReflectionText")
+                            } else {
+                                TypingDots(size: .large)
+                                    .frame(maxWidth: .infinity, minHeight: 80)
+                                    .accessibilityLabel("Writing")
+                            }
+                            // Before the conversation starts, a different take on the same entry.
+                            if canTryAngles, chat?.messages.isEmpty != false {
+                                angleRow
+                            }
                             if let chat {
                                 ForEach(chat.messages) { message in
                                     ChatBubble(message: message, isReplying: chat.isReplying && message == chat.messages.last)
@@ -1074,7 +1107,7 @@ struct ReflectionSheet: View {
                 // A short reflection doesn't bounce, so pulling down drags the sheet closed.
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
-                .animation(.easeOut(duration: 0.25), value: reflection.text)
+                .animation(.easeOut(duration: 0.25), value: shownText)
                 .onChange(of: chat?.messages.last?.text) {
                     withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
@@ -1091,7 +1124,7 @@ struct ReflectionSheet: View {
                     }
                 }
             }
-            if reflection.text != nil, !reflection.entryText.isEmpty {
+            if shownText != nil, !reflection.entryText.isEmpty {
                 replyField
             }
         }
@@ -1104,8 +1137,9 @@ struct ReflectionSheet: View {
     }
 
     /// Answer the reflection's question and keep talking it through.
+    /// Typed or said (the composer's mic, beside it).
     private var replyField: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        DictatedField(text: $draft, label: "Speak Your Reply", into: "your reply") {
             TextField("Reply to keep talking it through…", text: $draft, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($replying)
@@ -1115,6 +1149,7 @@ struct ReflectionSheet: View {
                 .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 20))
                 .accessibilityIdentifier("ReflectionReply")
                 .onSubmit(send)
+        } send: { isDictating in
             Button(action: send) {
                 appIcon("slab-arrow-up")
                     .resizable()
@@ -1125,9 +1160,62 @@ struct ReflectionSheet: View {
                     .background(Color.accentColor, in: .circle)
             }
             .buttonStyle(.plain)
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat?.isReplying == true)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat?.isReplying == true || isDictating)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDictating ? 0.4 : 1)
             .accessibilityLabel("Send")
+        }
+    }
+
+    /// Another angle needs the entry to write it from (the sheet opened with it, or it has loaded).
+    private var canTryAngles: Bool { reflection.entry != nil }
+
+    /// "Try another angle": the other ways to answer this entry, as small capsules under it. The
+    /// one showing is filled; each is written once, the first time it's picked.
+    private var angleRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Try another angle")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ForEach(JournalIntelligence.ReflectionStyle.allCases) { angle in
+                    Button {
+                        Task { await show(angle) }
+                    } label: {
+                        Text(angle.title)
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .foregroundStyle(angle == style ? Color("OnAccent") : Color.primary)
+                            .background(angle == style ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.primary.opacity(0.06)),
+                                        in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(writingAngle != nil)
+                    .accessibilityAddTraits(angle == style ? .isSelected : [])
+                    .accessibilityIdentifier("ReflectionAngle-\(angle.rawValue)")
+                }
+            }
+            if let angleError {
+                Text(angleError)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private func show(_ angle: JournalIntelligence.ReflectionStyle) async {
+        angleError = nil
+        let previous = style
+        style = angle
+        guard angle != .reflect, angles[angle] == nil, let entry = reflection.entry else { return }
+        writingAngle = angle
+        defer { writingAngle = nil }
+        do {
+            angles[angle] = try await model.reflection(on: entry, style: angle).text
+        } catch {
+            if style == angle { style = previous }
+            if !(error is CancellationError) { angleError = error.localizedDescription }
         }
     }
 
@@ -1198,7 +1286,7 @@ struct ReflectionSheet: View {
     private func summarize(_ chat: ReflectionChat) async {
         summary = .working
         do {
-            let text = try await JournalIntelligence.chatSummary(entry: reflection.entryText, reflection: reflection.text ?? "",
+            let text = try await JournalIntelligence.chatSummary(entry: reflection.entryText, reflection: chat.reflection,
                                                                  conversation: chat.messages)
             summary = .preview(text)
         } catch {
@@ -1226,7 +1314,7 @@ struct ReflectionSheet: View {
     }
 
     private func send() {
-        guard let text = reflection.text else { return }
+        guard let text = shownText else { return }
         let message = draft
         let wasTyping = replying
         draft = ""
