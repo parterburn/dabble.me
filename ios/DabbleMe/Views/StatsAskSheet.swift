@@ -29,7 +29,7 @@ final class StatsAsk: Identifiable {
 
     /// A sample question: already worked out, so no model's needed.
     func ask(_ sample: StatsSample) async {
-        await answer(sample.text) { _ in sample.question }
+        await answer(sample.text) { _, _ in sample.question }
     }
 
     func ask(_ raw: String) async {
@@ -37,13 +37,15 @@ final class StatsAsk: Identifiable {
         guard !text.isEmpty else { return }
         // The last question that was understood (and its query), so follow-ups chain.
         let previous = turns.last { $0.query != nil }.map { (text: $0.question, query: $0.query!) }
-        let hashtags = (ledger.map(Self.hashtags(in:)) ?? []) + self.hashtags
-        await answer(text) { today in
-            try await StatsQuestionReader.read(text, previous: previous, hashtags: Self.unique(hashtags), today: today)
+        let overviewTags = hashtags
+        // (The hashtags come from the whole journal, once it's loaded, even for the first question.)
+        await answer(text) { ledger, today in
+            let hashtags = Self.unique(Self.hashtags(in: ledger) + overviewTags)
+            return try await StatsQuestionReader.read(text, previous: previous, hashtags: hashtags, today: today)
         }
     }
 
-    private func answer(_ text: String, reading: (JournalDay) async throws -> StatsQuestion) async {
+    private func answer(_ text: String, reading: (StatsLedger, JournalDay) async throws -> StatsQuestion) async {
         guard !isAnswering else { return }
         turns.append(Turn(question: text))
         let index = turns.count - 1
@@ -53,7 +55,7 @@ final class StatsAsk: Identifiable {
             let ledger = try await loadedLedger()
             let today = JournalDay(String(format: "%04d-%02d-%02d", ledger.today.year, ledger.today.month, ledger.today.day))
                 ?? JournalDay(localDate: .now)
-            let question = try await reading(today)
+            let question = try await reading(ledger, today)
             turns[index].answer = ledger.answer(question)
             if question.measure != .unsupported { turns[index].query = question }
         } catch is CancellationError {

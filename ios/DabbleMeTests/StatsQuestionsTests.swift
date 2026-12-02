@@ -93,4 +93,21 @@ struct StatsQuestionsTests {
         #expect(StatsQuestion(measure: .hashtag, hashtag: "Silas", fromYear: 2020, toYear: 2020).summary
             == "measure hashtag, math total, per none, hashtag Silas, fromYear 2020, toYear 2020")
     }
+
+    @Test func aWeekdayPaceIsPerCalendarWeek() {
+        // Four Sundays in January 2026, each written: one a week, not seven.
+        let ledger = StatsLedger(StatsHistory(today: "2026-02-01", days: ["2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25"].map { .init(date: $0, words: 1) }))!
+        let answer = ledger.answer(.init(measure: .entries, math: .average, per: .week, weekday: 1))
+        #expect(answer.text == "You write about 1 entry a week on Sundays.")
+        #expect(answer.detail == "4 entries over 29 days, at that pace.")
+    }
+
+    @Test func weeksAskedAboutInAMonthStayInIt() {
+        // An entry in every March 2025 week: no empty week elsewhere in the year wins.
+        let days = ["2025-03-03", "2025-03-10", "2025-03-17", "2025-03-24", "2025-03-31"].map { StatsHistory.Day(date: $0, words: 1) }
+        let ledger = StatsLedger(StatsHistory(today: "2026-02-01", days: days))!
+        let answer = ledger.answer(.init(measure: .entries, math: .least, per: .week, fromYear: 2025, toYear: 2025, month: 3))
+        #expect(answer.text == "4 weeks tie for the fewest, with 1 entry each. The latest was the week of Mar 24, 2025.")
+        #expect(!answer.text.contains("no entries"))
+    }
 }

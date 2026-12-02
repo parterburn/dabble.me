@@ -272,14 +272,20 @@ struct StatsLedger: Sendable {
             let endDay = endYear == today.year ? today.ordinal : (Self.day(String(format: "%04d-12-31", endYear), words: 0, photo: false, tags: [])?.ordinal ?? today.ordinal)
             var week = monday(startDay)
             while week <= endDay {
-                let date = Date(timeIntervalSince1970: Double(week) * 86_400)
-                let label = "Week of " + Self.calendar.dateComponents([.year, .month, .day], from: date).shortLabel
-                buckets.append(Bucket(key: week, label: label, partial: week + 6 > endDay || week < startDay))
+                // Asked about one month: only the weeks with a day in it, and those that run
+                // into another month count as partial (not fair to call the quietest).
+                let inMonth = (week...week + 6).filter { coveredDay($0, question, weekdays: false) }.count
+                if inMonth > 0 {
+                    let date = Date(timeIntervalSince1970: Double(week) * 86_400)
+                    let label = "Week of " + Self.calendar.dateComponents([.year, .month, .day], from: date).shortLabel
+                    buckets.append(Bucket(key: week, label: label, partial: week + 6 > endDay || week < startDay || inMonth < 7))
+                }
                 week += 7
             }
+            var index: [Int: Int] = [:]
+            for (offset, bucket) in buckets.enumerated() { index[bucket.key] = offset }
             for day in inRange {
-                let offset = (monday(day.ordinal) - monday(startDay)) / 7
-                if buckets.indices.contains(offset) { buckets[offset].total += value(day, question) }
+                if let offset = index[monday(day.ordinal)] { buckets[offset].total += value(day, question) }
             }
         case .weekday:
             // Monday first.
@@ -367,10 +373,12 @@ struct StatsLedger: Sendable {
             let start = max(first.ordinal, Self.day(String(format: "%04d-01-01", question.fromYear ?? first.year), words: 0, photo: false, tags: [])?.ordinal ?? first.ordinal)
             let end = question.toYear.flatMap { $0 < today.year ? Self.day(String(format: "%04d-12-31", $0), words: 0, photo: false, tags: [])?.ordinal : nil } ?? today.ordinal
             // Only the days the question covers: its month or day of the week, if it names one.
-            let span = max(start <= end ? (start...end).filter { coveredDay($0, question) }.count : 0, 1)
+            // Calendar days in the month asked about (not only its Sundays: "a week on Sundays"
+            // is per calendar week, so the day-of-week filter belongs in the count alone).
+            let span = max(start <= end ? (start...end).filter { coveredDay($0, question, weekdays: false) }.count : 0, 1)
             let length = question.per == .week ? 7.0 : question.per == .month ? 365.25 / 12 : 365.25
             let rate = Double(total) / Double(span) * length
-            return StatsAnswer(text: "You write about \(Self.decimal(rate)) \(noun(question, rate == 1 ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first)).",
+            return StatsAnswer(text: "You write about \(Self.decimal(rate)) \(noun(question, Self.decimal(rate) == "1" ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first)).",
                                detail: "\(noun(question, total)) over \(plural(span, "day", "days")), at that pace.")
         }
         let sum = whole.reduce(0) { $0 + $1.total }
@@ -384,17 +392,18 @@ struct StatsLedger: Sendable {
         detail += "."
         let partial = all.filter(\.partial)
         if !partial.isEmpty { detail += " Not counting \(partialNote(partial, question: question))." }
-        return StatsAnswer(text: "You write about \(Self.decimal(average)) \(noun(question, average == 1 ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first, since: false)).",
+        return StatsAnswer(text: "You write about \(Self.decimal(average)) \(noun(question, Self.decimal(average) == "1" ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first, since: false)).",
                            detail: detail)
     }
 
-    /// Whether a day (by ordinal) is one the question's month and weekday filters cover.
-    private func coveredDay(_ ordinal: Int, _ question: StatsQuestion) -> Bool {
-        guard question.month != nil || question.weekday != nil else { return true }
+    /// Whether a day (by ordinal) is one the question's month (and, with `weekdays`, day of the
+    /// week) filters cover.
+    private func coveredDay(_ ordinal: Int, _ question: StatsQuestion, weekdays: Bool = true) -> Bool {
+        guard question.month != nil || (weekdays && question.weekday != nil) else { return true }
         let date = Date(timeIntervalSince1970: Double(ordinal) * 86_400)
         let parts = Self.calendar.dateComponents([.month, .weekday], from: date)
         if let month = question.month, parts.month != month { return false }
-        if let weekday = question.weekday, parts.weekday != weekday { return false }
+        if weekdays, let weekday = question.weekday, parts.weekday != weekday { return false }
         return true
     }
 
@@ -527,10 +536,11 @@ struct StatsLedger: Sendable {
         }
     }
 
-    /// One decimal under 10 ("2.5"), whole numbers from there ("87").
+    /// One decimal under 10 ("2.5"), whole numbers from there ("87"); "1", not "1.0".
     static func decimal(_ value: Double) -> String {
-        value < 9.95 && value.rounded() != value
-            ? value.formatted(.number.precision(.fractionLength(1)))
+        let tenths = (value * 10).rounded() / 10
+        return value < 9.95 && tenths.rounded() != tenths
+            ? tenths.formatted(.number.precision(.fractionLength(1)))
             : Int(value.rounded()).formatted()
     }
 
