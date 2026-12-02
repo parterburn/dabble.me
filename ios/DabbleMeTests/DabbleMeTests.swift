@@ -857,6 +857,14 @@ struct ReflectionStyleTests {
         #expect(!JournalIntelligence.soundsPurple("You and Sam barely talked on the way down. **What were you thinking about?**"))
         #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
     }
+
+    /// Questions about what someone else said or thought get another try: the model invents those.
+    @Test func questionsAboutOthersAreCaught() {
+        #expect(JournalIntelligence.asksAboutOthers("**What did Jack say when you yelled?**"))
+        #expect(JournalIntelligence.asksAboutOthers("What did the squirrel think of the quiet?"))
+        #expect(!JournalIntelligence.asksAboutOthers("**What did you want to say to Jack at bedtime?**"))
+        #expect(!JournalIntelligence.asksAboutOthers("What made today the day you fixed the gate?"))
+    }
 }
 
 struct NestedListTests {

@@ -209,13 +209,26 @@ enum JournalIntelligence {
         return purplePhrases.contains { lower.contains($0) && !own.contains($0) }
     }
 
-    /// The model's reply in the shape its style promises: asked once more if it came out flowery,
+    /// A question about what someone else did, said or thought ("What did Jack say…?", "What did
+    /// the squirrel think…?"): the small model fills those in with things the entry never said.
+    nonisolated static func asksAboutOthers(_ reply: String) -> Bool {
+        reply.lowercased().replacingOccurrences(of: "*", with: "")
+            .range(of: #"\bwhat did (?!you\b)[a-z]+"#, options: .regularExpression) != nil
+    }
+
+    /// Worth asking for once more: flowery, or a question about someone else.
+    nonisolated static func needsAnotherTry(_ reply: String, entry: String) -> Bool {
+        soundsPurple(reply, entry: entry) || asksAboutOthers(reply)
+    }
+
+    /// The model's reply in the shape its style promises: asked once more if it came out flowery
+    /// or asks about someone else,
     /// and for Just Ask, only its question, in bold like the default's closing question.
     private static func plainReply(_ style: ReflectionStyle, entry: String, _ ask: () async throws -> String) async throws -> String {
         let first = shaped(try await ask(), as: style)
-        guard soundsPurple(first, entry: entry) else { return first }
+        guard needsAnotherTry(first, entry: entry) else { return first }
         let second = shaped((try? await ask()) ?? first, as: style)
-        return soundsPurple(second, entry: entry) ? first : second
+        return needsAnotherTry(second, entry: entry) ? first : second
     }
 
     /// Just Ask's reply cut to its question (the model sometimes leads in with a remark anyway),
@@ -275,8 +288,8 @@ enum JournalIntelligence {
 
     # When it was written
     The entry may be from the past: it was written on the date given, not necessarily today. Refer to \
-    that time by its date or how long ago it was ("a year ago", "back then"), and never call it today, \
-    tonight or this morning unless it was written today.
+    that time by how long ago it was ("a year ago", "back then") when that matters, never by writing out the \
+    full date, and never call it today, tonight or this morning unless it was written today.
 
     # How to write
     - Everyday words, the way you'd text a friend. Short sentences.
@@ -301,48 +314,55 @@ enum JournalIntelligence {
     /// The default: notice one real thing, then ask about it.
     nonisolated fileprivate static let plainReflection = """
     # Your response
-    Two to four short sentences, under 70 words in all:
-    1. Point out one specific thing in the entry worth noticing: a detail, a contrast, a change, or something \
-    they did or felt. Say plainly what you noticed.
-    2. End with one short, open question about a concrete detail from the entry, in **bold**. Bold only the question.
-    Don't summarize the entry back to them and don't praise the writing.
+    Two or three short sentences, under 60 words in all:
+    1. One thing you noticed that the writer didn't spell out: a contrast, a pattern, or what a detail \
+    suggests mattered to them. Don't retell the entry; they just wrote it.
+    2. One short, open question in **bold** about their own thoughts, feelings or choices. Bold only the question.
 
-    # Example of the tone (a different entry)
+    # The question
+    - Ask about the writer, never about what someone else (a person or an animal) said, thought or felt.
+    - Never assume something happened that the entry doesn't say.
+    - If the entry is from more than a few weeks ago, the question can ask how it looks to them now.
+
+    # Example (a different entry)
     Entry: "Kids were fighting all afternoon and I snapped at Leo over the shoes. Felt bad after."
-    Good: "You noticed you snapped at Leo, and it bugged you afterward. That's the part you wrote down. \
-    **What was going on for you right before the shoes came up?**"
-    Too much: "Parenting is a journey, and even the hardest afternoons are a reminder of how deeply you care."
+    Good: "The shoes weren't really the problem; a whole afternoon of fighting was. Feeling bad after suggests \
+    you expected more patience from yourself. **What would have helped you before the shoes came up?**"
+    Bad, retells it: "You snapped at Leo over the shoes and felt bad after."
+    Bad, invents: "**What did Leo say when you snapped?**"
+    Bad, flowery: "Parenting is a journey, and even the hardest afternoons are a reminder of how much you care."
     """
 
     /// Just Ask: one question, nothing else.
     nonisolated fileprivate static let oneQuestion = """
     # Your response
     Reply with exactly one question and nothing else: no greeting, no comment, no lead-in.
-    - Under 20 words, one sentence, open (not yes or no).
-    - About a concrete detail the entry mentions (a person, a moment, a choice, a feeling they named), so it's \
-    easy to answer in a line or two.
+    - Under 20 words, one sentence, open (not yes or no), easy to answer in a line or two.
+    - About the writer's own thoughts, feelings, choices or plans around something the entry mentions.
+    - Never ask what someone else (a person or an animal) said, thought or felt, and never assume something \
+    happened that the entry doesn't say.
     - Ask something the entry doesn't already answer.
 
     # Example (a different entry)
     Entry: "Finally fixed the squeaky gate. Took three trips to the hardware store."
     Good: "What made today the day you finally fixed the gate?"
+    Bad, invents: "What did the clerk at the hardware store tell you?"
     """
 
     /// Encourage: warmer, about what they did or handled, no question.
     nonisolated fileprivate static let encouragement = """
     # Your response
-    Two or three short, warm sentences, under 60 words, and no question.
-    - Name something specific the writer did, handled, noticed or enjoyed in this entry, and say why it's good \
-    in plain words.
-    - If the entry is hard, acknowledge that plainly first, then point to one thing they did that helped or showed \
-    care. Never tell them how to feel and don't promise things will be fine.
-    - Sound like a friend, not a poster: no exclamation marks in a row, no "you've got this", no grand statements.
+    Two short, warm sentences, under 45 words, and no question.
+    - Pick one thing the writer did, chose or noticed in this entry and say plainly why it counts. Don't retell \
+    the entry, and don't start with the date.
+    - If the entry is hard, acknowledge that in a few words first. Never tell them how to feel and don't promise \
+    things will be fine.
+    - Sound like a friend, not a poster: no "you've got this", no grand statements.
 
     # Example (a different entry)
     Entry: "Rough day. Called Dad even though we're still not great, just to check in."
-    Good: "A rough day, and you still picked up the phone to check on your dad. That's not easy when things \
-    between you are still raw, and you did it anyway."
-
+    Good: "Calling your dad while things are still raw takes more than it looks like. Doing it on a rough day counts double."
+    Bad, retells it: "Rough day, and you called your dad to check in."
     """
 
     /// What a reflection chat leaves in the entry: the question the writer was asked, reworded
