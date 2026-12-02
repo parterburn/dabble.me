@@ -1,32 +1,16 @@
-Opens on a Mac again: the last build quit right away on Apple silicon Macs ("Dabble Me cannot be opened because of a problem"). Apple's Journaling Suggestions framework, behind "Moments from your iPhone", isn't on a Mac, and the app required it. It now uses it only where it's there.
-
-Also new: plainer Reflections with two other angles, dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
+The composer's bar on a Mac and on an iPad with a keyboard: the bar with photos, Bold, hashtags, the lightbulb and the mic now sits along the bottom of the entry you're writing. Before, on a Mac it was stuck to the bottom of the whole window, under On This Day and far from the composer.
 
 On a Mac (Apple silicon)
-- Install this build from TestFlight and open Dabble Me. It opens to Today.
-- Write a new entry and open the lightbulb's Writing ideas. There's no "Add a moment from your iPhone" row (Moments are iPhone-only), and nothing quits.
-- Hold the lightbulb: Moments don't open, and nothing quits.
+- Open Today and tap the pencil. The composer opens in the middle of the window with the bar along its bottom edge, inside the composer.
+- The bar stays there while you click away from the text, so photos and the lightbulb are always in reach.
+- Tap #, the lightbulb and the photo button in turn: each row opens just above the bar, inside the composer, and closes again.
+- Write enough to fill the composer: the last lines scroll clear of the bar.
+- Resize the window: the bar keeps to the composer's bottom edge.
+- Same when editing an entry (Edit from an open entry), and in Settings → Template.
 
-On an iPhone
-- Write a new entry, open Writing ideas and tap "Add a moment from your iPhone". Apple's Moments sheet opens. Pick one: its words (and photos, on PRO) go into the entry as before.
-- Hold the lightbulb: the Moments sheet opens, as before.
+On an iPad with a hardware keyboard (Magic Keyboard, Smart Keyboard or Bluetooth)
+- Open the composer: the bar is along the composer's bottom edge, not at the bottom of the screen.
+- Detach the keyboard while writing: the on-screen keyboard comes up with the bar on top of it, as before. Reattach it: the bar goes back to the composer's bottom edge.
 
-On an iPad
-- Writing ideas has no Moments row, as before, and the composer works normally.
-
-Dictation in Reflection and Stats
-- With Settings → Dictation on, a reflection's reply field and the Stats Overview's question field have the composer's mic beside them.
-- Tap the mic, talk, then tap Done (or the mic): the words go into the field once you stop, not as you speak. Holding the mic records until you let go.
-- While it's recording, the X drops what you said and Send waits.
-- Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
-
-Reflection from Actions
-- On Today, swipe an On This Day entry and tap Actions: only the Actions sheet opens, not the entry behind it.
-- Tap Reflection there. It opens once Actions has closed, with the X inside its grey circle and the reply field at the bottom.
-- Same from the Journal and Search lists, and from an open entry's Actions. Edit and Open from Actions still work.
-
-Plainer Reflection, and other angles
-- Reflect on a few entries (an everyday one, a hard one). The reflection should be short and plain, name real details from the entry, and end with one bold question. No "anchors", "chaos" or life lessons.
-- Under it, "Try another angle": tap Just Ask for a single bold question and nothing else. Tap Encourage for a couple of warm, specific sentences and no question. Tap Reflect to go back; it's instant.
-- Reply to any of them: the row goes away and the conversation follows on from what you saw. Sum Up & Add to Entry still works.
-- On iOS 27, a photo entry with few words still gets a reflection from its photo, in each angle.
+On an iPad without a keyboard, and on an iPhone
+- Nothing changes: the bar rides on top of the on-screen keyboard, and swiping down on the text hides both.
