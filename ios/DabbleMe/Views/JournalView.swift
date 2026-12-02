@@ -57,6 +57,9 @@ struct JournalView: View {
     @State private var showingProInfo = false
     @State private var scrollProgress: CGFloat = 0
     @State private var isScrolling = false
+    /// The entries on screen now (their days), for Jump to a Day from the scrubber to open on
+    /// the day being read. A plain box, not observed: rows coming and going don't redraw the list.
+    @State private var onScreen = OnScreenRows()
 
     /// Entries open beside the list: a wide screen, and a view that opens entries (Stats doesn't).
     private var showsPane: Bool { sizeClass == .regular && mode != .stats }
@@ -337,6 +340,8 @@ struct JournalView: View {
                         jump?.cancel()
                         jump = Task { await settle(proxy, on: month) }
                     }, onTap: {
+                        // On the month of the entry at the top of the screen (the newest showing).
+                        if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
                         model.showsDayPicker = true
                     })
                 }
@@ -395,6 +400,8 @@ struct JournalView: View {
                         .entryRowMenu(entry, actions: actions) { open(EntryRoute(id: entry.id)) }
                         .timelineRowLayout()
                         .listRowBackground(openRowBackground(entry.id))
+                        .onAppear { onScreen.days[entry.id] = entry.date }
+                        .onDisappear { onScreen.days[entry.id] = nil }
                 }
             } header: {
                 MonthHeader(title: month.title)
@@ -543,4 +550,9 @@ extension Binding where Value == Bool {
     static func present<T: Sendable>(_ optional: Binding<T?>) -> Binding<Bool> {
         Binding(get: { optional.wrappedValue != nil }, set: { if !$0 { optional.wrappedValue = nil } })
     }
+}
+
+/// The Journal's rows on screen, by entry id: each one's day ("2025-11-07").
+private final class OnScreenRows {
+    var days: [Int: String] = [:]
 }

@@ -46,6 +46,7 @@ struct RandomEntrySheet: View {
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
     @AppStorage(ReadingTextSize.storageKey) private var textSize = ReadingTextSize.standard
     @AppStorage(ReadingFontStyle.storageKey) private var fontStyle = ReadingFontStyle.serif
+    @AppStorage(ShakeSetting.storageKey) private var shakeForRandomEntry = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -154,14 +155,16 @@ struct RandomEntrySheet: View {
         .accessibilityHint("Opens this entry in the Journal")
     }
 
-    /// The sheet's foot: another random memory.
+    /// The sheet's foot: another random memory. With Shake for Random Entry on, it says Shake,
+    /// a reminder that a shake does the same (a tap still works).
     private var bar: some View {
         Button { Task { await load() } } label: {
-            Label("Another", icon: "slab-arrows-rotate").frame(width: 150, height: 26)
+            Label(shakeForRandomEntry ? "Shake" : "Another", icon: "slab-arrows-rotate").frame(width: 150, height: 26)
         }
         // While another loads it waits without dimming (it would blink with every tap).
         .allowsHitTesting(!isLoading)
-        .accessibilityHint("Shows another random memory")
+        .accessibilityLabel("Another")
+        .accessibilityHint(shakeForRandomEntry ? "Shows another random memory. Shaking the phone does too." : "Shows another random memory")
         .filledButtonStyle()
         // Medium weight, like the app's other main buttons, a size down from them.
         .fontWeight(.medium)

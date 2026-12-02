@@ -183,7 +183,14 @@ struct ComposeView: View {
     private var canSave: Bool {
         guard !isSaving, !isLoadingPhotos else { return false }
         return isNew ? ((!editor.isEmpty && !isUntouchedTemplate) || !photos.isEmpty)
-            : (!editor.isEmpty && (editor.isDirty || restoredDraft != nil || !photos.isEmpty || removesExistingPhoto || movedTo != nil))
+            : ((!editor.isEmpty || keepsAPhoto) && (editor.isDirty || restoredDraft != nil || !photos.isEmpty || removesExistingPhoto || movedTo != nil))
+    }
+
+    /// Editing: the entry will still have a photo (its own, or one being added), so it can be
+    /// saved with no words, as a new entry can.
+    private var keepsAPhoto: Bool {
+        guard case .edit(let entry) = mode else { return !photos.isEmpty }
+        return !photos.isEmpty || (!removesExistingPhoto && (entry.imageURL != nil || entry.imageProcessing))
     }
 
     /// There's something to keep as a draft: words, photos, or a removed photo.

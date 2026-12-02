@@ -61,9 +61,18 @@ struct TodayView: View {
                         // Today's date titles the day's section. No year: it's always today.
                         // Once today's written, a pencil at the far right edits it (PRO).
                         HStack(spacing: 8) {
-                            SectionTitle(today.day?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? today.date,
-                                         icon: "slab-calendar")
-                                .accessibilityLabel(today.day?.long ?? today.date)
+                            // Tapped: Jump to a Day's calendar, on this month.
+                            Button {
+                                model.dayPickerOpensOn = nil
+                                model.showsDayPicker = true
+                            } label: {
+                                SectionTitle(today.day?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? today.date,
+                                             icon: "slab-calendar")
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain) // the title's own black (and only this button takes the tap)
+                            .accessibilityLabel(today.day?.long ?? today.date)
+                            .accessibilityHint("Opens Jump to a Day")
                             Spacer(minLength: 8)
                             if let entry = today.entry, model.me?.canEdit == true {
                                 editTodayButton(entry)
@@ -447,6 +456,8 @@ struct TodayView: View {
         let showsDots = days?.contains(true) == true
         return Button {
             if let rewindYear { rewindTapped = rewindYear }
+            // The dots go straight to the days they stand for: this year's grid, zoomed in.
+            model.statsFocusLastDays = rewindYear == nil && showsDots
             model.selectedTab = .journal
             model.statsRequest += 1
         } label: {
@@ -601,8 +612,8 @@ private extension View {
 
 /// The last five days as a row of marks, oldest first and today's last. A written day is
 /// filled; a day with no entry is an open ring in the same color. Up to five and no further:
-/// nothing to lose that can't be had back within the week. The widget draws the same row;
-/// Stats says what it means.
+/// nothing to lose that can't be had back within the week. The widget draws the same row, and
+/// Stats' grid of days uses the same marks.
 struct LastFiveDays: View {
     let days: [Bool]
     var size: CGFloat = 8

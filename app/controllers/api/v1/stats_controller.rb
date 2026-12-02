@@ -23,6 +23,12 @@ module Api
                        photos: photos_in(first) }
       end
 
+      # GET /api/v1/stats/entries — every day with an entry (its words, whether it has a photo, its
+      # hashtags; never its text), for the questions the app answers about Stats by counting them.
+      def entries
+        render json: StatsHistory.new(current_user).as_json
+      end
+
       private
 
       # { "2024-03-02" => photo URL }: the year's days with a photo, for thumbnails in the grid.

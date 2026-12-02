@@ -83,6 +83,7 @@ Rails.application.routes.draw do
       get 'search', to: 'searches#show'
       get 'stats', to: 'stats#show'
       get 'stats/days', to: 'stats#days'
+      get 'stats/entries', to: 'stats#entries'
       get 'reminders', to: 'reminders#show'
       get 'hashtags', to: 'hashtags#index'
       resource :email_schedule, only: %i[show update]
