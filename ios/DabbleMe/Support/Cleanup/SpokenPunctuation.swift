@@ -55,20 +55,25 @@ nonisolated enum SpokenPunctuation {
         let folded: String
     }
 
-    /// Whether `word`, between an article and a noun, reads as an adjective ("a stressful thing").
-    /// Tagged in that frame, not alone: on its own a word is guessed at, and iOS 27's tagger
-    /// guesses "real" is an adverb ("real good"), which turned "a real question mark" into "a real?".
-    /// In the frame both iOS 26 and 27 read it as describing the noun, and "store" (as in "the
-    /// store period") still reads as a noun.
+    /// Whether `word`, between an article and a punctuation name, describes it ("a stressful
+    /// period", "a real question mark") rather than ending a clause ("the store period").
+    /// Asked of the tagger twice, alone and in a frame ("It was a real thing."), since its guess
+    /// changes between iOS versions: iOS 27 reads "real" alone as an adverb ("real good"), which
+    /// turned "a real question mark" into "a real?". After an article, an adverb is describing
+    /// the noun too, so that counts.
     fileprivate static func isAdjective(_ word: String) -> Bool {
-        let frame = "It was a \(word.lowercased()) thing."
+        let word = word.lowercased()
+        if let alone = lexicalClass(at: word.startIndex, in: word), alone == .adjective || alone == .adverb { return true }
+        let frame = "It was a \(word) thing."
+        guard let spot = frame.range(of: " \(word) ") else { return false }
+        return lexicalClass(at: frame.index(after: spot.lowerBound), in: frame) == .adjective
+    }
+
+    private static func lexicalClass(at index: String.Index, in text: String) -> NLTag? {
         let tagger = NLTagger(tagSchemes: [.lexicalClass])
-        tagger.string = frame
-        tagger.setLanguage(.english, range: frame.startIndex..<frame.endIndex)
-        guard let range = frame.range(of: " \(word.lowercased()) ") else { return false }
-        let start = frame.index(after: range.lowerBound)
-        let (tag, _) = tagger.tag(at: start, unit: .word, scheme: .lexicalClass)
-        return tag == .adjective
+        tagger.string = text
+        tagger.setLanguage(.english, range: text.startIndex..<text.endIndex)
+        return tagger.tag(at: index, unit: .word, scheme: .lexicalClass).0
     }
 
     fileprivate static func fold(_ text: String) -> String {
