@@ -126,4 +126,11 @@ struct StatsQuestionsTests {
         #expect(answer.rows.map(\.count) == [1, 2])
         #expect(answer.rows.map(\.label) == ["Week of Dec 29, 1969", "Week of Dec 22, 1969"])
     }
+
+    @Test func aYearOfOneMonthIsThatMonthsDays() {
+        let march = (1...31).map { StatsHistory.Day(date: String(format: "2026-03-%02d", $0), words: 1) }
+        let ledger = StatsLedger(StatsHistory(today: "2026-12-02", days: [.init(date: "2026-01-01", words: 1)] + march))!
+        let answer = ledger.answer(.init(measure: .entries, math: .average, per: .year, fromYear: 2026, toYear: 2026, month: 3))
+        #expect(answer.text == "You write about 31 entries a year in March 2026.")
+    }
 }

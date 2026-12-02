@@ -419,7 +419,10 @@ struct StatsLedger: Sendable {
             // Calendar days in the month asked about (not only its Sundays: "a week on Sundays"
             // is per calendar week, so the day-of-week filter belongs in the count alone).
             let span = max(start <= end ? (start...end).filter { coveredDay($0, question, weekdays: false) }.count : 0, 1)
-            let length = question.per == .week ? 7.0 : question.per == .month ? 365.25 / 12 : 365.25
+            // A year (or month) of one month asked about holds only that month's days.
+            let monthDays = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+            let length = question.per == .week ? 7.0
+                : question.month.map { monthDays[$0 - 1] } ?? (question.per == .month ? 365.25 / 12 : 365.25)
             let rate = Double(total) / Double(span) * length
             return StatsAnswer(text: "You write about \(Self.decimal(rate)) \(noun(question, Self.decimal(rate) == "1" ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first)).",
                                detail: "\(noun(question, total)) over \(plural(span, "day", "days")), at that pace.")
