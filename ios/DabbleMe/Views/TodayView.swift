@@ -61,9 +61,18 @@ struct TodayView: View {
                         // Today's date titles the day's section. No year: it's always today.
                         // Once today's written, a pencil at the far right edits it (PRO).
                         HStack(spacing: 8) {
-                            SectionTitle(today.day?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? today.date,
-                                         icon: "slab-calendar")
-                                .accessibilityLabel(today.day?.long ?? today.date)
+                            // Tapped: Jump to a Day's calendar, on this month.
+                            Button {
+                                model.dayPickerOpensOn = nil
+                                model.showsDayPicker = true
+                            } label: {
+                                SectionTitle(today.day?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? today.date,
+                                             icon: "slab-calendar")
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain) // the title's own black (and only this button takes the tap)
+                            .accessibilityLabel(today.day?.long ?? today.date)
+                            .accessibilityHint("Opens Jump to a Day")
                             Spacer(minLength: 8)
                             if let entry = today.entry, model.me?.canEdit == true {
                                 editTodayButton(entry)

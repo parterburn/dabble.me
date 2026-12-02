@@ -26,5 +26,9 @@ Stats day grid
 - With the Rewind showing in Today's corner instead, tapping it opens Stats at the top as before.
 - Pinch the grid: the circles grow and shrink, and holding a day still shows its preview.
 
+Jump to a Day from Today
+- On Today, tap today's date (next to the calendar icon). Jump to a Day opens on this month.
+- The pencil beside it still edits today's entry.
+
 Unchanged
 - Entries with words look and save exactly as before.
