@@ -45,14 +45,22 @@ struct TimelineEntryRow: View {
     /// shifts. Light Markdown; list lines ("- item") show as bullets, a divider as dashes. Web addresses are links
     /// either way (a tap on one opens it; anywhere else expands or opens the entry). #hashtags are
     /// tinted, and links once expanded.
-    private var styledText: AttributedString {
-        var source = isExpanded ? (full?.bodyText ?? previewText) : previewText
+    private var source: String {
+        let source = isExpanded ? (full?.bodyText ?? previewText) : previewText
         // Dated #tags and Spotify links at the entry's end show again under it (pills, the songs),
         // so not here as well (when this is the whole entry: a cut preview doesn't reach its end).
-        if !previewIsCut || (isExpanded && full != nil) {
-            source = RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag),
-                                               songLinks: entry.songs?.isEmpty == false, from: source)
-        }
+        guard !previewIsCut || (isExpanded && full != nil) else { return source }
+        return RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag),
+                                         songLinks: entry.songs?.isEmpty == false, from: source)
+    }
+
+    /// Words to show. An entry that's only a photo shows just the photo where it's large (Today,
+    /// the Journal), with no line over it. Beside a small photo (a compact row) "📷 Photo" stays,
+    /// standing in for the preview.
+    private var hasWords: Bool { !source.isEmpty || !hasPhoto || compact }
+
+    private var styledText: AttributedString {
+        let source = source
         if source.isEmpty { return AttributedString("📷 Photo") }
         let text = Self.tighteningParagraphGaps(in: AttributedString.journal(RichText.previewLines(source)),
                                                 fontSize: bodySize * textSize.scale, lineSpacing: lineSpacing,
@@ -131,7 +139,7 @@ struct TimelineEntryRow: View {
                     entryText
                     smallPhoto
                 }
-            } else {
+            } else if hasWords {
                 entryText
             }
             // Songs once the whole entry shows (expanded, or short enough not to need it).
@@ -150,7 +158,7 @@ struct TimelineEntryRow: View {
                     .clipShape(.rect(cornerRadius: 12))
                     // Right under the writing, as far below it as its paragraphs are apart
                     // (the stack's own gap is already there).
-                    .padding(.top, showsSongs || hasDatedTags ? 0 : max(gapBelowWriting - 10, 0))
+                    .padding(.top, showsSongs || hasDatedTags || !hasWords ? 0 : max(gapBelowWriting - 10, 0))
             }
         }
         // At least as tall as the date beside it, so a one-line entry doesn't crowd the divider.

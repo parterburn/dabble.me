@@ -659,6 +659,37 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
         expect(ImageCollageJob).not_to have_received(:perform_later)
       end
 
+      it "saves an entry with its photo and no words, as a photo-only entry" do
+        give_photo(entry)
+        patch "/api/v1/entries/#{entry.id}", params: { document: [] }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:ok)
+        expect(entry.reload.body).to eq("<p></p>")
+        expect(json["entry"]["document"]).to eq([])
+        expect(json["entry"]["body_text"]).to eq("")
+      end
+
+      it "saves no words with a new photo, but not with the only photo removed" do
+        key = photo_key(pro_user)
+        patch "/api/v1/entries/#{entry.id}", params: { document: [], uploaded_image_keys: [key] }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:ok)
+        expect(entry.reload.body).to eq("<p></p>")
+
+        other = create(:entry, user: pro_user, date: Time.zone.local(2026, 3, 2, 12), body: "<p>Words</p>")
+        give_photo(other)
+        patch "/api/v1/entries/#{other.id}", params: { document: [], remove_image: true }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(other.reload.body).to eq("<p>Words</p>")
+      end
+
+      it "merges a photo-only entry into another day without an empty rule" do
+        give_photo(entry)
+        entry.update_column(:body, "<p></p>")
+        other = create(:entry, user: pro_user, date: Time.zone.local(2026, 3, 2, 12), body: "<p>Words</p>")
+        patch "/api/v1/entries/#{entry.id}", params: { date: "2026-03-02", merge: true, document: [] }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:ok)
+        expect(other.reload.body).to eq("<p>Words</p>")
+      end
+
       it "refuses more photos than a collage holds, and other people's uploads" do
         give_photo(entry)
         patch "/api/v1/entries/#{entry.id}", params: { uploaded_image_keys: Array.new(8) { photo_key(pro_user) } }, headers: auth(pro_user), as: :json

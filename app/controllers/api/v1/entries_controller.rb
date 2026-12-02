@@ -152,24 +152,31 @@ module Api
           end
         end
 
-        if params.key?(:document)
-          html = document_html
-          return if performed?
-          if Rails::HTML5::FullSanitizer.new.sanitize(html).strip.blank?
-            return render_error(:unprocessable_content, 'invalid', 'Entry cannot be blank. Delete the entry instead.')
-          end
-
-          @entry.body = html
-        end
-
         photo_keys = Array(params[:uploaded_image_keys]).map { |key| key.to_s.strip }.compact_blank.uniq
         unless photo_keys.all? { |key| Mcp::PresignedImageUpload.key_allowed_for_user?(current_user, key) }
           return render_error(:unprocessable_content, 'invalid', 'A photo upload is not valid for this account.')
         end
 
         remove_image = ActiveModel::Type::Boolean.new.cast(params[:remove_image])
-        @entry.remove_image = true if remove_image && @entry.image_stored?
         keeps_photo = @entry.image_stored? && !remove_image
+
+        if params.key?(:document)
+          html = document_html
+          return if performed?
+          if Rails::HTML5::FullSanitizer.new.sanitize(html).strip.blank?
+            # No words is fine when the entry still has a photo (as on create): stored the way
+            # a photo-only entry is created.
+            unless keeps_photo || photo_keys.any?
+              return render_error(:unprocessable_content, 'invalid', 'Entry cannot be blank. Delete the entry instead.')
+            end
+
+            html = '<p></p>'
+          end
+
+          @entry.body = html
+        end
+
+        @entry.remove_image = true if remove_image && @entry.image_stored?
         if photo_keys.size + (keeps_photo ? 1 : 0) > CollageGenerator::MAX_IMAGES
           return render_error(:unprocessable_content, 'invalid', "An entry can have up to #{CollageGenerator::MAX_IMAGES} photos.")
         end
@@ -203,7 +210,9 @@ module Api
           body = document_html
           return if performed?
         end
-        other.body = [other.body.presence, body.presence].compact.join('<hr>')
+        # (A photo-only entry's empty paragraph adds no rule or blank line to the other's text.)
+        texts = [other.body, body].select { |html| Rails::HTML5::FullSanitizer.new.sanitize(html.to_s).strip.present? }
+        other.body = texts.join('<hr>').presence || other.body
         # Its photo (unless it's being removed) and any added in this edit. Checked before anything
         # is saved or deleted: a bad upload or too many photos leaves both entries as they were.
         keys = Array(params[:uploaded_image_keys]).map { |key| key.to_s.strip }.compact_blank.uniq
