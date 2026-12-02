@@ -119,4 +119,11 @@ struct StatsQuestionsTests {
         let each = ledger.answer(.init(measure: .wordsPerEntry, math: .breakdown, per: .year))
         #expect(each.rows.map(\.count) == [900, 100])
     }
+
+    @Test func weeksBefore1970StartOnMonday() {
+        let ledger = StatsLedger(StatsHistory(today: "1970-01-04", days: ["1969-12-22", "1969-12-23", "1969-12-29"].map { .init(date: $0, words: 1) }))!
+        let answer = ledger.answer(.init(measure: .entries, math: .breakdown, per: .week))
+        #expect(answer.rows.map(\.count) == [1, 2])
+        #expect(answer.rows.map(\.label) == ["Week of Dec 29, 1969", "Week of Dec 22, 1969"])
+    }
 }

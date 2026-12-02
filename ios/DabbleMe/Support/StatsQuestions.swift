@@ -269,7 +269,9 @@ struct StatsLedger: Sendable {
             }
         case .week:
             // Monday-to-Sunday weeks, labeled by their Monday.
-            func monday(_ ordinal: Int) -> Int { ordinal - ((ordinal + 3) % 7) } // 1970-01-01 was a Thursday
+            // 1970-01-01 was a Thursday; days before it have negative ordinals, so the remainder is
+            // kept in 0...6.
+            func monday(_ ordinal: Int) -> Int { ordinal - (((ordinal + 3) % 7) + 7) % 7 }
             let startDay = startYear == first.year ? first.ordinal : (Self.day(String(format: "%04d-01-01", startYear), words: 0, photo: false, tags: [])?.ordinal ?? first.ordinal)
             let endDay = endYear == today.year ? today.ordinal : (Self.day(String(format: "%04d-12-31", endYear), words: 0, photo: false, tags: [])?.ordinal ?? today.ordinal)
             var week = monday(startDay)
