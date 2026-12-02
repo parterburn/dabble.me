@@ -253,13 +253,35 @@ enum JournalIntelligence {
         // The last sentence that asks something, or all of it.
         let question: String
         if let mark = plain.lastIndex(of: "?") {
-            let before = plain[..<mark]
-            let start = before.lastIndex(where: { ".!?\n".contains($0) }).map { plain.index(after: $0) } ?? plain.startIndex
+            let start = sentenceStart(in: plain, before: mark)
             question = String(plain[start...mark]).trimmingCharacters(in: .whitespaces)
         } else {
             question = plain
         }
         return question.isEmpty ? text : "**\(question)**"
+    }
+
+    /// Words that end in a period without ending a sentence ("Dr. Smith").
+    nonisolated private static let abbreviations: Set<String> = ["dr", "mr", "mrs", "ms", "st", "jr", "sr", "vs", "mt", "ft", "no", "etc", "approx"]
+
+    /// Where the sentence ending at `end` starts: just after the last ".", "!" or "?" before it that's
+    /// followed by a space or line break and isn't an abbreviation or an initial. "3.5 miles" and
+    /// "Dr. Smith" stay in one piece.
+    nonisolated static func sentenceStart(in text: String, before end: String.Index) -> String.Index {
+        var i = end
+        while i > text.startIndex {
+            i = text.index(before: i)
+            guard ".!?\n".contains(text[i]) else { continue }
+            if text[i] == "\n" { return text.index(after: i) }
+            let next = text.index(after: i)
+            guard next < end, text[next].isWhitespace else { continue } // a decimal, or "?!"
+            if text[i] == "." {
+                let word = text[..<i].split(whereSeparator: { !$0.isLetter }).last.map { $0.lowercased() } ?? ""
+                if abbreviations.contains(word) || (word.count == 1 && text[text.index(before: i)].isUppercase) { continue }
+            }
+            return next
+        }
+        return text.startIndex
     }
 
     #if canImport(FoundationModels)

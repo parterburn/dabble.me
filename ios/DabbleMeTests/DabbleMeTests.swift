@@ -842,6 +842,12 @@ struct ReflectionStyleTests {
         #expect(JournalIntelligence.shaped("**What made today the day you fixed the gate?**", as: .ask)
             == "**What made today the day you fixed the gate?**")
         #expect(JournalIntelligence.shaped("\"Who called first, you or Mom?\"", as: .ask) == "**Who called first, you or Mom?**")
+        // Periods inside the question aren't sentence ends.
+        #expect(JournalIntelligence.shaped("How did running 3.5 miles make you feel?", as: .ask)
+            == "**How did running 3.5 miles make you feel?**")
+        #expect(JournalIntelligence.shaped("Nice. What did you make of Dr. Smith's advice?", as: .ask)
+            == "**What did you make of Dr. Smith's advice?**")
+        #expect(JournalIntelligence.shaped("What would J. R. have done there?", as: .ask) == "**What would J. R. have done there?**")
     }
 
     @Test func otherStylesAreLeftAsWritten() {
