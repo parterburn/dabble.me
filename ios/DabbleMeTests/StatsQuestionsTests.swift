@@ -118,6 +118,9 @@ struct StatsQuestionsTests {
         #expect(most.detail == "About 500 words an entry overall (1,000 words over 2 entries).")
         let each = ledger.answer(.init(measure: .wordsPerEntry, math: .breakdown, per: .year))
         #expect(each.rows.map(\.count) == [900, 100])
+        let average = ledger.answer(.init(measure: .wordsPerEntry, math: .average))
+        #expect(average.text.hasPrefix("You write about 500 words an entry"))
+        #expect(average.rows.isEmpty)
     }
 
     @Test func weeksBefore1970StartOnMonday() {

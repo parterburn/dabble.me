@@ -135,9 +135,10 @@ struct StatsLedger: Sendable {
         if let from = question.fromYear, let to = question.toYear, from > to { (question.fromYear, question.toYear) = (to, from) }
         if question.measure == .hashtag, question.hashtag == nil { question.measure = .topHashtags }
         if question.measure == .entries, question.hashtag != nil { question.measure = .hashtag }
-        // "On average" with nothing to average over: words per entry, or entries a year.
+        // "On average" with nothing to average over: words per entry, or entries a year. Words per
+        // entry is already an average per entry, so it stays ungrouped.
         if question.math == .average, question.per == .none {
-            if question.measure == .words { question.measure = .wordsPerEntry } else { question.per = .year }
+            if question.measure == .words { question.measure = .wordsPerEntry } else if question.measure != .wordsPerEntry { question.per = .year }
         }
         // Most/least/each with nothing to group by: by year.
         if [.most, .least, .breakdown].contains(question.math), question.per == .none,
