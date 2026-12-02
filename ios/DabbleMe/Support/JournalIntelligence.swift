@@ -146,7 +146,8 @@ enum JournalIntelligence {
                 throw Failure.declined
             } catch {
                 // The photo didn't go (too big, an unreadable image, a model without images):
-                // the words alone, as before.
+                // the words alone, as before, when there are enough of them.
+                if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw error }
             }
         }
         #endif
