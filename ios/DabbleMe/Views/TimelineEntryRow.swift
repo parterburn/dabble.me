@@ -387,7 +387,7 @@ private struct EntryActionSheets: ViewModifier {
             }
             .sheet(item: $actions.sheet) { entry in
                 EntryActionsSheet(entry: entry, canOpen: true,
-                                  canReflect: JournalIntelligence.isEnabled(for: model.me) && !entry.bodyText.isEmpty,
+                                  canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
                     actions.sheet = nil

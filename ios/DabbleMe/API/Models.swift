@@ -194,6 +194,9 @@ struct EntryDetail: Decodable, Sendable, Identifiable, Hashable {
     var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     /// The entry's edit page on the web (`/entries/499512/edit`), for one the app can't edit.
     var webEditURL: URL { URL(string: "/entries/\(id)/edit", relativeTo: webUrl)?.absoluteURL ?? webUrl }
+    /// Enough words for a Reflection to have something to go on: more than five (a photo-only
+    /// entry, or a line of hashtags, has nothing to reflect on).
+    var hasWordsToReflectOn: Bool { bodyText.split(whereSeparator: \.isWhitespace).count > 5 }
 
     var summary: EntrySummary {
         // The whole text as the preview, so nothing's left to load; songs and dated tags carry over.
