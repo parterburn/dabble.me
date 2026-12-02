@@ -37,5 +37,10 @@ Reflection needs a few words
 Jump to a Day from the Journal's scroller
 - In the Journal, scroll down a few months, then tap (don't drag) the tab on the right edge. Jump to a Day opens on the month you were reading, not this month.
 
+Reflections see the photo (iOS 27)
+- On iOS 27, reflect on an entry that has words and a photo. The reflection can draw on what's in the photo, not just the words.
+- On iOS 26, reflections work as before, from the words alone.
+- If the photo can't be read, the reflection still comes, from the words.
+
 Unchanged
 - Entries with words look and save exactly as before.

@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Observation
 
 /// App-wide state: auth, the signed-in account, Today, and the journal timeline. Detail,
@@ -834,8 +835,20 @@ final class AppModel {
         let today = today?.day ?? JournalDay(localDate: .now)
         let text = try await JournalIntelligence.reflection(on: entry.bodyText, date: entry.day?.long ?? entry.date,
                                                             ago: entry.day?.ago(from: today) ?? "",
-                                                            today: today.long, firstName: me?.firstName, recent: [])
+                                                            today: today.long, firstName: me?.firstName, recent: [],
+                                                            photo: await reflectionPhoto(for: entry))
         return EntryReflection(date: entry.day?.long ?? entry.date, text: text)
+    }
+
+    /// The entry's photo for its reflection, on iOS 27 (where the on-device model takes images):
+    /// a mid-size copy, which is plenty for the model and quick to fetch. Nil without one, or if
+    /// it doesn't load (the reflection goes on from the words).
+    private func reflectionPhoto(for entry: EntryDetail) async -> CGImage? {
+        guard #available(iOS 27.0, *), !entry.imageProcessing,
+              let url = entry.summary.thumbnailURL(width: 1024),
+              let download = try? await URLSession.shared.data(from: url),
+              let source = CGImageSourceCreateWithData(download.0 as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
     func emailSchedule() async throws -> EmailSchedule {

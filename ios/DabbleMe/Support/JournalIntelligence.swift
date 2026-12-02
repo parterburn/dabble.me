@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import NaturalLanguage
 #if canImport(FoundationModels)
@@ -129,17 +130,54 @@ enum JournalIntelligence {
     }
 
     /// A short, warm response to an entry, ending with a question: the on-device version of the
-    /// web's reflection (Entry::AiAssistant#as_life_coach), minus images.
+    /// web's reflection (Entry::AiAssistant#as_life_coach). With `photo` (the entry's own, on iOS 27,
+    /// where the on-device model takes images), the model sees it too.
     /// `ago` is how long before `today` the entry was written ("Today", "Yesterday", "1 year, 35 days ago").
-    static func reflection(on text: String, date: String, ago: String, today: String, firstName: String?, recent: [String]) async throws -> String {
+    static func reflection(on text: String, date: String, ago: String, today: String, firstName: String?, recent: [String],
+                           photo: CGImage? = nil) async throws -> String {
         let context = recent.isEmpty ? "" : "\n\nMy other recent entries, with their dates (context only, if relevant):\n" + recent.joined(separator: "\n")
         let name = firstName.map { "My name is \($0). " } ?? ""
-        return try await respond(
-            instructions: lifeCoach,
-            journalText: true,
-            prompt: "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)"
-        )
+        let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)"
+        #if canImport(FoundationModels)
+        if let photo, #available(iOS 27.0, *), SystemLanguageModel.default.isAvailable {
+            do {
+                return try await respond(instructions: lifeCoach, prompt: prompt + photoNote, photo: photo)
+            } catch Failure.declined {
+                throw Failure.declined
+            } catch {
+                // The photo didn't go (too big, an unreadable image, a model without images):
+                // the words alone, as before.
+            }
+        }
+        #endif
+        return try await respond(instructions: lifeCoach, journalText: true, prompt: prompt)
     }
+
+    /// Under the entry when its photo goes with it.
+    private static let photoNote = "\n\nThe photo attached is the one I added to this entry. Use what's in it only where it adds to the reflection; don't just describe it."
+
+    #if canImport(FoundationModels)
+    /// `respond`, with the entry's photo attached (iOS 27's on-device model takes images). Under the
+    /// guardrails for the writer's own text, as a reflection's words are.
+    @available(iOS 27.0, *)
+    private static func respond(instructions: String, prompt: String, photo: CGImage) async throws -> String {
+        let session = LanguageModelSession(model: SystemLanguageModel(guardrails: .permissiveContentTransformations), instructions: instructions)
+        let reply: String
+        do {
+            reply = try await session.respond {
+                prompt
+                Attachment(photo)
+            }.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        } catch let error as LanguageModelSession.GenerationError {
+            switch error {
+            case .guardrailViolation, .refusal: throw Failure.declined
+            default: throw error
+            }
+        }
+        guard !reply.isEmpty else { throw Failure.noAnswer }
+        return reply
+    }
+    #endif
 
     private static let lifeCoach = """
     # Role
