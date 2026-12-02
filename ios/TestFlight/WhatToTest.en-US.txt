@@ -15,5 +15,9 @@ Today and Journal
 - The same entry in the Journal shows just the photo too.
 - Where the photo is small (On This Day rows, and compact rows beside an open entry on iPad or an open iPhone Duo), "📷 Photo" still shows next to it.
 
+A Random Memory
+- With Settings → Shake for Random Entry on, the button at the bottom of A Random Memory says "Shake". Tapping it still shows another memory, and so does shaking.
+- Turn the setting off: the button says "Another" again.
+
 Unchanged
 - Entries with words look and save exactly as before.
