@@ -1,18 +1,11 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# This workflow integrates Brakeman with GitHub's Code Scanning feature
-# Brakeman is a static analysis security vulnerability scanner for Ruby on Rails applications
-
+# Brakeman is a static analysis security scanner for Rails. Results go to
+# the repository's Code Scanning alerts (Security tab).
 name: Brakeman Scan
 
 on:
   push:
     branches: [ "main" ]
   pull_request:
-    # The branches below must be a subset of the branches above
     branches: [ "main" ]
   schedule:
     - cron: '30 8 * * 3'
@@ -28,31 +21,27 @@ jobs:
       actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
     name: Brakeman Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Skip the production gems that need system libraries (pg, vips, ...).
+      # The linters live in the development+test group.
+      BUNDLE_ONLY: test
     steps:
-    # Checkout the repository to the GitHub Actions runner
-    - name: Checkout
-      uses: actions/checkout@v4
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-    # Customize the ruby version depending on your needs
-    - name: Setup Ruby
-      uses: ruby/setup-ruby@55283cc23133118229fd3f97f9336ee23a179fcf # v1.146.0
+    # Reads the Ruby version from .ruby-version, same as the test workflow.
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1.343.0
       with:
-        ruby-version: '2.7'
+        bundler-cache: true
 
-    - name: Setup Brakeman
-      env:
-        BRAKEMAN_VERSION: '4.10' # SARIF support is provided in Brakeman version 4.10+
-      run: |
-        gem install brakeman --version $BRAKEMAN_VERSION
-
-    # Execute Brakeman CLI and generate a SARIF output with the security issues identified during the analysis
+    # Brakeman exits non-zero when it finds warnings; keep going so they
+    # are uploaded as alerts instead of failing the build.
     - name: Scan
       continue-on-error: true
-      run: |
-        brakeman -f sarif -o output.sarif.json .
+      run: bundle exec brakeman --no-pager -f sarif -o output.sarif.json .
 
-    # Upload the SARIF file generated in the previous step
     - name: Upload SARIF
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: output.sarif.json

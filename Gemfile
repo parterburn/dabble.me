@@ -98,6 +98,10 @@ group :development, :test do
   gem 'faker'
   gem "rspec-rails", "~> 8.0"
   gem 'listen'
+
+  # Linters. Run in CI by .github/workflows/rubocop.yml and brakeman.yml.
+  gem "brakeman", require: false
+  gem "rubocop", require: false
 end
 
 group :development do

@@ -70,7 +70,7 @@ Or simply `bundle exec rake` with the same env vars.
 
 - The `libheif1` .deb URL in `Aptfile` targets Debian and may have dependency conflicts on Ubuntu 24.04. Use the Ubuntu-packaged `libheif1` instead. The `libvips42t64` runtime package must be explicitly installed (the `-dev` package alone is insufficient).
 - `tmp/pids/` directory must exist before starting Puma in cluster mode; create it with `mkdir -p tmp/pids`.
-- `.rubocop.yml` exists but `rubocop` is not in the Gemfile — it is not part of the standard dev workflow.
+- RuboCop runs in CI and blocks PRs: `bundle exec rubocop` (`bundle exec rubocop -a path/to/new_file.rb` fixes most; avoid `-a` on whole old files, it rewrites every quote). Pre-existing offenses are grandfathered in `.rubocop_todo.yml`; don't add new entries to it, fix the code instead. New code uses double-quoted strings.
 - `npm run build:css` builds marketing page Tailwind CSS to `public/marketing.css`. Run it after `npm install`.
 - `npm run build:css:app` builds `public/app-tailwind.css` for logged-in pages restyled with Tailwind (`watch:css:app` while editing). The output is committed, and CI fails if it is stale, so rebuild and commit it after changing a restyled view or `app/frontend/stylesheets/app.tailwind.css`.
   - A page opts in with `<% content_for :tailwind, true %>` and a `<div class="tw …">` wrapper (see `devise/registrations/edit.html.erb`). Add the view to the `@source` list in `app.tailwind.css`; Tailwind scans nothing else.
