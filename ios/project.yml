@@ -38,6 +38,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: true
+        # Macs (the iPad app on Apple silicon) have no JournalingSuggestions framework, and a
+        # strong link to it stops the app from opening there at all (dyld: Library not loaded).
+        # Weak, it's simply missing on a Mac; Moment.isAvailable keeps the app from touching it.
+        # Any other iPhone-only framework needs the same (ci_post_xcodebuild.sh checks this one).
+        OTHER_LDFLAGS: ["$(inherited)", "-weak_framework", "JournalingSuggestions"]
       configs:
         Debug:
           DABBLE_BASE_URL: http://localhost:3000

@@ -266,8 +266,9 @@ struct DictatedField<Field: View, Send: View>: View {
         // A tap in the hand as it starts, and another as it stops (as in the composer).
         .sensoryFeedback(.impact(weight: .medium), trigger: dictation.state) { (_: Dictation.State, now: Dictation.State) in now == .listening }
         .sensoryFeedback(.impact(weight: .light), trigger: dictation.state) { (was: Dictation.State, now: Dictation.State) in was == .listening && now != .listening }
-        // Leaving the app mid-recording: what was said is written in.
-        .onChange(of: scenePhase) { _, phase in if phase != .active { dictation.stop() } }
+        // Leaving the app mid-recording: what was said is written in. Only on going to the
+        // background: the microphone prompt makes the scene inactive while it's asking.
+        .onChange(of: scenePhase) { _, phase in if phase == .background { dictation.stop() } }
         // The speech model loaded once the sheet's settled, so a tap records at once.
         .task {
             try? await Task.sleep(for: .milliseconds(400))
