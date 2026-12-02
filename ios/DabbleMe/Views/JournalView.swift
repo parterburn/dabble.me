@@ -341,7 +341,7 @@ struct JournalView: View {
                         jump = Task { await settle(proxy, on: month) }
                     }, onTap: {
                         // On the month of the entry at the top of the screen (the newest showing).
-                        if let day = onScreen.days.values.max().flatMap { JournalDay($0) } { model.dayPickerOpensOn = day }
+                        if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
                         model.showsDayPicker = true
                     })
                 }
