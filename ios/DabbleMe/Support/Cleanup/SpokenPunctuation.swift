@@ -55,12 +55,19 @@ nonisolated enum SpokenPunctuation {
         let folded: String
     }
 
-    /// Whether the English dictionary reads `word` on its own as an adjective ("stressful").
+    /// Whether `word`, between an article and a noun, reads as an adjective ("a stressful thing").
+    /// Tagged in that frame, not alone: on its own a word is guessed at, and iOS 27's tagger
+    /// guesses "real" is an adverb ("real good"), which turned "a real question mark" into "a real?".
+    /// In the frame both iOS 26 and 27 read it as describing the noun, and "store" (as in "the
+    /// store period") still reads as a noun.
     fileprivate static func isAdjective(_ word: String) -> Bool {
+        let frame = "It was a \(word.lowercased()) thing."
         let tagger = NLTagger(tagSchemes: [.lexicalClass])
-        tagger.string = word
-        tagger.setLanguage(.english, range: word.startIndex..<word.endIndex)
-        let (tag, _) = tagger.tag(at: word.startIndex, unit: .word, scheme: .lexicalClass)
+        tagger.string = frame
+        tagger.setLanguage(.english, range: frame.startIndex..<frame.endIndex)
+        guard let range = frame.range(of: " \(word.lowercased()) ") else { return false }
+        let start = frame.index(after: range.lowerBound)
+        let (tag, _) = tagger.tag(at: start, unit: .word, scheme: .lexicalClass)
         return tag == .adjective
     }
 
