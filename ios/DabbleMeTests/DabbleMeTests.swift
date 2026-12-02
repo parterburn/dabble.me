@@ -854,6 +854,8 @@ struct ReflectionStyleTests {
     @Test func flowerySoundingRepliesAreCaught() {
         #expect(JournalIntelligence.soundsPurple("They're anchors in a busy week."))
         #expect(JournalIntelligence.soundsPurple("Even chaos can feel like something worth holding onto."))
+        #expect(JournalIntelligence.soundsPurple("You still showed up, and that counts."))
+        #expect(JournalIntelligence.soundsPurple("**What did the squirrel remind you about moving forward?**"))
         #expect(!JournalIntelligence.soundsPurple("You and Sam barely talked on the way down. **What were you thinking about?**"))
         #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
     }

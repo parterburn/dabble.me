@@ -203,7 +203,9 @@ enum JournalIntelligence {
     nonisolated static let purplePhrases = ["anchor", "chaos", "worth holding", "holding onto", "tapestry", "testament", "journey",
                                 "beautiful reminder", "powerful reminder", "a reminder that", "it's clear", "it’s clear",
                                 "resonat", "profound", "sanctuary", "embrace", "cherish", "soul", "weave", "woven",
-                                "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst"]
+                                "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst",
+                                // Tics from sampling: a squirrel's life lesson, and Encourage ending on "…counts".
+                                "remind you", " counts"]
 
     /// A phrase the entry uses itself ("the house was chaos") is the writer's word, so it's fine.
     nonisolated static func soundsPurple(_ reply: String, entry: String = "") -> Bool {
