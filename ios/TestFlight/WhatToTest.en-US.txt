@@ -1,64 +1,12 @@
-Photo-only entries: an entry can now be just a photo all the way through, not only when it's first written. You can edit one, save one after deleting all its words, and Today and the Journal show the full photo without a "📷 Photo" line over it. Stats' Overview now opens to answer questions about your stats, counted from your real entries.
-
-Ask about your stats
-- Journal > Stats with Apple Intelligence on: the Overview shows three lines ("…" if longer) and "Ask >". Tap it for the full text, sample questions and a field to ask your own.
-- Try the samples ("How many entries do I write per year on average?", "Which year did I write the most?") and your own ("What was my quietest month?", "And last month?"). Answers are counted from your entries, and say how.
-- "Am I happier than last year?" gets "That's not something I can count".
+Dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
 
 Dictation in Reflection and Stats
 - With Settings → Dictation on, a reflection's reply field and the Stats Overview's question field have the composer's mic beside them.
 - Tap the mic, talk, then tap Done (or the mic): the words go into the field once you stop, not as you speak. Holding the mic records until you let go.
-- While it's recording, the X drops what you said and Send waits. Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
+- While it's recording, the X drops what you said and Send waits.
+- Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
 
 Reflection from Actions
-- On Today, swipe an On This Day entry for Actions and tap Reflection (also from the Journal list, and from an open entry's Actions). Reflection opens once Actions has closed: the X sits in its grey circle and the reply field is at the bottom.
-- Edit and Open from Actions still work.
-
-Editing a photo-only entry
-- Write a new entry with only a photo and save it.
-- Tap the pencil (on Today, or on the open entry). The editor opens with the photo in its bar.
-- Add a second photo, or change the date, and tap Save. It saves.
-- Type some words and save, then edit again and delete them all. Save is still on, and the entry saves as just its photo.
-
-Still needs words or a photo
-- Edit an entry that has words and a photo. Remove the photo and delete all the words: Save stays off.
-- Edit an entry with words and no photo. Delete all the words: Save stays off.
-
-Today and Journal
-- Today's card for a photo-only entry shows just the photo, no "📷 Photo" line above it.
-- The same entry in the Journal shows just the photo too.
-- Where the photo is small (On This Day rows, and compact rows beside an open entry on iPad or an open iPhone Duo), "📷 Photo" still shows next to it.
-
-A Random Memory
-- With Settings → Shake for Random Entry on, the button at the bottom of A Random Memory says "Shake". Tapping it still shows another memory, and so does shaking.
-- Turn the setting off: the button says "Another" again.
-
-Stats day grid
-- Journal → Stats: the grid of days is circles now, like Today's five dots. Written days are filled olive (or their photo, in a circle), days that went by unwritten are an olive ring, and days still to come are light grey.
-- The "N of the last 5 days have entries" line and its dots are gone from the top of Stats.
-- On Today, tap the five dots in the corner: Stats opens scrolled straight to this year's grid, zoomed in on the last five days.
-- Tap a day gone by without an entry (a ring): a new entry opens for that day. Tapping a grey day still to come does nothing.
-
-Jump to a Day from Today
-- On Today, tap today's date (next to the calendar icon). Jump to a Day opens on this month.
-- The pencil beside it still edits today's entry.
-
-Reflection needs a few words
-- On an entry of five words or fewer with no photo, Reflection isn't offered: not in Actions, and pulling down past the entry's top doesn't start one.
-- On iOS 27, a short entry with a photo (even a photo-only one) still offers it, since the reflection can see the photo. On iOS 26 it doesn't.
-- An entry of six words or more offers it as before.
-
-Jump to a Day from the Journal's scroller
-- In the Journal, scroll down a few months, then tap (don't drag) the tab on the right edge. Jump to a Day opens on the month you were reading, not this month.
-
-Reflections see the photo (iOS 27)
-- On iOS 27, reflect on an entry that has words and a photo. The reflection can draw on what's in the photo, not just the words.
-- On iOS 26, reflections work as before, from the words alone.
-- If the photo can't be read: from the words, or a "couldn't" note if 5 or fewer.
-
-Spoken punctuation on iOS 27
-- Dictate "It's a real question mark" and "It was a stressful period": the words stay as said, not "a real?" or "a stressful."
-- Dictate "I went to the store period": it still ends with a period ("I went to the store.").
-
-Unchanged
-- Entries with words look and save exactly as before, and the rest of Stats works as before.
+- On Today, swipe an On This Day entry and tap Actions: only the Actions sheet opens, not the entry behind it.
+- Tap Reflection there. It opens once Actions has closed, with the X inside its grey circle and the reply field at the bottom.
+- Same from the Journal and Search lists, and from an open entry's Actions. Edit and Open from Actions still work.

@@ -168,7 +168,12 @@ struct TimelineEntryRow: View {
         .padding(.vertical, 6)
         .contentShape(.rect)
         .onTapGesture {
-            if !isExpanded, isTruncated { onExpand() } else { onOpen() }
+            // A tap on the swiped-open Actions button can reach the row under it too: a turn
+            // later, so that button's had its say, and not when it was the one tapped.
+            DispatchQueue.main.async {
+                guard !actions.wasJustSwiped(entry.id) else { return }
+                if !isExpanded, isTruncated { onExpand() } else { onOpen() }
+            }
         }
         // Reload the full entry whenever its summary changes (an edit, or a refresh that brought
         // new text from the web or email), not just the first time it's expanded.
@@ -180,6 +185,7 @@ struct TimelineEntryRow: View {
         // Swipe left for Actions (a tap opens).
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button {
+                actions.swiped(entry.id)
                 Task { await actions.showActions(for: entry.id, model: model) }
             } label: {
                 Label("Actions", icon: "slab-bolt")
@@ -310,6 +316,16 @@ final class EntryActions {
     var afterSheet: (() -> Void)?
     var isWorking = false
     var error: String?
+    /// The row whose Actions button was just tapped, and when (see `wasJustSwiped`).
+    @ObservationIgnored private var swipe: (id: Int, at: ContinuousClock.Instant)?
+
+    func swiped(_ id: Int) { swipe = (id, .now) }
+
+    /// Its Actions button was tapped a moment ago: a tap the row also got isn't an Open.
+    func wasJustSwiped(_ id: Int) -> Bool {
+        guard let swipe, swipe.id == id else { return false }
+        return ContinuousClock.now - swipe.at < .milliseconds(600)
+    }
 
     func showActions(for id: Int, model: AppModel) async {
         guard !isWorking else { return }
@@ -358,6 +374,25 @@ final class EntryActions {
                 reflection?.entryID = entry.id
                 reflection?.document = entry.document
             }
+            await reflect(entry, pending: pending, model: model)
+        } catch {
+            if reflection?.id == pending.id { reflection = nil }
+            if !(error is CancellationError) { self.error = error.localizedDescription }
+        }
+    }
+
+    /// From Actions, which already has the entry: the sheet opens with all of it (its date, and
+    /// the text the reply field needs), nothing to fill in later.
+    func reflect(on entry: EntryDetail, model: AppModel) async {
+        guard !isWorking, reflection == nil else { return }
+        let pending = EntryReflection(date: model.dateLine(for: entry.day, fallback: entry.date), entryText: entry.bodyText,
+                                      entryID: entry.id, document: entry.document)
+        reflection = pending
+        await reflect(entry, pending: pending, model: model)
+    }
+
+    private func reflect(_ entry: EntryDetail, pending: EntryReflection, model: AppModel) async {
+        do {
             let text = try await model.reflection(on: entry).text
             if reflection?.id == pending.id { reflection?.text = text }
         } catch {
@@ -400,7 +435,7 @@ private struct EntryActionSheets: ViewModifier {
                     actions.afterSheet = {
                         switch action {
                         case .open: open(entry.id)
-                        case .reflect: Task { await actions.reflect(on: entry.id, model: model) }
+                        case .reflect: Task { await actions.reflect(on: entry, model: model) }
                         case .edit: if entry.document != nil { actions.editing = entry } else { openURL(entry.webEditURL) }
                         case .delete: Task { await actions.delete(entry, model: model) }
                         case .web: openURL(entry.webUrl)
