@@ -1,4 +1,18 @@
-Dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
+Opens on a Mac again: the last build quit right away on Apple silicon Macs ("Dabble Me cannot be opened because of a problem"). Apple's Journaling Suggestions framework, behind "Moments from your iPhone", isn't on a Mac, and the app required it. It now uses it only where it's there.
+
+Also new: dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
+
+On a Mac (Apple silicon)
+- Install this build from TestFlight and open Dabble Me. It opens to Today.
+- Write a new entry and open the lightbulb's Writing ideas. There's no "Add a moment from your iPhone" row (Moments are iPhone-only), and nothing quits.
+- Hold the lightbulb: Moments don't open, and nothing quits.
+
+On an iPhone
+- Write a new entry, open Writing ideas and tap "Add a moment from your iPhone". Apple's Moments sheet opens. Pick one: its words (and photos, on PRO) go into the entry as before.
+- Hold the lightbulb: the Moments sheet opens, as before.
+
+On an iPad
+- Writing ideas has no Moments row, as before, and the composer works normally.
 
 Dictation in Reflection and Stats
 - With Settings → Dictation on, a reflection's reply field and the Stats Overview's question field have the composer's mic beside them.
