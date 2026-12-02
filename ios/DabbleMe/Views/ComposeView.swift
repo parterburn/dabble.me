@@ -324,8 +324,10 @@ struct ComposeView: View {
             // Photos are PRO: what PRO adds, with the plans to subscribe right there.
             .sheet(isPresented: $explainingProPhotos) { ProInfoView(feature: .photos) }
             #if canImport(JournalingSuggestions)
-            .journalingSuggestionsPicker(isPresented: $pickingMoment) { suggestion in
-                await addMoment(suggestion)
+            .momentPicker { view in
+                AnyView(view.journalingSuggestionsPicker(isPresented: $pickingMoment) { suggestion in
+                    await addMoment(suggestion)
+                })
             }
             #endif
             .confirmationDialog(momentFromAnotherDay.map { "This moment is from \(Self.momentDayName($0.day, weekday: true))." } ?? "",

@@ -45,10 +45,12 @@ struct Moment: Equatable, Sendable {
         var by: String?
     }
 
-    /// Journaling Suggestions is iPhone-only, and the simulator has no framework for it.
+    /// Journaling Suggestions is iPhone-only, and the simulator has no framework for it. Neither
+    /// does a Mac running the iPad app (the framework is weak-linked so the app still opens there:
+    /// nothing from it may be touched unless this is true).
     @MainActor static var isAvailable: Bool {
         #if canImport(JournalingSuggestions)
-        return UIDevice.current.userInterfaceIdiom == .phone
+        return UIDevice.current.userInterfaceIdiom == .phone && !ProcessInfo.processInfo.isiOSAppOnMac
         #else
         return false
         #endif

@@ -2,6 +2,21 @@
 import Foundation
 import HealthKit
 import JournalingSuggestions
+import SwiftUI
+
+extension View {
+    /// Apple's Journaling Suggestions picker (`picker`, given this view), only where the framework
+    /// is there (`Moment.isAvailable`). It's weak-linked because a Mac running the iPad app has no
+    /// JournalingSuggestions: there, even building the picker's view would call into a framework
+    /// that isn't loaded, so the view stays as it is. (Type-erased so the picker's types are only
+    /// touched on that branch: not generic, since a caller fills in a generic's types before the
+    /// call, check or no check.)
+    @MainActor
+    func momentPicker(_ picker: (Self) -> AnyView) -> AnyView {
+        guard Moment.isAvailable else { return AnyView(self) }
+        return picker(self)
+    }
+}
 
 /// Apple's Journaling Suggestions answer, turned into a `Moment`. Only what the person picked in
 /// Apple's sheet reaches the app, and only this once: its files are read here, before returning.
