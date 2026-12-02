@@ -10,6 +10,10 @@ Dictation in Reflection and Stats
 - Tap the mic, talk, then tap Done (or the mic): the words go into the field once you stop, not as you speak. Holding the mic records until you let go.
 - While it's recording, the X drops what you said and Send waits. Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
 
+Reflection from Actions
+- On Today, swipe an On This Day entry for Actions and tap Reflection (also from the Journal list, and from an open entry's Actions). Reflection opens once Actions has closed: the X sits in its grey circle and the reply field is at the bottom.
+- Edit and Open from Actions still work.
+
 Editing a photo-only entry
 - Write a new entry with only a photo and save it.
 - Tap the pencil (on Today, or on the open entry). The editor opens with the photo in its bar.

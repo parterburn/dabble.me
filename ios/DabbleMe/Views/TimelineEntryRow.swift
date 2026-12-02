@@ -305,6 +305,9 @@ final class EntryActions {
     var reflection: EntryReflection?
     /// The Actions sheet (swipe left → Actions).
     var sheet: EntryDetail?
+    /// What was chosen in it, done once it has finished closing: a sheet shown while another is
+    /// still going down can come up laid out wrong (Reflection's X off its circle, no reply field).
+    var afterSheet: (() -> Void)?
     var isWorking = false
     var error: String?
 
@@ -385,20 +388,26 @@ private struct EntryActionSheets: ViewModifier {
             .sheet(item: $actions.reflection) { reflection in
                 ReflectionSheet(reflection: reflection)
             }
-            .sheet(item: $actions.sheet) { entry in
+            .sheet(item: $actions.sheet, onDismiss: {
+                let next = actions.afterSheet
+                actions.afterSheet = nil
+                next?()
+            }) { entry in
                 EntryActionsSheet(entry: entry, canOpen: true,
                                   canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
-                    actions.sheet = nil
-                    switch action {
-                    case .open: open(entry.id)
-                    case .reflect: Task { await actions.reflect(on: entry.id, model: model) }
-                    case .edit: if entry.document != nil { actions.editing = entry } else { openURL(entry.webEditURL) }
-                    case .delete: Task { await actions.delete(entry, model: model) }
-                    case .web: openURL(entry.webUrl)
-                    case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                    actions.afterSheet = {
+                        switch action {
+                        case .open: open(entry.id)
+                        case .reflect: Task { await actions.reflect(on: entry.id, model: model) }
+                        case .edit: if entry.document != nil { actions.editing = entry } else { openURL(entry.webEditURL) }
+                        case .delete: Task { await actions.delete(entry, model: model) }
+                        case .web: openURL(entry.webUrl)
+                        case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                        }
                     }
+                    actions.sheet = nil
                 }
             }
             .overlay {

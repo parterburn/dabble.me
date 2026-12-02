@@ -20,6 +20,8 @@ struct EntryDetailView: View {
     @State private var textSizeHUD: String?
     @State private var reflection: EntryReflection?
     @State private var showingActions = false
+    /// What was chosen in Actions, done once it has finished closing (see `EntryActions.afterSheet`).
+    @State private var afterActions: (() -> Void)?
     /// How far the entry follows a swipe left (≤ 0); past `swipeThreshold` it opens the actions.
     @State private var swipeOffset: CGFloat = 0
     private let swipeThreshold: CGFloat = 80
@@ -222,20 +224,26 @@ struct EntryDetailView: View {
                 ToolbarItem(placement: .primaryAction) { editButton(for: entry) }
             }
         }
-        .sheet(isPresented: $showingActions) {
+        .sheet(isPresented: $showingActions, onDismiss: {
+            let next = afterActions
+            afterActions = nil
+            next?()
+        }) {
             if let entry {
                 EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
-                    showingActions = false
-                    switch action {
-                    case .open: break // it's open
-                    case .reflect: Task { await reflect(on: entry) }
-                    case .edit: if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
-                    case .delete: Task { await delete() }
-                    case .web: openURL(entry.webUrl)
-                    case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                    afterActions = {
+                        switch action {
+                        case .open: break // it's open
+                        case .reflect: Task { await reflect(on: entry) }
+                        case .edit: if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
+                        case .delete: Task { await delete() }
+                        case .web: openURL(entry.webUrl)
+                        case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
+                        }
                     }
+                    showingActions = false
                 }
             }
         }
