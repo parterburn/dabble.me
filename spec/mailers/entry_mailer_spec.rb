@@ -66,6 +66,22 @@ RSpec.describe EntryMailer do
       expect(html + text).not_to include("Remember this?")
     end
 
+    it "leaves out the empty paragraph of a photo-only entry, and keeps a written one's words" do
+      remembered.update_column(:body, "<p></p>")
+      html, = deliver(Entry.find(remembered.id))
+      expect(html).not_to match(%r{<p>\s*<p></p>\s*</p>})
+
+      remembered.update_column(:body, "<p>Words here</p>")
+      expect(deliver(Entry.find(remembered.id)).first).to include("Words here")
+    end
+
+    it "says a photo-only entry is a photo when its photo isn't in the email" do
+      remembered.update_column(:body, "<p></p>")
+      entry = Entry.find(remembered.id)
+      allow(entry).to receive_messages(image_stored?: true, image_url_cdn: "https://example.test/photo.jpg")
+      expect(deliver(entry).first.force_encoding("UTF-8")).to include("<p>📷 Photo</p>")
+    end
+
     it "rewinds to any other day" do
       html, text = deliver(remembered)
 

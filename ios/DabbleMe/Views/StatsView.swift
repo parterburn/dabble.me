@@ -13,7 +13,7 @@ struct StatsView: View {
     /// The year everything under the tiles is about; nil is this year. Here so the Streak tile can
     /// turn it to its year.
     @State private var year: Int?
-    /// The dots were tapped: this year's grid zooms in on the last five days (it sets this back).
+    /// Today's dots were tapped: this year's grid zooms in on the last five days (it sets this back).
     @State private var focusLastDays = false
 
     fileprivate typealias Anchor = StatsAnchor
@@ -26,35 +26,6 @@ struct StatsView: View {
                     VStack(alignment: .leading, spacing: 28) {
                         // In its season (November to January): the year's Rewind, or what it takes.
                         RewindCard(stats: stats, today: model.today?.day ?? JournalDay(localDate: .now))
-                        // The dots from Today's corner (and the widget), at the right as they were there,
-                        // with what they say beside them: under the Rewind's card, over the tiles.
-                        // (Not with none of the five written: Today doesn't show them then either.)
-                        // Tapped, they turn to this year and zoom its grid in on those five days.
-                        if let days = model.lastFiveDays, days.contains(true) {
-                            Button {
-                                year = nil
-                                focusLastDays = true
-                                withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(Anchor.year, anchor: .top) }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Text(LastFiveDays.sentence(days))
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                    LastFiveDays(days: days, size: 9)
-                                        .accessibilityHidden(true)
-                                }
-                                .padding(.vertical, 6) // a taller target than the dots alone
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.trailing, 4)
-                            // Close between the two: a caption, not a section.
-                            .padding(.top, -16)
-                            .padding(.bottom, -20)
-                            .accessibilityHint("Shows them in this year's days")
-                            .accessibilityIdentifier("StatsLastFiveDays")
-                        }
                         tiles(stats) { anchor in
                             withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(anchor, anchor: .top) }
                         }
@@ -69,6 +40,16 @@ struct StatsView: View {
                     .padding()
                     .frame(maxWidth: 680)
                     .frame(maxWidth: .infinity)
+                }
+                // Today's dots were tapped: straight to this year's grid, zoomed in on those five
+                // days (the grid's circles are the dots, so it needs no caption of its own).
+                // Initial too: Stats may only now have loaded.
+                .onChange(of: model.statsFocusLastDays, initial: true) {
+                    guard model.statsFocusLastDays else { return }
+                    model.statsFocusLastDays = false
+                    year = nil
+                    focusLastDays = true
+                    withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(Anchor.year, anchor: .top) }
                 }
                 }
             } else if let error {
@@ -493,9 +474,9 @@ private struct WritingHeatmap: View {
     let today: JournalDay
     /// A day with an entry was tapped.
     let onSelect: (JournalDay) -> Void
-    /// Writes an entry for a day held down that has none (nil: not offered).
+    /// Writes an entry for a day without one, tapped or held down (nil: not offered).
     var onWrite: ((JournalDay) -> Void)?
-    /// Set from the dots in Stats: zoom all the way in with today's week at the right edge, so
+    /// Set from Today's dots: zoom all the way in with today's week at the right edge, so
     /// the last five days are in view. Set back once done.
     @Binding var focusLastDays: Bool
 
@@ -509,6 +490,8 @@ private struct WritingHeatmap: View {
 
     private var cell: CGFloat { CGFloat(cellSize) }
     private var gap: CGFloat { max(3, (cell * 0.25).rounded()) }
+    /// The open ring of an unwritten day: the dots' 1.5 at their size, thicker as the grid zooms in.
+    private var ringWidth: CGFloat { max(1.5, (cell * 0.08 * 2).rounded() / 2) }
 
     private var weeks: [[JournalDay?]] {
         var calendar = Calendar(identifier: .gregorian)
@@ -571,14 +554,14 @@ private struct WritingHeatmap: View {
                         ForEach(Array(weeks.enumerated()), id: \.offset) { column, week in
                             VStack(spacing: gap) {
                                 ForEach(0..<7, id: \.self) { index in
-                                    RoundedRectangle(cornerRadius: cell * 0.23)
+                                    // Circles, as Today's five dots: a written day filled, one
+                                    // gone by unwritten an open ring in the same olive, and days
+                                    // still to come a light grey.
+                                    Circle()
                                         .fill(fill(for: week[index]))
                                         .overlay {
-                                            // Days still to come: an outline in the grey of a day
-                                            // gone by unwritten, with nothing in it.
-                                            if let day = week[index], day > today {
-                                                RoundedRectangle(cornerRadius: cell * 0.23)
-                                                    .strokeBorder(Color.secondary.opacity(0.22), lineWidth: 1)
+                                            if let day = week[index], !(day > today), !days.contains(day.iso) {
+                                                Circle().strokeBorder(.tint, lineWidth: ringWidth)
                                             }
                                         }
                                         // A day with a photo: the photo, tiny (pinch for more of it).
@@ -590,7 +573,7 @@ private struct WritingHeatmap: View {
                                                     Color.clear
                                                 }
                                                 .frame(width: cell, height: cell)
-                                                .clipShape(.rect(cornerRadius: cell * 0.23))
+                                                .clipShape(.circle)
                                                 .allowsHitTesting(false)
                                             }
                                         }
@@ -605,8 +588,13 @@ private struct WritingHeatmap: View {
                     // One tap handler for the grid: the squares are small, so a tap a little off a
                     // written day (on an empty neighbor or a gap) still opens the nearest one.
                     .contentShape(.rect)
+                    // Right on a day gone by without one (a ring): write one for it.
                     .gesture(SpatialTapGesture().onEnded { tap in
-                        if let day = writtenDay(near: tap.location, in: weeks) { onSelect(day) }
+                        if let write = onWrite, let day = day(at: tap.location, in: weeks), !(day > today), !days.contains(day.iso) {
+                            write(day)
+                        } else if let day = writtenDay(near: tap.location, in: weeks) {
+                            onSelect(day)
+                        }
                     })
                 }
                 .padding(.vertical, 2)
@@ -666,6 +654,16 @@ private struct WritingHeatmap: View {
         .accessibilityHidden(true)
     }
 
+    /// The day whose circle `point` is on (not a gap between them).
+    private func day(at point: CGPoint, in weeks: [[JournalDay?]]) -> JournalDay? {
+        let pitch = cell + gap
+        let column = Int(point.x / pitch), row = Int(point.y / pitch)
+        guard point.x >= 0, point.y >= 0, weeks.indices.contains(column), (0..<7).contains(row) else { return nil }
+        let center = CGPoint(x: CGFloat(column) * pitch + cell / 2, y: CGFloat(row) * pitch + cell / 2)
+        guard hypot(center.x - point.x, center.y - point.y) <= cell / 2 else { return nil }
+        return weeks[column][row]
+    }
+
     /// The written day under `point`, or else the closest written one within a square of it.
     private func writtenDay(near point: CGPoint, in weeks: [[JournalDay?]]) -> JournalDay? {
         let pitch = cell + gap
@@ -685,8 +683,8 @@ private struct WritingHeatmap: View {
     private func fill(for day: JournalDay?) -> AnyShapeStyle {
         guard let day else { return AnyShapeStyle(.clear) }
         if days.contains(day.iso) { return AnyShapeStyle(.tint) }
-        // Days still to come are empty (outlined, above); the ones that went by unwritten are grey.
-        return day > today ? AnyShapeStyle(.clear) : AnyShapeStyle(Color.secondary.opacity(0.14))
+        // Days still to come are a light grey; the ones that went by unwritten are rings (above).
+        return day > today ? AnyShapeStyle(Color.secondary.opacity(0.14)) : AnyShapeStyle(.clear)
     }
 }
 

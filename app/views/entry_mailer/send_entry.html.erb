@@ -82,9 +82,15 @@
             <%= @random_entry.look_back_label(@send_day) %> • <%= link_to(format_date, day_entry_url(year: @random_entry.date.year, month: @random_entry.date.month, day: @random_entry.date.day), class: "hover-line") %> you wrote...
           </b>
         </p>
-        <p>
-          <%= format_body(@random_entry.formatted_body) %>
-        </p>
+        <% shows_photo = @user.is_pro? && @random_entry_image_url.present? %>
+        <% if strip_tags(@random_entry.formatted_body.to_s).strip.present? %>
+          <p>
+            <%= format_body(@random_entry.formatted_body) %>
+          </p>
+        <% elsif !shows_photo && @random_entry.image_stored? %>
+          <%# A photo-only entry whose photo isn't in this email: say there's one, as the app's lists do. %>
+          <p>📷 Photo</p>
+        <% end %>
         <% if @user.is_pro? && (songs = @random_entry.spotify_track_names).present? %>
           <%= songs %>
         <% end %>
@@ -103,7 +109,7 @@
             </i>
           </p>
         <% end %>
-        <% if @user.is_pro? && @random_entry_image_url.present? %>
+        <% if shows_photo %>
           <div style="line-height: 0 !important;">
             <%= link_to image_tag(@random_entry_image_url, style: 'max-width: 100%; border-radius: 4px;'), @random_entry_image_link, style: "display: inline-block; line-height: 0 !important;" %>
           </div>

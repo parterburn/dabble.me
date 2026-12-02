@@ -55,13 +55,60 @@ nonisolated enum SpokenPunctuation {
         let folded: String
     }
 
-    /// Whether the English dictionary reads `word` on its own as an adjective ("stressful").
+    /// Whether `word`, between an article and a punctuation name, describes it ("a stressful
+    /// period", "a real question mark") rather than ending a clause ("the store period").
+    ///
+    /// The tagger's part-of-speech model is a download on iOS 27, so a phone (or a simulator)
+    /// that hasn't fetched it tags every word "OtherWord", and "a real question mark" became
+    /// "a real?". So the word's shape decides it too (`looksLikeAdjective`), and the model is
+    /// asked for in the background for next time. Where the model is there, it's asked about
+    /// the word alone and in a frame ("It was a real thing."); an adverb after an article
+    /// ("real", which iOS 27 reads alone as in "real good") is describing the noun too.
     fileprivate static func isAdjective(_ word: String) -> Bool {
+        let word = word.lowercased()
+        if looksLikeAdjective(word) { return true }
+        guard NLTagger.availableTagSchemes(for: .word, language: .english).contains(.lexicalClass) else {
+            requestTaggerModel()
+            return false
+        }
+        if let alone = lexicalClass(at: word.startIndex, in: word), alone == .adjective || alone == .adverb { return true }
+        let frame = "It was a \(word) thing."
+        guard let spot = frame.range(of: " \(word) ") else { return false }
+        return lexicalClass(at: frame.index(after: spot.lowerBound), in: frame) == .adjective
+    }
+
+    /// Adjectives by their endings ("stressful", "hopeless", "nervous", "rough-ish", "worst")
+    /// and the common short ones that have none, for when the tagger can't say. Not a noun
+    /// like "store", "home" or "work", which ends a sentence before "period".
+    static func looksLikeAdjective(_ word: String) -> Bool {
+        if commonAdjectives.contains(word) { return true }
+        guard word.count >= 5 else { return false }
+        return ["ful", "less", "ous", "ive", "able", "ible", "ical", "ish", "est"].contains { word.hasSuffix($0) }
+    }
+
+    private static let commonAdjectives: Set<String> = [
+        "real", "big", "small", "good", "bad", "great", "hard", "rough", "tough", "long", "short", "busy",
+        "crazy", "weird", "strange", "wild", "quiet", "calm", "happy", "sad", "new", "old", "whole", "true",
+        "total", "little", "huge", "odd", "awful", "terrible", "amazing", "lovely", "nice", "fun", "funny",
+        "dark", "bright", "difficult", "easy", "lazy", "slow", "fast", "busy", "tiring", "exhausting",
+        "brief", "awkward", "boring", "exciting", "interesting", "lonely", "rocky", "weird", "major", "minor",
+        "serious", "genuine", "proper", "full", "hectic", "messy", "productive", "quick", "strong", "weak",
+    ]
+
+    /// The tagger's English part-of-speech model, fetched once in the background (iOS 27
+    /// downloads it on demand).
+    private static func requestTaggerModel() {
+        guard !requestedTaggerModel else { return }
+        requestedTaggerModel = true
+        NLTagger.requestAssets(for: .english, tagScheme: .lexicalClass) { _, _ in }
+    }
+    nonisolated(unsafe) private static var requestedTaggerModel = false
+
+    private static func lexicalClass(at index: String.Index, in text: String) -> NLTag? {
         let tagger = NLTagger(tagSchemes: [.lexicalClass])
-        tagger.string = word
-        tagger.setLanguage(.english, range: word.startIndex..<word.endIndex)
-        let (tag, _) = tagger.tag(at: word.startIndex, unit: .word, scheme: .lexicalClass)
-        return tag == .adjective
+        tagger.string = text
+        tagger.setLanguage(.english, range: text.startIndex..<text.endIndex)
+        return tagger.tag(at: index, unit: .word, scheme: .lexicalClass).0
     }
 
     fileprivate static func fold(_ text: String) -> String {
