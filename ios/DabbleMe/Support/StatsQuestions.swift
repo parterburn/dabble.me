@@ -55,6 +55,19 @@ struct StatsQuestion: Equatable, Sendable {
     var weekday: Int? = nil
 }
 
+extension StatsQuestion {
+    /// The query in words, for reading a follow-up ("and in 2020?") against it.
+    var summary: String {
+        var parts = ["measure \(measure.rawValue)", "math \(math.rawValue)", "per \(per.rawValue)"]
+        if let hashtag { parts.append("hashtag \(hashtag)") }
+        if let fromYear { parts.append("fromYear \(fromYear)") }
+        if let toYear { parts.append("toYear \(toYear)") }
+        if let month { parts.append("month \(month)") }
+        if let weekday { parts.append("weekday \(weekday)") }
+        return parts.joined(separator: ", ")
+    }
+}
+
 /// What's shown for a question: a sentence with the number, a line on how it was counted, and
 /// (for a breakdown, or the busiest/quietest) the counts behind it.
 struct StatsAnswer: Equatable, Sendable {
@@ -230,7 +243,10 @@ struct StatsLedger: Sendable {
                 buckets.append(Bucket(key: year, label: String(year),
                                       partial: year == today.year || (year == first.year && !(first.month == 1 && first.day == 1))))
             }
-            for day in inRange { buckets[day.year - startYear].total += value(day, question) }
+            // (An entry dated ahead of today, say January 1 written on December 31, has no bucket.)
+            for day in inRange where buckets.indices.contains(day.year - startYear) {
+                buckets[day.year - startYear].total += value(day, question)
+            }
         case .month:
             let start = startYear == first.year ? first.month : 1
             let end = endYear == today.year ? today.month : 12
@@ -350,7 +366,8 @@ struct StatsLedger: Sendable {
         if question.per == .week || whole.isEmpty {
             let start = max(first.ordinal, Self.day(String(format: "%04d-01-01", question.fromYear ?? first.year), words: 0, photo: false, tags: [])?.ordinal ?? first.ordinal)
             let end = question.toYear.flatMap { $0 < today.year ? Self.day(String(format: "%04d-12-31", $0), words: 0, photo: false, tags: [])?.ordinal : nil } ?? today.ordinal
-            let span = max(end - start + 1, 1)
+            // Only the days the question covers: its month or day of the week, if it names one.
+            let span = max(start <= end ? (start...end).filter { coveredDay($0, question) }.count : 0, 1)
             let length = question.per == .week ? 7.0 : question.per == .month ? 365.25 / 12 : 365.25
             let rate = Double(total) / Double(span) * length
             return StatsAnswer(text: "You write about \(Self.decimal(rate)) \(noun(question, rate == 1 ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first)).",
@@ -369,6 +386,16 @@ struct StatsLedger: Sendable {
         if !partial.isEmpty { detail += " Not counting \(partialNote(partial, question: question))." }
         return StatsAnswer(text: "You write about \(Self.decimal(average)) \(noun(question, average == 1 ? 1 : 2, number: false)) a \(unit)\(scope(question, first: first, since: false)).",
                            detail: detail)
+    }
+
+    /// Whether a day (by ordinal) is one the question's month and weekday filters cover.
+    private func coveredDay(_ ordinal: Int, _ question: StatsQuestion) -> Bool {
+        guard question.month != nil || question.weekday != nil else { return true }
+        let date = Date(timeIntervalSince1970: Double(ordinal) * 86_400)
+        let parts = Self.calendar.dateComponents([.month, .weekday], from: date)
+        if let month = question.month, parts.month != month { return false }
+        if let weekday = question.weekday, parts.weekday != weekday { return false }
+        return true
     }
 
     /// "2011 (your first year) and 2026 so far".

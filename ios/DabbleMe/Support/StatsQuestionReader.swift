@@ -8,14 +8,18 @@ import FoundationModels
 /// generation so it can only pick from what `StatsLedger` knows how to count; the ledger works
 /// out the number. A question it can't place comes back `.unsupported`, and is said so plainly.
 enum StatsQuestionReader {
-    /// `previous`: the last question asked, so a follow-up ("and in 2020?") keeps its subject.
+    /// `previous`: the last question asked and the query it was read as, so a follow-up ("and in
+    /// 2020?", then "and 2021?") keeps its subject however many follow it.
     /// `hashtags`: the writer's hashtags, so "Silas" can be read as #Silas.
-    static func read(_ text: String, previous: String?, hashtags: [String], today: JournalDay) async throws -> StatsQuestion {
+    static func read(_ text: String, previous: (text: String, query: StatsQuestion)?, hashtags: [String], today: JournalDay) async throws -> StatsQuestion {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
             let session = LanguageModelSession(instructions: instructions(hashtags: hashtags, year: Int(today.year) ?? 2026))
             var prompt = ""
-            if let previous { prompt += "Previous question (only for context if this one follows up on it): \(previous)\n" }
+            if let previous {
+                prompt += "Previous question (only for context if this one follows up on it): \(previous.text)\n"
+                prompt += "It was read as: \(previous.query.summary). A follow-up keeps everything from it that it doesn't change.\n"
+            }
             prompt += "Question: \(text)"
             do {
                 let read = try await session.respond(to: prompt, generating: ReadQuestion.self,

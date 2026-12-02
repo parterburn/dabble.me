@@ -11,6 +11,8 @@ final class StatsAsk: Identifiable {
         let question: String
         var answer: StatsAnswer?
         var failed: String?
+        /// What it was read as, for reading a follow-up to it.
+        var query: StatsQuestion?
     }
 
     private(set) var turns: [Turn] = []
@@ -33,7 +35,8 @@ final class StatsAsk: Identifiable {
     func ask(_ raw: String) async {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        let previous = turns.last?.question
+        // The last question that was understood (and its query), so follow-ups chain.
+        let previous = turns.last { $0.query != nil }.map { (text: $0.question, query: $0.query!) }
         let hashtags = (ledger.map(Self.hashtags(in:)) ?? []) + self.hashtags
         await answer(text) { today in
             try await StatsQuestionReader.read(text, previous: previous, hashtags: Self.unique(hashtags), today: today)
@@ -52,6 +55,7 @@ final class StatsAsk: Identifiable {
                 ?? JournalDay(localDate: .now)
             let question = try await reading(today)
             turns[index].answer = ledger.answer(question)
+            if question.measure != .unsupported { turns[index].query = question }
         } catch is CancellationError {
             turns.remove(at: index)
         } catch {

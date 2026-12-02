@@ -77,4 +77,20 @@ struct StatsQuestionsTests {
         #expect(ledger.answer(.init(measure: .longestStreak)).text == "Your longest streak was 3 days in a row, ending November 3, 2026.")
         #expect(ledger.answer(.init(measure: .currentStreak)).text == "You're on a 1-day streak.")
     }
+
+    @Test func anEntryDatedAheadOfTodayDoesntCrash() {
+        let ledger = StatsLedger(StatsHistory(today: "2026-12-31", days: [.init(date: "2025-03-01", words: 1), .init(date: "2027-01-01", words: 1)]))!
+        #expect(ledger.answer(.init(measure: .entries, math: .most, per: .year)).text == "Your busiest year was 2025, with 1 entry.")
+    }
+
+    @Test func aMonthsPaceCountsOnlyThatMonthsDays() {
+        let ledger = StatsLedger(StatsHistory(today: "2026-12-02", days: ["2026-01-01", "2026-12-01", "2026-12-02"].map { .init(date: $0, words: 1) }))!
+        let answer = ledger.answer(.init(measure: .entries, math: .average, per: .week, month: 12))
+        #expect(answer.detail == "2 entries over 2 days, at that pace.")
+    }
+
+    @Test func followUpsKeepTheirSubject() {
+        #expect(StatsQuestion(measure: .hashtag, hashtag: "Silas", fromYear: 2020, toYear: 2020).summary
+            == "measure hashtag, math total, per none, hashtag Silas, fromYear 2020, toYear 2020")
+    }
 }
