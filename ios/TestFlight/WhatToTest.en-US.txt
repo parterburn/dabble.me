@@ -5,6 +5,11 @@ Ask about your stats
 - Try the samples ("How many entries do I write per year on average?", "Which year did I write the most?") and your own ("What was my quietest month?", "And last month?"). Answers are counted from your entries, and say how.
 - "Am I happier than last year?" gets "That's not something I can count".
 
+Dictation in Reflection and Stats
+- With Settings → Dictation on, a reflection's reply field and the Stats Overview's question field have the composer's mic beside them.
+- Tap the mic, talk, then tap Done (or the mic): the words go into the field once you stop, not as you speak. Holding the mic records until you let go.
+- While it's recording, the X drops what you said and Send waits. Turn the microphone off in iOS Settings and tap the mic: a note with a Settings button shows over the field.
+
 Editing a photo-only entry
 - Write a new entry with only a photo and save it.
 - Tap the pencil (on Today, or on the open entry). The editor opens with the photo in its bar.

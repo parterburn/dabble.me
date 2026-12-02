@@ -178,8 +178,9 @@ struct StatsAskSheet: View {
         .onChange(of: ask.turns.count) { withAnimation { detent = .large } }
     }
 
+    /// Typed or said (the composer's mic, beside it).
     private var askField: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        DictatedField(text: $draft, label: "Speak Your Question", into: "your question") {
             TextField("Ask about your stats…", text: $draft, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($typing)
@@ -189,6 +190,7 @@ struct StatsAskSheet: View {
                 .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 20))
                 .accessibilityIdentifier("StatsAskField")
                 .onSubmit(send)
+        } send: { isDictating in
             Button(action: send) {
                 appIcon("slab-arrow-up")
                     .resizable()
@@ -199,8 +201,8 @@ struct StatsAskSheet: View {
                     .background(Color.accentColor, in: .circle)
             }
             .buttonStyle(.plain)
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || ask.isAnswering)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || ask.isAnswering || isDictating)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDictating ? 0.4 : 1)
             .accessibilityLabel("Ask")
         }
     }

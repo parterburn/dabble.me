@@ -1104,8 +1104,9 @@ struct ReflectionSheet: View {
     }
 
     /// Answer the reflection's question and keep talking it through.
+    /// Typed or said (the composer's mic, beside it).
     private var replyField: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        DictatedField(text: $draft, label: "Speak Your Reply", into: "your reply") {
             TextField("Reply to keep talking it through…", text: $draft, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($replying)
@@ -1115,6 +1116,7 @@ struct ReflectionSheet: View {
                 .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 20))
                 .accessibilityIdentifier("ReflectionReply")
                 .onSubmit(send)
+        } send: { isDictating in
             Button(action: send) {
                 appIcon("slab-arrow-up")
                     .resizable()
@@ -1125,8 +1127,8 @@ struct ReflectionSheet: View {
                     .background(Color.accentColor, in: .circle)
             }
             .buttonStyle(.plain)
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat?.isReplying == true)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat?.isReplying == true || isDictating)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDictating ? 0.4 : 1)
             .accessibilityLabel("Send")
         }
     }
