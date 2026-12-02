@@ -32,7 +32,8 @@ Jump to a Day from Today
 - The pencil beside it still edits today's entry.
 
 Reflection needs a few words
-- On an entry of five words or fewer (or just a photo), Reflection isn't offered: not in Actions, and pulling down past the entry's top doesn't start one.
+- On an entry of five words or fewer with no photo, Reflection isn't offered: not in Actions, and pulling down past the entry's top doesn't start one.
+- On iOS 27, a short entry with a photo (even a photo-only one) still offers it, since the reflection can see the photo. On iOS 26 it doesn't.
 - An entry of six words or more offers it as before.
 
 Jump to a Day from the Journal's scroller
