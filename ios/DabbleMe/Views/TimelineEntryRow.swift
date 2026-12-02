@@ -373,6 +373,7 @@ final class EntryActions {
                 reflection?.entryText = entry.bodyText
                 reflection?.entryID = entry.id
                 reflection?.document = entry.document
+                reflection?.entry = entry
             }
             await reflect(entry, pending: pending, model: model)
         } catch {
@@ -386,7 +387,7 @@ final class EntryActions {
     func reflect(on entry: EntryDetail, model: AppModel) async {
         guard !isWorking, reflection == nil else { return }
         let pending = EntryReflection(date: model.dateLine(for: entry.day, fallback: entry.date), entryText: entry.bodyText,
-                                      entryID: entry.id, document: entry.document)
+                                      entryID: entry.id, document: entry.document, entry: entry)
         reflection = pending
         await reflect(entry, pending: pending, model: model)
     }

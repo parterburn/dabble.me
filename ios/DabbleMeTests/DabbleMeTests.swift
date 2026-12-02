@@ -825,10 +825,38 @@ struct ListIndentTests {
 func reflectsOnAHardEntry() async throws {
     let path = try #require(ProcessInfo.processInfo.environment["DABBLE_REFLECT_FILE"])
     let text = try String(contentsOfFile: path, encoding: .utf8)
-    let reflection = try await JournalIntelligence.reflection(on: text, date: "Sunday, April 26, 2026", ago: "196 days ago",
-                                                              today: "Sunday, November 8, 2026", firstName: "Paul", recent: [])
-    print("REFLECTION: \(reflection)")
-    #expect(!reflection.isEmpty)
+    for style in JournalIntelligence.ReflectionStyle.allCases {
+        let reflection = try await JournalIntelligence.reflection(on: text, date: "Sunday, April 26, 2026", ago: "196 days ago",
+                                                                  today: "Sunday, November 8, 2026", firstName: "Paul", recent: [],
+                                                                  style: style)
+        print("REFLECTION (\(style.title)): \(reflection)")
+        #expect(!reflection.isEmpty)
+    }
+}
+
+struct ReflectionStyleTests {
+    /// Just Ask keeps only its question, in bold, even when the model leads in with a remark.
+    @Test func justAskKeepsOnlyTheQuestion() {
+        #expect(JournalIntelligence.shaped("Sounds like a long hike. What did Sam say at the top?", as: .ask)
+            == "**What did Sam say at the top?**")
+        #expect(JournalIntelligence.shaped("**What made today the day you fixed the gate?**", as: .ask)
+            == "**What made today the day you fixed the gate?**")
+        #expect(JournalIntelligence.shaped("\"Who called first, you or Mom?\"", as: .ask) == "**Who called first, you or Mom?**")
+    }
+
+    @Test func otherStylesAreLeftAsWritten() {
+        let text = "You fixed the gate. **What took so long?**"
+        #expect(JournalIntelligence.shaped("  \(text)\n", as: .reflect) == text)
+        #expect(JournalIntelligence.shaped(text, as: .encourage) == text)
+    }
+
+    /// The greeting-card lines Paul saw get a second try; the writer's own words don't count.
+    @Test func flowerySoundingRepliesAreCaught() {
+        #expect(JournalIntelligence.soundsPurple("They're anchors in a busy week."))
+        #expect(JournalIntelligence.soundsPurple("Even chaos can feel like something worth holding onto."))
+        #expect(!JournalIntelligence.soundsPurple("You and Sam barely talked on the way down. **What were you thinking about?**"))
+        #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
+    }
 }
 
 struct NestedListTests {
