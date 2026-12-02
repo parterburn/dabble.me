@@ -42,7 +42,8 @@ targets:
         # strong link to it stops the app from opening there at all (dyld: Library not loaded).
         # Weak, it's simply missing on a Mac; Moment.isAvailable keeps the app from touching it.
         # Any other iPhone-only framework needs the same (ci_post_xcodebuild.sh checks this one).
-        OTHER_LDFLAGS: ["$(inherited)", "-weak_framework", "JournalingSuggestions"]
+        # Device builds only: the simulator SDK has no JournalingSuggestions.framework to link.
+        "OTHER_LDFLAGS[sdk=iphoneos*]": ["$(inherited)", "-weak_framework", "JournalingSuggestions"]
       configs:
         Debug:
           DABBLE_BASE_URL: http://localhost:3000
