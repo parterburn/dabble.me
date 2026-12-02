@@ -558,10 +558,10 @@ private struct WritingHeatmap: View {
                     .contentShape(.rect)
                     // Right on a day gone by without one (a ring): write one for it.
                     .gesture(SpatialTapGesture().onEnded { tap in
-                        if let day = writtenDay(near: tap.location, in: weeks) {
-                            onSelect(day)
-                        } else if let write = onWrite, let day = day(at: tap.location, in: weeks), !(day > today) {
+                        if let write = onWrite, let day = day(at: tap.location, in: weeks), !(day > today), !days.contains(day.iso) {
                             write(day)
+                        } else if let day = writtenDay(near: tap.location, in: weeks) {
+                            onSelect(day)
                         }
                     })
                 }
@@ -628,7 +628,7 @@ private struct WritingHeatmap: View {
         let column = Int(point.x / pitch), row = Int(point.y / pitch)
         guard point.x >= 0, point.y >= 0, weeks.indices.contains(column), (0..<7).contains(row) else { return nil }
         let center = CGPoint(x: CGFloat(column) * pitch + cell / 2, y: CGFloat(row) * pitch + cell / 2)
-        guard hypot(center.x - point.x, center.y - point.y) <= cell / 2 + gap / 2 else { return nil }
+        guard hypot(center.x - point.x, center.y - point.y) <= cell / 2 else { return nil }
         return weeks[column][row]
     }
 
