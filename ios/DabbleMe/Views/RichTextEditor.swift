@@ -1,3 +1,4 @@
+import GameController
 import SwiftUI
 import UIKit
 
@@ -717,7 +718,7 @@ struct RichTextEditor: UIViewRepresentable {
     /// the keyboard and is never covered by it.
     var row: AnyView? = nil
 
-    func makeUIView(context: Context) -> UITextView {
+    func makeUIView(context: Context) -> EditorHost {
         let textView = EditorTextView()
         textView.linksSelection = { [model] url, range in model.link(url, onSelection: range) }
         textView.insertsLink = { [model] url, range in model.insertLink(url, replacing: range) }
@@ -736,7 +737,10 @@ struct RichTextEditor: UIViewRepresentable {
             textView.attributedText = RichText.attributedString(from: model.initialBlocks, style: .journal)
         }
         textView.typingAttributes = RichText.Style.journal.baseAttributes
-        textView.inputAccessoryView = context.coordinator.makeBar(for: self)
+        let host = EditorHost(textView: textView)
+        context.coordinator.host = host
+        context.coordinator.bar = context.coordinator.makeBar(for: self)
+        context.coordinator.placeBar()
         context.coordinator.keepTextClear(of: textView)
         textView.accessibilityLabel = "Entry"
         // Right across the empty page: the composer's template (`onSwipeRightWhenEmpty`). The text
@@ -747,11 +751,11 @@ struct RichTextEditor: UIViewRepresentable {
         swipe.delegate = context.coordinator
         textView.addGestureRecognizer(swipe)
         model.attach(textView)
-        return textView
+        return host
     }
 
-    func updateUIView(_ textView: UITextView, context: Context) {
-        guard let bar = textView.inputAccessoryView as? EditorBar else { return }
+    func updateUIView(_ host: EditorHost, context: Context) {
+        guard let bar = context.coordinator.bar else { return }
         bar.setRow(row)
         guard context.coordinator.barKey != barKey else { return }
         context.coordinator.configure(bar.toolbar, for: self)
@@ -765,8 +769,50 @@ struct RichTextEditor: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         let model: RichTextEditorModel
 
+        /// The text view and, when the bar is in the page rather than over the keyboard, the bar.
+        weak var host: EditorHost?
+        /// The bar, wherever it is (see `placeBar`).
+        var bar: EditorBar?
+
         init(model: RichTextEditorModel) {
             self.model = model
+            super.init()
+            // A keyboard plugged into (or taken from) an iPad moves the bar between the page and
+            // the keyboard.
+            for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
+                NotificationCenter.default.addObserver(self, selector: #selector(keyboardsChanged), name: name, object: nil)
+            }
+        }
+
+        /// (Posted on the main thread, but nothing promises it.)
+        @objc nonisolated private func keyboardsChanged() {
+            Task { @MainActor [weak self] in self?.placeBar() }
+        }
+
+        /// Where the bar goes. Over the keyboard (its input accessory) when there's a keyboard on
+        /// screen for it to sit on. On a Mac, and on an iPad with a hardware keyboard, there's
+        /// none: iOS docks an accessory at the window's (or screen's) foot instead, far from a
+        /// composer sheet in the middle and over whatever's behind it. There the bar is in the
+        /// page, along the editor's bottom edge, and stays in view while the text isn't being
+        /// written in.
+        func placeBar() {
+            guard let host, let bar else { return }
+            let inline = EditorHost.barIsInPage
+            let textView = host.textView
+            if inline {
+                guard host.inlineBar !== bar else { return }
+                if textView.inputAccessoryView === bar {
+                    textView.inputAccessoryView = nil
+                    if textView.isFirstResponder { textView.reloadInputViews() }
+                }
+                host.inlineBar = bar
+            } else {
+                guard textView.inputAccessoryView !== bar else { return }
+                host.inlineBar = nil
+                textView.inputAccessoryView = bar
+                if textView.isFirstResponder { textView.reloadInputViews() }
+            }
+            DispatchQueue.main.async { [weak self] in self?.padBottomForBar() }
         }
 
         @objc func swipedRight() {
@@ -813,7 +859,7 @@ struct RichTextEditor: UIViewRepresentable {
         /// lines scroll clear of the bar and its row.
         func keepTextClear(of textView: UITextView) {
             paddedTextView = textView
-            (textView.inputAccessoryView as? EditorBar)?.onLayout = { [weak self] in
+            bar?.onLayout = { [weak self] in
                 // After this pass: the text's own frame may still be settling around the keyboard.
                 DispatchQueue.main.async { self?.padBottomForBar() }
             }
@@ -822,10 +868,10 @@ struct RichTextEditor: UIViewRepresentable {
         private func padBottomForBar() {
             guard let textView = paddedTextView else { return }
             var covered: CGFloat = 0
-            if let bar = textView.inputAccessoryView, let barWindow = bar.window, let window = textView.window {
+            if let bar, let barWindow = bar.window, let window = textView.window {
                 let space = barWindow.screen.coordinateSpace
                 // (The bar's own top: it can be taller than what it shows for a moment.)
-                let shown = (bar as? EditorBar)?.shownHeight ?? bar.bounds.height
+                let shown = bar.shownHeight
                 let barTop = bar.convert(bar.bounds, to: space).maxY - shown
                 // The text view's frame, not its (scrolled) bounds.
                 let textBottom = (textView.superview ?? window).convert(textView.frame, to: space).maxY
@@ -913,6 +959,49 @@ struct RichTextEditor: UIViewRepresentable {
     }
 }
 
+/// The editor: its text view and, on a Mac or an iPad with a hardware keyboard (no keyboard on
+/// screen to sit over), the bar along its bottom edge, over the text's foot. The text gets room
+/// for the bar at its end, as it does for the bar over a keyboard (`padBottomForBar`).
+final class EditorHost: UIView {
+    let textView: EditorTextView
+
+    /// The bar, when it's here and not over the keyboard.
+    var inlineBar: EditorBar? {
+        didSet {
+            guard inlineBar !== oldValue else { return }
+            oldValue?.removeFromSuperview()
+            if let inlineBar { addSubview(inlineBar) }
+            setNeedsLayout()
+        }
+    }
+
+    /// No keyboard on screen for the bar to sit on: a Mac, or an iPad with a keyboard plugged in.
+    /// An iPhone's bar always stays on its keyboard.
+    static var barIsInPage: Bool {
+        if ProcessInfo.processInfo.isiOSAppOnMac { return true }
+        return UIDevice.current.userInterfaceIdiom == .pad && GCKeyboard.coalesced != nil
+    }
+
+    init(textView: EditorTextView) {
+        self.textView = textView
+        super.init(frame: .zero)
+        // (The row's tray runs on below the bar, for under a keyboard's corners.)
+        clipsToBounds = true
+        addSubview(textView)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        textView.frame = bounds
+        guard let inlineBar else { return }
+        let height = inlineBar.shownHeight
+        let bottom = bounds.height - safeAreaInsets.bottom
+        inlineBar.frame = CGRect(x: 0, y: bottom - height, width: bounds.width, height: height)
+    }
+}
+
 /// The editor's bar over the keyboard: an optional row (sized to fit its width) above the
 /// buttons. Its height follows the row, so the keyboard makes room for both.
 final class EditorBar: UIView {
@@ -975,6 +1064,8 @@ final class EditorBar: UIView {
         rowHeight = height
         invalidateIntrinsicContentSize()
         setNeedsLayout()
+        // In the page (`EditorHost`), the page gives it its new height.
+        (superview as? EditorHost)?.setNeedsLayout()
     }
 
     private var laidOutWidth: CGFloat = 0
