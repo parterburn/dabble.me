@@ -442,7 +442,7 @@ private struct WritingHeatmap: View {
     let today: JournalDay
     /// A day with an entry was tapped.
     let onSelect: (JournalDay) -> Void
-    /// Writes an entry for a day held down that has none (nil: not offered).
+    /// Writes an entry for a day without one, tapped or held down (nil: not offered).
     var onWrite: ((JournalDay) -> Void)?
     /// Set from Today's dots: zoom all the way in with today's week at the right edge, so
     /// the last five days are in view. Set back once done.
@@ -556,8 +556,13 @@ private struct WritingHeatmap: View {
                     // One tap handler for the grid: the squares are small, so a tap a little off a
                     // written day (on an empty neighbor or a gap) still opens the nearest one.
                     .contentShape(.rect)
+                    // Right on a day gone by without one (a ring): write one for it.
                     .gesture(SpatialTapGesture().onEnded { tap in
-                        if let day = writtenDay(near: tap.location, in: weeks) { onSelect(day) }
+                        if let day = writtenDay(near: tap.location, in: weeks) {
+                            onSelect(day)
+                        } else if let write = onWrite, let day = day(at: tap.location, in: weeks), !(day > today) {
+                            write(day)
+                        }
                     })
                 }
                 .padding(.vertical, 2)
@@ -615,6 +620,16 @@ private struct WritingHeatmap: View {
         }
         .padding(.top, labelRow + 4 + 2)
         .accessibilityHidden(true)
+    }
+
+    /// The day whose circle `point` is on (not a gap between them).
+    private func day(at point: CGPoint, in weeks: [[JournalDay?]]) -> JournalDay? {
+        let pitch = cell + gap
+        let column = Int(point.x / pitch), row = Int(point.y / pitch)
+        guard point.x >= 0, point.y >= 0, weeks.indices.contains(column), (0..<7).contains(row) else { return nil }
+        let center = CGPoint(x: CGFloat(column) * pitch + cell / 2, y: CGFloat(row) * pitch + cell / 2)
+        guard hypot(center.x - point.x, center.y - point.y) <= cell / 2 + gap / 2 else { return nil }
+        return weeks[column][row]
     }
 
     /// The written day under `point`, or else the closest written one within a square of it.

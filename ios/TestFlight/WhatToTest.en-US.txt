@@ -25,6 +25,7 @@ Stats day grid
 - On Today, tap the five dots in the corner: Stats opens scrolled straight to this year's grid, zoomed in on the last five days.
 - With the Rewind showing in Today's corner instead, tapping it opens Stats at the top as before.
 - Pinch the grid: the circles grow and shrink, and holding a day still shows its preview.
+- Tap a day gone by without an entry (a ring): a new entry opens for that day. Tapping a grey day still to come does nothing.
 
 Jump to a Day from Today
 - On Today, tap today's date (next to the calendar icon). Jump to a Day opens on this month.
