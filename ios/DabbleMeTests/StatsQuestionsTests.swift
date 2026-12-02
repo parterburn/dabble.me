@@ -110,4 +110,13 @@ struct StatsQuestionsTests {
         #expect(answer.text == "4 weeks tie for the fewest, with 1 entry each. The latest was the week of Mar 24, 2025.")
         #expect(!answer.text.contains("no entries"))
     }
+
+    @Test func wordsPerEntryByYear() {
+        let ledger = StatsLedger(StatsHistory(today: "2026-02-01", days: [.init(date: "2024-05-01", words: 100), .init(date: "2025-05-01", words: 900)]))!
+        let most = ledger.answer(.init(measure: .wordsPerEntry, math: .most, per: .year))
+        #expect(most.text == "Your entries were longest in 2025, at about 900 words each.")
+        #expect(most.detail == "About 500 words an entry overall (1,000 words over 2 entries).")
+        let each = ledger.answer(.init(measure: .wordsPerEntry, math: .breakdown, per: .year))
+        #expect(each.rows.map(\.count) == [900, 100])
+    }
 }

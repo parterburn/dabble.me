@@ -141,7 +141,7 @@ struct StatsLedger: Sendable {
         }
         // Most/least/each with nothing to group by: by year.
         if [.most, .least, .breakdown].contains(question.math), question.per == .none,
-           [.entries, .words, .photos, .hashtag].contains(question.measure) {
+           [.entries, .words, .photos, .hashtag, .wordsPerEntry].contains(question.measure) {
             question.per = .year
         }
 
@@ -159,6 +159,8 @@ struct StatsLedger: Sendable {
             return Self.unsupported
         case .topHashtags:
             return topHashtags(in: inRange, question: question)
+        case .wordsPerEntry where question.per != .none:
+            return wordsPerEntry(inRange, question: question, first: first)
         case .wordsPerEntry:
             guard !inRange.isEmpty else { return nothingIn(question) }
             let words = inRange.reduce(0) { $0 + $1.words }
@@ -356,6 +358,45 @@ struct StatsLedger: Sendable {
             answer.rows = rows(all, highlighting: [], per: question.per)
             return answer
         }
+    }
+
+    /// Words an entry for each year, month, week or day of the week: the longest, the shortest,
+    /// or each. Periods without an entry have no average, so they're left out.
+    private func wordsPerEntry(_ inRange: [Day], question: StatsQuestion, first: Day) -> StatsAnswer {
+        var words = question, entries = question
+        words.measure = .words
+        entries.measure = .entries
+        let wordBuckets = buckets(inRange, question: words, first: first)
+        let entryBuckets = buckets(inRange, question: entries, first: first)
+        let averages: [(bucket: Bucket, average: Int)] = zip(wordBuckets, entryBuckets).compactMap { word, entry in
+            entry.total > 0 ? (word, Int((Double(word.total) / Double(entry.total)).rounded())) : nil
+        }
+        guard !averages.isEmpty else { return nothingIn(question) }
+        let unit = Self.unitName(question.per)
+        let label = { (bucket: Bucket) in question.per == .week ? bucket.label.replacingOccurrences(of: "Week of", with: "the week of") : bucket.label }
+        let total = inRange.reduce(0) { $0 + $1.words }
+        let overall = Int((Double(total) / Double(max(inRange.count, 1))).rounded())
+        var answer: StatsAnswer
+        var highlighted: Set<Int> = []
+        switch question.math {
+        case .most, .least:
+            let pick = question.math == .most ? averages.max { $0.average < $1.average }! : averages.min { $0.average < $1.average }!
+            highlighted = [pick.bucket.key]
+            let kind = question.math == .most ? "longest" : "shortest"
+            let when = question.per == .weekday ? "on \(pick.bucket.label)" : "in \(label(pick.bucket))"
+            answer = StatsAnswer(text: "Your entries were \(kind) \(when), at about \(pick.average.formatted()) words each.")
+        default:
+            answer = StatsAnswer(text: "Here are your words an entry by \(unit)\(scope(question, first: first)).")
+        }
+        answer.detail = "About \(overall.formatted()) words an entry overall (\(total.formatted()) words over \(plural(inRange.count, "entry", "entries")))."
+        var rows = averages.map { StatsAnswer.Row(label: $0.bucket.label, count: $0.average, highlighted: highlighted.contains($0.bucket.key)) }
+        if question.per != .weekday { rows.reverse() }
+        if question.per == .month || question.per == .week {
+            let shown = Array(rows.prefix(question.per == .month ? 24 : 12))
+            rows = shown + rows.dropFirst(shown.count).filter(\.highlighted)
+        }
+        answer.rows = rows
+        return answer
     }
 
     private func average(_ inRange: [Day], total: Int, question: StatsQuestion, first: Day) -> StatsAnswer {

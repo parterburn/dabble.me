@@ -101,8 +101,8 @@ enum StatsQuestionReader {
                 math: StatsQuestion.Math(rawValue: math.rawValue) ?? .total,
                 per: StatsQuestion.Period(rawValue: per.rawValue) ?? .none,
                 hashtag: hashtag.isEmpty ? nil : hashtag,
-                fromYear: (1990...2100).contains(fromYear) ? fromYear : nil,
-                toYear: (1990...2100).contains(toYear) ? toYear : nil,
+                fromYear: (1...9999).contains(fromYear) ? fromYear : nil,
+                toYear: (1...9999).contains(toYear) ? toYear : nil,
                 month: (1...12).contains(month) ? month : nil,
                 weekday: (1...7).contains(weekday) ? weekday : nil
             )
