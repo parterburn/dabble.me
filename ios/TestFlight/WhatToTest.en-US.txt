@@ -1,6 +1,6 @@
 Opens on a Mac again: the last build quit right away on Apple silicon Macs ("Dabble Me cannot be opened because of a problem"). Apple's Journaling Suggestions framework, behind "Moments from your iPhone", isn't on a Mac, and the app required it. It now uses it only where it's there.
 
-Also new: dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
+Also new: plainer Reflections with two other angles, dictation in Reflection and Stats, and fixes for Reflection opened from Actions.
 
 On a Mac (Apple silicon)
 - Install this build from TestFlight and open Dabble Me. It opens to Today.
@@ -24,3 +24,9 @@ Reflection from Actions
 - On Today, swipe an On This Day entry and tap Actions: only the Actions sheet opens, not the entry behind it.
 - Tap Reflection there. It opens once Actions has closed, with the X inside its grey circle and the reply field at the bottom.
 - Same from the Journal and Search lists, and from an open entry's Actions. Edit and Open from Actions still work.
+
+Plainer Reflection, and other angles
+- Reflect on a few entries (an everyday one, a hard one). The reflection should be short and plain, name real details from the entry, and end with one bold question. No "anchors", "chaos" or life lessons.
+- Under it, "Try another angle": tap Just Ask for a single bold question and nothing else. Tap Encourage for a couple of warm, specific sentences and no question. Tap Reflect to go back; it's instant.
+- Reply to any of them: the row goes away and the conversation follows on from what you saw. Sum Up & Add to Entry still works.
+- On iOS 27, a photo entry with few words still gets a reflection from its photo, in each angle.
