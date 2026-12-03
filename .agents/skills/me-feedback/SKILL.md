@@ -1,5 +1,5 @@
 ---
-name: me_feedback
+name: me-feedback
 description: >-
   Address failing CI and every unresolved human review comment on the provided PR.
 ---
@@ -25,7 +25,7 @@ When reporting on the PR, **prefer threaded replies on each review comment** ins
 After addressing comments, **commit and push automatically**. Do not wait for confirmation.
 
 - If there are no local changes, skip the commit.
-- Specs, CSS rebuild, and commit-message format follow `.agents/skills/me_ship/SKILL.md` steps 3 and 5.
+- Specs, CSS rebuild, and commit-message format follow `.agents/skills/me-ship/SKILL.md` steps 3 and 5.
 - CI is the **Main** workflow (`.github/workflows/test.yml`): `app-css` and `vm-job`. Classify a failure with the recovery steps in that skill. A stale `public/app-tailwind.css` is fixed by rebuilding it, not by rerunning the job.
 - Stay on the PR you are reviewing: no new branch, no new PR. Update the PR description if the fixes changed behavior.
-- Record every declined comment (with the reason) and any suspected-transient rerun in the description's "Flags for human review" list per `.agents/skills/me_template.md`.
+- Record every declined comment (with the reason) and any suspected-transient rerun in the description's "Flags for human review" list per `.agents/skills/me-template.md`.

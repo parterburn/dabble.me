@@ -1,22 +1,22 @@
 # Agent skills
 
-Shared skill definitions for agent harnesses. Each `me_*` folder is a full skill
+Shared skill definitions for agent harnesses. Each `me-*` folder is a full skill
 (YAML frontmatter + workflow steps). `modern-web-guidance` is a separate reference
 skill and is not part of the ship workflow.
 
 Claude Code and Cursor load the ship skills through symlinks under `.claude/skills/`
-(for example `.claude/skills/me_ship` → `../../.agents/skills/me_ship`).
+(for example `.claude/skills/me-ship` → `../../.agents/skills/me-ship`).
 
 | Workflow | Skill |
 |---|---|
-| `me_commit` | [me_commit/SKILL.md](me_commit/SKILL.md) |
-| `me_draft` | [me_draft/SKILL.md](me_draft/SKILL.md) |
-| `me_ship` | [me_ship/SKILL.md](me_ship/SKILL.md) |
-| `me_review` | [me_review/SKILL.md](me_review/SKILL.md) |
-| `me_feedback` | [me_feedback/SKILL.md](me_feedback/SKILL.md) |
+| `me-commit` | [me-commit/SKILL.md](me-commit/SKILL.md) |
+| `me-draft` | [me-draft/SKILL.md](me-draft/SKILL.md) |
+| `me-ship` | [me-ship/SKILL.md](me-ship/SKILL.md) |
+| `me-review` | [me-review/SKILL.md](me-review/SKILL.md) |
+| `me-feedback` | [me-feedback/SKILL.md](me-feedback/SKILL.md) |
 
-`me_template.md` is the PR body template used by `me_ship`, `me_draft`, `me_review`,
-and `me_feedback`.
+`me-template.md` is the PR body template used by `me-ship`, `me-draft`, `me-review`,
+and `me-feedback`.
 
 ## Adding a skill
 
@@ -95,7 +95,7 @@ Merge (`gh pr merge <n> --merge`):
 gh api -X PUT repos/parterburn/dabble.me/pulls/<n>/merge -f merge_method=merge
 ```
 
-Deploy status (`/me_ship` step 10). Railway posts one status per service on the merge commit.
+Deploy status (`/me-ship` step 10). Railway posts one status per service on the merge commit.
 
 ```bash
 gh api "repos/parterburn/dabble.me/commits/<merge-sha>/status" --jq '.statuses[] | select(.context | startswith("Dabble Me - dabble")) | [.context, .state] | @tsv'

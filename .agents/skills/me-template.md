@@ -12,7 +12,7 @@ An easy-to-scan bulleted list, one line each, of everything the human should che
 
 - Decisions, assumptions, and deviations from the request
 - Risks (migrations, data changes, auth, encryption, performance)
-- `/me_review` findings and human review comments that were skipped or declined, with the reason
+- `/me-review` findings and human review comments that were skipped or declined, with the reason
 - A local check that could not run (`local verification unavailable (<reason>)`)
 - Flaky-test reruns (job name and why it is a suspected transient failure)
 - Post-deploy steps a person still has to do

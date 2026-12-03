@@ -1,5 +1,5 @@
 ---
-name: me_draft
+name: me-draft
 description: Commit any uncommitted work, push, and create or update a draft PR against main.
 ---
 
@@ -18,7 +18,7 @@ Do **not** wait for confirmation. Commit, push, and open or update the PR immedi
 
 - Prepend `GIT_EDITOR=true` to git commands, especially ones that look at diffs.
 - If `git diff` or `git diff --cached` fails, stop and report a blocker. Do not infer changes from working memory.
-- If the working tree and the index are clean, skip the commit. That is the normal case after `/me_commit`. The change set to push is `git diff origin/main...HEAD`. If that is empty too, stop and say there is nothing to push.
+- If the working tree and the index are clean, skip the commit. That is the normal case after `/me-commit`. The change set to push is `git diff origin/main...HEAD`. If that is empty too, stop and say there is nothing to push.
 - If there are uncommitted changes, commit them only after `git diff` and `git diff --cached` show those changes. The pushed set is then `git diff origin/main...HEAD`.
 - If those commits are on local `main`, move them onto a feature branch before the push, using the rules below. Nobody pushes to `main`.
 
@@ -51,7 +51,7 @@ Check for an existing PR:
 gh pr list --head <branch> --state open --json number,title,body,headRefName,isDraft,baseRefName
 ```
 
-This command opens and updates **draft** PRs only. `/me_ship` is what marks a PR ready, waits for CI, and merges it.
+This command opens and updates **draft** PRs only. `/me-ship` is what marks a PR ready, waits for CI, and merges it.
 
 **Base branch:** every PR targets `main`. Pass `--base main` on create. Retarget anything else with `gh pr edit <number> --base main`. Do not create a new branch when updating an existing PR.
 
@@ -60,7 +60,7 @@ This command opens and updates **draft** PRs only. `/me_ship` is what marks a PR
 **New PR:**
 
 - Review `git diff origin/main...HEAD` and `git log origin/main..HEAD`.
-- Read `.agents/skills/me_template.md`. The body starts with "Flags for human review".
+- Read `.agents/skills/me-template.md`. The body starts with "Flags for human review".
 - Create it as a **draft** with `gh pr create --draft --base main`. Don't wait for confirmation, and don't mark it ready.
 - Return the PR URL.
 
@@ -72,4 +72,4 @@ This command opens and updates **draft** PRs only. `/me_ship` is what marks a PR
 
 ## 4. Report
 
-PR URL, draft status, and anything left unstaged. Next step is more work, or `/me_ship` to take this branch to production.
+PR URL, draft status, and anything left unstaged. Next step is more work, or `/me-ship` to take this branch to production.
