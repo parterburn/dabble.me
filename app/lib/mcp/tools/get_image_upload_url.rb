@@ -32,7 +32,7 @@ module Mcp
       )
 
       def self.call(server_context:, filename: nil, content_type: nil)
-        Helpers.with_logged_invocation('get_image_upload_url', server_context) do
+        Helpers.with_logged_write('get_image_upload_url', server_context) do
           user = Helpers.scoped_user!(server_context)
           denied = Helpers.journal_access_response(user) || Helpers.write_limit_response(user, 'get_image_upload_url')
           next denied if denied

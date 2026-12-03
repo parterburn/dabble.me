@@ -406,6 +406,21 @@ RSpec.describe McpController, type: :controller do
         expect(McpToolInvocation.where(tool_name: "create_entry").order(:id).last.success).to eq(false)
       end
 
+      it "holds the account's write lock for the whole create_entry call and lets it go after" do
+        lock_sql = "SELECT pg_advisory_lock(#{Mcp::Tools::Helpers::WRITE_LOCK_NAMESPACE}, #{paid_user.id})"
+        allow(ActiveRecord::Base.connection).to receive(:select_value).and_call_original
+
+        post :invoke, params: { jsonrpc: "2.0", id: 43, method: "tools/call",
+                                params: { name: "create_entry", arguments: { "date" => "2099-06-18", "body" => "Locked" } } }, as: :json
+
+        expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql).ordered
+        expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql.sub("_lock(", "_unlock(")).ordered
+        held = ActiveRecord::Base.connection.select_value(
+          "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = #{Mcp::Tools::Helpers::WRITE_LOCK_NAMESPACE}"
+        )
+        expect(held).to eq(0)
+      end
+
       it "still saves when the account is under the hourly MCP write limit" do
         29.times { McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: true, created_at: 10.minutes.ago) }
 

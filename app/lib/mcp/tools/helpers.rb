@@ -75,6 +75,22 @@ module Mcp
         'get_image_upload_url' => [[30, 1.hour], [100, 1.day]]
       }.freeze
 
+      WRITE_LOCK_NAMESPACE = 0x4d435057 # "MCPW": keeps these advisory locks apart from any others
+
+      # A write tool's whole run, logged like any tool, while holding a per-account Postgres
+      # advisory lock: the limit check, the write and its success row happen one call at a time
+      # per account, so parallel calls (threads, workers, a batch) can't all pass a check at 29.
+      def with_logged_write(tool_name, server_context, &)
+        user_id = server_context && server_context[:user_id]
+        return with_logged_invocation(tool_name, server_context, &) if user_id.blank?
+
+        lock_args = "#{WRITE_LOCK_NAMESPACE}, #{Integer(user_id)}"
+        ActiveRecord::Base.connection.select_value("SELECT pg_advisory_lock(#{lock_args})")
+        with_logged_invocation(tool_name, server_context, &)
+      ensure
+        ActiveRecord::Base.connection.select_value("SELECT pg_advisory_unlock(#{lock_args})") if lock_args
+      end
+
       def write_limit_response(user, tool_name, now: Time.current)
         WRITE_LIMITS.fetch(tool_name).each do |limit, period|
           recent = McpToolInvocation.successful.where(user_id: user.id, tool_name: tool_name, source: 'oauth')
