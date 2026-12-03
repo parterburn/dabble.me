@@ -124,10 +124,7 @@ class Rack::Attack
   end
 
   throttle('app/passkeys/add/token', limit: 10, period: 10.minutes) do |req|
-    next unless APP_PASSKEY_PATHS.include?(auth_path(req)) && req.post?
-
-    token = req.env['HTTP_AUTHORIZATION'].to_s[/\ABearer\s+(\S+)/i, 1]
-    Digest::SHA256.hexdigest(token) if token
+    bearer_digest(req) if APP_PASSKEY_PATHS.include?(auth_path(req)) && req.post?
   end
 
   throttle('app/signups/ip', limit: 5, period: 1.hour) do |req|
@@ -144,10 +141,7 @@ class Rack::Attack
 
   # Per token too, so a stolen token can't guess the password from many addresses.
   throttle('app/deletions/token', limit: 5, period: 10.minutes) do |req|
-    next unless auth_path(req) == APP_DELETION_PATH && req.post?
-
-    token = req.env['HTTP_AUTHORIZATION'].to_s[/\ABearer\s+(\S+)/i, 1]
-    Digest::SHA256.hexdigest(token) if token
+    bearer_digest(req) if auth_path(req) == APP_DELETION_PATH && req.post?
   end
 
   # Emailed sign-in codes (EmailSignIn), web and app. EmailCode also caps codes per address
@@ -225,14 +219,80 @@ class Rack::Attack
     req.ip if auth_path(req) == '/oauth/registrations' && req.post?
   end
 
-  # Brute-force OAuth token attempts against MCP
-  throttle('mcp/auth-attempts/ip', limit: 10, period: 10.minutes) do |req|
-    next unless auth_path(req) == MCP_PATH && req.post?
+  # Per access token, whatever the IP. Hosted assistants (Claude, ChatGPT) call /mcp from pools
+  # of rotating addresses, so the per-IP limits above never see one agent's whole volume; these
+  # do. One MCP tool use is two to four POSTs (initialize, initialized, tools/list, tools/call),
+  # so 120 a minute is about 30 tool calls a minute. The iOS app already sits under req/ip (60 a
+  # minute per address); its per-token limit only binds when one token is used from many places.
+  # Tokens are counted by digest, valid or not: a bad one gets its 401 long before these.
+  API_PATH_PREFIX = '/api/v1/'.freeze
 
-    auth = req.env['HTTP_AUTHORIZATION'].to_s
-    next unless auth.match?(/\ABearer\s+\S+/i)
+  throttle('mcp/token', limit: 120, period: 1.minute) do |req|
+    bearer_digest(req) if req.post? && auth_path(req) == MCP_PATH
+  end
 
-    req.ip
+  throttle('mcp/token/hour', limit: 1500, period: 1.hour) do |req|
+    bearer_digest(req) if req.post? && auth_path(req) == MCP_PATH
+  end
+
+  throttle('api/token', limit: 180, period: 1.minute) do |req|
+    bearer_digest(req) if auth_path(req).start_with?(API_PATH_PREFIX)
+  end
+
+  throttle('api/token/hour', limit: 3000, period: 1.hour) do |req|
+    bearer_digest(req) if auth_path(req).start_with?(API_PATH_PREFIX)
+  end
+
+  # Token guessing against /mcp and the app API. BearerFailureCounter counts the 401s an address
+  # gets for a token it sent (a valid token never adds to it, unlike counting every Bearer
+  # request), and this refuses that address's Bearer requests for a while once it has too many.
+  # Clients routinely send one expired token before refreshing, so the bar is well above that.
+  BEARER_FAILURE_MAXRETRY = 30
+  BEARER_FAILURE_FINDTIME = 10.minutes
+  BEARER_FAILURE_BANTIME = 10.minutes
+  BEARER_FAILURES_RULE = 'bearer-failures'.freeze
+
+  blocklist(BEARER_FAILURES_RULE) do |req|
+    next false unless bearer_path?(req) && bearer_digest(req)
+
+    ip = probe_ip(req)
+    next false unless bannable_probe_ip?(ip)
+
+    Allow2Ban.filter(bearer_failure_discriminator(ip), bearer_failure_ban_options) { false }
+  end
+
+  # Every throttle answers 429 with Retry-After (seconds left in its window). The app API and
+  # /mcp get a JSON body the iOS app and MCP clients can show; the web keeps plain text.
+  self.throttled_responder = lambda do |req|
+    match = req.env['rack.attack.match_data'] || {}
+    period = match[:period].to_i
+    retry_after = period.positive? ? period - (match[:epoch_time].to_i % period) : 60
+    rate_limited_response(req, retry_after)
+  end
+
+  self.blocklisted_responder = lambda do |req|
+    if req.env['rack.attack.matched'] == BEARER_FAILURES_RULE
+      rate_limited_response(req, BEARER_FAILURE_BANTIME.to_i)
+    else
+      [403, { 'content-type' => 'text/plain' }, ["Forbidden\n"]]
+    end
+  end
+
+  def self.rate_limited_response(req, retry_after)
+    retry_after = [retry_after.to_i, 1].max
+    headers = { 'retry-after' => retry_after.to_s }
+    if bearer_path?(req)
+      wait = if retry_after < 60
+        "#{retry_after} seconds"
+      else
+        minutes = (retry_after / 60.0).ceil
+        "#{minutes} #{'minute'.pluralize(minutes)}"
+      end
+      body = { error: 'rate_limited', message: "Too many requests. Try again in #{wait}.", retry_after: retry_after }
+      [429, headers.merge('content-type' => 'application/json'), [body.to_json]]
+    else
+      [429, headers.merge('content-type' => 'text/plain'), ["Retry later\n"]]
+    end
   end
 
   # Counting happens in ProbeResponseCounter, after the status is known.
@@ -261,6 +321,26 @@ class Rack::Attack
     ActionDispatch::Request.new(req.env).params
   rescue StandardError
     req.params
+  end
+
+  # The access token a request carries, as a digest (never the token itself in the cache key).
+  # Only the Authorization header counts: /mcp and the app API take tokens nowhere else.
+  def self.bearer_digest(req)
+    token = req.env['HTTP_AUTHORIZATION'].to_s[/\ABearer\s+(\S+)/i, 1]
+    Digest::SHA256.hexdigest(token) if token
+  end
+
+  def self.bearer_path?(req)
+    path = auth_path(req)
+    path == MCP_PATH || path.start_with?(API_PATH_PREFIX)
+  end
+
+  def self.bearer_failure_discriminator(ip)
+    "bearer-failures:#{ip}"
+  end
+
+  def self.bearer_failure_ban_options
+    { maxretry: BEARER_FAILURE_MAXRETRY, findtime: BEARER_FAILURE_FINDTIME, bantime: BEARER_FAILURE_BANTIME }
   end
 
   def self.submitted_email(req)
@@ -369,6 +449,37 @@ class Rack::Attack
       nil
     end
   end
+
+  # Counts 401s for a sent token on /mcp and /api/v1 per address, for the bearer-failures
+  # blocklist. Same address rules as the probe ban: never a private hop or a Cloudflare edge.
+  class BearerFailureCounter
+    def initialize(app)
+      @app = app
+    end
+
+    def call(env)
+      status, headers, body = @app.call(env)
+      record_failure(env, status)
+      [status, headers, body]
+    end
+
+    private
+
+    def record_failure(env, status)
+      return unless status.to_i == 401
+
+      req = Rack::Attack::Request.new(env)
+      return unless Rack::Attack.bearer_path?(req) && Rack::Attack.bearer_digest(req)
+
+      ip = Rack::Attack.probe_ip(req)
+      return unless Rack::Attack.bannable_probe_ip?(ip)
+
+      Rack::Attack::Allow2Ban.filter(Rack::Attack.bearer_failure_discriminator(ip), Rack::Attack.bearer_failure_ban_options) { true }
+    rescue StandardError
+      nil
+    end
+  end
 end
 
 Rails.application.config.middleware.insert_after Rack::Attack, Rack::Attack::ProbeResponseCounter
+Rails.application.config.middleware.insert_after Rack::Attack::ProbeResponseCounter, Rack::Attack::BearerFailureCounter

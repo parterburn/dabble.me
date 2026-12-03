@@ -40,6 +40,86 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
+  describe 'access token limits' do
+    let(:mcp_call) { { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_entries', arguments: {} } }.to_json }
+
+    def mcp_post(token, ip)
+      post '/mcp', params: mcp_call,
+                   headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" },
+                   env: { 'REMOTE_ADDR' => ip }
+    end
+
+    it 'holds one token to 120 MCP requests a minute across rotating addresses, with Retry-After' do
+      travel_to Time.zone.at(1_800_000_030)
+      statuses = Array.new(121) do |i|
+        mcp_post('one-agent-token', "198.51.#{i / 200}.#{(i % 200) + 1}")
+        response.status
+      end
+
+      expect(statuses.first(120)).to all(be < 429)
+      expect(statuses.last).to eq(429)
+      expect(response.headers['Retry-After']).to eq('30')
+      expect(JSON.parse(response.body)).to include('error' => 'rate_limited', 'retry_after' => 30)
+
+      mcp_post('another-token', '198.51.100.250')
+      expect(response.status).to be < 429
+    end
+
+    it 'holds one app token to 180 API requests a minute across rotating addresses' do
+      statuses = Array.new(181) do |i|
+        get '/api/v1/plan', headers: { 'Authorization' => 'Bearer one-app-token' },
+                            env: { 'REMOTE_ADDR' => "198.51.#{i / 200}.#{(i % 200) + 1}" }
+        response.status
+      end
+
+      expect(statuses.first(180)).to all(be < 429)
+      expect(statuses.last).to eq(429)
+      expect(JSON.parse(response.body)['message']).to start_with('Too many requests.')
+    end
+
+    it 'refuses tokens from an address after 30 rejected ones, but still answers its tokenless discovery' do
+      travel_to Time.zone.at(1_800_000_000)
+      statuses = Array.new(31) do |i|
+        travel 61.seconds if i.positive? && (i % 15).zero? # stay under req/ip and mcp/ip
+        mcp_post("guess-#{i}", '203.0.113.150')
+        response.status
+      end
+
+      expect(statuses.first(30)).to all(eq(401))
+      expect(statuses.last).to eq(429)
+      expect(response.headers['Retry-After']).to eq(600.to_s)
+
+      post '/mcp', params: { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }.to_json,
+                   headers: { 'CONTENT_TYPE' => 'application/json' }, env: { 'REMOTE_ADDR' => '203.0.113.150' }
+      expect(response.status).to eq(200)
+    end
+
+    it 'never counts accepted tokens toward that refusal' do
+      app = Doorkeeper::Application.create!(name: 'RSpec MCP', uid: 'rspec-rate-mcp', redirect_uri: 'http://127.0.0.1/cb',
+                                            scopes: 'mcp:access', confidential: false)
+      travel_to Time.zone.at(1_800_000_000)
+      token = Doorkeeper::AccessToken.create!(resource_owner_id: create(:user).id, application_id: app.id,
+                                              scopes: 'mcp:access', expires_in: 2.hours).plaintext_token
+      statuses = Array.new(40) do |i|
+        travel 61.seconds if i.positive? && (i % 15).zero?
+        post '/mcp', params: { jsonrpc: '2.0', id: i, method: 'tools/list', params: {} }.to_json,
+                     headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" },
+                     env: { 'REMOTE_ADDR' => '203.0.113.151' }
+        response.status
+      end
+
+      expect(statuses).to all(eq(200))
+    end
+  end
+
+  it 'answers web throttles in plain text with Retry-After' do
+    6.times { post '/users/sign_in', params: { user: { email: 'x@example.com', password: 'nope' } }, env: { 'REMOTE_ADDR' => '203.0.113.152' } }
+
+    expect(response.status).to eq(429)
+    expect(response.body).to eq("Retry later\n")
+    expect(response.headers['Retry-After'].to_i).to be_between(1, 20)
+  end
+
   it 'throttles resending email-change codes from one IP' do
     user = create(:user, password: 'correct-horse-battery')
     sign_in user

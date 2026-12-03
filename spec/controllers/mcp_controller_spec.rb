@@ -387,6 +387,60 @@ RSpec.describe McpController, type: :controller do
         expect(created.body).to include("<p>Line one.</p>")
       end
 
+      it "refuses create_entry once the account has saved 30 entries through MCP in an hour" do
+        McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: true, created_at: 70.minutes.ago)
+        McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: true, created_at: 50.minutes.ago)
+        29.times { McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: true, created_at: 10.minutes.ago) }
+        # Refused calls and other tools don't count.
+        5.times { McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: false, created_at: 5.minutes.ago) }
+        5.times { McpToolInvocation.create!(user: paid_user, tool_name: "list_entries", success: true, created_at: 5.minutes.ago) }
+
+        create_call = { jsonrpc: "2.0", id: 40, method: "tools/call",
+                        params: { name: "create_entry", arguments: { "date" => "2099-06-16", "body" => "Loop" } } }
+
+        expect { post :invoke, params: create_call, as: :json }.not_to change(Entry, :count)
+        result = JSON.parse(response.body)["result"]
+        expect(result["isError"]).to eq(true)
+        # The 50-minute-old call is the oldest that fills the window: it ages out in 10 minutes.
+        expect(result.dig("content", 0, "text")).to include("Rate limited").and include("30 times").and include("10 minutes")
+        expect(McpToolInvocation.where(tool_name: "create_entry").order(:id).last.success).to eq(false)
+      end
+
+      it "holds the account's write lock for the whole create_entry call and lets it go after" do
+        lock_sql = "SELECT pg_advisory_lock(#{Mcp::Tools::WriteLimits::WRITE_LOCK_NAMESPACE}, #{paid_user.id})"
+        allow(ActiveRecord::Base.connection).to receive(:select_value).and_call_original
+
+        post :invoke, params: { jsonrpc: "2.0", id: 43, method: "tools/call",
+                                params: { name: "create_entry", arguments: { "date" => "2099-06-18", "body" => "Locked" } } }, as: :json
+
+        expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql).ordered
+        expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql.sub("_lock(", "_unlock(")).ordered
+        held = ActiveRecord::Base.connection.select_value(
+          "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = #{Mcp::Tools::WriteLimits::WRITE_LOCK_NAMESPACE}"
+        )
+        expect(held).to eq(0)
+      end
+
+      it "still saves when the account is under the hourly MCP write limit" do
+        29.times { McpToolInvocation.create!(user: paid_user, tool_name: "create_entry", success: true, created_at: 10.minutes.ago) }
+
+        expect {
+          post :invoke, params: { jsonrpc: "2.0", id: 41, method: "tools/call",
+                                  params: { name: "create_entry", arguments: { "date" => "2099-06-17", "body" => "Under" } } }, as: :json
+        }.to change(Entry, :count).by(1)
+      end
+
+      it "refuses image upload URLs past the daily MCP limit" do
+        100.times { McpToolInvocation.create!(user: paid_user, tool_name: "get_image_upload_url", success: true, created_at: 3.hours.ago) }
+
+        post :invoke, params: { jsonrpc: "2.0", id: 42, method: "tools/call",
+                                params: { name: "get_image_upload_url", arguments: { filename: "a.jpg", content_type: "image/jpeg" } } }, as: :json
+
+        result = JSON.parse(response.body)["result"]
+        expect(result["isError"]).to eq(true)
+        expect(result.dig("content", 0, "text")).to include("100 times").and include("1 day")
+      end
+
       it "returns a direct image upload URL" do
         post :invoke, params: {
           jsonrpc: "2.0",
