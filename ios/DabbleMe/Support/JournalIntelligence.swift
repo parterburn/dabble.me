@@ -206,7 +206,9 @@ enum JournalIntelligence {
                                 "resonat", "profound", "sanctuary", "embrace", "cherish", "soul", "weave", "woven",
                                 "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst",
                                 // Tics from sampling: a squirrel's life lesson, and Encourage ending on "…counts".
-                                "remind you", " counts"]
+                                "remind you", " counts",
+                                // A good day made to sound hard ("the rain felt heavy"); fine when the entry says it.
+                                "heavy", "heavier", "weigh"]
 
     /// A phrase the entry uses itself ("the house was chaos") is the writer's word, so it's fine.
     nonisolated static func soundsPurple(_ reply: String, entry: String = "") -> Bool {

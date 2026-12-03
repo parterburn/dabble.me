@@ -864,6 +864,8 @@ struct ReflectionStyleTests {
         #expect(JournalIntelligence.soundsPurple("**What did the squirrel remind you about moving forward?**"))
         #expect(!JournalIntelligence.soundsPurple("You and Sam barely talked on the way down. **What were you thinking about?**"))
         #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
+        #expect(JournalIntelligence.soundsPurple("Maybe a need to slow down when everything feels heavy.", entry: "Rain all day. Made soup."))
+        #expect(!JournalIntelligence.soundsPurple("That sounds heavy.", entry: "Heavy week at work."))
     }
 
     /// Questions about what someone else said or felt get another try (the model invents those);
