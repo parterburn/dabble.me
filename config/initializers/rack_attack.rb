@@ -282,8 +282,12 @@ class Rack::Attack
     retry_after = [retry_after.to_i, 1].max
     headers = { 'retry-after' => retry_after.to_s }
     if bearer_path?(req)
-      minutes = (retry_after / 60.0).ceil
-      wait = retry_after < 60 ? "#{retry_after} seconds" : "#{minutes} #{minutes == 1 ? 'minute' : 'minutes'}"
+      wait = if retry_after < 60
+        "#{retry_after} seconds"
+      else
+        minutes = (retry_after / 60.0).ceil
+        "#{minutes} #{'minute'.pluralize(minutes)}"
+      end
       body = { error: 'rate_limited', message: "Too many requests. Try again in #{wait}.", retry_after: retry_after }
       [429, headers.merge('content-type' => 'application/json'), [body.to_json]]
     else
