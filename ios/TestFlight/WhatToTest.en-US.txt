@@ -1,14 +1,12 @@
-Reflection, rewritten as a coach: the last version was too short and generic. A reflection is now three short paragraphs (about 100 words): what stands out about the entry, one observation about what seems to matter to you (said as a guess, not a fact), and a forward-looking question in bold.
+Reflection is one coach now: the "Try another angle" row (Reflect, Just Ask, Encourage) is gone. A reflection is three short paragraphs (about 100 words): what stands out about the entry, one observation about what seems to matter to you (said as a guess, not a fact), and a forward-looking question in bold.
 
 Reflection
 - Reflect on a few different entries: an everyday good day, a hard one, and one from a year or more ago.
+- There's no "Try another angle" row under the reflection anymore; the reply field is right below it.
 - It talks to you as "you", doesn't just repeat your entry back, and doesn't invent what someone else said or felt.
-- A good day should stay a good day: no guesses that it was secretly heavy.
+- A good day should stay a good day: no guesses that it was secretly heavy or a struggle.
 - An old entry isn't treated as today or yesterday, and no date is written out in full.
 - The question at the end points forward (what you want, what you'd do differently, a next step), not "how did that feel?"
-
-Try another angle
-- Just Ask still gives one bold question, and Encourage a couple of warm sentences with no question. Both now follow the same no-inventing rules.
-- Reply to any of them and the conversation follows on, as before.
+- Reply to it and the conversation follows on, as before. Sum Up & Add to Entry still works.
 
 On iOS 27, a photo entry with few words still gets a reflection from its photo.
