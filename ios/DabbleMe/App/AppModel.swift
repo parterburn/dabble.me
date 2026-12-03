@@ -831,13 +831,12 @@ final class AppModel {
 
     /// An on-device Apple Intelligence reflection on an entry (PRO). Only the entry itself: with other
     /// entries as context, the small model kept mixing their details in.
-    /// `style`: the sheet's other angles (Just Ask, Encourage); Reflect by default.
-    func reflection(on entry: EntryDetail, style: JournalIntelligence.ReflectionStyle = .reflect) async throws -> EntryReflection {
+    func reflection(on entry: EntryDetail) async throws -> EntryReflection {
         let today = today?.day ?? JournalDay(localDate: .now)
         let text = try await JournalIntelligence.reflection(on: entry.bodyText, date: entry.day?.long ?? entry.date,
                                                             ago: entry.day?.ago(from: today) ?? "",
                                                             today: today.long, firstName: me?.firstName, recent: [],
-                                                            photo: await reflectionPhoto(for: entry), style: style)
+                                                            photo: await reflectionPhoto(for: entry))
         return EntryReflection(date: entry.day?.long ?? entry.date, text: text)
     }
 

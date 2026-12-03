@@ -129,53 +129,23 @@ enum JournalIntelligence {
         return names
     }
 
-    /// The ways Reflection can answer an entry: the default, and two other angles from the
-    /// sheet's "Try another angle" row. Few and clearly apart, so the small on-device model
-    /// doesn't blur them together.
-    enum ReflectionStyle: String, CaseIterable, Identifiable, Sendable {
-        /// A plain note on something specific in the entry, then a question.
-        case reflect
-        /// Only a question, no commentary.
-        case ask
-        /// Warmer: what went well or what they handled, and no question.
-        case encourage
-
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .reflect: "Reflect"
-            case .ask: "Just Ask"
-            case .encourage: "Encourage"
-            }
-        }
-
-        fileprivate var instructions: String {
-            switch self {
-            case .reflect: JournalIntelligence.plainReflection
-            case .ask: JournalIntelligence.oneQuestion
-            case .encourage: JournalIntelligence.encouragement
-            }
-        }
-    }
-
-    /// A short, plain response to an entry: the on-device version of the web's reflection
-    /// (Entry::AiAssistant#as_life_coach), in the given `style`. With `photo` (the entry's own, on iOS 27,
+    /// A coach's response to an entry: the on-device version of the web's reflection
+    /// (Entry::AiAssistant#as_life_coach). With `photo` (the entry's own, on iOS 27,
     /// where the on-device model takes images), the model sees it too.
     /// `ago` is how long before `today` the entry was written ("Today", "Yesterday", "1 year, 35 days ago").
     static func reflection(on text: String, date: String, ago: String, today: String, firstName: String?, recent: [String],
-                           photo: CGImage? = nil, style: ReflectionStyle = .reflect) async throws -> String {
+                           photo: CGImage? = nil) async throws -> String {
         let context = recent.isEmpty ? "" : "\n\nMy other recent entries, with their dates (context only, if relevant):\n" + recent.joined(separator: "\n")
         // Not the writer's name: with it, the small model drifted into "Paul… his run".
         let name = "Talk to me as \"you\". "
         // Written today or yesterday: "how does it feel now?" is an odd question to ask about it.
         let recentNote = ["today", "yesterday"].contains(ago.lowercased()) ? "\n\n(I wrote this \(ago.lowercased()), so don't ask how it looks now.)" : ""
         let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)\(recentNote)"
-        let instructions = reflectionBase + style.instructions
+        let instructions = reflectionBase + coachResponse
         #if canImport(FoundationModels)
         if let photo, #available(iOS 27.0, *), SystemLanguageModel.default.isAvailable {
             do {
-                return try await plainReply(style, entry: text) {
+                return try await plainReply(entry: text) {
                     try await respond(instructions: instructions, prompt: prompt + photoNote, photo: photo)
                 }
             } catch Failure.declined {
@@ -190,7 +160,7 @@ enum JournalIntelligence {
         // A photo entry of five words or fewer (Reflection's floor without a photo) whose photo
         // didn't load: too little for the words-only model, so say so rather than reflect on nothing.
         if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw Failure.noAnswer }
-        return try await plainReply(style, entry: text) {
+        return try await plainReply(entry: text) {
             try await respond(instructions: instructions, journalText: true, prompt: prompt)
         }
     }
@@ -205,7 +175,7 @@ enum JournalIntelligence {
                                 "beautiful reminder", "powerful reminder", "a reminder that", "it's clear", "it’s clear",
                                 "resonat", "profound", "sanctuary", "embrace", "cherish", "soul", "weave", "woven",
                                 "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst",
-                                // Tics from sampling: a squirrel's life lesson, and Encourage ending on "…counts".
+                                // Tics from sampling: a squirrel's life lesson, and encouragement ending on "…counts".
                                 "remind you", " counts"]
 
     /// A phrase the entry uses itself ("the house was chaos") is the writer's word, so it's fine.
@@ -265,61 +235,18 @@ enum JournalIntelligence {
         soundsPurple(reply, entry: entry) || soundsGloomy(reply, entry: entry) || asksAboutOthers(reply)
     }
 
-    /// The model's reply in the shape its style promises: asked once more if it came out flowery
-    /// or asks about someone else,
-    /// and for Just Ask, only its question, in bold like the default's closing question.
-    /// Up to three tries: the model tends to repeat a question about someone else on the second.
-    /// If none comes out clean, the first is kept.
-    private static func plainReply(_ style: ReflectionStyle, entry: String, _ ask: () async throws -> String) async throws -> String {
-        let first = shaped(try await ask(), as: style)
+    /// The model's reply, asked for again when it comes out flowery, gloomy on a good day, or asks
+    /// about someone else. Up to three tries: the model tends to repeat a question about someone else
+    /// on the second. If none comes out clean, the first is kept.
+    private static func plainReply(entry: String, _ ask: () async throws -> String) async throws -> String {
+        let first = try await ask().trimmingCharacters(in: .whitespacesAndNewlines)
         guard needsAnotherTry(first, entry: entry) else { return first }
         for _ in 0..<2 {
             guard let next = try? await ask() else { break }
-            let reply = shaped(next, as: style)
+            let reply = next.trimmingCharacters(in: .whitespacesAndNewlines)
             if !needsAnotherTry(reply, entry: entry) { return reply }
         }
         return first
-    }
-
-    /// Just Ask's reply cut to its question (the model sometimes leads in with a remark anyway),
-    /// bolded so the chat after it starts from that question.
-    nonisolated static func shaped(_ reply: String, as style: ReflectionStyle) -> String {
-        let text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard style == .ask else { return text }
-        let plain = text.replacingOccurrences(of: "**", with: "")
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”' \n"))
-        // The last sentence that asks something, or all of it.
-        let question: String
-        if let mark = plain.lastIndex(of: "?") {
-            let start = sentenceStart(in: plain, before: mark)
-            question = String(plain[start...mark]).trimmingCharacters(in: .whitespaces)
-        } else {
-            question = plain
-        }
-        return question.isEmpty ? text : "**\(question)**"
-    }
-
-    /// Words that end in a period without ending a sentence ("Dr. Smith").
-    nonisolated private static let abbreviations: Set<String> = ["dr", "mr", "mrs", "ms", "st", "jr", "sr", "vs", "mt", "ft", "no", "etc", "approx"]
-
-    /// Where the sentence ending at `end` starts: just after the last ".", "!" or "?" before it that's
-    /// followed by a space or line break and isn't an abbreviation or an initial. "3.5 miles" and
-    /// "Dr. Smith" stay in one piece.
-    nonisolated static func sentenceStart(in text: String, before end: String.Index) -> String.Index {
-        var i = end
-        while i > text.startIndex {
-            i = text.index(before: i)
-            guard ".!?\n".contains(text[i]) else { continue }
-            if text[i] == "\n" { return text.index(after: i) }
-            let next = text.index(after: i)
-            guard next < end, text[next].isWhitespace else { continue } // a decimal, or "?!"
-            if text[i] == "." {
-                let word = text[..<i].split(whereSeparator: { !$0.isLetter }).last.map { $0.lowercased() } ?? ""
-                if abbreviations.contains(word) || (word.count == 1 && text[text.index(before: i)].isUppercase) { continue }
-            }
-            return next
-        }
-        return text.startIndex
     }
 
     #if canImport(FoundationModels)
@@ -345,7 +272,7 @@ enum JournalIntelligence {
     }
     #endif
 
-    /// What every style shares: who's reading, when it was written, plain words, and safety.
+    /// Who's reading, staying true to the entry, voice, timing and safety.
     private static let reflectionBase = """
     # Role
     You are the journaling coach inside Dabble Me, a private journaling app. The writer asked you to respond \
@@ -390,7 +317,7 @@ enum JournalIntelligence {
 
     /// The default: a coach's take (Paul, 2026-12-03: the plain two-liner was too short and generic).
     /// Picked over a candid coach and the web's structure on Apple's on-device model.
-    nonisolated fileprivate static let plainReflection = """
+    private static let coachResponse = """
     # Your response
     Three short paragraphs, 90 to 140 words in all:
     1. Start with what stands out to you about the entry, in your own words: what they did, faced or noticed. \
@@ -410,40 +337,6 @@ enum JournalIntelligence {
 
     **What could you do earlier in an afternoon like that, before your patience runs out?**"
 
-    """
-
-    /// Just Ask: one question, nothing else.
-    nonisolated fileprivate static let oneQuestion = """
-    # Your response
-    Reply with exactly one question and nothing else: no greeting, no comment, no lead-in.
-    - Under 20 words, one sentence, open (not yes or no), easy to answer in a line or two.
-    - About the writer's own thoughts, feelings, choices or plans around something the entry mentions.
-    - Never ask what someone else (a person or an animal) said, thought or felt, and never assume something \
-    happened that the entry doesn't say.
-    - Ask something the entry doesn't already answer.
-
-    # Example (a different entry)
-    Entry: "Finally fixed the squeaky gate. Took three trips to the hardware store."
-    Good: "What made today the day you finally fixed the gate?"
-    Bad, invents: "What did the clerk at the hardware store tell you?"
-    """
-
-    /// Encourage: warmer, about what they did or handled, no question.
-    nonisolated fileprivate static let encouragement = """
-    # Your response
-    Two short, warm sentences, under 45 words, and no question.
-    - Pick one thing the writer did, chose or noticed in this entry and say plainly why it counts. Don't retell \
-    the entry, and don't start with the date.
-    - If the entry is hard, acknowledge that in a few words first, then encourage what they did to make it right \
-    or look after themselves (an apology, a call, a rest), never the hard thing itself. Never tell them how to \
-    feel and don't promise things will be fine.
-    - Vary your wording; don't lean on stock words like "counts" or "matters".
-    - Sound like a friend, not a poster: no "you've got this", no grand statements.
-
-    # Example (a different entry)
-    Entry: "Rough day. Called Dad even though we're still not great, just to check in."
-    Good: "Calling your dad while things are still raw takes more than it looks like, and you did it on a rough day."
-    Bad, retells it: "Rough day, and you called your dad to check in."
     """
 
     /// What a reflection chat leaves in the entry: the question the writer was asked, reworded
@@ -1090,7 +983,7 @@ final class ReflectionChat {
 
     private let entry: String
     private let date: String
-    /// What the writer was shown (the default reflection or another angle), which the chat answers.
+    /// The reflection the writer was shown, which the chat answers.
     let reflection: String
     private let firstName: String?
     /// The model session (a LanguageModelSession on iOS 26), kept for the whole chat so it

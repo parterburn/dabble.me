@@ -825,37 +825,13 @@ struct ListIndentTests {
 func reflectsOnAHardEntry() async throws {
     let path = try #require(ProcessInfo.processInfo.environment["DABBLE_REFLECT_FILE"])
     let text = try String(contentsOfFile: path, encoding: .utf8)
-    for style in JournalIntelligence.ReflectionStyle.allCases {
-        let reflection = try await JournalIntelligence.reflection(on: text, date: "Sunday, April 26, 2026", ago: "196 days ago",
-                                                                  today: "Sunday, November 8, 2026", firstName: "Paul", recent: [],
-                                                                  style: style)
-        print("REFLECTION (\(style.title)): \(reflection)")
-        #expect(!reflection.isEmpty)
-    }
+    let reflection = try await JournalIntelligence.reflection(on: text, date: "Sunday, April 26, 2026", ago: "196 days ago",
+                                                              today: "Sunday, November 8, 2026", firstName: "Paul", recent: [])
+    print("REFLECTION: \(reflection)")
+    #expect(!reflection.isEmpty)
 }
 
-struct ReflectionStyleTests {
-    /// Just Ask keeps only its question, in bold, even when the model leads in with a remark.
-    @Test func justAskKeepsOnlyTheQuestion() {
-        #expect(JournalIntelligence.shaped("Sounds like a long hike. What did Sam say at the top?", as: .ask)
-            == "**What did Sam say at the top?**")
-        #expect(JournalIntelligence.shaped("**What made today the day you fixed the gate?**", as: .ask)
-            == "**What made today the day you fixed the gate?**")
-        #expect(JournalIntelligence.shaped("\"Who called first, you or Mom?\"", as: .ask) == "**Who called first, you or Mom?**")
-        // Periods inside the question aren't sentence ends.
-        #expect(JournalIntelligence.shaped("How did running 3.5 miles make you feel?", as: .ask)
-            == "**How did running 3.5 miles make you feel?**")
-        #expect(JournalIntelligence.shaped("Nice. What did you make of Dr. Smith's advice?", as: .ask)
-            == "**What did you make of Dr. Smith's advice?**")
-        #expect(JournalIntelligence.shaped("What would J. R. have done there?", as: .ask) == "**What would J. R. have done there?**")
-    }
-
-    @Test func otherStylesAreLeftAsWritten() {
-        let text = "You fixed the gate. **What took so long?**"
-        #expect(JournalIntelligence.shaped("  \(text)\n", as: .reflect) == text)
-        #expect(JournalIntelligence.shaped(text, as: .encourage) == text)
-    }
-
+struct ReflectionRetryTests {
     /// The greeting-card lines Paul saw get a second try; the writer's own words don't count.
     @Test func flowerySoundingRepliesAreCaught() {
         #expect(JournalIntelligence.soundsPurple("They're anchors in a busy week."))
