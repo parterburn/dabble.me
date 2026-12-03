@@ -1,16 +1,11 @@
-The composer's bar on a Mac and on an iPad with a keyboard: the bar with photos, Bold, hashtags, the lightbulb and the mic now sits along the bottom of the entry you're writing. Before, on a Mac it was stuck to the bottom of the whole window, under On This Day and far from the composer.
+Larger text on a Mac: the iPhone and iPad app on a Mac (Apple silicon) now sets its text two sizes larger. macOS draws iPad apps at 77% of their size, so body text was coming out around 13 points, and even the Largest Entry Text Size barely helped. Default entry text now shows at about 16 points on a Mac.
 
 On a Mac (Apple silicon)
-- Open Today and tap the pencil. The composer opens in the middle of the window with the bar along its bottom edge, inside the composer.
-- The bar stays there while you click away from the text, so photos and the lightbulb are always in reach.
-- Tap #, the lightbulb and the photo button in turn: each row opens just above the bar, inside the composer, and closes again.
-- Write enough to fill the composer: the last lines scroll clear of the bar.
-- Resize the window: the bar keeps to the composer's bottom edge.
-- Same when editing an entry (Edit from an open entry), and in Settings → Template.
+- Open Today, the Journal and an entry: the entry text, dates, buttons and headings are all noticeably larger than before.
+- Settings → Theme → Entry Text Size: the slider still works on top of the new size. Largest is a step bigger again (about 18 points).
+- Tap the pencil and write a few lines, then save: the text in the composer is the same size as the saved entry.
+- Open sheets (Settings, the lightbulb's ideas, On This Day, Stats): they get the larger text too.
+- Resize the window down to its smallest: nothing overlaps or gets cut off.
 
-On an iPad with a hardware keyboard (Magic Keyboard, Smart Keyboard or Bluetooth)
-- Open the composer: the bar is along the composer's bottom edge, not at the bottom of the screen.
-- Detach the keyboard while writing: the on-screen keyboard comes up with the bar on top of it, as before. Reattach it: the bar goes back to the composer's bottom edge.
-
-On an iPad without a keyboard, and on an iPhone
-- Nothing changes: the bar rides on top of the on-screen keyboard, and swiping down on the text hides both.
+On an iPhone and an iPad
+- Nothing changes: text follows your Text Size in iOS Settings and the Entry Text Size slider, as before.
