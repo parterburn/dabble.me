@@ -869,13 +869,19 @@ struct ReflectionStyleTests {
     /// A good day made to sound hard gets another try; a hard entry, or the entry's own word, doesn't.
     @Test func gloomOnAGoodDayIsCaught() {
         let soup = "Rain all day. Cancelled plans, made soup, watched the drops race down the window."
-        #expect(JournalIntelligence.soundsGloomy("Maybe a need to slow down when everything feels heavy.", entry: soup, entryIsNegative: false))
-        #expect(JournalIntelligence.soundsGloomy("The weight of how much you gave on that climb.", entry: "Seven miles with Sam.", entryIsNegative: false))
-        #expect(!JournalIntelligence.soundsGloomy("Soup on a rainy day sounds just right.", entry: soup, entryIsNegative: false))
-        #expect(!JournalIntelligence.soundsGloomy("That sounds heavy.", entry: "Heavy week at work.", entryIsNegative: false))
-        #expect(!JournalIntelligence.soundsGloomy("Feeling lousy after yelling sounds heavy.", entry: "I yelled at Jack.", entryIsNegative: true))
+        #expect(JournalIntelligence.soundsGloomy("Maybe a need to slow down when everything feels heavy.", entry: soup, entryIsHard: false))
+        #expect(JournalIntelligence.soundsGloomy("The weight of how much you gave on that climb.", entry: "Seven miles with Sam.", entryIsHard: false))
+        #expect(!JournalIntelligence.soundsGloomy("Soup on a rainy day sounds just right.", entry: soup, entryIsHard: false))
+        #expect(!JournalIntelligence.soundsGloomy("That sounds heavy.", entry: "Heavy week at work.", entryIsHard: false))
+        #expect(!JournalIntelligence.soundsGloomy("Feeling lousy after yelling sounds heavy.", entry: "I yelled at Jack.", entryIsHard: true))
         // Short words match whole: "pain" isn't in "painting".
-        #expect(!JournalIntelligence.soundsGloomy("Painting the fence sounds fun.", entry: "Spent the day outside.", entryIsNegative: false))
+        #expect(!JournalIntelligence.soundsGloomy("Painting the fence sounds fun.", entry: "Spent the day outside.", entryIsHard: false))
+        // Which entries count as hard days: the sample fight and work entries, not soup or the café.
+        #expect(!JournalIntelligence.readsHard(soup + " Cancelled plans."))
+        #expect(!JournalIntelligence.readsHard("Wrote for an hour at the café. Funny how coffee tastes better when nobody needs anything from you."))
+        #expect(!JournalIntelligence.readsHard("Seven miles up to the ridge with Sam. Legs were burning by the last switchback."))
+        #expect(JournalIntelligence.readsHard("I yelled at Jack about his homework. Still feel lousy about it."))
+        #expect(JournalIntelligence.readsHard("Work was a mess. Missed my run, ate dinner standing up."))
     }
 
     /// Questions about what someone else said or felt get another try (the model invents those);

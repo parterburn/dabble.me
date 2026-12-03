@@ -232,27 +232,32 @@ enum JournalIntelligence {
     nonisolated static let gloomyWords = ["sad", "pain", "painful", "tense", "tension", "numb", "empty", "lost",
                                           "hurt", "hurts", "tough"]
 
-    /// A good day made to sound hard: the reply leans gloomy where the entry doesn't. Fine when the
-    /// entry itself uses that word, or reads negative overall (Apple's on-device sentiment).
-    nonisolated static func soundsGloomy(_ reply: String, entry: String, entryIsNegative: Bool? = nil) -> Bool {
+    /// Signs an entry is about a hard day, so a reply may say so. (Apple's sentiment score was tried
+    /// and read "Cancelled plans, made soup" as as negative as a fight with a kid.)
+    nonisolated static let hardDayStems = ["yell", "fight", "fought", "argu", "angry", "anger", "mad at", "upset",
+                                           "cry", "cried", "tears", "lousy", "awful", "terrible", "horrible", "rough",
+                                           "mess", "missed", "miss ", "sick", "ill ", "hospital", "funeral", "died",
+                                           "death", "lost ", "fired", "broke", "scared", "afraid", "fear", "hate",
+                                           "bad day", "worst", "snapped", "guilty", "ashamed", "alone", "tired",
+                                           "can't sleep", "couldn't sleep", "sucked", "ugh"]
+
+    /// A good day made to sound hard: the reply adds hard-day words the entry doesn't use, about an
+    /// entry with no sign of a hard day.
+    nonisolated static func soundsGloomy(_ reply: String, entry: String, entryIsHard: Bool? = nil) -> Bool {
         let lower = reply.lowercased(), own = entry.lowercased()
         func found(_ pattern: String, in text: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
         let added = gloomyStems.filter { found("\\b\($0)", in: lower) && !found("\\b\($0)", in: own) }
             + gloomyWords.filter { found("\\b\($0)\\b", in: lower) && !found("\\b\($0)\\b", in: own) }
         guard !added.isEmpty else { return false }
-        return !(entryIsNegative ?? readsNegative(entry))
+        return !(entryIsHard ?? readsHard(entry))
     }
 
-    /// The entry's overall tone, by Apple's sentiment score (-1 to 1) over its paragraphs.
-    nonisolated static func readsNegative(_ text: String) -> Bool {
-        let tagger = NLTagger(tagSchemes: [.sentimentScore])
-        tagger.string = text
-        var total = 0.0, count = 0.0
-        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .paragraph, scheme: .sentimentScore) { tag, _ in
-            if let score = tag.flatMap({ Double($0.rawValue) }) { total += score; count += 1 }
-            return true
-        }
-        return count > 0 && total / count < -0.2
+    /// Whether the entry itself is about a hard day: it uses a hard-day or gloomy word.
+    nonisolated static func readsHard(_ text: String) -> Bool {
+        let own = text.lowercased() + " "
+        func found(_ pattern: String) -> Bool { own.range(of: pattern, options: .regularExpression) != nil }
+        return hardDayStems.contains { found("\\b\($0)") } || gloomyStems.contains { found("\\b\($0)") }
+            || gloomyWords.contains { found("\\b\($0)\\b") }
     }
 
     /// Worth asking for once more: flowery, gloomy on a good day, or a question about someone else.
