@@ -15,7 +15,7 @@ func appUIIcon(_ name: String) -> UIImage? {
 /// button", with the button's own icon. Read aloud as `name` (the button's label).
 @MainActor
 func inlineIcon(_ icon: String, named name: String, textStyle: UIFont.TextStyle = .subheadline) -> Text {
-    let side = UIFont.preferredFont(forTextStyle: textStyle).pointSize * 1.05
+    let side = MacTextSize.preferredFont(forTextStyle: textStyle).pointSize * 1.05
     guard let image = appUIIcon(icon) else { return Text(name) }
     let sized = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
         image.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
