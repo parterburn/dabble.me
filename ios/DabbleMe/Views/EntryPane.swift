@@ -54,11 +54,8 @@ private struct EntryPane: View {
         NavigationStack {
             Group {
                 if let entry = routing.paneEntry {
-                    // A fresh page each time a row is picked (the same row again too, after
-                    // swiping to a neighbouring day), so one's state isn't carried into the next.
                     // Rebuilt (back from Stats), it opens on the entry it last showed.
                     EntryDetailView(entryID: routing.openID ?? entry.id)
-                        .id(routing.opening)
                 } else {
                     ContentUnavailableView {
                         Label("No entry open", icon: "slab-book")
@@ -73,6 +70,11 @@ private struct EntryPane: View {
             .environment(\.entryPane, EntryPaneLink(close: { routing.closePane() },
                                                     showing: { routing.showing($0) }))
         }
+        // A fresh stack each time a row is picked (the same row again too, after swiping to a
+        // neighbouring day), so one entry's state isn't carried into the next. The whole stack,
+        // not just its first page: an entry opened over it from On This Day would otherwise stay
+        // on top, and picking rows on the left would change only the page hidden under it.
+        .id(routing.opening)
     }
 }
 
