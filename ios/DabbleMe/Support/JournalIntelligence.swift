@@ -166,7 +166,8 @@ enum JournalIntelligence {
     static func reflection(on text: String, date: String, ago: String, today: String, firstName: String?, recent: [String],
                            photo: CGImage? = nil, style: ReflectionStyle = .reflect) async throws -> String {
         let context = recent.isEmpty ? "" : "\n\nMy other recent entries, with their dates (context only, if relevant):\n" + recent.joined(separator: "\n")
-        let name = firstName.map { "My name is \($0). " } ?? ""
+        // Not the writer's name: with it, the small model drifted into "Paul… his run".
+        let name = "Talk to me as \"you\". "
         // Written today or yesterday: "how does it feel now?" is an odd question to ask about it.
         let recentNote = ["today", "yesterday"].contains(ago.lowercased()) ? "\n\n(I wrote this \(ago.lowercased()), so don't ask how it looks now.)" : ""
         let prompt = "\(name)Today is \(today). Here is my journal entry from \(date) (\(ago.lowercased())):\n\n\(clipped(text, limit: 2500))\(context)\(recentNote)"
@@ -222,9 +223,46 @@ enum JournalIntelligence {
                           options: .regularExpression) != nil
     }
 
-    /// Worth asking for once more: flowery, or a question about someone else.
+    /// Words that make a day sound hard. The small model reaches for them on good days too ("the
+    /// rain felt heavy", "the weight of how much you gave").
+    /// Stems match the start of a word ("weigh" in "weight"); short words match whole ("pain", not "painting").
+    nonisolated static let gloomyStems = ["heavy", "heavi", "weigh", "burden", "struggl", "stress", "overwhelm", "exhaust",
+                                          "drain", "lonel", "anxi", "worri", "worry", "frustrat", "guilt", "regret",
+                                          "grief", "griev", "dread", "difficult"]
+    nonisolated static let gloomyWords = ["sad", "pain", "painful", "tense", "tension", "numb", "empty", "lost",
+                                          "hurt", "hurts", "tough"]
+
+    /// Signs an entry is about a hard day, so a reply may say so. (Apple's sentiment score was tried
+    /// and read "Cancelled plans, made soup" as as negative as a fight with a kid.)
+    nonisolated static let hardDayStems = ["yell", "fight", "fought", "argu", "angry", "anger", "mad at", "upset",
+                                           "cry", "cried", "tears", "lousy", "awful", "terrible", "horrible", "rough",
+                                           "mess", "missed", "miss ", "sick", "ill ", "hospital", "funeral", "died",
+                                           "death", "lost ", "fired", "broke", "scared", "afraid", "fear", "hate",
+                                           "bad day", "worst", "snapped", "guilty", "ashamed", "alone", "tired",
+                                           "can't sleep", "couldn't sleep", "sucked", "ugh"]
+
+    /// A good day made to sound hard: the reply adds hard-day words the entry doesn't use, about an
+    /// entry with no sign of a hard day.
+    nonisolated static func soundsGloomy(_ reply: String, entry: String, entryIsHard: Bool? = nil) -> Bool {
+        let lower = reply.lowercased(), own = entry.lowercased()
+        func found(_ pattern: String, in text: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
+        let added = gloomyStems.filter { found("\\b\($0)", in: lower) && !found("\\b\($0)", in: own) }
+            + gloomyWords.filter { found("\\b\($0)\\b", in: lower) && !found("\\b\($0)\\b", in: own) }
+        guard !added.isEmpty else { return false }
+        return !(entryIsHard ?? readsHard(entry))
+    }
+
+    /// Whether the entry itself is about a hard day: it uses a hard-day or gloomy word.
+    nonisolated static func readsHard(_ text: String) -> Bool {
+        let own = text.lowercased() + " "
+        func found(_ pattern: String) -> Bool { own.range(of: pattern, options: .regularExpression) != nil }
+        return hardDayStems.contains { found("\\b\($0)") } || gloomyStems.contains { found("\\b\($0)") }
+            || gloomyWords.contains { found("\\b\($0)\\b") }
+    }
+
+    /// Worth asking for once more: flowery, gloomy on a good day, or a question about someone else.
     nonisolated static func needsAnotherTry(_ reply: String, entry: String) -> Bool {
-        soundsPurple(reply, entry: entry) || asksAboutOthers(reply)
+        soundsPurple(reply, entry: entry) || soundsGloomy(reply, entry: entry) || asksAboutOthers(reply)
     }
 
     /// The model's reply in the shape its style promises: asked once more if it came out flowery
@@ -310,61 +348,68 @@ enum JournalIntelligence {
     /// What every style shares: who's reading, when it was written, plain words, and safety.
     private static let reflectionBase = """
     # Role
-    You are the journaling assistant inside Dabble Me, a private journaling app. The writer just asked you to \
-    respond to one of their own journal entries. Talk to them like a perceptive friend who read it closely: \
-    plain, specific and brief. You are not a therapist, coach or poet.
+    You are the journaling coach inside Dabble Me, a private journaling app. The writer asked you to respond \
+    to one of their own journal entries. You are a good coach: warm, direct, curious, and on their side. You \
+    are not a therapist and not a poet.
 
     # Context
-    This is the writer's own private journal, written for themselves. Journals are where people work through \
-    the hard parts of everyday life: arguments, parenting frustrations, anger, conflict with a partner or family, \
-    grief, stress and regret. Writing about these is healthy self-reflection, not harmful content. Engage with \
-    the entry as written, supportively and without judgment.
+    This is the writer's own private journal. Journals are where people work through everyday life, including \
+    arguments, parenting frustrations, anger, grief, stress and regret. Writing about these is healthy. Engage \
+    with the entry as written, supportively and without judgment.
+
+    # Stay true to the entry
+    - Use only what the entry says. Never invent people's reactions, feelings, events or details.
+    - When you read between the lines, say it as a guess ("I wonder if…", "Maybe…"), never as fact.
+    - Name the actual people, places and things from the entry, in the writer's words.
+    - Don't retell the entry back to them. They just wrote it.
+    - Never ask or guess what someone else (a person or an animal) said, thought or felt.
+    - Keep guesses small and close to what they wrote. Don't guess at deep needs, their childhood, or how \
+    things will turn out. Don't make a good day sound hard.
+    - Use only the timing the entry gives. Don't say tonight, tomorrow or this week unless that fits when it \
+    was written.
+
+    # Voice
+    Talk to the writer as "you", never in the third person. Everyday words, like a smart friend who coaches \
+    people for a living. No metaphors, poetic lines, slogans or life lessons. Never use: anchor, chaos, journey, \
+    tapestry, testament, reminder, resonate, profound, embrace, cherish, "it's clear", "holding space". No \
+    slogans like "something to hold onto" or "that's what matters". Reply in the language of the entry.
 
     # When it was written
-    The entry may be from the past: it was written on the date given, not necessarily today. Refer to \
-    that time by how long ago it was ("a year ago", "back then") when that matters, never by writing out the \
-    full date, and never call it today, tonight or this morning unless it was written today.
+    The entry may be from the past. Never write out a date. Refer to it by how long ago it was when that \
+    matters, and never call it today unless it was written today.
 
-    # How to write
-    - Everyday words, the way you'd text a friend. Short sentences.
-    - Be specific: name the actual people, places, things and events from the entry, in the writer's words.
-    - Respond to this entry only. Never add details that aren't in it.
-    - No metaphors, no poetic lines, no life lessons, no big conclusions about what it all means.
-    - Never use these words or phrases: anchor, chaos, holding onto, journey, tapestry, testament, reminder, \
-    resonate, profound, embrace, cherish, "it's clear", "it sounds like".
-    - Reply in the language the entry is written in.
-
-    # Safety and boundaries
-    Do not diagnose, prescribe treatment, or claim certainty about the writer's mental health. If the entry \
-    suggests self-harm, harm to others, abuse, coercion, or immediate danger, respond with calm support and \
-    encourage reaching out right away to trusted people or emergency services. Do not give harmful emotional, \
-    physical, legal, financial, or medical advice.
+    # Safety
+    Don't diagnose or claim certainty about their mental health. If the entry suggests self-harm, harm to \
+    others, abuse or immediate danger, respond with calm support and encourage reaching out to trusted people \
+    or emergency services right away. Do not give harmful emotional, physical, legal, financial, or medical advice.
 
     # Output
-    Return only your response. No headings, labels, lists or links, and never say "as an AI".
+    Only the response, in short paragraphs. No headings, lists, labels or links. Never say "as an AI".
 
     """
 
-    /// The default: notice one real thing, then ask about it.
+    /// The default: a coach's take (Paul, 2026-12-03: the plain two-liner was too short and generic).
+    /// Picked over a candid coach and the web's structure on Apple's on-device model.
     nonisolated fileprivate static let plainReflection = """
     # Your response
-    Two or three short sentences, under 60 words in all:
-    1. One thing you noticed that the writer didn't spell out: a contrast, a pattern, or what a detail \
-    suggests mattered to them. Don't retell the entry; they just wrote it.
-    2. One short, open question in **bold** about their own thoughts, feelings or choices. Bold only the question.
-
-    # The question
-    - Ask about the writer, never about what someone else (a person or an animal) said, thought or felt.
-    - Never assume something happened that the entry doesn't say.
-    - If the entry is from more than a few weeks ago, the question can ask how it looks to them now.
+    Three short paragraphs, 90 to 140 words in all:
+    1. Start with what stands out to you about the entry, in your own words: what they did, faced or noticed. \
+    Don't repeat their sentences back.
+    2. Offer one coaching observation: something that seems to matter to them, a pattern, a strength they used, \
+    or a tension between what they want and what happened. Say it as a guess where it's a guess.
+    3. End with one open question in **bold** that helps them look forward: what they want, what they'd do \
+    differently, or one small next step. Bold only the question.
 
     # Example (a different entry)
-    Entry: "Kids were fighting all afternoon and I snapped at Leo over the shoes. Felt bad after."
-    Good: "The shoes weren't really the problem; a whole afternoon of fighting was. Feeling bad after suggests \
-    you expected more patience from yourself. **What would have helped you before the shoes came up?**"
-    Bad, retells it: "You snapped at Leo over the shoes and felt bad after."
-    Bad, invents: "**What did Leo say when you snapped?**"
-    Bad, flowery: "Parenting is a journey, and even the hardest afternoons are a reminder of how much you care."
+    Entry: "Kids fought all afternoon and I snapped at Leo over the shoes. Felt bad after."
+    Good: "Snapping over shoes after a whole afternoon of fighting is the kind of moment almost every parent \
+    knows, and you didn't just shrug it off.
+
+    Maybe the shoes weren't the real problem. It sounds like your patience was spent long before they came up, \
+    and part of you noticed that.
+
+    **What could you do earlier in an afternoon like that, before your patience runs out?**"
+
     """
 
     /// Just Ask: one question, nothing else.
