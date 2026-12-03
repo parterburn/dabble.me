@@ -206,9 +206,7 @@ enum JournalIntelligence {
                                 "resonat", "profound", "sanctuary", "embrace", "cherish", "soul", "weave", "woven",
                                 "symphony", "dance of", "the little things", "speaks volumes", "navigat", "amidst",
                                 // Tics from sampling: a squirrel's life lesson, and Encourage ending on "…counts".
-                                "remind you", " counts",
-                                // A good day made to sound hard ("the rain felt heavy"); fine when the entry says it.
-                                "heavy", "heavier", "weigh"]
+                                "remind you", " counts"]
 
     /// A phrase the entry uses itself ("the house was chaos") is the writer's word, so it's fine.
     nonisolated static func soundsPurple(_ reply: String, entry: String = "") -> Bool {
@@ -225,9 +223,41 @@ enum JournalIntelligence {
                           options: .regularExpression) != nil
     }
 
-    /// Worth asking for once more: flowery, or a question about someone else.
+    /// Words that make a day sound hard. The small model reaches for them on good days too ("the
+    /// rain felt heavy", "the weight of how much you gave").
+    /// Stems match the start of a word ("weigh" in "weight"); short words match whole ("pain", not "painting").
+    nonisolated static let gloomyStems = ["heavy", "heavi", "weigh", "burden", "struggl", "stress", "overwhelm", "exhaust",
+                                          "drain", "lonel", "anxi", "worri", "worry", "frustrat", "guilt", "regret",
+                                          "grief", "griev", "dread", "difficult"]
+    nonisolated static let gloomyWords = ["sad", "pain", "painful", "tense", "tension", "numb", "empty", "lost",
+                                          "hurt", "hurts", "tough"]
+
+    /// A good day made to sound hard: the reply leans gloomy where the entry doesn't. Fine when the
+    /// entry itself uses that word, or reads negative overall (Apple's on-device sentiment).
+    nonisolated static func soundsGloomy(_ reply: String, entry: String, entryIsNegative: Bool? = nil) -> Bool {
+        let lower = reply.lowercased(), own = entry.lowercased()
+        func found(_ pattern: String, in text: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
+        let added = gloomyStems.filter { found("\\b\($0)", in: lower) && !found("\\b\($0)", in: own) }
+            + gloomyWords.filter { found("\\b\($0)\\b", in: lower) && !found("\\b\($0)\\b", in: own) }
+        guard !added.isEmpty else { return false }
+        return !(entryIsNegative ?? readsNegative(entry))
+    }
+
+    /// The entry's overall tone, by Apple's sentiment score (-1 to 1) over its paragraphs.
+    nonisolated static func readsNegative(_ text: String) -> Bool {
+        let tagger = NLTagger(tagSchemes: [.sentimentScore])
+        tagger.string = text
+        var total = 0.0, count = 0.0
+        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .paragraph, scheme: .sentimentScore) { tag, _ in
+            if let score = tag.flatMap({ Double($0.rawValue) }) { total += score; count += 1 }
+            return true
+        }
+        return count > 0 && total / count < -0.2
+    }
+
+    /// Worth asking for once more: flowery, gloomy on a good day, or a question about someone else.
     nonisolated static func needsAnotherTry(_ reply: String, entry: String) -> Bool {
-        soundsPurple(reply, entry: entry) || asksAboutOthers(reply)
+        soundsPurple(reply, entry: entry) || soundsGloomy(reply, entry: entry) || asksAboutOthers(reply)
     }
 
     /// The model's reply in the shape its style promises: asked once more if it came out flowery

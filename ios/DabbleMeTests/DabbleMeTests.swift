@@ -864,8 +864,18 @@ struct ReflectionStyleTests {
         #expect(JournalIntelligence.soundsPurple("**What did the squirrel remind you about moving forward?**"))
         #expect(!JournalIntelligence.soundsPurple("You and Sam barely talked on the way down. **What were you thinking about?**"))
         #expect(!JournalIntelligence.soundsPurple("Sounds like the house was chaos.", entry: "The house was total chaos tonight."))
-        #expect(JournalIntelligence.soundsPurple("Maybe a need to slow down when everything feels heavy.", entry: "Rain all day. Made soup."))
-        #expect(!JournalIntelligence.soundsPurple("That sounds heavy.", entry: "Heavy week at work."))
+    }
+
+    /// A good day made to sound hard gets another try; a hard entry, or the entry's own word, doesn't.
+    @Test func gloomOnAGoodDayIsCaught() {
+        let soup = "Rain all day. Cancelled plans, made soup, watched the drops race down the window."
+        #expect(JournalIntelligence.soundsGloomy("Maybe a need to slow down when everything feels heavy.", entry: soup, entryIsNegative: false))
+        #expect(JournalIntelligence.soundsGloomy("The weight of how much you gave on that climb.", entry: "Seven miles with Sam.", entryIsNegative: false))
+        #expect(!JournalIntelligence.soundsGloomy("Soup on a rainy day sounds just right.", entry: soup, entryIsNegative: false))
+        #expect(!JournalIntelligence.soundsGloomy("That sounds heavy.", entry: "Heavy week at work.", entryIsNegative: false))
+        #expect(!JournalIntelligence.soundsGloomy("Feeling lousy after yelling sounds heavy.", entry: "I yelled at Jack.", entryIsNegative: true))
+        // Short words match whole: "pain" isn't in "painting".
+        #expect(!JournalIntelligence.soundsGloomy("Painting the fence sounds fun.", entry: "Spent the day outside.", entryIsNegative: false))
     }
 
     /// Questions about what someone else said or felt get another try (the model invents those);
