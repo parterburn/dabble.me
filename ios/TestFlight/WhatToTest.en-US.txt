@@ -9,3 +9,8 @@ On a Mac (Apple silicon)
 
 On an iPhone and an iPad
 - Nothing changes: text follows your Text Size in iOS Settings and the Entry Text Size slider, as before.
+
+Also: the entry beside the Journal on a wide screen (iPhone Duo open, iPad, Mac) stopped following the list after you opened an entry from its On This Day. Picking any entry on the left now always shows it on the right.
+- Journal: pick an entry, scroll to its On This Day and open one of those entries. Now pick a different entry on the left: it shows on the right, with no back button to the On This Day entry.
+- Same in Search.
+- Swipe the right-hand entry to another day, then pick an entry on the left: it still shows.
