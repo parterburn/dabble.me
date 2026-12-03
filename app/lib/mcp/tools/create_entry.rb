@@ -50,9 +50,9 @@ module Mcp
       )
 
       def self.call(server_context:, body: nil, date: nil, merge_with_existing: true, image_url: nil, image_base64: nil, image_mime_type: nil, uploaded_image_key: nil)
-        Helpers.with_logged_write('create_entry', server_context) do
+        WriteLimits.with_logged_write('create_entry', server_context) do
           user = Helpers.scoped_user!(server_context)
-          denied = Helpers.journal_access_response(user) || Helpers.write_limit_response(user, 'create_entry')
+          denied = Helpers.journal_access_response(user) || WriteLimits.write_limit_response(user, 'create_entry')
           next denied if denied
 
           merge = merge_with_existing != false

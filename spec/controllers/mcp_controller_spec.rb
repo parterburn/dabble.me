@@ -407,7 +407,7 @@ RSpec.describe McpController, type: :controller do
       end
 
       it "holds the account's write lock for the whole create_entry call and lets it go after" do
-        lock_sql = "SELECT pg_advisory_lock(#{Mcp::Tools::Helpers::WRITE_LOCK_NAMESPACE}, #{paid_user.id})"
+        lock_sql = "SELECT pg_advisory_lock(#{Mcp::Tools::WriteLimits::WRITE_LOCK_NAMESPACE}, #{paid_user.id})"
         allow(ActiveRecord::Base.connection).to receive(:select_value).and_call_original
 
         post :invoke, params: { jsonrpc: "2.0", id: 43, method: "tools/call",
@@ -416,7 +416,7 @@ RSpec.describe McpController, type: :controller do
         expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql).ordered
         expect(ActiveRecord::Base.connection).to have_received(:select_value).with(lock_sql.sub("_lock(", "_unlock(")).ordered
         held = ActiveRecord::Base.connection.select_value(
-          "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = #{Mcp::Tools::Helpers::WRITE_LOCK_NAMESPACE}"
+          "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = #{Mcp::Tools::WriteLimits::WRITE_LOCK_NAMESPACE}"
         )
         expect(held).to eq(0)
       end
