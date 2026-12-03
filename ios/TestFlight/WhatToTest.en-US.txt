@@ -1,16 +1,14 @@
-Larger text on a Mac: the iPhone and iPad app on a Mac (Apple silicon) now sets its text two sizes larger. macOS draws iPad apps at 77% of their size, so body text was coming out around 13 points, and even the Largest Entry Text Size barely helped. Default entry text now shows at about 16 points on a Mac.
+Reflection, rewritten as a coach: the last version was too short and generic. A reflection is now three short paragraphs (about 100 words): what stands out about the entry, one observation about what seems to matter to you (said as a guess, not a fact), and a forward-looking question in bold.
 
-On a Mac (Apple silicon)
-- Open Today, the Journal and an entry: the entry text, dates, buttons and headings are all noticeably larger than before.
-- Settings → Theme → Entry Text Size: the slider still works on top of the new size. Largest is a step bigger again (about 18 points).
-- Tap the pencil and write a few lines, then save: the text in the composer is the same size as the saved entry.
-- Open sheets (Settings, the lightbulb's ideas, On This Day, Stats): they get the larger text too.
-- Resize the window down to its smallest: nothing overlaps or gets cut off.
+Reflection
+- Reflect on a few different entries: an everyday good day, a hard one, and one from a year or more ago.
+- It talks to you as "you", doesn't just repeat your entry back, and doesn't invent what someone else said or felt.
+- A good day should stay a good day: no guesses that it was secretly heavy.
+- An old entry isn't treated as today or yesterday, and no date is written out in full.
+- The question at the end points forward (what you want, what you'd do differently, a next step), not "how did that feel?"
 
-On an iPhone and an iPad
-- Nothing changes: text follows your Text Size in iOS Settings and the Entry Text Size slider, as before.
+Try another angle
+- Just Ask still gives one bold question, and Encourage a couple of warm sentences with no question. Both now follow the same no-inventing rules.
+- Reply to any of them and the conversation follows on, as before.
 
-Also: the entry beside the Journal on a wide screen (iPhone Duo open, iPad, Mac) stopped following the list after you opened an entry from its On This Day. Picking any entry on the left now always shows it on the right.
-- Journal: pick an entry, scroll to its On This Day and open one of those entries. Now pick a different entry on the left: it shows on the right, with no back button to the On This Day entry.
-- Same in Search.
-- Swipe the right-hand entry to another day, then pick an entry on the left: it still shows.
+On iOS 27, a photo entry with few words still gets a reflection from its photo.
