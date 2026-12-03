@@ -11,7 +11,7 @@ extension RichText.Style {
         // and the same font, made the same way (`SelectableDocumentText`): a font taken from
         // the body text style sets its lines further apart than one of that size made plainly.
         // So what's written looks the same once it's saved.
-        let pointSize = UIFont.preferredFont(forTextStyle: .body).pointSize * size.scale
+        let pointSize = MacTextSize.preferredFont(forTextStyle: .body).pointSize * size.scale
         let plain = UIFont.systemFont(ofSize: pointSize)
         let font = plain.fontDescriptor.withDesign(ReadingFontStyle.current.uiDesign).map { UIFont(descriptor: $0, size: pointSize) } ?? plain
         // Its lines as far apart, too (`EntryBody`'s 5 points at the default size).

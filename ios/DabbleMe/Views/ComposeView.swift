@@ -1916,7 +1916,7 @@ private struct LinkAddressField: UIViewRepresentable {
     func makeUIView(context: Context) -> Field {
         let field = Field()
         field.placeholder = "https://"
-        field.font = .preferredFont(forTextStyle: .subheadline)
+        field.font = MacTextSize.preferredFont(forTextStyle: .subheadline)
         field.adjustsFontForContentSizeCategory = true
         field.autocapitalizationType = .none
         field.autocorrectionType = .no

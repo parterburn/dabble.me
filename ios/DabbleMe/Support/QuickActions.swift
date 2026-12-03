@@ -57,6 +57,11 @@ final class QuickActionAppDelegate: NSObject, UIApplicationDelegate {
 }
 
 final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // On a Mac, text a size or two larger than the iPad's (`MacTextSize`).
+        if let windowScene = scene as? UIWindowScene { MacTextSize.apply(to: windowScene) }
+    }
+
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem) async -> Bool {
         guard QuickAction(rawValue: shortcutItem.type) != nil else { return false }
         QuickActionRouter.shared.handle(shortcutItem)
