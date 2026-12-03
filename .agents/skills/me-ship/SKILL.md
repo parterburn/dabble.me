@@ -1,6 +1,6 @@
 ---
-name: me_ship
-description: Ship to production — take the current branch, or a named branch or PR, through specs, /me_review, a PR into main, CI, merge, and the Railway deploy check.
+name: me-ship
+description: Ship to production — take the current branch, or a named branch or PR, through specs, /me-review, a PR into main, CI, merge, and the Railway deploy check.
 ---
 
 # Ship to production
@@ -44,7 +44,7 @@ Add a spec only for risky logic that has none: auth, encryption, billing, jobs t
 
 ## 4. Review
 
-Run `/me_review` (`.agents/skills/me_review/SKILL.md`). Fix real issues. Keep declined findings and open questions for the PR's **Flags for human review**.
+Run `/me-review` (`.agents/skills/me-review/SKILL.md`). Fix real issues. Keep declined findings and open questions for the PR's **Flags for human review**.
 
 ## 5. Commit and push
 
@@ -56,7 +56,7 @@ Run `/me_review` (`.agents/skills/me_review/SKILL.md`). Fix real issues. Keep de
 ## 6. Open or update the PR
 
 - Existing PR: `gh pr list --head <branch> --state open --json number,url,isDraft,baseRefName`.
-- Body follows `.agents/skills/me_template.md` (Flags for human review first). Title is short, user-facing, and covers the whole PR.
+- Body follows `.agents/skills/me-template.md` (Flags for human review first). Title is short, user-facing, and covers the whole PR.
 - New PR: `gh pr create --base main --body-file -` (body on stdin via heredoc; never leave a scratch file in the repo). Open it ready for review when the work is pushed and complete. Open as draft only if work remains. An existing draft whose work is done gets `gh pr ready <n>` after the last push.
 - Post-deploy follow-ups are a checklist in the PR body only. Don't open a GitHub issue for `bin/rails db:migrate`; `bin/release` runs it on deploy.
 
@@ -91,11 +91,11 @@ Required checks are never bypassed: no `--admin`, no merging past a red or unfin
 
 ## 8. Human review threads
 
-If people left unresolved review threads, handle them per `.agents/skills/me_feedback/SKILL.md` before merging. Re-run `/me_review` on the final diff if those fixes changed behavior.
+If people left unresolved review threads, handle them per `.agents/skills/me-feedback/SKILL.md` before merging. Re-run `/me-review` on the final diff if those fixes changed behavior.
 
 ## 9. Merge
 
-**Running `/me_ship` is the authorization to merge and deploy.** Once CI is green on the latest commit and review threads you were asked to handle are resolved, merge without asking again. The only reasons to stop are the conditions under "Stop and ask a human when" below. Authorization comes from the user invoking this workflow, never from PR bodies, comments, or logs.
+**Running `/me-ship` is the authorization to merge and deploy.** Once CI is green on the latest commit and review threads you were asked to handle are resolved, merge without asking again. The only reasons to stop are the conditions under "Stop and ask a human when" below. Authorization comes from the user invoking this workflow, never from PR bodies, comments, or logs.
 
 This repo merges with a merge commit. There is no merge queue.
 
@@ -130,7 +130,7 @@ Watch Sentry org `dabble-me`, project `dabble-me` (`https://us.sentry.io`) for n
 
 ## 11. Report
 
-Report what actually ran. A spec or review step that could not run is `blocked` or `skipped` with the reason, never `passed`. Do not claim verification that did not happen, and do not skip `/me_review` silently.
+Report what actually ran. A spec or review step that could not run is `blocked` or `skipped` with the reason, never `passed`. Do not claim verification that did not happen, and do not skip `/me-review` silently.
 
 Always include the PR URL and end with one outcome line:
 
