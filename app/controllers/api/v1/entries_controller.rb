@@ -265,7 +265,6 @@ module Api
         }
       end
 
-
       def require_pro_for_photos!
         return if current_user.is_pro? || Array(params[:uploaded_image_keys]).compact_blank.empty?
 
