@@ -91,7 +91,10 @@ struct JournalView: View {
             modeContent
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
-                .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id, startDay: $0.day) }
+                .navigationDestination(for: EntryRoute.self) {
+                    EntryDetailView(entryID: $0.id, startDay: $0.day)
+                        .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                }
                 .toolbar {
                     // The "me" mark, always in view.
                     if #available(iOS 26.0, *) {

@@ -343,7 +343,8 @@ struct EntryDetailView: View {
             }
             await load()
         }
-        .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot))
+        .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot,
+                                      isStackRoot: entryPane == nil && backTrail.isEmpty))
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -1726,8 +1727,11 @@ private struct FollowsSavesAndPane: ViewModifier {
     /// The day without an entry on screen, if that's what the arrows reached.
     let blankDate: String?
     let isPaneRoot: Bool
+    /// Pushed straight onto a list's stack (not opened from another entry's On This Day).
+    let isStackRoot: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.entryPane) private var entryPane
+    @Environment(\.pushedEntry) private var pushedEntry
 
     func body(content: Content) -> some View {
         content
@@ -1740,10 +1744,12 @@ private struct FollowsSavesAndPane: ViewModifier {
             // day, so folding carries that one over and its row is the tinted one.
             .onChange(of: entry?.id) { _, id in
                 if isPaneRoot, let id { entryPane?.showing(id) }
+                if isStackRoot, let id { pushedEntry?.showing(id, blankDate) }
             }
             // And when it's a day without an entry, which day (so folding opens that day).
             .onChange(of: blankDate) { _, date in
                 if isPaneRoot { entryPane?.showingDay(date) }
+                if isStackRoot, let id = entry?.id { pushedEntry?.showing(id, date) }
             }
     }
 }

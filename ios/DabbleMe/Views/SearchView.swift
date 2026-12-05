@@ -95,7 +95,10 @@ struct SearchView: View {
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title) // the tab says where you are
-            .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id, startDay: $0.day) }
+            .navigationDestination(for: EntryRoute.self) {
+                    EntryDetailView(entryID: $0.id, startDay: $0.day)
+                        .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                }
             .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
         }
     }

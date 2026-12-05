@@ -50,6 +50,17 @@ struct EntryPaneRoutingTests {
         #expect(routing.openDay == nil)
     }
 
+    /// Stepping while folded: unfolding opens where the arrows got to, not the day folded on.
+    @Test func unfoldingFollowsStepsOnTheStack() {
+        var routing = EntryPaneRouting()
+        var path = NavigationPath()
+        routing.open(EntryRoute(id: 3), wide: false, path: &path)
+        routing.pushedShowing(id: 3, day: "2024-06-22")
+        routing.widthChanged(wide: true, path: &path)
+        #expect(routing.paneEntry == EntryRoute(id: 3, day: "2024-06-22"))
+        #expect(routing.openDay == "2024-06-22")
+    }
+
     @Test func unfoldingMovesAPushedEntryIntoThePane() {
         var routing = EntryPaneRouting()
         var path = NavigationPath()

@@ -88,9 +88,17 @@ struct EntryPaneLink: Sendable {
     let showingDay: @MainActor (String?) -> Void
 }
 
+/// How an entry pushed onto a list's stack (narrow screens) says where its arrows have taken it,
+/// so unfolding moves that entry or day into the pane, not the one first opened.
+struct PushedEntryLink: Sendable {
+    let showing: @MainActor (_ id: Int, _ day: String?) -> Void
+}
+
 extension EnvironmentValues {
     /// Set inside the entry pane (wide screens): see `EntryPaneLayout`.
     @Entry var entryPane: EntryPaneLink? = nil
+    /// Set on entries a list pushes (narrow screens): see `EntryPaneRouting.pushedShowing`.
+    @Entry var pushedEntry: PushedEntryLink? = nil
 }
 
 /// Where a list sends an entry it opens: the pane beside it on a wide screen, or a push onto its
@@ -132,6 +140,11 @@ struct EntryPaneRouting {
     /// The pane's arrows reached a day without an entry (or nil: back on an entry).
     mutating func showingDay(_ day: String?) {
         if paneEntry != nil { shownDay = day }
+    }
+
+    /// The entry pushed onto the stack stepped to another entry, or to a day without one.
+    mutating func pushedShowing(id: Int, day: String?) {
+        if pushed != nil { pushed = EntryRoute(id: id, day: day) }
     }
 
     mutating func closePane() {
