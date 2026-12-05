@@ -110,7 +110,7 @@ struct TodayView: View {
                 .entryActionSheets(actions) { path.append(EntryRoute(id: $0)) }
                 .navigationTitle("Today") // back-button label on entries opened from here
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id) }
+                .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id, startDay: $0.day) }
                 // An easter egg: keep pulling up past the bottom and let go for a random memory, in the
                 // same sheet as a shake. Only on letting go of a drag (a flick that bounces doesn't count).
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in

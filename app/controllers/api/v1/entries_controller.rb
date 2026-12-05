@@ -41,11 +41,29 @@ module Api
       # GET /api/v1/entries/:id/same_day: the entry's calendar day in other years, for On This Day
       # under an entry in the app. PRO gets the entries; a free account only how many there are.
       def same_day
-        others = OnThisDay.other_years(@entry)
+        render json: same_day_json(OnThisDay.other_years(@entry))
+      end
+
+      # GET /api/v1/entries/day?date=YYYY-MM-DD: one calendar day, for the app's prev/next arrows
+      # on an open entry, which step a day at a time. The day's entry (or null), the nearest
+      # entries before and after it (only on a day without one: an entry carries its own), and
+      # its date in other years (On This Day, as same_day).
+      def day
+        date = journal_date(params[:date])
+        return render_error(:unprocessable_content, 'invalid_date', 'Date must be YYYY-MM-DD.') unless date
+
+        entry = current_user.existing_entry(date)
+        unless entry
+          entries = current_user.entries.unscope(:order)
+          previous = entries.where(date: ...date.beginning_of_day).order(date: :desc).first
+          following = entries.where('date > ?', date.end_of_day).order(date: :asc).first
+        end
         render json: {
-          available: current_user.is_pro?,
-          count: others.count,
-          entries: current_user.is_pro? ? others.map { |other| EntrySerializer.summary(other) } : []
+          date: date.iso8601,
+          entry: entry && EntrySerializer.full(entry),
+          previous_entry: previous && { id: previous.id, date: previous.date.to_date.iso8601 },
+          next_entry: following && { id: following.id, date: following.date.to_date.iso8601 },
+          same_day: same_day_json(OnThisDay.other_years_on(current_user, date))
         }
       end
 
@@ -240,6 +258,26 @@ module Api
       end
 
       private
+
+      # On This Day for a day: PRO gets the entries; a free account only how many there are.
+      def same_day_json(others)
+        return { available: false, count: others.count, entries: [] } unless current_user.is_pro?
+
+        records = others.to_a
+        { available: true, count: records.size, entries: records.map { |other| EntrySerializer.summary(other) } }
+      end
+
+      # A YYYY-MM-DD param as a Date, or nil: only four-digit years from 1900 on (Date.iso8601
+      # also takes signed and expanded years, which Postgres can't hold).
+      def journal_date(value)
+        value = value.to_s
+        return unless value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+
+        date = Date.iso8601(value)
+        date if date.year >= 1900
+      rescue Date::Error
+        nil
+      end
 
       def require_pro_for_photos!
         return if current_user.is_pro? || Array(params[:uploaded_image_keys]).compact_blank.empty?

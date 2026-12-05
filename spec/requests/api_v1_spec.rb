@@ -274,6 +274,54 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json).to eq("available" => true, "count" => 0, "entries" => [])
     end
 
+    it "steps to any calendar day: its entry or none, the nearest entries either side, and On This Day" do
+      earlier = create(:entry, user: pro_user, date: Time.zone.local(2023, 6, 21), body: "<p>A year before</p>")
+
+      # A day with no entry: null, the entries around it, and its date in other years.
+      get "/api/v1/entries/day", params: { date: "2024-06-21" }, headers: auth(pro_user)
+      expect(json["date"]).to eq("2024-06-21")
+      expect(json["entry"]).to be_nil
+      expect(json["previous_entry"]).to eq("id" => middle.id, "date" => "2024-06-20")
+      expect(json["next_entry"]).to eq("id" => newer.id, "date" => "2025-01-02")
+      expect(json["same_day"]).to include("available" => true, "count" => 1)
+      expect(json["same_day"]["entries"].map { |e| e["id"] }).to eq([earlier.id])
+
+      # A day with one: the entry in full (its own neighbours inside it), not itself under On This Day.
+      get "/api/v1/entries/day", params: { date: "2024-06-20" }, headers: auth(pro_user)
+      expect(json["entry"]["id"]).to eq(middle.id)
+      expect(json["entry"]["previous_entry"]).to eq("id" => older.id, "date" => "2024-06-03")
+      expect(json["previous_entry"]).to be_nil
+      expect(json["same_day"]).to include("count" => 0)
+
+      # Before the first entry: nothing earlier.
+      get "/api/v1/entries/day", params: { date: "2023-01-01" }, headers: auth(pro_user)
+      expect(json["previous_entry"]).to be_nil
+      expect(json["next_entry"]).to eq("id" => earlier.id, "date" => "2023-06-21")
+
+      ["June 21", "+99999-01-01", "-4712-01-01", "2024-02-30", ""].each do |bad|
+        get "/api/v1/entries/day", params: { date: bad }, headers: auth(pro_user)
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    it "matches Feb 29 only in leap years" do
+      leap = create(:entry, user: pro_user, date: Time.zone.local(2020, 2, 29), body: "<p>Leap day</p>")
+      create(:entry, user: pro_user, date: Time.zone.local(2023, 2, 28), body: "<p>Not a leap year</p>")
+
+      get "/api/v1/entries/day", params: { date: "2024-02-29" }, headers: auth(pro_user)
+      expect(json["same_day"]["entries"].map { |e| e["id"] }).to eq([leap.id])
+    end
+
+    it "gives a free account only On This Day's count for a day" do
+      create(:entry, user: free_user, date: Time.zone.local(2023, 6, 21), body: "<p>A year before</p>")
+      get "/api/v1/entries/day", params: { date: "2024-06-21" }, headers: auth(free_user)
+      expect(json["entry"]).to be_nil
+      expect(json["same_day"]).to eq("available" => false, "count" => 1, "entries" => [])
+
+      get "/api/v1/entries/day", params: { date: "2023-06-21" }, headers: auth(free_user)
+      expect(json["entry"]["body_text"]).to be_present
+    end
+
     it "tells a free account how many there are, without the entries" do
       mine = create(:entry, user: free_user, date: Time.zone.local(2024, 6, 20), body: "<p>Mine</p>")
       create(:entry, user: free_user, date: Time.zone.local(2023, 6, 20), body: "<p>The year before</p>")
