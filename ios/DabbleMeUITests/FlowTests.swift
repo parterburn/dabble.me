@@ -297,7 +297,7 @@ final class FlowTests: XCTestCase {
         snap("entry-date-picked")
     }
 
-    /// Swiping an open entry's date steps to the entry before it (right) and back (left).
+    /// Swiping an open entry's date steps to the day before it (right) and back (left).
     func testSwipingAnEntrysDateStepsBetweenEntries() throws {
         openJournal()
         let entry = app.descendants(matching: .any)
@@ -311,14 +311,14 @@ final class FlowTests: XCTestCase {
         }
         XCTAssertTrue(title(1).waitForExistence(timeout: 10))
         title(1).swipeRight()
-        XCTAssertTrue(title(2).waitForExistence(timeout: 10), "A swipe right is the entry before")
+        XCTAssertTrue(title(2).waitForExistence(timeout: 10), "A swipe right is the day before")
         snap("entry-swiped-back")
         title(2).swipeLeft()
-        XCTAssertTrue(title(1).waitForExistence(timeout: 10), "A swipe left is the entry after")
+        XCTAssertTrue(title(1).waitForExistence(timeout: 10), "A swipe left is the day after")
     }
 
     /// The floating group at the bottom right of an open entry: the arrows step to the entry
-    /// before and after. It steps aside while the page is scrolled down, and is back at its foot.
+    /// before and after (a calendar day at a time). It steps aside while the page is scrolled down, and is back at its foot.
     func testFloatingArrowsStepBetweenEntries() throws {
         openJournal()
         let entry = app.descendants(matching: .any)
@@ -330,13 +330,13 @@ final class FlowTests: XCTestCase {
             return app.buttons[date.formatted(.dateTime.weekday(.wide).month(.wide).day().year())]
         }
         XCTAssertTrue(title(1).waitForExistence(timeout: 10))
-        let previous = app.buttons["Previous Entry"], next = app.buttons["Next Entry"]
+        let previous = app.buttons["Previous Day"], next = app.buttons["Next Day"]
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         snap("entry-floating-actions")
         previous.tap()
-        XCTAssertTrue(title(2).waitForExistence(timeout: 10), "The left arrow is the entry before")
+        XCTAssertTrue(title(2).waitForExistence(timeout: 10), "The left arrow is the day before")
         next.tap()
-        XCTAssertTrue(title(1).waitForExistence(timeout: 10), "The right arrow is the entry after")
+        XCTAssertTrue(title(1).waitForExistence(timeout: 10), "The right arrow is the day after")
         XCTAssertTrue(next.isHittable)
     }
 

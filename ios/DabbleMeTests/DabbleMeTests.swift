@@ -74,6 +74,25 @@ struct JournalDayTests {
     @Test func rejectsGarbage() {
         #expect(JournalDay("not-a-date") == nil)
     }
+
+    /// An open entry's arrows step a calendar day at a time, across months, years and leap days.
+    @Test func stepsByCalendarDay() throws {
+        let day = try #require(JournalDay("2024-03-01"))
+        #expect(day.adding(days: -1)?.iso == "2024-02-29")
+        #expect(day.adding(days: 1)?.iso == "2024-03-02")
+        #expect(JournalDay("2025-12-31")?.adding(days: 1)?.iso == "2026-01-01")
+        #expect(JournalDay("2026-11-02")?.adding(days: -1)?.iso == "2026-11-01")
+    }
+
+    @Test func decodesADayWithoutAnEntry() throws {
+        let json = #"{"date":"2024-06-21","entry":null,"previous_entry":{"id":1,"date":"2024-06-20"},"next_entry":null,"same_day":{"available":false,"count":2,"entries":[]}}"#
+        let page = try APIClient.decoder.decode(DayPage.self, from: Data(json.utf8))
+        #expect(page.entry == nil)
+        #expect(page.previousEntry?.id == 1)
+        #expect(page.nextEntry == nil)
+        #expect(page.sameDay.count == 2)
+        #expect(page.day?.iso == "2024-06-21")
+    }
 }
 
 @MainActor

@@ -24,5 +24,14 @@ module Api
            .where.not(id: entry.id)
            .reorder(date: :desc)
     end
+
+    # A calendar day's date in the journal's other years, newest first: On This Day for a day
+    # that may have no entry of its own (the app steps through days one at a time).
+    def other_years_on(user, date)
+      user.entries
+          .where("DATE_PART('month', date) = ? AND DATE_PART('day', date) = ?", date.month, date.day)
+          .where.not("DATE_PART('year', date) = ?", date.year)
+          .reorder(date: :desc)
+    end
   end
 end
