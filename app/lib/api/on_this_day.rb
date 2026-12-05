@@ -27,11 +27,17 @@ module Api
 
     # A calendar day's date in the journal's other years, newest first: On This Day for a day
     # that may have no entry of its own (the app steps through days one at a time).
+    # One day range per year of the journal (index-backed, as `entries` is); Feb 29 only in leap years.
     def other_years_on(user, date)
-      user.entries
-          .where("DATE_PART('month', date) = ? AND DATE_PART('day', date) = ?", date.month, date.day)
-          .where.not("DATE_PART('year', date) = ?", date.year)
-          .reorder(date: :desc)
+      first, last = user.entries.unscope(:order).pick(Arel.sql('MIN(date), MAX(date)'))
+      return user.entries.none unless first && last
+
+      days = (first.year..last.year).filter_map do |year|
+        Date.new(year, date.month, date.day).all_day if year != date.year && Date.valid_date?(year, date.month, date.day)
+      end
+      return user.entries.none if days.empty?
+
+      days.map { |range| user.entries.where(date: range) }.reduce(:or).reorder(date: :desc)
     end
   end
 end

@@ -340,9 +340,9 @@ struct EntryDetailView: View {
             songPlays = 0
             playerHidden = true
         }
-        .task(id: entry?.imageProcessing) {
+        .task(id: "\(entry?.imageProcessing == true)|\(blankDay == nil)") {
             // Swap the placeholder for the finished photo/collage as soon as it's ready.
-            while entry?.imageProcessing == true, !Task.isCancelled {
+            while entry?.imageProcessing == true, blankDay == nil, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(4))
                 await load()
             }
@@ -477,10 +477,22 @@ struct EntryDetailView: View {
             return
         }
         guard let day = from.adding(days: offset) else { return }
+        await open(day, forward: offset > 0)
+    }
+
+    /// A day in place: its entry, or a page saying it has none. Going forward onto a day with
+    /// two entries, the earlier one first (the server's is the later; going back reaches both).
+    private func open(_ day: JournalDay, forward: Bool) async {
+        guard !isStepping else { return }
         isStepping = true
         defer { isStepping = false }
         do {
-            show(try await model.day(day))
+            let page = try await model.day(day)
+            if forward, let shown = page.entry, let earlier = shown.previousEntry, earlier.date == shown.date {
+                show(page, entry: try await model.entry(id: earlier.id))
+            } else {
+                show(page)
+            }
         } catch is CancellationError {
         } catch {
             actionError = error.localizedDescription
@@ -488,7 +500,7 @@ struct EntryDetailView: View {
     }
 
     /// A day the arrows reached: its entry, or a page saying it has none.
-    private func show(_ page: DayPage) {
+    private func show(_ page: DayPage, entry chosen: EntryDetail? = nil) {
         playerHidden = true
         reading.headingPassed = false
         reading.passedMonths = []
@@ -496,7 +508,7 @@ struct EntryDetailView: View {
         actionsHidden = false
         withAnimation(.easeInOut(duration: 0.2)) {
             sameDay = page.sameDay
-            if let shown = page.entry {
+            if let shown = chosen ?? page.entry {
                 entry = shown
                 blankDay = nil
                 sameDayLoadedFor = onThisDayKey(for: shown)
@@ -594,8 +606,8 @@ struct EntryDetailView: View {
             .accessibilityHint("Switches between the date and how long ago it was. Swipe for the day before or after.")
             .accessibilityAction { toggleDate() }
             .accessibilityAction(named: "Jump to a Day") { jumpToADay(from: day) }
-            .accessibilityAction(named: "Previous Day") { Task { await stepDay(-1) } }
-            .accessibilityAction(named: "Next Day") { Task { await stepDay(1) } }
+            .accessibilityAction(named: "Previous Day") { if earlierEntry != nil { Task { await stepDay(-1) } } }
+            .accessibilityAction(named: "Next Day") { if canStepForward { Task { await stepDay(1) } } }
             .animation(.easeOut(duration: 0.3), value: showsRelativeDate)
     }
 
@@ -687,6 +699,12 @@ struct EntryDetailView: View {
             EntryDetailView(entryID: $0.id)
                 .environment(\.backTrail, trail + [BackStep(title: page.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? page.date) { opened = nil }])
         }
+        // Bought PRO from On This Day's upsell line: the teaser gives way to the entries.
+        .task(id: model.me?.isPro == true) {
+            guard let day = page.day, (model.me?.isPro == true) != page.sameDay.available,
+                  let fresh = try? await model.day(day), !Task.isCancelled, blankDay?.date == fresh.date else { return }
+            show(fresh)
+        }
         .id(page.date) // each day starts at its top
         .overlay(alignment: .bottom) { floatingActions(reflecting: nil) }
     }
@@ -710,7 +728,9 @@ struct EntryDetailView: View {
         let date = neighbour.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? neighbour.date
         let arrow = appIcon(icon).resizable().scaledToFit().frame(width: 11, height: 11)
         return Button {
-            Task { await step(to: neighbour) }
+            Task {
+                if let day = neighbour.day { await open(day, forward: !leading) } else { await step(to: neighbour) }
+            }
         } label: {
             HStack(spacing: 8) {
                 if leading { arrow }
