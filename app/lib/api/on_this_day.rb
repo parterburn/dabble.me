@@ -29,15 +29,22 @@ module Api
     # that may have no entry of its own (the app steps through days one at a time).
     # One day range per year of the journal (index-backed, as `entries` is); Feb 29 only in leap years.
     def other_years_on(user, date)
-      first, last = user.entries.unscope(:order).pick(Arel.sql('MIN(date), MAX(date)'))
-      return user.entries.none unless first && last
-
-      days = (first.year..last.year).filter_map do |year|
-        Date.new(year, date.month, date.day).all_day if year != date.year && Date.valid_date?(year, date.month, date.day)
-      end
+      days = other_year_days(user, date)
       return user.entries.none if days.empty?
 
       days.map { |range| user.entries.where(date: range) }.reduce(:or).reorder(date: :desc)
+    end
+
+    # The same month and day in each other year the journal spans, as day ranges.
+    def other_year_days(user, date)
+      first, last = user.entries.unscope(:order).pick(Arel.sql("MIN(date), MAX(date)"))
+      return [] unless first && last
+
+      (first.year..last.year).filter_map do |year|
+        next if year == date.year || !Date.valid_date?(year, date.month, date.day)
+
+        Date.new(year, date.month, date.day).all_day
+      end
     end
   end
 end
