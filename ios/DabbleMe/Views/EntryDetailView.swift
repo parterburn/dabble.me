@@ -4,6 +4,9 @@ import SwiftUI
 /// swipe left for its actions (reflect, edit, delete).
 struct EntryDetailView: View {
     let entryID: Int
+    /// Open on this day (YYYY-MM-DD) rather than the entry: a day without one, carried over from
+    /// the entry pane when the screen folds or the pane is rebuilt.
+    var startDay: String? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -50,6 +53,7 @@ struct EntryDetailView: View {
     @State private var blankDay: DayPage?
     /// The + on a day without an entry: the composer, on that day.
     @State private var writingDay: StatsDay?
+    @State private var openedStartDay = false
     /// Scrolled down into On This Day (its heading has gone under the bar), and an entry opened from it.
     @State private var reading = ReadingSpot()
     @State private var opened: EntryRoute?
@@ -331,8 +335,15 @@ struct EntryDetailView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: swipeArmed) { _, armed in armed }
         .sensoryFeedback(.selection, trigger: textSize)
         .disabled(isDeleting)
-        .task { await load() }
-        .modifier(FollowsSavesAndPane(entry: $entry, isPaneRoot: isPaneRoot))
+        .task {
+            if let startDay, !openedStartDay, let day = JournalDay(startDay) {
+                openedStartDay = true
+                await open(day, forward: false)
+                if blankDay != nil || entry != nil { return }
+            }
+            await load()
+        }
+        .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot))
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -1712,6 +1723,8 @@ private struct PullToReflect: ViewModifier {
 /// `EntryDetailView.body`'s chain short for the type checker).
 private struct FollowsSavesAndPane: ViewModifier {
     @Binding var entry: EntryDetail?
+    /// The day without an entry on screen, if that's what the arrows reached.
+    let blankDate: String?
     let isPaneRoot: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.entryPane) private var entryPane
@@ -1727,6 +1740,10 @@ private struct FollowsSavesAndPane: ViewModifier {
             // day, so folding carries that one over and its row is the tinted one.
             .onChange(of: entry?.id) { _, id in
                 if isPaneRoot, let id { entryPane?.showing(id) }
+            }
+            // And when it's a day without an entry, which day (so folding opens that day).
+            .onChange(of: blankDate) { _, date in
+                if isPaneRoot { entryPane?.showingDay(date) }
             }
     }
 }

@@ -95,7 +95,7 @@ struct SearchView: View {
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title) // the tab says where you are
-            .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id) }
+            .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id, startDay: $0.day) }
             .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
         }
     }

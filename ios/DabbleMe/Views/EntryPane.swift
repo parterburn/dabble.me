@@ -55,7 +55,7 @@ private struct EntryPane: View {
             Group {
                 if let entry = routing.paneEntry {
                     // Rebuilt (back from Stats), it opens on the entry it last showed.
-                    EntryDetailView(entryID: routing.openID ?? entry.id)
+                    EntryDetailView(entryID: routing.openID ?? entry.id, startDay: routing.openDay)
                 } else {
                     ContentUnavailableView {
                         Label("No entry open", icon: "slab-book")
@@ -68,7 +68,8 @@ private struct EntryPane: View {
             // "back" from an entry opened over it, closes the pane instead. Swiping its title
             // to another day says which one it now shows.
             .environment(\.entryPane, EntryPaneLink(close: { routing.closePane() },
-                                                    showing: { routing.showing($0) }))
+                                                    showing: { routing.showing($0) },
+                                                    showingDay: { routing.showingDay($0) }))
         }
         // A fresh stack each time a row is picked (the same row again too, after swiping to a
         // neighbouring day), so one entry's state isn't carried into the next. The whole stack,
@@ -83,6 +84,8 @@ private struct EntryPane: View {
 struct EntryPaneLink: Sendable {
     let close: @MainActor () -> Void
     let showing: @MainActor (Int) -> Void
+    /// A day without an entry that its arrows reached (nil once an entry shows again).
+    let showingDay: @MainActor (String?) -> Void
 }
 
 extension EnvironmentValues {
@@ -100,12 +103,16 @@ struct EntryPaneRouting {
     private(set) var opening = 0
     /// The entry the pane shows now, when a swipe has moved it on from `paneEntry`.
     private var shownID: Int?
+    /// The day without an entry the pane shows, when its arrows have reached one.
+    private var shownDay: String?
     /// The entry this pushed onto the stack, while it's the only page there, so unfolding can
     /// move it into the pane.
     private(set) var pushed: EntryRoute?
 
     /// The entry the pane shows (for its row's tint, and to carry over when folding).
     var openID: Int? { paneEntry == nil ? nil : shownID ?? paneEntry?.id }
+    /// The day without an entry the pane shows, if any.
+    var openDay: String? { paneEntry == nil ? nil : shownDay }
 
     /// Opens `route` in the pane, or pushes it onto `path`.
     mutating func open(_ route: EntryRoute, wide: Bool, path: inout NavigationPath) {
@@ -122,9 +129,15 @@ struct EntryPaneRouting {
         if paneEntry != nil { shownID = id }
     }
 
+    /// The pane's arrows reached a day without an entry (or nil: back on an entry).
+    mutating func showingDay(_ day: String?) {
+        if paneEntry != nil { shownDay = day }
+    }
+
     mutating func closePane() {
         paneEntry = nil
         shownID = nil
+        shownDay = nil
     }
 
     /// An entry was deleted (from its row's menu, say): it's no longer the one to show.
@@ -149,8 +162,8 @@ struct EntryPaneRouting {
             self.pushed = nil
             showInPane(pushed)
         } else if let id = openID {
+            let route = EntryRoute(id: id, day: openDay)
             closePane()
-            let route = EntryRoute(id: id)
             path.append(route)
             pushed = path.count == 1 ? route : nil
         }
@@ -159,6 +172,7 @@ struct EntryPaneRouting {
     private mutating func showInPane(_ route: EntryRoute) {
         paneEntry = route
         shownID = nil
+        shownDay = route.day
         opening += 1
     }
 }
