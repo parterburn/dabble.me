@@ -186,13 +186,16 @@ class RegistrationsController < Devise::RegistrationsController
       user.send_updates = false
     end
 
-    # Add validation for send_time
-    if params[:user]["send_time(5i)"].present?
-      params[:user].parse_time_select! :send_time
-    else
-      # Set a default time (e.g., 8:00 AM) if none provided
-      params[:user]["send_time(5i)"] = "08:00:00"
-      params[:user].parse_time_select! :send_time
+    # Add validation for send_time. Unsubscribe-all can arrive with no user
+    # fields at all; indexing a missing hash raised NoMethodError.
+    if params[:user].present?
+      if params[:user]["send_time(5i)"].present?
+        params[:user].parse_time_select! :send_time
+      else
+        # Set a default time (e.g., 8:00 AM) if none provided
+        params[:user]["send_time(5i)"] = "08:00:00"
+        params[:user].parse_time_select! :send_time
+      end
     end
 
     # The email-link page shows no profile fields, so it can't change the name either.
