@@ -163,13 +163,20 @@
     // /passkeys/verification/new). Resolves true once the browser is sent on,
     // false if the prompt was dismissed; rejects with { status, errors } when
     // the server refused the passkey.
-    verify: function() {
+    // opts.signal  an AbortSignal that cancels the prompt (resolves false)
+    verify: function(opts) {
+      opts = opts || {};
       return getJSON("/passkeys/verification/options")
         .then(function(options) {
+          if (opts.signal && opts.signal.aborted) {
+            throw new DOMException("Passkey request was cancelled", "AbortError");
+          }
           options.challenge = webauthn.bufferDecode(options.challenge);
           options.allowCredentials = credentialDescriptors(options.allowCredentials || options.allow_credentials);
           delete options.allow_credentials;
-          return navigator.credentials.get({ publicKey: options });
+          var request = { publicKey: options };
+          if (opts.signal) { request.signal = opts.signal; }
+          return navigator.credentials.get(request);
         })
         .then(function(assertion) {
           return postJSON("/passkeys/verification", {
