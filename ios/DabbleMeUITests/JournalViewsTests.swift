@@ -1076,19 +1076,20 @@ final class JournalViewsTests: XCTestCase {
         snap("settings-reminders")
         row.tap()
         XCTAssertTrue(app.switches["Limit Entries to the Past Year"].waitForExistence(timeout: 5), "The demo account has entries over a year old")
-        let words = app.textFields["Words, separated by commas"]
+        // (Assumes the demo account starts with no words left out.)
+        let words = app.textFields["Add a word, like work"]
+        XCTAssertTrue(words.waitForExistence(timeout: 5))
         words.tap()
-        words.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "waffles\n")
+        words.typeText("waffles\n")
         let leftOut = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 entry is left out of the past entries in push notifications, emails and the widget.")).firstMatch
         XCTAssertTrue(leftOut.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["waffles"].exists, "The word is a chip")
         snap("past-entries")
-        XCTAssertEqual(words.value as? String, "waffles")
         // (Whether each shows the entry itself is on its own page, not here.)
         XCTAssertFalse(app.switches["Include Past Entry"].exists)
 
-        // Put the demo account back.
-        words.tap()
-        words.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "\n")
+        // Put the demo account back: the chip's ×.
+        app.buttons["Remove waffles"].tap()
         XCTAssertTrue(leftOut.waitForNonExistence(timeout: 10))
         // The row says what's left out; the email's page has its own switch for showing one.
         app.navigationBars.buttons.element(boundBy: 0).tap()

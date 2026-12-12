@@ -102,8 +102,8 @@ struct PastEntriesRow: View {
 struct PastEntriesView: View {
     let store: EmailScheduleStore
     @Environment(AppModel.self) private var model
-    /// The words being typed; saved on Return or on leaving the page.
-    @State private var filterDraft: String?
+    /// A word being typed; added on Return, a comma, Add, or on leaving the page.
+    @State private var newWord = ""
     @FocusState private var filterFocused: Bool
 
     /// Words to leave out are offered once the journal has a few entries.
@@ -116,20 +116,35 @@ struct PastEntriesView: View {
                 // Words to leave out: once there are a few entries for a past one to be picked from.
                 if showsWords {
                     Section {
-                        // PRO, like the web; greyed out for free accounts.
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Leave out entries with these words (separate them with commas)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            TextField("Words, separated by commas", text: Binding(get: { filterDraft ?? schedule.pastFilter }, set: { filterDraft = $0 }))
+                        // Each word a chip with its own ×; a field under them adds one. (PRO, like
+                        // the web; greyed out for free accounts.)
+                        let words = Self.words(in: schedule.pastFilter)
+                        if !words.isEmpty {
+                            FlowLayout(spacing: 8) {
+                                ForEach(words, id: \.self) { word in wordChip(word) }
+                            }
+                            .padding(.vertical, 6)
+                            .disabled(!schedule.canChooseDays)
+                        }
+                        HStack {
+                            TextField(words.isEmpty ? "Add a word, like work" : "Add another word", text: $newWord)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .submitLabel(.done)
                                 .focused($filterFocused)
-                                .onSubmit(saveFilter)
+                                .onSubmit(addWord)
+                                // A comma ends a word, as it always did in this field.
+                                .onChange(of: newWord) { _, typed in
+                                    if typed.contains(",") { addWord() }
+                                }
+                            if !newWord.trimmingCharacters(in: .whitespaces).isEmpty {
+                                Button("Add", action: addWord)
+                                    .fontWeight(.medium)
+                            }
                         }
-                        .padding(.vertical, 2)
                         .disabled(!schedule.canChooseDays)
+                    } header: {
+                        Text("Leave Out Entries With")
                     } footer: {
                         if !schedule.canChooseDays {
                             Text("Leaving out entries is part of Dabble Me PRO.")
@@ -154,10 +169,7 @@ struct PastEntriesView: View {
                 }
             }
         }
-        .onChange(of: filterFocused) { _, focused in if !focused { saveFilter() } }
-        // Shows the words as saved ("work, doctor") once they are.
-        .onChange(of: store.schedule?.pastFilter) { if !filterFocused { filterDraft = nil } }
-        .onDisappear(perform: saveFilter)
+        .onDisappear(perform: addWord)
         .slabBackButton()
         .navigationTitle("Past Entry Filters")
         .navigationBarTitleDisplayMode(.inline)
@@ -168,9 +180,54 @@ struct PastEntriesView: View {
         }
     }
 
-    private func saveFilter() {
-        guard let draft = filterDraft, let schedule = store.schedule, schedule.canChooseDays, draft != schedule.pastFilter else { return }
-        store.save(with: model) { $0.pastFilter = draft }
+    /// The words in the account's comma-separated filter, as typed (empty ones dropped).
+    static func words(in filter: String) -> [String] {
+        filter.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private func wordChip(_ word: String) -> some View {
+        HStack(spacing: 6) {
+            Text(word)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.tint)
+                .lineLimit(1)
+            Button { remove(word) } label: {
+                appIcon("slab-close")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 10, height: 10)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(word)")
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Adds what's typed (each part, when it holds commas), leaving out a word already there.
+    private func addWord() {
+        guard let schedule = store.schedule, schedule.canChooseDays else { return }
+        let typed = Self.words(in: newWord)
+        newWord = ""
+        var words = Self.words(in: schedule.pastFilter)
+        for word in typed where !words.contains(where: { $0.caseInsensitiveCompare(word) == .orderedSame }) {
+            words.append(word)
+        }
+        let joined = words.joined(separator: ", ")
+        guard joined != schedule.pastFilter else { return }
+        store.save(with: model) { $0.pastFilter = joined }
+    }
+
+    private func remove(_ word: String) {
+        guard let schedule = store.schedule, schedule.canChooseDays else { return }
+        let words = Self.words(in: schedule.pastFilter).filter { $0 != word }
+        store.save(with: model) { $0.pastFilter = words.joined(separator: ", ") }
     }
 }
 

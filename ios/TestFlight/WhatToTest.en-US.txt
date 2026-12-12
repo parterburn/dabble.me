@@ -18,3 +18,6 @@ Entry
 - Scroll all the way to the bottom and stop: the pills come back, so you can step to the next day.
 - On This Day: each entry keeps its "Month Year • N years ago" heading, but nothing pins under the bar any more. Scroll a long On This Day quickly: it should be smooth.
 - The bar still says On This Day once you've scrolled into it and scroll back up.
+
+Past Entry Filters
+- Settings > Reminders > Past Entry Filters: each word you leave out is now a chip with its own ×. Type a word and tap Add, press Return or type a comma to add it. Your existing words should show as chips.
