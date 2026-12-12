@@ -26,6 +26,8 @@ enum EntryTemplate {
     /// The template the reminder emails offer to start from (Settings → Entry Templates).
     static let reminderKey = "templates.reminder"
     static let syncedKey = "templates.synced"
+    /// The list as the account last refused it (too long), so it isn't sent again unchanged.
+    static let refusedKey = "templates.refused"
     /// Where builds before several templates kept the one template.
     static let runsKey = "template.runs"
     /// Where builds before 87 kept it, without its blank lines.
@@ -36,7 +38,12 @@ enum EntryTemplate {
     static let defaultName = "My Template"
     /// The id of that template (the account's too, for one an older build saved).
     static let legacyID = "template"
+    /// How many can be added here (the account takes a few more, so a list merged with ones
+    /// added elsewhere is never cut).
     static let maxTemplates = 20
+    /// The account's limits: one template's characters, and all of them together.
+    static let maxCharacters = 10_000
+    static let maxTotalCharacters = 50_000
 
     /// The writer's templates, in their order.
     static var templates: [SavedTemplate] {
@@ -53,7 +60,7 @@ enum EntryTemplate {
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: runsKey)
             defaults.removeObject(forKey: blocksKey)
-            if let data = try? JSONEncoder().encode(Array(newValue.prefix(maxTemplates))) {
+            if let data = try? JSONEncoder().encode(newValue) {
                 defaults.set(data, forKey: listKey)
             }
             if let reminder = reminderID, !newValue.contains(where: { $0.id == reminder }) { reminderID = nil }
@@ -76,6 +83,28 @@ enum EntryTemplate {
     static var syncedIDs: Set<String> {
         get { Set(UserDefaults.standard.stringArray(forKey: syncedKey) ?? []) }
         set { UserDefaults.standard.set(newValue.sorted(), forKey: syncedKey) }
+    }
+
+    static func markRefused(_ list: [SavedTemplate]) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(list), forKey: refusedKey)
+    }
+
+    /// The account refused this very list (too long): it isn't sent again until it changes.
+    static func isRefused(_ list: [SavedTemplate]) -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: refusedKey),
+              let refused = try? JSONDecoder().decode([SavedTemplate].self, from: data) else { return false }
+        return refused == list
+    }
+
+    /// Characters in a template's words, as the account counts them.
+    static func characters(_ runs: [DocumentRun]) -> Int {
+        runs.reduce(0) { $0 + $1.text.unicodeScalars.count }
+    }
+
+    /// Whether the list is past what the account keeps.
+    static func isTooLong(_ list: [SavedTemplate]) -> Bool {
+        list.contains { characters($0.runs) > maxCharacters }
+            || list.reduce(0) { $0 + characters($1.runs) } > maxTotalCharacters
     }
 
     /// Whether the list is kept here yet (false: nothing, or only an earlier build's one template).
@@ -168,7 +197,7 @@ enum EntryTemplate {
 
     /// Signing out: the next account doesn't inherit them (this one's come back from the account).
     static func clear() {
-        for key in [listKey, lastUsedKey, reminderKey, syncedKey, runsKey, blocksKey, legacyAutoKey] {
+        for key in [listKey, lastUsedKey, reminderKey, syncedKey, refusedKey, runsKey, blocksKey, legacyAutoKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

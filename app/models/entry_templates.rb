@@ -10,7 +10,10 @@
 #   template. Such a build changing it changes the first template.
 # - "reminder_template_id": the template the email reminder offers to start from, if any.
 class EntryTemplates
-  MAX_TEMPLATES = 20
+  # How many can be added in the app or on the web; the account takes a few more, so a phone's
+  # list merged with ones added elsewhere is never cut.
+  MAX_ADDED = 20
+  MAX_TEMPLATES = 30
   MAX_NAME = 60
   MAX_RUNS = 500
   MAX_CHARACTERS = 10_000

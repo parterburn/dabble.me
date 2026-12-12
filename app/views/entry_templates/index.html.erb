@@ -11,7 +11,7 @@
     <section class="card p-6 sm:p-8">
       <div class="flex items-center justify-between gap-4">
         <h2 class="font-serif text-2xl text-primary">Your templates</h2>
-        <% if @templates.size < EntryTemplates::MAX_TEMPLATES %>
+        <% if @templates.size < EntryTemplates::MAX_ADDED %>
           <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
         <% end %>
       </div>

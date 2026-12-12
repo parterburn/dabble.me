@@ -47,7 +47,10 @@ struct EntryTemplatesView: View {
             } header: {
                 Text("Your Templates")
             } footer: {
-                if templates.count > 1 {
+                if EntryTemplate.isTooLong(templates) {
+                    Text("Too long to save to your account: a template can have up to 10,000 characters, and all of them 50,000. They're kept on this iPhone until one's shorter.")
+                        .foregroundStyle(.red)
+                } else if templates.count > 1 {
                     Text("An empty entry shows the one you used last. Tap a name over it to use another.")
                 } else {
                     Text("An empty entry shows your template. Swipe right to start from it.")

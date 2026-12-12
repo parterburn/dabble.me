@@ -109,11 +109,16 @@ enum AccountSettings {
             let here = Set(localTemplates.map(\.id))
             let added = list.filter { !here.contains($0.id) && !synced.contains($0.id) }
             if !added.isEmpty {
-                localTemplates = Array((localTemplates + added).prefix(EntryTemplate.maxTemplates))
+                // (All of them, even past the 20 that can be added here: the account takes a
+                // few more, so nothing saved elsewhere is cut.)
+                localTemplates += added
                 EntryTemplate.templates = localTemplates
             }
         }
-        if pending.contains(.entryTemplates) || (server.entryTemplates == nil && !localTemplates.isEmpty) {
+        if EntryTemplate.isRefused(localTemplates) {
+            // The account refused these (too long): kept here as written, neither sent again
+            // nor replaced by the account's older copy, until they're changed.
+        } else if pending.contains(.entryTemplates) || (server.entryTemplates == nil && !localTemplates.isEmpty) {
             update.entryTemplates = localTemplates
         } else if let list = server.entryTemplates {
             if list != localTemplates { EntryTemplate.templates = list }
@@ -143,13 +148,18 @@ enum AccountSettings {
         do {
             let _: AppSettings = try await model.api.patch("api/v1/app_settings", update)
         } catch let APIError.server(status, _, _) where status == 422 {
-            // Refused (a template too long to keep): sending it again would be refused again,
-            // and hold up the other settings. The account's copy comes back on the next refresh.
-            var stillPending = self.pending
-            if update.entryTemplates != nil { stillPending.remove(.entryTemplates) }
-            if update.reminderTemplateId != nil { stillPending.remove(.reminderTemplate) }
-            if update.widgetContent != nil { stillPending.remove(.widgetContent) }
-            self.pending = stillPending
+            if let sent = update.entryTemplates {
+                // The templates were refused (too long to keep). They stay here as written and
+                // Entry Templates says so; the other settings go round again without them.
+                EntryTemplate.markRefused(sent)
+                needsSync = true
+            } else {
+                // A reminder choice the account no longer has: the account's own comes back.
+                var stillPending = self.pending
+                stillPending.remove(.reminderTemplate)
+                stillPending.remove(.widgetContent)
+                self.pending = stillPending
+            }
             return
         } catch {
             return // Still pending: sent again on the next refresh.

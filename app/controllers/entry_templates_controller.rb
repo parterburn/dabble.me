@@ -29,7 +29,7 @@ class EntryTemplatesController < ApplicationController
     return too_long({ "id" => nil }, :new) unless runs
 
     respond_to_change("Template saved.") do |list|
-      next full_alert if list.size >= EntryTemplates::MAX_TEMPLATES
+      next full_alert if list.size >= EntryTemplates::MAX_ADDED
 
       list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:template_name]),
                 "runs" => runs, "library" => nil }
@@ -75,7 +75,7 @@ class EntryTemplatesController < ApplicationController
     return redirect_to(entry_templates_path, alert: "That template isn't in the library.") unless item
 
     respond_to_change("#{item.name} added.") do |list|
-      next full_alert if list.size >= EntryTemplates::MAX_TEMPLATES
+      next full_alert if list.size >= EntryTemplates::MAX_ADDED
 
       list << { "id" => EntryTemplates.new_id, "name" => item.name, "runs" => item.runs.deep_dup, "library" => item.key }
       nil
@@ -109,7 +109,7 @@ class EntryTemplatesController < ApplicationController
   end
 
   def full_alert
-    "You can keep up to #{EntryTemplates::MAX_TEMPLATES} templates."
+    "You can keep up to #{EntryTemplates::MAX_ADDED} templates."
   end
 
   # The editor's text as runs; nil when it's past the limits (kept as it was, never emptied).

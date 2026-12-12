@@ -1204,7 +1204,7 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       end
 
       it "refuses lists that aren't templates" do
-        too_many = Array.new(21) { |i| { "id" => "t#{i}", "name" => "T", "runs" => quad } }
+        too_many = Array.new(31) { |i| { "id" => "t#{i}", "name" => "T", "runs" => quad } }
         too_long = Array.new(6) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [{ "text" => "x" * 9_000 }] } }
         [too_many, too_long, [list[0], list[0]], [{ "id" => "bad id!", "name" => "x", "runs" => quad }], [{ "id" => "ok", "runs" => [{ "bold" => true }] }]].each do |bad|
           patch "/api/v1/app_settings", params: { entry_templates: bad }, headers: auth(pro_user), as: :json
