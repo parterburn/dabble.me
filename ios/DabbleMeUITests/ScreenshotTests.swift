@@ -98,24 +98,23 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<3 where !app.buttons["Back"].exists { app.scrollViews.firstMatch.swipeDown() }
         back()
 
-        // Journal's Photos and Stats views, from the segments in its title bar.
+        // Journal's Photos and Stats views, from the pills at the bottom (not the tab bar's
+        // buttons of the same name).
         func journalView(_ current: String, _ mode: String) {
-            // The segments in the title bar, not the tab bar's buttons of the same name; Photos
-            // and Songs are under Media.
-            let segment = ["Journal": "Entries", "Photos": "Media", "Songs": "Media"][mode] ?? mode
-            let item = app.buttons["JournalMode-\(segment)"]
+            let pill = ["Journal": "Entries"][mode] ?? mode
+            let item = app.buttons["JournalMode-\(pill)"]
+            // (Scrolled down, the pills are hidden: back up to them.)
+            for _ in 0..<3 where !item.isHittable { app.swipeDown() }
             XCTAssertTrue(item.waitForExistence(timeout: 10))
             item.tap()
-            let kind = app.buttons["MediaKind-\(mode)"]
-            if segment == "Media", kind.waitForExistence(timeout: 3) { kind.tap() }
         }
         // 2. Journal timeline.
         tab("Journal").tap()
         // In the timeline, whichever view the app was left in (the Journal keeps it).
-        for mode in ["Photos", "Songs", "Stats"] where app.navigationBars[mode].waitForExistence(timeout: 1) {
+        for mode in ["Photos", "Songs", "Stats"] where app.journalShowing(mode).waitForExistence(timeout: 1) {
             journalView(mode, "Journal")
         }
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         // A wide screen (iPhone Duo open, iPad) opens entries in a pane beside the list, not over it.
         // (The pane may come back with the entry it last showed.)
         let wide = app.staticTexts["No entry open"].waitForExistence(timeout: 3) || app.buttons["Edit Entry"].exists

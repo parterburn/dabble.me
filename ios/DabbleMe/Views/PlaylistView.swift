@@ -78,6 +78,9 @@ struct PlaylistView: View {
                     }
                 }
                 .listStyle(.plain)
+                // The month heading as tall as its line, no taller: the list's own minimum left
+                // more room under it than under the row's last song.
+                .environment(\.defaultMinListHeaderHeight, 0)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -181,7 +184,10 @@ private struct PlaylistRow: View {
                 EntryThumbnail(url: url)
             }
         }
-        .padding(.vertical, 6)
+        // Less over the row than under it: the serif preview's first line brings its own space
+        // above, and the last song's line none below, so the two gaps look the same.
+        .padding(.top, 2)
+        .padding(.bottom, 12)
         .contentShape(.rect)
         .onTapGesture(perform: open)
         .accessibilityAction(named: "Open Entry", open)

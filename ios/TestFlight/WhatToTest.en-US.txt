@@ -1,21 +1,23 @@
-Multiple entry templates, with a library to add from. Settings > Entry Template is now Entry Templates.
+The Journal's views move to Liquid Glass pills at the bottom, the tab bar is icons only, and the Journal and entries hide every button, tab bar included, while you read down.
 
-Your templates
-- Open Settings > Entry Templates. Your existing template is there as "My Template" with its words under the name.
-- Tap it: a Name field sits at the top, then the one-line note and the template. Rename it, edit the words and toggle Bold. The words should stay put while you type.
-- Tap New Template, give it a name and some headings, go back: it's in the list. A new one with no words isn't added.
-- Swipe a template left to delete it. With two or more, tap Edit to drag them into a new order.
+Journal
+- There's no title bar and no "me" mark. Entries, Photos, Songs and Stats are pills at the bottom, just above the tab bar, with + (New Entry) floating to their right.
+- Touch and hold +: a menu of your templates (Settings > Entry Templates). Pick one and the new entry starts with it. A tap is still a blank new entry.
+- Songs shows only if an entry has a Spotify song. Tap each pill: the olive thumb slides to it.
+- Scroll down in Entries, Photos, Songs or Stats: the pills, + and tab bar slide away, leaving only the content. Scroll up a little and they come back. Back at the top, they're always there.
+- Tap the Journal tab again: back to Entries, then to the top. Jump to a Day: tap the timeline scrubber on the right edge.
+- At the largest text sizes on iPhone, the pills switch to icons.
+- Songs: the space above each entry and below its last song should look even.
 
-Library
-- Under Library, open One-One-One, Quad Check and a few others: each shows who it's from, what it's for, and its headings. Tap Add to My Templates and it appears in your list with a checkmark beside it in the library.
+Tab bar
+- On iPhone the tabs are icons only. With VoiceOver on, each still says Today, Journal, Search or Settings.
+- On iPad and Mac the tabs keep their names.
 
-Writing
-- With one template, a new entry looks exactly as before: swipe right or tap Swipe to put it in.
-- With two or more, the names sit in a row under "Start writing or Swipe to use template:". The one you used last is highlighted and previewed below. Swipe right puts that one in; tapping any name puts that one in instead. Open another new entry: the one you just used is now the highlighted one.
-- Hold the Write button on Today: the entry starts with the one you used last.
+Entry
+- Scroll down through an entry: the back and edit buttons, the ← Calendar → pills and the tab bar slide away together (on iPad, the tab bar stays while an entry is open beside the list). Scroll up and they come back. They should no longer pop in and out as the end of the entry passes.
+- Scroll all the way to the bottom and stop: the pills come back, so you can step to the next day.
+- On This Day: each entry keeps its "Month Year • N years ago" heading, but nothing pins under the bar any more. Scroll a long On This Day quickly: it should be smooth.
+- The bar still says On This Day once you've scrolled into it and scroll back up.
 
-Reminder emails
-- In Entry Templates, set Include in Emails to a template. Your next reminder email has a "Write with ..." link (no headings in the email itself) that opens a new email to your posting address with the template filled in and the date in the subject. Send it: it should post as that day's entry.
-
-Web
-- On dabble.me, Settings > Manage templates shows the same list. Changes made there show up in the app after a refresh, and the reverse. New Entry on the web has a "Start from a template" menu.
+Past Entry Filters
+- Settings > Reminders > Past Entry Filters: each word you leave out is now a chip with its own ×. Type a word and tap Add, press Return or type a comma to add it. Your existing words should show as chips.

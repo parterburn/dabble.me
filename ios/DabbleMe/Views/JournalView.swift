@@ -7,11 +7,11 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views. The title bar's segments are Entries, Media and Stats
-/// (`JournalSegment`); Photos and Songs share Media, picked between under the bar.
+/// The Journal tab's views, as pills at the bottom: Entries, Photos, Songs (once there's a song
+/// in the journal) and Stats, the one looked at least, last.
 enum JournalMode: String, CaseIterable, Identifiable {
-    // The raw values name the title bar (and are kept in scene storage); the list's segment
-    // says "Entries" (`JournalSegment`), since the tab is already the Journal.
+    // The raw values name the navigation bar (and are kept in scene storage); the list's pill
+    // says "Entries" (`pillLabel`), since the tab is already the Journal.
     case list = "Journal"
     case photos = "Photos"
     case playlist = "Songs"
@@ -19,14 +19,7 @@ enum JournalMode: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The title bar's segment it's under.
-    var segment: JournalSegment {
-        switch self {
-        case .list: .list
-        case .photos, .playlist: .media
-        case .stats: .stats
-        }
-    }
+    var pillLabel: String { self == .list ? "Entries" : rawValue }
 
     var icon: String {
         switch self {
@@ -38,47 +31,28 @@ enum JournalMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Journal's segments in its title bar, in order: Stats is the one looked at least, so
-/// it's last. Songs are rare, so they share Media with Photos rather than take a segment.
-enum JournalSegment: String, CaseIterable, Identifiable {
-    case list = "Entries"
-    case media = "Media"
-    case stats = "Stats"
-
-    var id: Self { self }
-
-    var icon: String {
-        switch self {
-        case .list: "slab-list"
-        case .media: "slab-images"
-        case .stats: "slab-chart-bar"
-        }
-    }
-}
-
 struct JournalView: View {
     @Environment(AppModel.self) private var model
     @SceneStorage("journal.mode") private var mode = JournalMode.list
-    /// Which of Media's two (Photos or Songs) it opens on: the one last looked at.
-    @SceneStorage("journal.media") private var lastMedia = JournalMode.photos
-    /// Any entry has a song: only then does Media offer Photos and Songs (asked on opening Media).
-    @State private var hasSongs = false
+    /// Any entry has a song: only then is there a Songs pill. Remembered, so the pills don't
+    /// change shape on opening while that's asked again.
+    @AppStorage("journal.hasSongs") private var hasSongs = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var path = NavigationPath()
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var expanded: Set<Int> = []
-    /// The title bar hides while scrolling down; `barAnchor` is where the current direction began.
+    /// The pills, + and tab bar hide while scrolling down; `barAnchor` is where the current
+    /// direction began.
     @State private var barHidden = false
     @State private var barAnchor: CGFloat = 0
     @State private var barChanged = Date.distantPast
     @State private var isDragging = false
+    /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
+    @State private var barDragging = false
     @State private var handledStatsRequest = 0
-    /// The olive thumbs slide between the segments of the Journal's views, and of Media's.
+    /// The olive thumb slides between the pills.
     @Namespace private var modeThumb
-    @Namespace private var mediaThumb
-    /// The "me" mark was held (for Jump to a Day): the tap that ends the hold isn't one.
-    @State private var heldMark = false
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
     /// Bumped to scroll the timeline to its newest entry (after the Entries view is back on screen).
@@ -86,6 +60,8 @@ struct JournalView: View {
     /// Tapping the timeline scrubber: a calendar of written days, and the day picked from it.
     @State private var actions = EntryActions()
     @State private var composing = false
+    /// The composer opens on this template (picked by holding +).
+    @State private var composingTemplate = false
     @State private var showingProInfo = false
     @State private var scrollProgress: CGFloat = 0
     @State private var isScrolling = false
@@ -118,35 +94,33 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
-                // Not shown (the views' control stands in its place), but it names the bar.
+                // The pills, + and tab bar hide while reading down, in every view, and come back
+                // on the way up.
+                .onScrollPhaseChange { _, phase in
+                    barDragging = phase == .interacting || phase == .decelerating
+                }
+                // With the content's height, so a jump from rows loading or resizing isn't taken
+                // for scrolling.
+                .onScrollGeometryChange(for: BarScroll.self) { BarScroll(offset: $0.contentOffset.y, height: $0.contentSize.height) } action: { old, new in
+                    updateBar(for: new.offset, contentResized: abs(new.height - old.height) > 1)
+                }
+                // No title bar at all (as on Today): the page, with the views and + at the bottom.
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                // Reading down, the tab bar goes too: nothing but the page.
+                .toolbarVisibility(barHidden ? .hidden : .automatic, for: .tabBar)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomRow }
+                .animation(.easeInOut(duration: 0.2), value: barHidden)
+                // Not shown, but it names the page (and the back step of an entry opened from it).
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: EntryRoute.self) {
                     EntryDetailView(entryID: $0.id, startDay: $0.day)
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
                 }
-                .toolbar {
-                    // The "me" mark, always in view.
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .topBarLeading) { brandMark }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .topBarLeading) { brandMark }
-                    }
-                    // In place of a title, the Journal's views side by side, so they're seen
-                    // without opening anything.
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .principal) { modePicker }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .principal) { modePicker }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button { startWriting() } label: { Label("New Entry", icon: "slab-plus") }
-                    }
-                }
                 // Once written, the new entry opens in full under the closing composer.
-                .sheet(isPresented: $composing) { ComposeView(mode: .new) { open(EntryRoute(id: $0.id)) } }
+                .sheet(isPresented: $composing, onDismiss: { composingTemplate = false }) {
+                    ComposeView(mode: .new, withTemplate: composingTemplate) { open(EntryRoute(id: $0.id)) }
+                }
                 .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
                 // "Open" from the shake-for-a-memory sheet, or the widget's entry. Also on first
                 // appearing: the Journal tab may not exist yet when the request comes.
@@ -179,67 +153,57 @@ struct JournalView: View {
                     }
                 }
                 .sheet(isPresented: $showingProInfo) { ProInfoView(feature: .writing) }
-                .onChange(of: mode, initial: true) { _, now in
-                    if now.segment == .media { lastMedia = now }
-                }
-                // Asked each time Media opens, so a song added since shows Songs.
-                .task(id: mode.segment == .media) {
-                    guard mode.segment == .media, let has = try? await model.hasSongs() else { return }
+                // Another view, or back from an entry: the pills are showing.
+                .onChange(of: mode) { barHidden = false }
+                .onChange(of: path.count) { barHidden = false }
+                // Asked on opening the Journal and on each change of view, so a song added since
+                // brings in the Songs pill.
+                .task(id: mode) {
+                    guard let has = try? await model.hasSongs() else { return }
                     hasSongs = has
                 }
         }
     }
 
-    /// The Journal's views as segments in the title bar: the one showing on an olive thumb.
-    /// At large text sizes on a narrow screen the names don't fit, so the segments show their
-    /// icons instead (each still named for VoiceOver).
-    private var modePicker: some View {
-        SegmentPicker(items: JournalSegment.allCases, selected: mode.segment, namespace: modeThumb,
-                      label: { $0.rawValue }, icon: { $0.icon }, identifier: { "JournalMode-\($0.rawValue)" },
-                      accessibilityName: "Journal views") { picked in
-            let next: JournalMode = switch picked {
-            case .list: .list
-            case .media: mode.segment == .media ? mode : lastMedia
-            case .stats: .stats
-            }
-            if next != mode { mode = next }
-        }
+    /// The views offered: Songs only once there's a song (or it's already showing, say from an
+    /// entry's player).
+    private var pillModes: [JournalMode] {
+        JournalMode.allCases.filter { $0 != .playlist || hasSongs || mode == .playlist }
     }
 
-    /// Photos or Songs, under the bar in Media: offered once there's a song in the journal
-    /// (or Songs is already showing, say from an entry's player).
-    @ViewBuilder
-    private var mediaPicker: some View {
-        if hasSongs || mode == .playlist {
-            SegmentPicker(items: [JournalMode.photos, .playlist], selected: mode, namespace: mediaThumb,
-                          label: { $0.rawValue }, icon: { $0.icon }, identifier: { "MediaKind-\($0.rawValue)" },
-                          accessibilityName: "Media", compact: true) { picked in
-                if picked != mode { mode = picked }
+    /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are, with
+    /// + (New Entry) floating at the right; both step aside while reading down. The pills sit
+    /// in the middle while there's room for the + beside them, and move left to make room when
+    /// there isn't.
+    private var bottomRow: some View {
+        let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
+        return PillsAndPlusLayout(gap: 10) {
+            // Names where they fit beside the +; icons where they don't (a narrow phone at a
+            // large text size, the list's column beside an entry pane).
+            ViewThatFits(in: .horizontal) {
+                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: false, pick: pick)
+                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: true, pick: pick)
             }
-            // Close under the title bar's segments (the bar's own bottom margin is most of the
-            // gap), on the bar's material so the two read as one.
-            .padding(.top, -6)
-            .padding(.bottom, 8)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
+            newEntryButton
         }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
+        .opacity(barHidden ? 0 : 1)
+        .offset(y: barHidden ? 24 : 0)
+        .allowsHitTesting(!barHidden)
+        .accessibilityHidden(barHidden)
     }
 
-    /// Media: the switch, fixed under the title bar, and Photos or Songs filling the rest. (Not
-    /// an inset of the page: while it loads, a page is only a spinner, and the switch would sit
-    /// on it in the middle of the screen.) One view for both, so the switch's thumb slides.
+    /// Photos or Songs, filling the page.
     private var mediaPage: some View {
-        VStack(spacing: 0) {
-            mediaPicker
-            Group {
-                if mode == .playlist {
-                    PlaylistView { open($0) }
-                } else {
-                    PhotoGridView { open($0) }
-                }
+        Group {
+            if mode == .playlist {
+                PlaylistView { open($0) }
+            } else {
+                PhotoGridView { open($0) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
@@ -363,16 +327,6 @@ struct JournalView: View {
                     })
                 }
             }
-            // Only the month header stays while reading down; the title bar comes back on the
-            // way up (or at the top).
-            // The content offset alone: the bar showing or hiding changes the top inset, which
-            // mustn't read as scrolling (that would flip it back and forth). With the content's
-            // height, so a jump from rows loading or resizing isn't taken for scrolling either.
-            .onScrollGeometryChange(for: BarScroll.self) { BarScroll(offset: $0.contentOffset.y, height: $0.contentSize.height) } action: { old, new in
-                updateBar(for: new.offset, contentResized: abs(new.height - old.height) > 1)
-            }
-            .toolbarVisibility(barHidden ? .hidden : .visible, for: .navigationBar)
-            .animation(.easeInOut(duration: 0.2), value: barHidden)
         }
     }
 
@@ -455,7 +409,7 @@ struct JournalView: View {
         }
     }
 
-    /// Hides the bar after ~40pt of scrolling down and shows it after ~60pt up, only while the
+    /// Hides the bars after ~40pt of scrolling down and shows them after ~60pt up, only while the
     /// person is scrolling, and not again for a moment after it changes.
     private struct BarScroll: Equatable {
         let offset: CGFloat
@@ -470,7 +424,7 @@ struct JournalView: View {
         if offset < 0 {
             barHidden = false
             barAnchor = offset
-        } else if !isDragging {
+        } else if !barDragging {
             barAnchor = offset
         } else if barHidden {
             if offset > barAnchor { barAnchor = offset } else if barAnchor - offset > 60 { barHidden = false; barAnchor = offset }
@@ -488,31 +442,50 @@ struct JournalView: View {
         withAnimation(.snappy(duration: 0.25)) { _ = expanded.insert(entry.id) }
     }
 
-    private var brandMark: some View {
-        // A tap is the way back to the list from Stats, Photos or the Playlist, and on the list
-        // it's back to the top; held, it's Jump to a Day's calendar.
-        Button {
-            // Not the tap that ends a hold.
-            if heldMark { heldMark = false } else if mode != .list { mode = .list } else { scrollToTop += 1 }
-        } label: {
-            Image("Logo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 44, height: 44) // the size of the + button opposite
-                .clipShape(.circle)
-                .contentShape(.circle)
+    private static let plusSide: CGFloat = 46
+
+    /// + : a tap writes a new entry; held, a menu of the writer's templates (Settings → Entry
+    /// Templates), and the entry starts from the one picked. Without templates (or without
+    /// writing in the app) a hold is just a tap.
+    private var newEntryButton: some View {
+        let templates = model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+        return Group {
+            if templates.isEmpty {
+                Button { startWriting() } label: { plusLabel }
+            } else {
+                Menu {
+                    ForEach(templates) { template in
+                        Button(template.name) { write(with: template) }
+                    }
+                } label: {
+                    plusLabel
+                } primaryAction: {
+                    startWriting()
+                }
+                .menuIndicator(.hidden)
+                .accessibilityHint("Touch and hold to start from a template.")
+            }
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
-            heldMark = true
-            HoldHaptic.play()
-            model.showsDayPicker = true
-        })
-        .onChange(of: model.showsDayPicker) { _, open in if !open { heldMark = false } }
-        .accessibilityIdentifier("JournalBrandMark")
-        .accessibilityLabel("Dabble Me")
-        .accessibilityHint(mode == .list ? "Scrolls to the top. Touch and hold to jump to a day." : "Shows your journal as a list")
-        .accessibilityAction(named: "Jump to a Day") { model.showsDayPicker = true }
+        .modifier(GlassCapsule()) // a capsule as wide as it's tall: a circle
+        .accessibilityLabel("New Entry")
+    }
+
+    private var plusLabel: some View {
+        appIcon("slab-plus")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
+            .foregroundStyle(.primary)
+            .frame(width: Self.plusSide, height: Self.plusSide)
+            .contentShape(.circle)
+    }
+
+    /// A new entry that starts from `template` (it's then the one the empty page offers first).
+    private func write(with template: SavedTemplate) {
+        EntryTemplate.markUsed(template)
+        composingTemplate = true
+        composing = true
     }
 
     private func startWriting() {
@@ -574,97 +547,92 @@ private final class OnScreenRows {
     var days: [Int: String] = [:]
 }
 
-/// A row of equal segments on a sliding thumb: the Journal's views in its title bar (olive),
-/// and Media's Photos and Songs under it (`compact`: smaller, with a gray thumb, so it reads as
-/// second to the bar's). (The app's own control, not a system segmented picker: that can't
-/// show the one that's on in olive.)
-private struct SegmentPicker<Item: Hashable & Identifiable>: View {
-    let items: [Item]
-    let selected: Item
+/// The Journal's views as pills on the tab bar's glass, the one showing on an olive thumb that
+/// slides between them. Where the names don't fit, icons (each still named for VoiceOver).
+private struct JournalPills: View {
+    let items: [JournalMode]
+    let selected: JournalMode
     let namespace: Namespace.ID
-    let label: (Item) -> String
-    let icon: (Item) -> String
-    let identifier: (Item) -> String
-    let accessibilityName: String
-    /// Smaller and gray, for the row under the bar.
-    var compact = false
-    let pick: (Item) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    /// Names fit up to xLarge on the narrowest phones; past that, icons. A wide window (iPad,
-    /// Mac, iPhone Duo open) has room for the names at any size.
-    private var iconsOnly: Bool { sizeClass == .compact && typeSize > .xLarge }
+    /// Icons in place of the names (chosen by the room there is: `ViewThatFits`).
+    let iconsOnly: Bool
+    let pick: (JournalMode) -> Void
 
     var body: some View {
-        EqualWidthHStack {
+        HStack(spacing: 2) {
             ForEach(items) { option in
                 let isOn = option == selected
                 Button { pick(option) } label: {
                     Group {
                         if iconsOnly {
-                            appIcon(isOn ? icon(option) + "-full" : icon(option))
+                            appIcon(isOn ? option.icon + "-full" : option.icon)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: compact ? 16 : 18, height: compact ? 16 : 18)
+                                .frame(width: 18, height: 18)
                         } else {
-                            Text(label(option))
-                                .font((compact ? Font.caption : .footnote).weight(isOn ? .semibold : .medium))
+                            Text(option.pillLabel)
+                                .font(.subheadline.weight(isOn ? .semibold : .medium))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                .fixedSize()
                         }
                     }
-                    .foregroundStyle(isOn && !compact ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, compact ? 12 : 14)
-                    .frame(maxWidth: .infinity, minHeight: compact ? 24 : 30)
+                    .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, iconsOnly ? 14 : 15)
+                    .frame(minHeight: 38)
                     .background {
                         if isOn {
-                            Capsule().fill(compact ? AnyShapeStyle(Color.primary.opacity(0.16)) : AnyShapeStyle(.tint))
+                            Capsule().fill(.tint)
                                 .matchedGeometryEffect(id: "thumb", in: namespace)
                         }
                     }
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(label(option))
-                .accessibilityIdentifier(identifier(option))
+                .accessibilityLabel(option.pillLabel)
+                .accessibilityIdentifier("JournalMode-\(option.pillLabel)")
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(Capsule().fill(Color.primary.opacity(compact ? 0.06 : 0.07)))
-        // Tall enough to hit easily (the frame, not the drawn capsule).
-        .frame(minHeight: compact ? 32 : 44)
-        .contentShape(.rect)
+        .padding(4)
+        .modifier(GlassCapsule())
         .animation(.snappy(duration: 0.25), value: selected)
+        .animation(.snappy(duration: 0.25), value: items)
         .sensoryFeedback(.selection, trigger: selected)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityName)
+        .accessibilityLabel("Journal views")
     }
 }
 
-/// Lays segments side by side, each as wide as the widest one wants, so the thumb is the same
-/// size on every segment. Narrower than that on offer, they share the width equally.
-private struct EqualWidthHStack: Layout {
+/// The Journal's bottom row: the pills in the middle and the + at the trailing edge, with the
+/// pills moved toward the leading edge only as far as they must be to clear the +.
+private struct PillsAndPlusLayout: Layout {
+    let gap: CGFloat
+
+    /// The room the pills have: all of it but the + and the gap beside it.
+    private func pillsProposal(_ width: CGFloat?, plus: CGSize) -> ProposedViewSize {
+        guard let width, width.isFinite else { return .unspecified }
+        return ProposedViewSize(width: max(width - plus.width - gap, 0), height: nil)
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard !subviews.isEmpty else { return .zero }
-        let width = segmentWidth(proposal: proposal, subviews: subviews)
-        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height }.max() ?? 0
-        return CGSize(width: width * CGFloat(subviews.count), height: height)
+        guard subviews.count == 2 else { return .zero }
+        let plus = subviews[1].sizeThatFits(.unspecified)
+        let pills = subviews[0].sizeThatFits(pillsProposal(proposal.width, plus: plus))
+        let height = max(pills.height, plus.height)
+        let needed = pills.width + gap + plus.width
+        guard let offered = proposal.width, offered.isFinite else { return CGSize(width: needed, height: height) }
+        // As wide as offered: the pills center in it (never wider than it).
+        return CGSize(width: offered, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard !subviews.isEmpty else { return }
-        let width = bounds.width / CGFloat(subviews.count)
-        for (index, subview) in subviews.enumerated() {
-            subview.place(at: CGPoint(x: bounds.minX + width * CGFloat(index), y: bounds.midY), anchor: .leading,
-                          proposal: ProposedViewSize(width: width, height: bounds.height))
-        }
-    }
-
-    private func segmentWidth(proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
-        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        guard let offered = proposal.width, offered.isFinite else { return widest }
-        return min(widest, offered / CGFloat(subviews.count))
+        guard subviews.count == 2 else { return }
+        let plus = subviews[1].sizeThatFits(.unspecified)
+        let room = pillsProposal(bounds.width, plus: plus)
+        let pills = subviews[0].sizeThatFits(room)
+        let plusX = bounds.maxX - plus.width
+        let centered = bounds.midX - pills.width / 2
+        let pillsX = max(bounds.minX, min(centered, plusX - gap - pills.width))
+        subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: room)
+        subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
     }
 }

@@ -35,7 +35,7 @@ final class FlowTests: XCTestCase {
         // The new entry opens in full; back from it, it's in the timeline.
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The new entry never opened")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10), "Could not get back to the journal")
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10), "Could not get back to the journal")
         let saved = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Testing the app after saving")).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10), "New entry missing from the timeline")
@@ -179,7 +179,7 @@ final class FlowTests: XCTestCase {
         }
 
         quickAction("View Journal")
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10) || app.buttons["Journal"].isSelected)
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10) || app.buttons["Journal"].isSelected)
 
         quickAction("Search Journal")
         let field = app.searchFields["Search your journal"]
@@ -271,7 +271,7 @@ final class FlowTests: XCTestCase {
     private func openJournal() {
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Journal"].tap()
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 15))
     }
 
     /// The composer's date opens a calendar under it (a dot marks the days already written),
@@ -385,7 +385,7 @@ final class FlowTests: XCTestCase {
         sleep(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 5), "The edge swipe goes back to the Journal")
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 5), "The edge swipe goes back to the Journal")
         XCTAssertFalse(app.buttons["Edit Entry"].exists)
     }
 

@@ -5,6 +5,13 @@ import XCTest
 let testServer = ProcessInfo.processInfo.environment["DABBLE_SERVER"] ?? "http://localhost:3000"
 
 extension XCUIApplication {
+    /// The Journal's view that's showing ("Journal", "Photos", "Songs" or "Stats"), by its
+    /// selected pill: the Journal has no title bar to name it.
+    func journalShowing(_ mode: String) -> XCUIElement {
+        let pill = mode == "Journal" ? "Entries" : mode
+        return buttons.matching(NSPredicate(format: "identifier == %@ AND selected == true", "JournalMode-\(pill)")).firstMatch
+    }
+
     /// An entry's preview (a row or a day held): its date, at the top of it. A tap on the
     /// preview opens the entry.
     var entryPreview: XCUIElement { staticTexts["EntryPreviewDate"].firstMatch }
