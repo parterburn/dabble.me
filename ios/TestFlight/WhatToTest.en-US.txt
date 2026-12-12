@@ -1,9 +1,9 @@
-The Journal's views move to Liquid Glass pills at the bottom, the tab bar is icons only, and the Journal and entries hide their buttons while you read.
+The Journal's views move to Liquid Glass pills at the bottom, the tab bar is icons only, and the Journal and entries hide every button, tab bar included, while you read down.
 
 Journal
 - There's no title bar and no "me" mark. Entries, Photos, Songs and Stats are pills at the bottom, just above the tab bar, with + (New Entry) floating to their right.
 - Songs shows only if an entry has a Spotify song. Tap each pill: the olive thumb slides to it.
-- Scroll down in Entries, Photos, Songs or Stats: the pills and + slide away, leaving the content and the tab bar. Scroll up a little and they come back. Back at the top, they're always there.
+- Scroll down in Entries, Photos, Songs or Stats: the pills, + and tab bar slide away, leaving only the content. Scroll up a little and they come back. Back at the top, they're always there.
 - Tap the Journal tab again: back to Entries, then to the top. Jump to a Day: tap the timeline scrubber on the right edge.
 - At the largest text sizes on iPhone, the pills switch to icons.
 - Songs: the space above each entry and below its last song should look even.
@@ -13,7 +13,7 @@ Tab bar
 - On iPad and Mac the tabs keep their names.
 
 Entry
-- Scroll down through an entry: the back and edit buttons and the ← Calendar → pills slide away together. Scroll up and they come back. They should no longer pop in and out as the end of the entry passes.
+- Scroll down through an entry: the back and edit buttons, the ← Calendar → pills and the tab bar slide away together (on iPad, the tab bar stays while an entry is open beside the list). Scroll up and they come back. They should no longer pop in and out as the end of the entry passes.
 - Scroll all the way to the bottom and stop: the pills come back, so you can step to the next day.
 - On This Day: each entry keeps its "Month Year • N years ago" heading, but nothing pins under the bar any more. Scroll a long On This Day quickly: it should be smooth.
 - The bar still says On This Day once you've scrolled into it and scroll back up.

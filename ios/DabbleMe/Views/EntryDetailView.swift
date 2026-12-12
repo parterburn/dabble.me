@@ -32,7 +32,8 @@ struct EntryDetailView: View {
     /// The title says how long ago the entry was, in place of its date: while the page is
     /// scrolled down (back at the top, it's the date again), and when the date's tapped.
     @State private var showsRelativeDate = false
-    /// The bar's buttons and the floating ← Calendar → are out of the way: while reading down.
+    /// The bar's buttons, the tab bar and the floating ← Calendar → are out of the way: while
+    /// reading down.
     @State private var actionsHidden = false
     /// How tall the entry's card is, to keep the swipe's bolt level with what shows of it.
     @State private var cardHeight: CGFloat = 0
@@ -229,8 +230,11 @@ struct EntryDetailView: View {
         }
         .navigationTitle(shownDay?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        // Reading down, nothing but the page: the bar goes with the floating actions.
+        // Reading down, nothing but the page: the bar and the tab bar go with the floating actions.
+        // (Not the tab bar from the pane beside the Journal's list on a wide screen: the list
+        // says whether it shows.)
         .toolbarVisibility(actionsHidden ? .hidden : .visible, for: .navigationBar)
+        .toolbarVisibility(actionsHidden && entryPane == nil ? .hidden : .automatic, for: .tabBar)
         // The arrow held: everywhere there is to go back to, once that's more than one place.
         .slabBackButton(trail: trail.reversed(), shown: !isPaneRoot)
         .toolbar {

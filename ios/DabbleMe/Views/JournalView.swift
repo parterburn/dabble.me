@@ -42,7 +42,8 @@ struct JournalView: View {
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var expanded: Set<Int> = []
-    /// The pills and + hide while scrolling down; `barAnchor` is where the current direction began.
+    /// The pills, + and tab bar hide while scrolling down; `barAnchor` is where the current
+    /// direction began.
     @State private var barHidden = false
     @State private var barAnchor: CGFloat = 0
     @State private var barChanged = Date.distantPast
@@ -91,8 +92,8 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
-                // The pills and + hide while reading down, in every view, and come back on the
-                // way up.
+                // The pills, + and tab bar hide while reading down, in every view, and come back
+                // on the way up.
                 .onScrollPhaseChange { _, phase in
                     barDragging = phase == .interacting || phase == .decelerating
                 }
@@ -103,6 +104,8 @@ struct JournalView: View {
                 }
                 // No title bar at all (as on Today): the page, with the views and + at the bottom.
                 .toolbarVisibility(.hidden, for: .navigationBar)
+                // Reading down, the tab bar goes too: nothing but the page.
+                .toolbarVisibility(barHidden ? .hidden : .automatic, for: .tabBar)
                 .safeAreaInset(edge: .bottom, spacing: 0) { bottomRow }
                 .animation(.easeInOut(duration: 0.2), value: barHidden)
                 // Not shown, but it names the page (and the back step of an entry opened from it).
