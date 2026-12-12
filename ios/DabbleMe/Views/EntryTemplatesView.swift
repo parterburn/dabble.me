@@ -29,12 +29,18 @@ struct EntryTemplatesView: View {
                     }
                 }
                 .onDelete { offsets in
-                    templates.remove(atOffsets: offsets)
-                    store()
+                    let ids = Set(offsets.map { templates[$0].id })
+                    store(EntryTemplate.templates.filter { !ids.contains($0.id) })
                 }
                 .onMove { from, to in
-                    templates.move(fromOffsets: from, toOffset: to)
-                    store()
+                    var shown = templates
+                    shown.move(fromOffsets: from, toOffset: to)
+                    // In the order shown, with any that synced in since this page drew at the end.
+                    let latest = EntryTemplate.templates
+                    let latestIDs = Set(latest.map(\.id))
+                    let shownIDs = Set(shown.map(\.id))
+                    let kept = shown.compactMap { item in latestIDs.contains(item.id) ? latest.first { $0.id == item.id } : nil }
+                    store(kept + latest.filter { !shownIDs.contains($0.id) })
                 }
                 if templates.count < EntryTemplate.maxTemplates {
                     PaneLink {
@@ -128,13 +134,16 @@ struct EntryTemplatesView: View {
     }
 
     private func add(_ item: LibraryTemplate) {
-        guard templates.count < EntryTemplate.maxTemplates else { return }
-        templates.append(.new(name: item.name, runs: item.runs, library: item.key))
-        store()
+        let latest = EntryTemplate.templates
+        guard latest.count < EntryTemplate.maxTemplates else { return }
+        store(latest + [.new(name: item.name, runs: item.runs, library: item.key)])
     }
 
-    private func store() {
-        EntryTemplate.templates = templates
+    /// Each change is made to the list as it is now, not as this page drew it: a sync while
+    /// the page was open (from the web, say) may have changed it.
+    private func store(_ list: [SavedTemplate]) {
+        EntryTemplate.templates = list
+        templates = list
         reminderID = EntryTemplate.reminderID ?? ""
         AccountSettings.changed(.entryTemplates, model: model)
     }
