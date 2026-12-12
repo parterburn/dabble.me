@@ -33,7 +33,7 @@ final class JournalViewsTests: XCTestCase {
     /// identifiers, not the tab bar's buttons of the same name): Photos and Songs are under
     /// Media, then picked from the row under the bar. `current` is the one showing.
     private func switchJournal(_ app: XCUIApplication, from current: String, to mode: String) {
-        let segment = ["Journal": "List", "Photos": "Media", "Songs": "Media"][mode] ?? mode
+        let segment = ["Journal": "Entries", "Photos": "Media", "Songs": "Media"][mode] ?? mode
         let item = app.buttons["JournalMode-\(segment)"]
         XCTAssertTrue(item.waitForExistence(timeout: 10))
         item.tap()
@@ -1567,7 +1567,7 @@ final class JournalViewsTests: XCTestCase {
     func testJournalViewSegments() throws {
         let app = launch()
         tab(app, "Journal").tap()
-        let list = app.buttons["JournalMode-List"]
+        let list = app.buttons["JournalMode-Entries"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
         for segment in ["Media", "Stats"] {
             XCTAssertTrue(app.buttons["JournalMode-\(segment)"].isHittable, "\(segment) is in view without opening anything")

@@ -102,7 +102,7 @@ final class ScreenshotTests: XCTestCase {
         func journalView(_ current: String, _ mode: String) {
             // The segments in the title bar, not the tab bar's buttons of the same name; Photos
             // and Songs are under Media.
-            let segment = ["Journal": "List", "Photos": "Media", "Songs": "Media"][mode] ?? mode
+            let segment = ["Journal": "Entries", "Photos": "Media", "Songs": "Media"][mode] ?? mode
             let item = app.buttons["JournalMode-\(segment)"]
             XCTAssertTrue(item.waitForExistence(timeout: 10))
             item.tap()
