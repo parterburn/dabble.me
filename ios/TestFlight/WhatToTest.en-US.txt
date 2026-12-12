@@ -6,7 +6,7 @@ Add Date from a hashtag
 - The entry now shows the tag as a pill with its age. Back in the Journal, the row shows it too.
 - Hold the pill: Edit Date opens the same sheet with the saved date, and Save changes it. The age updates.
 - Hold a tag that already has a date (one written in the middle of an entry): the menu says Edit Date.
-- Settings > Manage Hashtags lists the new date; change or remove it there and the open entry's pill follows.
+- Settings > Manage Hashtags lists the new date, even if it was already open in the Settings tab. Change or remove it there and the open entry's pill follows.
 - Hold a web link in an entry: its usual menu and preview are still there.
 - Free account: holding a tag shows only Search.
 - Writing: holding a link or tag while editing still just selects it, and the keyboard stays.

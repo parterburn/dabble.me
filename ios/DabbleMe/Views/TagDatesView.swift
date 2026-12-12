@@ -15,6 +15,9 @@ struct TagDatesView: View {
     @State private var saving: Set<Int> = []
     /// The tag whose calendar is open.
     @State private var choosing: TagDate?
+    /// `model.tagDatesChanged` as of the last load: a date set from an entry (another tab) while
+    /// this page stayed open loads it again when it's back on screen.
+    @State private var loadedChanges = 0
 
     var body: some View {
         Group {
@@ -114,6 +117,9 @@ struct TagDatesView: View {
             Text(error ?? "")
         }
         .task { if list == nil { await load() } }
+        .onAppear {
+            if list != nil, model.tagDatesChanged != loadedChanges { Task { await load() } }
+        }
     }
 
     private struct NewTag: Identifiable {
@@ -122,6 +128,7 @@ struct TagDatesView: View {
     }
 
     private func load() async {
+        loadedChanges = model.tagDatesChanged
         do {
             list = try await model.tagDates()
             loadError = nil
