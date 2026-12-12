@@ -9,10 +9,25 @@ import WebKit
 struct PlaylistView: View {
     var open: (EntryRoute) -> Void = { _ in }
     @Environment(AppModel.self) private var model
-    @State private var entries: [EntrySummary] = []
-    @State private var nextPage: Int? = 1
-    @State private var isLoading = false
-    @State private var error: String?
+    /// What's loaded lives in the model (`AppModel.songPages`), so it's there again when the
+    /// view comes back.
+    private var pages: PagedEntries { model.songPages }
+    private var entries: [EntrySummary] {
+        get { pages.entries }
+        nonmutating set { pages.entries = newValue }
+    }
+    private var nextPage: Int? {
+        get { pages.nextPage }
+        nonmutating set { pages.nextPage = newValue }
+    }
+    private var isLoading: Bool {
+        get { pages.isLoading }
+        nonmutating set { pages.isLoading = newValue }
+    }
+    private var error: String? {
+        get { pages.error }
+        nonmutating set { pages.error = newValue }
+    }
     /// The song in the player.
     @State private var playing: Song?
     /// Counts the taps on Play: each starts the player's song.
@@ -82,7 +97,9 @@ struct PlaylistView: View {
         }
         .animation(.snappy(duration: 0.25), value: playing)
         .refreshDots { await load(reset: true) }
-        .task { if entries.isEmpty { await load(reset: true) } }
+        // The first time, a spinner until the first page is in; after that, what's loaded shows
+        // at once and the newest page is fetched again quietly (an entry added or deleted since).
+        .task { if entries.isEmpty { await load(reset: true) } else { await refreshQuietly() } }
     }
 
     /// Plays a song, or stops the one that's playing when it's tapped again.
@@ -93,6 +110,21 @@ struct PlaylistView: View {
             plays += 1
             playing = song
         }
+    }
+
+    /// The newest page again, laid over what's loaded: new entries go on top, ones changed
+    /// since are updated, and any gone from that page's span are dropped; the pages under it
+    /// stay, so the list doesn't start over.
+    private func refreshQuietly() async {
+        guard let result = try? await model.songEntries(page: 1) else { return }
+        let fresh = result.entries
+        let ids = Set(fresh.map(\.id))
+        // From the pages under it (as old as the fresh page's last, or older), kept as they were.
+        let oldest = fresh.last?.date
+        let under = entries.filter { entry in !ids.contains(entry.id) && oldest.map { entry.date <= $0 } ?? false }
+        entries = fresh + under
+        if under.isEmpty { nextPage = result.nextPage }
+        error = nil
     }
 
     private func load(reset: Bool) async {

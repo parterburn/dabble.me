@@ -118,6 +118,10 @@ final class AppModel {
     /// scroll into view, so the scrubber can jump years back without loading everything between.
     private(set) var months: [MonthCount] = []
     private(set) var monthEntries: [String: [EntrySummary]] = [:]
+    /// Journal > Media's Photos and Songs, as far as they've loaded: kept here, not in the
+    /// views, so switching back shows them at once (and refreshes quietly) instead of a spinner.
+    private(set) var photoPages = PagedEntries()
+    private(set) var songPages = PagedEntries()
     private var loadingMonths: Set<String> = []
     /// Cached months a refresh hasn't reloaded yet (they reload when they scroll into view),
     /// and the months currently on screen (reloaded right away on refresh).
@@ -431,6 +435,8 @@ final class AppModel {
         recentWrittenDays = nil
         months = []
         monthEntries = [:]
+        photoPages = PagedEntries()
+        songPages = PagedEntries()
         loadingMonths = []
         staleMonths = []
         visibleMonths = []
@@ -782,6 +788,8 @@ final class AppModel {
     func deleteEntry(id: Int) async throws {
         try await api.delete("api/v1/entries/\(id)")
         deletedEntryID = id
+        photoPages.entries.removeAll { $0.id == id }
+        songPages.entries.removeAll { $0.id == id }
         entriesChanged += 1
         for (key, entries) in monthEntries where entries.contains(where: { $0.id == id }) {
             monthEntries[key] = entries.filter { $0.id != id }
@@ -992,4 +1000,14 @@ final class AppModel {
             monthEntries[key] = [summary]
         }
     }
+}
+
+/// A paged list of entries loaded so far (Journal > Media's Photos or Songs), and where the
+/// next page starts (nil once all are in).
+@Observable
+final class PagedEntries {
+    var entries: [EntrySummary] = []
+    var nextPage: Int? = 1
+    var isLoading = false
+    var error: String?
 }

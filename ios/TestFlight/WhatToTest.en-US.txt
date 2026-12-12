@@ -1,10 +1,11 @@
-Tidier Journal tabs: Entries, Media and Stats are now the same width, and the Photos / Songs switch under Media is smaller and gray, so it reads as part of Media rather than a second set of tabs.
+Smoother Journal tabs: switching between Media's Photos and Songs (or back to Media from another tab) no longer jumps or reloads, and the Photos / Songs switch sits closer under the main tabs.
 
 Journal tabs
-- Open the Journal tab: Entries, Media and Stats are equal widths; the olive pill is the same size on each as you tap across.
-- Open Media (with at least one song in your journal): the Photos / Songs switch under the bar is narrower than the tabs above it, with smaller text and a gray pill, not olive.
-- Tap Photos and Songs: the gray pill slides between them.
-- Settings > Accessibility > Larger Text, turned up past the default few steps: on iPhone both rows switch to icons, still equal widths. Check nothing is cut off at your usual size.
-- With VoiceOver, each tab and switch reads its name, and the one you're on reads as selected.
+- Open Journal > Media and wait for your photos. Tap Songs: the Photos / Songs switch stays put right under Entries / Media / Stats, and nothing jumps to the middle of the screen.
+- The very first time Songs (or Photos) opens, a spinner shows under the switch until it loads. After that, tap back and forth: your songs and photos show at once, with no spinner.
+- Go to Entries or Stats and back to Media: the photos or songs are still there straight away.
+- Add a photo or song to an entry (or delete one), then come back to Media: it updates by itself within a moment.
+- The gap between the main tabs and the Photos / Songs switch is small, about the same as the space around the switch.
+- Sign out and back in (or into another account): Media shows only that account's photos and songs.
 
 Check on iPhone, iPad and Mac.
