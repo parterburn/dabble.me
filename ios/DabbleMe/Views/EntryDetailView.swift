@@ -1686,7 +1686,7 @@ struct HashtagPill: View {
 
     /// The age as the pill has room for it: "7 years, 11 months" (or "… and 11 months since
     /// entry", from an older server) → "7yrs, 11mos"; a tag dated after the entry, "3 months from
-    /// entry" → "In 3mos"; "today" → "Today".
+    /// entry" → "in 3mos" (lowercase, like a phrase: "#Trip in 3mos"); "today" → "Today".
     static func shortAge(_ age: String) -> String {
         var short = age.replacingOccurrences(of: " since entry", with: "").replacingOccurrences(of: " and ", with: ", ")
         if short.hasSuffix(" from entry") { short = "in " + short.dropLast(" from entry".count) }
@@ -1694,6 +1694,7 @@ struct HashtagPill: View {
                                      ("weeks", "wks"), ("week", "wk"), ("days", "days"), ("day", "day")] {
             short = short.replacingOccurrences(of: "(\\d+) \(unit)\\b", with: "$1\(abbreviation)", options: .regularExpression)
         }
+        if short.hasPrefix("in ") { return short }
         return short.prefix(1).uppercased() + short.dropFirst()
     }
 }

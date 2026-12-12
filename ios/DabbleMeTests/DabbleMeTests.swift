@@ -367,7 +367,7 @@ struct DatedTagAgeTests {
         #expect(HashtagPill.shortAge("3 weeks, 1 day") == "3wks, 1day")
         #expect(HashtagPill.shortAge("1 month") == "1mo")
         // A tag dated after the entry.
-        #expect(HashtagPill.shortAge("3 months and 2 days from entry") == "In 3mos, 2days")
+        #expect(HashtagPill.shortAge("3 months and 2 days from entry") == "in 3mos, 2days")
         #expect(HashtagPill.shortAge("today") == "Today")
     }
 }

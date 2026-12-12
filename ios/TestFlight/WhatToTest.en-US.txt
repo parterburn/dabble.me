@@ -1,18 +1,5 @@
-Today now goes by your phone's time zone. When you travel, Today, the widget, reminders, Stats and a new entry's date follow the clock on your phone, not the time zone in Settings > Email. The email schedule doesn't change.
+Dated hashtags set after an entry now read in lowercase: "in 1wk, 1day" instead of "In 1wk, 1day".
 
-Today's date while traveling
-- In iOS Settings > General > Date & Time, turn off Set Automatically and pick a city where it's already tomorrow (or still yesterday), such as Tokyo or Honolulu.
-- Open the app: Today shows that city's date, with that day's On This Day and prompt.
-- Tap + on Today: the new entry is dated that city's today.
-- The widget and the Today corner count match the same date.
-- Settings > Email still shows your usual time zone, and emails still arrive at their usual hour.
-- Switch the time zone back with the app open: Today moves to the right date on its own within a moment, without leaving the app.
-
-Midnight with the app open
-- Leave the app open on Today across midnight: the date moves to the new day.
-
-New Entry in the morning
-- Early in the morning (before 9:30 by the phone's clock), New Entry from the widget or the app icon still asks about yesterday when yesterday has no entry.
-
-Reminders
-- With a reminder set and today already written, no reminder fires later today, even in the other time zone.
+Future dated hashtags
+- Open an entry that uses a hashtag dated after the entry's day (for example, a trip tagged before it happened): its pill reads "in 3mos" or "in 1wk, 1day", all lowercase.
+- Past dated hashtags look the same as before ("7yrs, 11mos"), and a tag dated the entry's own day still says "Today".
