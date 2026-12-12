@@ -176,11 +176,14 @@ struct JournalView: View {
     /// in the middle while there's room for the + beside them, and move left to make room when
     /// there isn't.
     private var bottomRow: some View {
-        let pills = JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
-            if picked != mode { mode = picked }
-        }
+        let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
         return PillsAndPlusLayout(gap: 10) {
-            pills
+            // Names where they fit beside the +; icons where they don't (a narrow phone at a
+            // large text size, the list's column beside an entry pane).
+            ViewThatFits(in: .horizontal) {
+                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: false, pick: pick)
+                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: true, pick: pick)
+            }
             newEntryButton
         }
         .padding(.horizontal, 16)
@@ -545,19 +548,14 @@ private final class OnScreenRows {
 }
 
 /// The Journal's views as pills on the tab bar's glass, the one showing on an olive thumb that
-/// slides between them. At large text sizes on a narrow screen the names don't fit, so the pills
-/// show their icons instead (each still named for VoiceOver).
+/// slides between them. Where the names don't fit, icons (each still named for VoiceOver).
 private struct JournalPills: View {
     let items: [JournalMode]
     let selected: JournalMode
     let namespace: Namespace.ID
+    /// Icons in place of the names (chosen by the room there is: `ViewThatFits`).
+    let iconsOnly: Bool
     let pick: (JournalMode) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    /// Names fit up to xLarge on the narrowest phones; past that, icons. A wide window (iPad,
-    /// Mac, iPhone Duo open) has room for the names at any size.
-    private var iconsOnly: Bool { sizeClass == .compact && typeSize > .xLarge }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -609,22 +607,32 @@ private struct JournalPills: View {
 private struct PillsAndPlusLayout: Layout {
     let gap: CGFloat
 
+    /// The room the pills have: all of it but the + and the gap beside it.
+    private func pillsProposal(_ width: CGFloat?, plus: CGSize) -> ProposedViewSize {
+        guard let width, width.isFinite else { return .unspecified }
+        return ProposedViewSize(width: max(width - plus.width - gap, 0), height: nil)
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let height = sizes.map(\.height).max() ?? 0
-        let needed = sizes.map(\.width).reduce(0, +) + gap * CGFloat(max(sizes.count - 1, 0))
+        guard subviews.count == 2 else { return .zero }
+        let plus = subviews[1].sizeThatFits(.unspecified)
+        let pills = subviews[0].sizeThatFits(pillsProposal(proposal.width, plus: plus))
+        let height = max(pills.height, plus.height)
+        let needed = pills.width + gap + plus.width
         guard let offered = proposal.width, offered.isFinite else { return CGSize(width: needed, height: height) }
-        return CGSize(width: max(offered, needed), height: height)
+        // As wide as offered: the pills center in it (never wider than it).
+        return CGSize(width: offered, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
-        let pills = subviews[0].sizeThatFits(.unspecified)
         let plus = subviews[1].sizeThatFits(.unspecified)
+        let room = pillsProposal(bounds.width, plus: plus)
+        let pills = subviews[0].sizeThatFits(room)
         let plusX = bounds.maxX - plus.width
         let centered = bounds.midX - pills.width / 2
         let pillsX = max(bounds.minX, min(centered, plusX - gap - pills.width))
-        subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(pills))
+        subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: room)
         subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
     }
 }
