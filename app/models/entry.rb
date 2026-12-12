@@ -141,7 +141,7 @@ class Entry < ActiveRecord::Base
     return 'today' if tag_date == entry_date
 
     from, to = [tag_date, entry_date].sort
-    months = (to.year * 12 + to.month) - (from.year * 12 + from.month)
+    months = ((to.year * 12) + to.month) - ((from.year * 12) + from.month)
     months -= 1 if (from >> months) > to
     days = (to - (from >> months)).to_i
     units = [[months / 12, 'year'], [months % 12, 'month'], [days / 7, 'week'], [days % 7, 'day']]
