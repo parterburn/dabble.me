@@ -7,11 +7,11 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views, picked from the segmented control in its title bar, in the
-/// control's order: Stats is the one looked at least, so it's last.
+/// The Journal tab's views. The title bar's segments are List, Media and Stats
+/// (`JournalSegment`); Photos and Songs share Media, picked between under the bar.
 enum JournalMode: String, CaseIterable, Identifiable {
-    // The raw values name the title bar (and are kept in scene storage), so the list stays
-    // "Journal" there; its segment says "List" (`label`), since the tab is already the Journal.
+    // The raw values name the title bar (and are kept in scene storage); the list's segment
+    // says "List" (`JournalSegment`), since the tab is already the Journal.
     case list = "Journal"
     case photos = "Photos"
     case playlist = "Songs"
@@ -19,8 +19,14 @@ enum JournalMode: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The view's name on its segment.
-    var label: String { self == .list ? "List" : rawValue }
+    /// The title bar's segment it's under.
+    var segment: JournalSegment {
+        switch self {
+        case .list: .list
+        case .photos, .playlist: .media
+        case .stats: .stats
+        }
+    }
 
     var icon: String {
         switch self {
@@ -32,9 +38,31 @@ enum JournalMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// The Journal's segments in its title bar, in order: Stats is the one looked at least, so
+/// it's last. Songs are rare, so they share Media with Photos rather than take a segment.
+enum JournalSegment: String, CaseIterable, Identifiable {
+    case list = "List"
+    case media = "Media"
+    case stats = "Stats"
+
+    var id: Self { self }
+
+    var icon: String {
+        switch self {
+        case .list: "slab-list"
+        case .media: "slab-images"
+        case .stats: "slab-chart-bar"
+        }
+    }
+}
+
 struct JournalView: View {
     @Environment(AppModel.self) private var model
     @SceneStorage("journal.mode") private var mode = JournalMode.list
+    /// Which of Media's two (Photos or Songs) it opens on: the one last looked at.
+    @SceneStorage("journal.media") private var lastMedia = JournalMode.photos
+    /// Any entry has a song: only then does Media offer Photos and Songs (asked on opening Media).
+    @State private var hasSongs = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var path = NavigationPath()
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
@@ -46,8 +74,9 @@ struct JournalView: View {
     @State private var barChanged = Date.distantPast
     @State private var isDragging = false
     @State private var handledStatsRequest = 0
-    /// The olive thumb slides between the segments of the Journal's views.
+    /// The olive thumbs slide between the segments of the Journal's views, and of Media's.
     @Namespace private var modeThumb
+    @Namespace private var mediaThumb
     /// The "me" mark was held (for Jump to a Day): the tap that ends the hold isn't one.
     @State private var heldMark = false
     /// A jump to a far month that's still being brought home (`settle`).
@@ -105,8 +134,7 @@ struct JournalView: View {
                         ToolbarItem(placement: .topBarLeading) { brandMark }
                     }
                     // In place of a title, the Journal's views side by side, so they're seen
-                    // without opening anything. (The app's own control, not a system segmented
-                    // picker: that can't show the view that's on in olive.)
+                    // without opening anything.
                     if #available(iOS 26.0, *) {
                         ToolbarItem(placement: .principal) { modePicker }
                             .sharedBackgroundVisibility(.hidden)
@@ -151,6 +179,14 @@ struct JournalView: View {
                     }
                 }
                 .sheet(isPresented: $showingProInfo) { ProInfoView(feature: .writing) }
+                .onChange(of: mode, initial: true) { _, now in
+                    if now.segment == .media { lastMedia = now }
+                }
+                // Asked each time Media opens, so a song added since shows Songs.
+                .task(id: mode.segment == .media) {
+                    guard mode.segment == .media, let has = try? await model.hasSongs() else { return }
+                    hasSongs = has
+                }
         }
     }
 
@@ -158,8 +194,32 @@ struct JournalView: View {
     /// At large text sizes on a narrow screen the names don't fit, so the segments show their
     /// icons instead (each still named for VoiceOver).
     private var modePicker: some View {
-        ModePicker(mode: mode, namespace: modeThumb) { picked in
-            if picked != mode { mode = picked }
+        SegmentPicker(items: JournalSegment.allCases, selected: mode.segment, namespace: modeThumb,
+                      label: { $0.rawValue }, icon: { $0.icon }, identifier: { "JournalMode-\($0.rawValue)" },
+                      accessibilityName: "Journal views") { picked in
+            let next: JournalMode = switch picked {
+            case .list: .list
+            case .media: mode.segment == .media ? mode : lastMedia
+            case .stats: .stats
+            }
+            if next != mode { mode = next }
+        }
+    }
+
+    /// Photos or Songs, under the bar in Media: offered once there's a song in the journal
+    /// (or Songs is already showing, say from an entry's player).
+    @ViewBuilder
+    private var mediaPicker: some View {
+        if hasSongs || mode == .playlist {
+            SegmentPicker(items: [JournalMode.photos, .playlist], selected: mode, namespace: mediaThumb,
+                          label: { $0.rawValue }, icon: { $0.icon }, identifier: { "MediaKind-\($0.rawValue)" },
+                          accessibilityName: "Media", compact: true) { picked in
+                if picked != mode { mode = picked }
+            }
+            .frame(maxWidth: 220)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
         }
     }
 
@@ -175,8 +235,12 @@ struct JournalView: View {
                 // Its Entries and Photos tiles go to those views.
                 StatsView { mode = $0 }
             }
-        case .photos: PhotoGridView { open($0) }
-        case .playlist: PlaylistView { open($0) }
+        case .photos:
+            PhotoGridView { open($0) }
+                .safeAreaInset(edge: .top, spacing: 0) { mediaPicker }
+        case .playlist:
+            PlaylistView { open($0) }
+                .safeAreaInset(edge: .top, spacing: 0) { mediaPicker }
         }
     }
 
@@ -496,11 +560,20 @@ private final class OnScreenRows {
     var days: [Int: String] = [:]
 }
 
-/// The segmented control of the Journal's views (see `JournalView.modePicker`).
-private struct ModePicker: View {
-    let mode: JournalMode
+/// A row of segments on a sliding olive thumb: the Journal's views in its title bar, and
+/// Media's Photos and Songs under it. (The app's own control, not a system segmented picker:
+/// that can't show the one that's on in olive.)
+private struct SegmentPicker<Item: Hashable & Identifiable>: View {
+    let items: [Item]
+    let selected: Item
     let namespace: Namespace.ID
-    let pick: (JournalMode) -> Void
+    let label: (Item) -> String
+    let icon: (Item) -> String
+    let identifier: (Item) -> String
+    let accessibilityName: String
+    /// Smaller, for the row under the bar.
+    var compact = false
+    let pick: (Item) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -510,25 +583,25 @@ private struct ModePicker: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(JournalMode.allCases) { option in
-                let isOn = option == mode
+            ForEach(items) { option in
+                let isOn = option == selected
                 Button { pick(option) } label: {
                     Group {
                         if iconsOnly {
-                            appIcon(isOn ? option.icon + "-full" : option.icon)
+                            appIcon(isOn ? icon(option) + "-full" : icon(option))
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 18, height: 18)
+                                .frame(width: compact ? 16 : 18, height: compact ? 16 : 18)
                         } else {
-                            Text(option.label)
-                                .font(.footnote.weight(isOn ? .semibold : .medium))
+                            Text(label(option))
+                                .font((compact ? Font.caption : .footnote).weight(isOn ? .semibold : .medium))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
                     }
                     .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
                     .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .frame(maxWidth: .infinity, minHeight: compact ? 26 : 30)
                     .background {
                         if isOn {
                             Capsule().fill(.tint)
@@ -538,19 +611,20 @@ private struct ModePicker: View {
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(option.label)
-                .accessibilityIdentifier("JournalMode-\(option.rawValue)")
+                .accessibilityLabel(label(option))
+                .accessibilityIdentifier(identifier(option))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
         .padding(3)
         .background(Capsule().fill(Color.primary.opacity(0.07)))
-        // Tall enough to hit easily, and as wide as the bar allows between the mark and +.
-        .frame(minHeight: 44)
+        // Tall enough to hit easily; the title bar's is as wide as the bar allows between the
+        // mark and +.
+        .frame(minHeight: compact ? 36 : 44)
         .frame(maxWidth: 300)
-        .animation(.snappy(duration: 0.25), value: mode)
-        .sensoryFeedback(.selection, trigger: mode)
+        .animation(.snappy(duration: 0.25), value: selected)
+        .sensoryFeedback(.selection, trigger: selected)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Journal views")
+        .accessibilityLabel(accessibilityName)
     }
 }

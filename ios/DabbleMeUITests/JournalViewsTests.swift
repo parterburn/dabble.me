@@ -30,11 +30,16 @@ final class JournalViewsTests: XCTestCase {
     }
 
     /// Picks one of the Journal's views from the segments in its title bar (by their
-    /// identifiers, not the tab bar's buttons of the same name). `current` is the one showing.
+    /// identifiers, not the tab bar's buttons of the same name): Photos and Songs are under
+    /// Media, then picked from the row under the bar. `current` is the one showing.
     private func switchJournal(_ app: XCUIApplication, from current: String, to mode: String) {
-        let item = app.buttons["JournalMode-\(mode)"]
+        let segment = ["Journal": "List", "Photos": "Media", "Songs": "Media"][mode] ?? mode
+        let item = app.buttons["JournalMode-\(segment)"]
         XCTAssertTrue(item.waitForExistence(timeout: 10))
         item.tap()
+        guard segment == "Media" else { return }
+        let kind = app.buttons["MediaKind-\(mode)"]
+        if kind.waitForExistence(timeout: mode == "Songs" ? 10 : 3) { kind.tap() }
     }
 
     /// A tap on a held photo's preview opens its entry (in the Photos grid).
@@ -1556,26 +1561,39 @@ final class JournalViewsTests: XCTestCase {
         snap("calendar-empty-day")
     }
 
-    /// The Journal's views are segments in its title bar, all in view: the one showing is
-    /// selected, and tapping another shows it.
+    /// The Journal's views are segments in its title bar, all in view: List, Media and
+    /// Stats, the one showing selected. Media opens on Photos, with Songs beside it under the
+    /// bar (the journal has songs).
     func testJournalViewSegments() throws {
         let app = launch()
         tab(app, "Journal").tap()
-        let list = app.buttons["JournalMode-Journal"]
+        let list = app.buttons["JournalMode-List"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
-        for mode in ["Photos", "Songs", "Stats"] {
-            XCTAssertTrue(app.buttons["JournalMode-\(mode)"].isHittable, "\(mode) is in view without opening anything")
+        for segment in ["Media", "Stats"] {
+            XCTAssertTrue(app.buttons["JournalMode-\(segment)"].isHittable, "\(segment) is in view without opening anything")
         }
-        XCTAssertEqual(list.label, "List", "The Journal's own view is called List")
+        XCTAssertFalse(app.buttons["JournalMode-Photos"].exists, "Photos is under Media, not a segment")
         XCTAssertTrue(list.isSelected, "The view that's showing is marked")
         sleep(1)
         snap("journal-segments")
-        app.buttons["JournalMode-Photos"].tap()
-        XCTAssertTrue(app.navigationBars["Photos"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["JournalMode-Photos"].isSelected)
-        XCTAssertFalse(list.isSelected)
+        app.buttons["JournalMode-Media"].tap()
+        XCTAssertTrue(app.navigationBars["Photos"].waitForExistence(timeout: 10), "Media opens on Photos")
+        XCTAssertTrue(app.buttons["JournalMode-Media"].isSelected)
+        let songs = app.buttons["MediaKind-Songs"]
+        XCTAssertTrue(songs.waitForExistence(timeout: 10), "With songs in the journal, Media offers Songs")
+        XCTAssertTrue(app.buttons["MediaKind-Photos"].isSelected)
         sleep(1)
-        snap("journal-segments-photos")
+        snap("journal-media-photos")
+        songs.tap()
+        XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["JournalMode-Media"].isSelected, "Songs is still Media")
+        snap("journal-media-songs")
+        // Away and back, Media opens on the one last looked at.
+        app.buttons["JournalMode-Stats"].tap()
+        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10))
+        app.buttons["JournalMode-Media"].tap()
+        XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 10), "Back on Songs")
+        app.buttons["MediaKind-Photos"].tap()
         list.tap()
 
         // Held, the "me" mark opens Jump to a Day's calendar; a written day opens its entry.

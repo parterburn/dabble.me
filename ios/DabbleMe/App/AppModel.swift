@@ -939,6 +939,12 @@ final class AppModel {
         try await api.get("api/v1/entries", query: ["songs": "1", "page": String(page), "per": "30"])
     }
 
+    /// Whether any entry has a Spotify song (Journal > Media offers Songs only then).
+    func hasSongs() async throws -> Bool {
+        let first: EntryPage = try await api.get("api/v1/entries", query: ["songs": "1", "page": "1", "per": "1"])
+        return first.totalCount > 0
+    }
+
     func photoEntries(page: Int) async throws -> EntryPage {
         try await api.get("api/v1/entries", query: ["photos": "1", "page": String(page), "per": "48"])
     }
