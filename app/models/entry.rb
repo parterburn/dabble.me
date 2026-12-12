@@ -131,18 +131,22 @@ class Entry < ActiveRecord::Base
     end
   end
 
-  # Age of a dated tag on an entry day. Two units, comma-separated: "9 years, 2 days".
+  # Age of a dated tag on an entry day, by the calendar: the two largest units, comma-separated
+  # ("9 years, 2 days", "3 years", "2 months, 1 week"), "in …" when the tag's date comes after
+  # the entry, "today" on the day. Calendar years and months, so a birthday reads "9 years"
+  # however many leap days fall between.
   def self.dated_tag_age(tag_date, entry_date)
     tag_date = tag_date.to_date
     entry_date = entry_date.to_date
-    days = (entry_date - tag_date).to_i
-    return 'today' if days.zero?
-    return '1 day' if days == 1
-    return 'in 1 day' if days == -1
+    return 'today' if tag_date == entry_date
 
-    phrase = Jekyll::Timeago.timeago(tag_date, entry_date, depth: 2, threshold: 0)
-    phrase = phrase.delete_suffix(' ago').delete_prefix('in ').sub(' and ', ', ')
-    days.negative? ? "in #{phrase}" : phrase
+    from, to = [tag_date, entry_date].sort
+    months = (to.year * 12 + to.month) - (from.year * 12 + from.month)
+    months -= 1 if (from >> months) > to
+    days = (to - (from >> months)).to_i
+    units = [[months / 12, 'year'], [months % 12, 'month'], [days / 7, 'week'], [days % 7, 'day']]
+    phrase = units.reject { |count, _| count.zero? }.first(2).map { |count, unit| "#{count} #{unit.pluralize(count)}" }.join(', ')
+    tag_date > entry_date ? "in #{phrase}" : phrase
   end
 
   # How the daily email for send_day introduces this entry: "On this day

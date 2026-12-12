@@ -101,7 +101,7 @@
               <% hashtags.each do |tag| %>
                 <% add_timeframe = "" %>
                 <% if (date = @user.hashtags.select{|h| h.tag&.downcase == tag.downcase}.first&.date).present? %>
-                  <% add_timeframe = " <small>(#{ApplicationController.helpers.dated_tag_age_label(date, @random_entry.date)})</small>".html_safe %>
+                  <% add_timeframe = " <small>(#{Entry.dated_tag_age(date, @random_entry.date)})</small>".html_safe %>
                 <% end %>
                 <% h << link_to(tag, search_url(search: {term: tag}), style: 'color: #5C6654 !important;') + add_timeframe %>
               <% end %>

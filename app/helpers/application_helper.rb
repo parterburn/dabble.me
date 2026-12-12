@@ -185,20 +185,6 @@ module ApplicationHelper
     a.join(" ")
   end
 
-  # A dated tag's age on an entry's day, as the daily email shows it beside the tag: "2 years,
-  # 3 months" before, "in 1 week, 1 day" after (lowercase, like the app's pill), "today" on the
-  # day. Rounded like tag_relative_date, so a birthday reads "9 years", not "9 years, 2 days".
-  def dated_tag_age_label(tag_date, entry_date)
-    tag_date = tag_date.to_date
-    entry_date = entry_date.to_date
-    return "today" if tag_date == entry_date
-    return "1 day" if tag_date == entry_date - 1.day
-    return "in 1 day" if tag_date == entry_date + 1.day
-
-    phrase = distance_of_time_in_words(*[tag_date, entry_date].sort).sub(" and ", ", ")
-    tag_date > entry_date ? "in #{phrase}" : phrase
-  end
-
   # Overrides Rails' helper for our own two-date labels ("2 years and 3 months").
   # Rails' time_ago_in_words calls this with a third options argument; send those
   # calls to the stock helper so "about 2 hours ago" keeps working.

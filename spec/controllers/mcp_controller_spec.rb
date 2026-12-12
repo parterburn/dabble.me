@@ -295,8 +295,8 @@ RSpec.describe McpController, type: :controller do
         it "appends dated tags at the end of #{tool}" do
           entry_date = Date.new(2026, 3, 5)
           paid_entry.update!(body: "Park day with #Leo and #Sam #friends", date: entry_date)
-          paid_user.original_hashtags.create!(tag: "Leo", date: entry_date - (9 * 365 + 2))
-          paid_user.original_hashtags.create!(tag: "Sam", date: entry_date - (3 * 365))
+          paid_user.original_hashtags.create!(tag: "Leo", date: Date.new(2017, 3, 3))
+          paid_user.original_hashtags.create!(tag: "Sam", date: Date.new(2023, 3, 5))
           paid_user.original_hashtags.create!(tag: "Other", date: entry_date - 10)
 
           post :invoke, params: { jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: tool, arguments: arguments } }, as: :json
