@@ -93,7 +93,14 @@ enum AccountSettings {
 
         // The templates. (The account also keeps the first one as entry_template, for builds
         // that know only one; the server does that.)
-        let localTemplates = EntryTemplate.storedTemplates
+        var localTemplates = EntryTemplate.storedTemplates
+        // A change to the one template, made on a build before several and not yet sent: it's
+        // the account's first template, not the whole list (others may have been added since).
+        if pending.contains(.entryTemplates), !EntryTemplate.hasList, var merged = server.entryTemplates, !merged.isEmpty {
+            merged[0].runs = localTemplates.first?.runs ?? []
+            EntryTemplate.templates = merged
+            localTemplates = merged
+        }
         if pending.contains(.entryTemplates) || (server.entryTemplates == nil && !localTemplates.isEmpty) {
             update.entryTemplates = localTemplates
         } else if let list = server.entryTemplates, list != localTemplates {

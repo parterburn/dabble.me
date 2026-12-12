@@ -70,6 +70,11 @@ enum EntryTemplate {
         return runs.isEmpty ? [] : [SavedTemplate(id: legacyID, name: defaultName, runs: runs)]
     }
 
+    /// Whether the list is kept here yet (false: nothing, or only an earlier build's one template).
+    static var hasList: Bool {
+        UserDefaults.standard.data(forKey: listKey) != nil
+    }
+
     /// The one template earlier builds kept.
     private static var legacyRuns: [DocumentRun] {
         let defaults = UserDefaults.standard
