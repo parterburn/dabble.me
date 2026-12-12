@@ -1,6 +1,8 @@
-Stats: with the whole year shown, missed days are now hollow rings, so they no longer look like days still to come.
+Entry Template: the note at the top is one short line and scrolls with your template instead of sitting pinned above it, so the words shouldn't jump while you type.
 
-Stats day grid
-- Open Journal > Stats and pinch the day grid all the way out so the whole year fits. A day you wrote is a solid olive dot, a day you missed is a thin, softer olive ring, and a day still to come is a faint grey dot.
-- Pinch in past the size where Mon / Wed / Fri appear: missed days become the full olive ring, as before.
-- Check both light and dark mode, and that holding a missed day still offers to write it.
+Entry Template
+- Open Settings > Entry Template. The note reads "New entries show this faintly. Swipe right on an empty entry to start from it." with a thin line under it.
+- Tap into the template and type, add and remove lines, and toggle Bold on a heading. The words should stay put while you type, with no jumping up and down.
+- Make the template long enough to scroll: the note scrolls off the top with it.
+- Empty the template: the faint "What went well today?" sits where the first line would be, just under the note.
+- Start a new entry and check the template still shows faintly and swipes in as before.
