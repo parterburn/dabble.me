@@ -4,7 +4,7 @@ Journal tabs
 - Open Journal > Media and wait for your photos. Tap Songs: the Photos / Songs switch stays put right under Entries / Media / Stats, and nothing jumps to the middle of the screen.
 - The very first time Songs (or Photos) opens, a spinner shows under the switch until it loads. After that, tap back and forth: your songs and photos show at once, with no spinner.
 - Go to Entries or Stats and back to Media: the photos or songs are still there straight away.
-- Add a photo or song to an entry (or delete one), then come back to Media: it updates by itself within a moment.
+- Add, edit or delete an entry with a photo or song, then come back to Media: it shows the change within a moment (what was there stays in view while it reloads).
 - The gap between the main tabs and the Photos / Songs switch is small, about the same as the space around the switch.
 - Sign out and back in (or into another account): Media shows only that account's photos and songs.
 

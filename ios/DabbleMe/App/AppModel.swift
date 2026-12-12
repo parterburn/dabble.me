@@ -122,6 +122,14 @@ final class AppModel {
     /// views, so switching back shows them at once (and refreshes quietly) instead of a spinner.
     private(set) var photoPages = PagedEntries()
     private(set) var songPages = PagedEntries()
+
+    /// An entry was written, edited or deleted here, or the journal was refreshed: Media's
+    /// lists load again from the top the next time they show (what's loaded stays in view
+    /// until then).
+    private func markMediaStale() {
+        photoPages.stale = true
+        songPages.stale = true
+    }
     private var loadingMonths: Set<String> = []
     /// Cached months a refresh hasn't reloaded yet (they reload when they scroll into view),
     /// and the months currently on screen (reloaded right away on refresh).
@@ -450,6 +458,7 @@ final class AppModel {
     /// Reloads the account, Today, and the month index (pull to refresh, app foreground).
     func refresh() async {
         guard isSignedIn else { return }
+        markMediaStale()
         do {
             async let meRequest: Me = api.get("api/v1/me")
             async let monthsRequest: MonthList = api.get("api/v1/entries/months")
@@ -659,6 +668,7 @@ final class AppModel {
                                                         NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys))
         upsert(envelope.entry.summary)
         entriesChanged += 1
+        markMediaStale()
         if envelope.entry.imageProcessing { watchProcessing(id: envelope.entry.id) }
         await loadToday()
         // Today's writing reminder isn't needed once there's an entry.
@@ -776,6 +786,7 @@ final class AppModel {
         savedEntry = envelope.entry
         entrySaves += 1
         entriesChanged += 1
+        markMediaStale()
         if envelope.entry.imageProcessing { watchProcessing(id: envelope.entry.id) }
         if day != nil {
             // Moved to another day: its place in the timeline, the months' counts and Today
@@ -791,6 +802,7 @@ final class AppModel {
         photoPages.entries.removeAll { $0.id == id }
         songPages.entries.removeAll { $0.id == id }
         entriesChanged += 1
+        markMediaStale()
         for (key, entries) in monthEntries where entries.contains(where: { $0.id == id }) {
             monthEntries[key] = entries.filter { $0.id != id }
             if let index = months.firstIndex(where: { $0.key == key }) {
@@ -1003,11 +1015,14 @@ final class AppModel {
 }
 
 /// A paged list of entries loaded so far (Journal > Media's Photos or Songs), and where the
-/// next page starts (nil once all are in).
+/// next page starts (nil once all are in). Signing out swaps in new ones, so a request made
+/// before then writes to its own (see the views' `load`), never the next account's.
 @Observable
 final class PagedEntries {
     var entries: [EntrySummary] = []
     var nextPage: Int? = 1
     var isLoading = false
     var error: String?
+    /// Entries changed since these loaded (`AppModel.markMediaStale`).
+    var stale = false
 }
