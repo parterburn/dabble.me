@@ -549,8 +549,8 @@ private final class OnScreenRows {
     var days: [Int: String] = [:]
 }
 
-/// The Journal's views as pills on the tab bar's glass, the one showing on an olive thumb that
-/// slides between them. Always the names; where they're tight (a narrow phone at a large text
+/// The Journal's views as pills on the tab bar's glass, the one showing in olive on a soft grey
+/// thumb (as the tab bar marks its selected tab) that slides between them. Always the names; where they're tight (a narrow phone at a large text
 /// size, the list's column beside an entry pane) they shrink to fit.
 private struct JournalPills: View {
     let items: [JournalMode]
@@ -567,12 +567,14 @@ private struct JournalPills: View {
                         .font(.subheadline.weight(isOn ? .semibold : .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
+                        // The tab bar's own selected look: olive on a soft grey capsule, not a
+                        // solid olive thumb (the views are different enough to need no shouting).
+                        .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .padding(.horizontal, 12)
                     .frame(minHeight: 38)
                     .background {
                         if isOn {
-                            Capsule().fill(.tint)
+                            Capsule().fill(Color.primary.opacity(0.1))
                                 .matchedGeometryEffect(id: "thumb", in: namespace)
                         }
                     }
