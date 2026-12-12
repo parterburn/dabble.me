@@ -83,11 +83,22 @@ struct DictationSettingsView: View {
                 }
 
                 Section {
-                    // The field first, so a word added below it never moves it, and Return
-                    // adds the word and leaves the keyboard up for the next one. (A one-line
-                    // field's Return ends editing; this one takes the line break itself.)
+                    // Each word a chip with its own ×, in the order added, as Past Entry Filters
+                    // shows its words; the field under them adds one, and Return leaves the
+                    // keyboard up for the next. (A one-line field's Return ends editing; this one
+                    // takes the line break itself.)
+                    if !words.isEmpty {
+                        FlowLayout(spacing: 8) {
+                            ForEach(words, id: \.self) { word in
+                                WordChip(word: word) {
+                                    storedWords = DictationSettings.removing(word, from: storedWords)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
                     HStack {
-                        TextField("Add a word or phrase", text: $newWord, axis: .vertical)
+                        TextField(words.isEmpty ? "Add a word or phrase" : "Add another", text: $newWord, axis: .vertical)
                             .lineLimit(1)
                             .focused($addingWord)
                             .textInputAutocapitalization(.never)
@@ -102,28 +113,22 @@ struct DictationSettingsView: View {
                                 .font(.subheadline.weight(.semibold))
                         }
                     }
-                    // The newest first, just under the field.
-                    ForEach(words.reversed(), id: \.self) { word in
-                        Text(word)
-                    }
-                    .onDelete { offsets in
-                        let shown = Array(words.reversed())
-                        for word in offsets.map({ shown[$0] }) {
-                            storedWords = DictationSettings.removing(word, from: storedWords)
-                        }
-                    }
                 } header: {
                     Text("Custom Vocabulary")
                 } footer: {
                     Text("Spell names and terms your way.")
                 }
 
+                // The same chips without an ×: dictation picks these up from the journal, so
+                // there's nothing to remove here.
                 if !hashtagTerms.isEmpty {
                     Section {
-                        ForEach(hashtagTerms, id: \.self) { tag in
-                            Text("#" + tag)
-                                .foregroundStyle(.secondary)
+                        FlowLayout(spacing: 8) {
+                            ForEach(hashtagTerms, id: \.self) { tag in
+                                WordChip(word: "#" + tag)
+                            }
                         }
+                        .padding(.vertical, 6)
                     } header: {
                         Text("From Your Hashtags")
                     } footer: {

@@ -6,6 +6,10 @@ Journal pills
 - Scroll down: the pills and + now disappear as quickly as the tab bar, sliding down with it rather than fading out after it. Scroll up: they come back together.
 - Tap Stats, including right after a flick in Entries or Photos: the pills should stay put while Stats loads, not drop away and pop back.
 
+Dictation's Custom Vocabulary
+- Settings > Dictation: your words now show as chips with an ×, like Past Entry Filters. Add one in the field below them (Return adds it and keeps the keyboard up); tap × to remove one.
+- From Your Hashtags: the same chips in grey, with no ×, since they come from your journal.
+
 Still worth a look from the last build
 - Hold +: a menu of your templates.
 - Songs: the space above each entry and below its last song should look even.
