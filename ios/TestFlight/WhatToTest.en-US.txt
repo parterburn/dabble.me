@@ -1,8 +1,17 @@
-Tapping the entry count (or the five dots) at the top right of Today now just opens Stats at the top, instead of scrolling down to this year's grid and zooming in.
+The Journal's views are now tabs in its title bar: List, Photos, Songs and Stats sit side by side, so you no longer have to find the menu under the title. And tapping the entry count at the top right of Today now just opens Stats at the top.
+
+Journal tabs
+- Open the Journal tab: List, Photos, Songs and Stats show in the title bar, with the one you're on in olive.
+- Tap each one: the view changes and the olive moves to it.
+- Scroll down the List: the bar (and the tabs) slide away; scroll up a little and they come back.
+- Open an entry from Photos or Stats and go back: you're still on that tab.
+- Tap the "me" mark from Photos, Songs or Stats: back to the List.
+- Settings > Accessibility > Larger Text, turn it up past the default few steps: on iPhone the tabs switch to icons instead of names. Check nothing is cut off at your usual size.
+- With VoiceOver, each tab reads its name and the one you're on reads as selected.
 
 Opening Stats from Today
 - On Today, tap the dots or "entries" count at the top right: Stats opens at its top, with the tiles in view and the grid at your usual size.
 - Scroll Stats down, go back to Today and tap the corner again: Stats is back at its top.
 - Around the new year, the "Rewind" corner still opens Stats with the Rewind card at its top.
 
-Check on iPhone, iPad and Mac.
+Check on iPhone, iPad and Mac (the tabs should fit between the "me" mark and + on each).

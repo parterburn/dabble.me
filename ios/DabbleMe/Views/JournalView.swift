@@ -7,15 +7,20 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views, picked from the menu on its title, in the menu's order: Stats is
-/// the one looked at least, so it's last.
+/// The Journal tab's views, picked from the segmented control in its title bar, in the
+/// control's order: Stats is the one looked at least, so it's last.
 enum JournalMode: String, CaseIterable, Identifiable {
+    // The raw values name the title bar (and are kept in scene storage), so the list stays
+    // "Journal" there; its segment says "List" (`label`), since the tab is already the Journal.
     case list = "Journal"
     case photos = "Photos"
     case playlist = "Songs"
     case stats = "Stats"
 
     var id: Self { self }
+
+    /// The view's name on its segment.
+    var label: String { self == .list ? "List" : rawValue }
 
     var icon: String {
         switch self {
@@ -41,13 +46,8 @@ struct JournalView: View {
     @State private var barChanged = Date.distantPast
     @State private var isDragging = false
     @State private var handledStatsRequest = 0
-    /// The list of the Journal's views is open under the title.
-    @State private var choosingMode = false
-    /// Where the list's rows are on screen, and the one the finger is over when it's dragged down
-    /// from the title without lifting.
-    @State private var modeFrames: [JournalMode: CGRect] = [:]
-    @State private var draggedOver: JournalMode?
-    @State private var pulledOpenAt = Date.distantPast
+    /// The olive thumb slides between the segments of the Journal's views.
+    @Namespace private var modeThumb
     /// The "me" mark was held (for Jump to a Day): the tap that ends the hold isn't one.
     @State private var heldMark = false
     /// A jump to a far month that's still being brought home (`settle`).
@@ -89,6 +89,7 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
+                // Not shown (the views' control stands in its place), but it names the bar.
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: EntryRoute.self) {
@@ -103,53 +104,14 @@ struct JournalView: View {
                     } else {
                         ToolbarItem(placement: .topBarLeading) { brandMark }
                     }
-                    // The title opens the Journal's views: a size up from a plain title, with a
-                    // chevron in the tint, so it reads as something to open. A tap opens them, and so
-                    // does pulling down on it: keep the finger down and carry on to a view, and letting
-                    // go there picks it, as a system menu would. (The app's own list, not a system
-                    // menu: that can't show the view that's on in olive.)
-                    ToolbarItem(placement: .principal) {
-                        Button { choosingMode = true } label: {
-                            HStack(spacing: 7) {
-                                Text(mode.rawValue)
-                                    .font(.title3.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                // Large enough to say the title opens something.
-                                appIcon("slab-angle-down")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 18, height: 18)
-                                    .foregroundStyle(.tint)
-                            }
-                            .frame(minWidth: 190, minHeight: 44)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .simultaneousGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global)
-                            .onChanged { drag in
-                                // Pulled down: the list opens under the finger, which is then over
-                                // one of its rows or none.
-                                if !choosingMode, drag.translation.height > 16, abs(drag.translation.width) < 60 {
-                                    choosingMode = true
-                                    pulledOpenAt = .now
-                                }
-                                guard choosingMode else { return }
-                                let over = modeFrames.first { $0.value.contains(drag.location) }?.key
-                                if over != draggedOver { draggedOver = over }
-                            }
-                            .onEnded { _ in
-                                // Let go over a view: that's the one. Let go elsewhere, and the list
-                                // stays open; so it does after a quick pull that's over before the
-                                // list is there to choose from (its first row lands under the finger).
-                                defer { draggedOver = nil }
-                                guard let picked = draggedOver, Date.now.timeIntervalSince(pulledOpenAt) > 0.35 else { return }
-                                choosingMode = false
-                                mode = picked
-                            })
-                        .sensoryFeedback(.selection, trigger: draggedOver) { _, over in over != nil }
-                        .popover(isPresented: $choosingMode, arrowEdge: .top) { modeList }
-                        .accessibilityLabel(mode.rawValue)
-                        .accessibilityHint("Chooses another view of your journal")
+                    // In place of a title, the Journal's views side by side, so they're seen
+                    // without opening anything. (The app's own control, not a system segmented
+                    // picker: that can't show the view that's on in olive.)
+                    if #available(iOS 26.0, *) {
+                        ToolbarItem(placement: .principal) { modePicker }
+                            .sharedBackgroundVisibility(.hidden)
+                    } else {
+                        ToolbarItem(placement: .principal) { modePicker }
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button { startWriting() } label: { Label("New Entry", icon: "slab-plus") }
@@ -192,42 +154,13 @@ struct JournalView: View {
         }
     }
 
-    /// The Journal's views, in a popover under the title: the one showing in olive, with its
-    /// filled icon.
-    private var modeList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(JournalMode.allCases) { option in
-                let isOn = option == mode
-                Button {
-                    choosingMode = false
-                    mode = option
-                } label: {
-                    HStack(spacing: 14) {
-                        appIcon(isOn ? option.icon + "-full" : option.icon)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 22, height: 22)
-                        Text(option.rawValue)
-                            .font(.body.weight(isOn ? .semibold : .regular))
-                        Spacer(minLength: 24)
-                    }
-                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, 20)
-                    .frame(height: 50)
-                    .contentShape(.rect)
-                    // Under a finger dragged down from the title.
-                    .background(draggedOver == option ? Color.primary.opacity(0.08) : .clear)
-                }
-                .buttonStyle(.plain)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { modeFrames[option] = $0 }
-                .accessibilityIdentifier("JournalMode-\(option.rawValue)")
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
+    /// The Journal's views as segments in the title bar: the one showing on an olive thumb.
+    /// At large text sizes on a narrow screen the names don't fit, so the segments show their
+    /// icons instead (each still named for VoiceOver).
+    private var modePicker: some View {
+        ModePicker(mode: mode, namespace: modeThumb) { picked in
+            if picked != mode { mode = picked }
         }
-        .padding(.vertical, 8)
-        .frame(minWidth: 210)
-        .onDisappear { modeFrames = [:]; draggedOver = nil }
-        .presentationCompactAdaptation(.popover)
     }
 
     @ViewBuilder
@@ -561,4 +494,63 @@ extension Binding where Value == Bool {
 /// The Journal's rows on screen, by entry id: each one's day ("2025-11-07").
 private final class OnScreenRows {
     var days: [Int: String] = [:]
+}
+
+/// The segmented control of the Journal's views (see `JournalView.modePicker`).
+private struct ModePicker: View {
+    let mode: JournalMode
+    let namespace: Namespace.ID
+    let pick: (JournalMode) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// Names fit up to xLarge on the narrowest phones; past that, icons. A wide window (iPad,
+    /// Mac, iPhone Duo open) has room for the names at any size.
+    private var iconsOnly: Bool { sizeClass == .compact && typeSize > .xLarge }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(JournalMode.allCases) { option in
+                let isOn = option == mode
+                Button { pick(option) } label: {
+                    Group {
+                        if iconsOnly {
+                            appIcon(isOn ? option.icon + "-full" : option.icon)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
+                        } else {
+                            Text(option.label)
+                                .font(.footnote.weight(isOn ? .semibold : .medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .background {
+                        if isOn {
+                            Capsule().fill(.tint)
+                                .matchedGeometryEffect(id: "thumb", in: namespace)
+                        }
+                    }
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.label)
+                .accessibilityIdentifier("JournalMode-\(option.rawValue)")
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Color.primary.opacity(0.07)))
+        // Tall enough to hit easily, and as wide as the bar allows between the mark and +.
+        .frame(minHeight: 44)
+        .frame(maxWidth: 300)
+        .animation(.snappy(duration: 0.25), value: mode)
+        .sensoryFeedback(.selection, trigger: mode)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Journal views")
+    }
 }
