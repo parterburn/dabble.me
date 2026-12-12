@@ -48,9 +48,35 @@ RSpec.describe "Admin passkey check in the browser", type: :feature, js: true do
     visit admin_users_path
     expect(page).to have_current_path(new_passkeys_verification_path)
 
+    # The prompt opens by itself on page load; no click needed.
+    expect(page).to have_current_path(admin_users_path, wait: 10)
+    expect(admin.webauthn_credentials.first.reload.sign_count).to be_positive
+  end
+
+  it "falls back to the button when the automatic prompt fails" do
+    add_passkey_for(admin)
+
+    Capybara.reset_sessions!
+    @authenticator.user_verified = false
+    sign_in admin
+    visit admin_users_path
+    expect(page).to have_current_path(new_passkeys_verification_path)
+
+    # The automatic prompt was refused: no error shown, button ready.
+    expect(page).to have_button("Use my passkey", disabled: false, wait: 10)
+    expect(page).to have_no_css("#verify-passkey-error:not(.hidden)")
+
+    @authenticator.user_verified = true
     click_button "Use my passkey"
 
     expect(page).to have_current_path(admin_users_path, wait: 10)
-    expect(admin.webauthn_credentials.first.reload.sign_count).to be_positive
+  end
+
+  def add_passkey_for(user)
+    sign_in user
+    visit admin_users_path
+    fill_in "user_current_password", with: user.password
+    accept_prompt(with: "Test laptop") { click_button "Add Passkey" }
+    expect(page).to have_content("Test laptop")
   end
 end
