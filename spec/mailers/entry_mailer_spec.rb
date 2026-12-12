@@ -130,8 +130,8 @@ RSpec.describe EntryMailer do
 
     it "words dated tags like the app: lowercase \"in\" for a date after the entry" do
       allow(user).to receive(:is_pro?).and_return(true)
-      user.hashtags.create!(tag: "Leo", date: Date.new(2016, 11, 5))
-      user.hashtags.create!(tag: "Trip", date: Date.new(2025, 11, 15))
+      user.original_hashtags.create!(tag: "Leo", date: Date.new(2016, 11, 5))
+      user.original_hashtags.create!(tag: "Trip", date: Date.new(2025, 11, 15))
       entry = create(:entry, user: user, date: Date.new(2025, 11, 7), body: "Packing with #Leo for the #Trip")
 
       html, text = deliver(entry)
