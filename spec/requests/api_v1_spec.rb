@@ -1098,7 +1098,8 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
     it "is empty until something's set" do
       get "/api/v1/app_settings", headers: auth(free_user)
       expect(response).to have_http_status(:ok)
-      expect(json).to eq("entry_template" => nil, "entry_template_auto" => nil, "widget_content" => nil)
+      expect(json).to eq("entry_template" => nil, "entry_template_auto" => nil, "entry_templates" => nil,
+                         "reminder_template_id" => nil, "widget_content" => nil)
     end
 
     it "keeps the template for the next sign-in" do
@@ -1156,6 +1157,77 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       patch "/api/v1/app_settings", params: { entry_template: [{ "text" => "x" * 10_001 }] }, headers: auth(pro_user), as: :json
       expect(response).to have_http_status(:unprocessable_content)
       expect(pro_user.reload.app_settings).to be_nil
+    end
+
+    describe "several templates" do
+      let(:quad) { [{ "text" => "Body", "bold" => true }, { "text" => "\n\n" }] }
+      let(:list) do
+        [{ "id" => "a1", "name" => "One-One-One", "runs" => template, "library" => "one-one-one" },
+         { "id" => "b2", "name" => "  Quad\nCheck ", "runs" => quad }]
+      end
+
+      it "shows a single template from an older build as a one-item list" do
+        patch "/api/v1/app_settings", params: { entry_template: template }, headers: auth(pro_user), as: :json
+        expect(json["entry_templates"]).to eq([{ "id" => "template", "name" => "My Template", "runs" => json["entry_template"], "library" => nil }])
+      end
+
+      it "keeps the list, and the first one where older builds look" do
+        patch "/api/v1/app_settings", params: { entry_templates: list }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:ok)
+        expect(json["entry_templates"].map { |t| t["name"] }).to eq(["One-One-One", "Quad Check"])
+        expect(json["entry_templates"].first["library"]).to eq("one-one-one")
+        expect(json["entry_template"]).to eq(json["entry_templates"].first["runs"])
+      end
+
+      it "lets an older build change the first template without losing the rest" do
+        patch "/api/v1/app_settings", params: { entry_templates: list }, headers: auth(pro_user), as: :json
+        patch "/api/v1/app_settings", params: { entry_template: quad }, headers: auth(pro_user), as: :json
+        expect(json["entry_templates"].map { |t| t["id"] }).to eq(%w[a1 b2])
+        expect(json["entry_templates"].first["runs"]).to eq(quad)
+        # Emptied (twice, as a retried save would): the first is kept with no words, the rest untouched.
+        2.times { patch "/api/v1/app_settings", params: { entry_template: [] }, headers: auth(pro_user), as: :json }
+        expect(json["entry_templates"].map { |t| [t["id"], t["runs"]] }).to eq([["a1", []], ["b2", quad]])
+        expect(json["entry_template"]).to eq([])
+      end
+
+      it "refuses an older build's change that takes the list past the total" do
+        big = Array.new(6) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [{ "text" => "y" * 8_300 }] } }
+        patch "/api/v1/app_settings", params: { entry_templates: big }, headers: auth(pro_user), as: :json
+        patch "/api/v1/app_settings", params: { entry_template: [{ "text" => "z" * 8_600 }] }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(EntryTemplates.list(pro_user.reload.app_settings_hash).first["runs"]).to eq([{ "text" => "y" * 8_300 }])
+      end
+
+      it "keeps the reminder email's template only while it exists" do
+        patch "/api/v1/app_settings", params: { entry_templates: list, reminder_template_id: "b2" }, headers: auth(pro_user), as: :json
+        expect(json["reminder_template_id"]).to eq("b2")
+        expect(EntryTemplates.reminder_template(pro_user.reload)["name"]).to eq("Quad Check")
+        patch "/api/v1/app_settings", params: { entry_templates: list.first(1) }, headers: auth(pro_user), as: :json
+        expect(json["reminder_template_id"]).to be_nil
+        patch "/api/v1/app_settings", params: { reminder_template_id: "nope" }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        patch "/api/v1/app_settings", params: { reminder_template_id: "a1" }, headers: auth(pro_user), as: :json
+        patch "/api/v1/app_settings", params: { reminder_template_id: "" }, headers: auth(pro_user), as: :json
+        expect(json["reminder_template_id"]).to be_nil
+      end
+
+      it "refuses lists that aren't templates" do
+        too_many = Array.new(31) { |i| { "id" => "t#{i}", "name" => "T", "runs" => quad } }
+        too_long = Array.new(6) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [{ "text" => "x" * 9_000 }] } }
+        [too_many, too_long, [list[0], list[0]], [{ "id" => "bad id!", "name" => "x", "runs" => quad }], [{ "id" => "ok", "runs" => [{ "bold" => true }] }]].each do |bad|
+          patch "/api/v1/app_settings", params: { entry_templates: bad }, headers: auth(pro_user), as: :json
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+    end
+
+    it "lists the template library" do
+      get "/api/v1/entry_template_library", headers: auth(free_user)
+      expect(response).to have_http_status(:ok)
+      one = json["templates"].find { |t| t["key"] == "one-one-one" }
+      expect(one).to include("name" => "One-One-One", "credit" => "Sahil Bloom")
+      expect(one["runs"].first).to eq("text" => "One win", "bold" => true)
+      expect(one["runs"].map { |r| r["text"] }.join).to eq("One win\n\nOne point of tension\n\nOne thing I'm grateful for\n\n")
     end
   end
 

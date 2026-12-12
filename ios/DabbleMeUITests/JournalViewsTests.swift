@@ -402,32 +402,36 @@ final class JournalViewsTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
-    /// Settings → Entry Template: written like an entry, kept as it's typed (blank lines and
-    /// empty list items too: they're where the writing goes).
+    /// Settings → Entry Templates → New Template: named, written like an entry, kept as it's
+    /// typed (blank lines and empty list items too: they're where the writing goes).
     func testWritingATemplateInSettings() throws {
         let app = launch()
         tab(app, "Settings").tap()
-        let row = app.buttons["Entry Template"]
+        let row = app.buttons["Entry Templates"]
         for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
         row.tap()
+        app.buttons["New Template"].tap()
+        let name = app.textFields["Template Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("UI Test Template")
         let editor = app.textViews["Entry"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.switches["Start New Entries with It"].exists)
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-        // (Whatever an earlier run left behind goes first.)
-        editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "One Win\n- ")
+        editor.typeText("One Win\n- ")
         XCTAssertTrue(app.buttons["Format"].exists, "Format is always there in a template")
         snap("template-settings")
-        // Back and in again: it's still there. Then emptied, so no other test starts with it.
+        // Back: it's in the list. In again: as it was typed, the empty list item included.
         app.navigationBars.buttons.firstMatch.tap()
-        row.tap()
-        // As it was typed, the empty list item (where the writing will go) included.
-        XCTAssertEqual(editor.value as? String, "One Win\n• ")
-        // (A tap under the words puts the cursor after them.)
-        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-        editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30))
-        XCTAssertEqual(editor.value as? String, "")
+        let saved = app.buttons.containing(NSPredicate(format: "label CONTAINS 'UI Test Template'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        snap("template-list")
+        saved.tap()
+        XCTAssertEqual(app.textViews["Entry"].value as? String, "One Win\n• ")
+        // Then deleted, so no other test starts with it.
         app.navigationBars.buttons.firstMatch.tap()
+        saved.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertFalse(saved.waitForExistence(timeout: 2))
     }
 
     /// The bar's microphone: recorded, then written in at the cursor once Done is tapped, with the

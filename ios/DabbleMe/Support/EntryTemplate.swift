@@ -1,49 +1,158 @@
 import Foundation
 import SwiftUI // (AttributedString's underline, in the preview)
 
-/// The writer's template (Settings → Entry Template): headings or questions an entry can start
-/// from. Kept on this device and on the account (`AccountSettings`), formatted as an entry is. A
-/// new entry's empty page shows it, and a swipe right there puts it in; a held Write button on
-/// Today starts an entry with it.
+/// One of the writer's templates (Settings → Entry Templates): a name, and the headings or
+/// questions an entry can start from, formatted as an entry is. `library` is the key of the
+/// library template it was added from, if any.
+struct SavedTemplate: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var runs: [DocumentRun]
+    var library: String?
+
+    /// A new one, with an id of its own.
+    static func new(name: String, runs: [DocumentRun], library: String? = nil) -> SavedTemplate {
+        SavedTemplate(id: EntryTemplate.newID(), name: name, runs: runs, library: library)
+    }
+}
+
+/// The writer's templates (Settings → Entry Templates). Kept on this device and on the account
+/// (`AccountSettings`). A new entry's empty page shows the one used last, a swipe right there
+/// puts it in, and with two or more a row of their names puts in any of them; a held Write
+/// button on Today starts an entry with the one used last.
 enum EntryTemplate {
+    static let listKey = "templates.list"
+    static let lastUsedKey = "templates.lastUsed"
+    /// The template the reminder emails offer to start from (Settings → Entry Templates).
+    static let reminderKey = "templates.reminder"
+    static let syncedKey = "templates.synced"
+    /// The list as the account last refused it (too long), so it isn't sent again unchanged.
+    static let refusedKey = "templates.refused"
+    /// Where builds before several templates kept the one template.
     static let runsKey = "template.runs"
     /// Where builds before 87 kept it, without its blank lines.
     static let blocksKey = "template.blocks"
-    /// Where builds before this one kept "Start New Entries with It", now gone: the empty page
-    /// shows the template instead, a swipe away. Only ever cleared.
+    /// Where builds before "Swipe →" kept "Start New Entries with It", now gone. Only ever cleared.
     static let legacyAutoKey = "template.auto"
+    /// The name of a template made before templates had names.
+    static let defaultName = "My Template"
+    /// The id of that template (the account's too, for one an older build saved).
+    static let legacyID = "template"
+    /// How many can be added here (the account takes a few more, so a list merged with ones
+    /// added elsewhere is never cut).
+    static let maxTemplates = 20
+    /// The account's limits: one template's characters, and all of them together.
+    static let maxCharacters = 10_000
+    static let maxTotalCharacters = 50_000
+    /// Posted when the list is stored (here, or by a sync), so a page showing it can redraw.
+    static let didChange = Notification.Name("DabbleMeEntryTemplatesDidChange")
 
-    /// The template as it was typed (`RichText.typedRuns`): its blank lines and empty list items
-    /// are where the writing goes, so they're kept.
-    static var runs: [DocumentRun] {
+    /// The writer's templates, in their order.
+    static var templates: [SavedTemplate] {
         get {
             #if DEBUG
             // UI tests: `-DabbleDebugTemplate "words"` is the template for that launch.
             if let words = UserDefaults.standard.string(forKey: "DabbleDebugTemplate"), !words.isEmpty {
-                return [DocumentRun(words, bold: true)]
+                return [SavedTemplate(id: legacyID, name: defaultName, runs: [DocumentRun(words, bold: true)])]
             }
             #endif
-            return storedRuns
+            return storedTemplates
         }
         set {
-            UserDefaults.standard.removeObject(forKey: blocksKey)
-            if newValue.isEmpty {
-                UserDefaults.standard.removeObject(forKey: runsKey)
-            } else if let data = try? JSONEncoder().encode(newValue) {
-                UserDefaults.standard.set(data, forKey: runsKey)
+            // One made here counts as known from now: if it reached the account but the reply
+            // was lost, and it's deleted here before the next sync, the account's copy is a
+            // deletion to send, not one "added elsewhere" to bring back.
+            let before = Set(storedTemplates.map(\.id))
+            let made = newValue.map(\.id).filter { !before.contains($0) }
+            if !made.isEmpty { syncedIDs.formUnion(made) }
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: runsKey)
+            defaults.removeObject(forKey: blocksKey)
+            if let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: listKey)
             }
+            if let reminder = reminderID, !newValue.contains(where: { $0.id == reminder }) { reminderID = nil }
+            NotificationCenter.default.post(name: didChange, object: nil)
         }
     }
 
-    /// The template as kept on this phone (also on the account: `AccountSettings`).
-    static var storedRuns: [DocumentRun] {
+    /// The templates as kept on this phone (also on the account: `AccountSettings`), including
+    /// the one template an earlier build kept.
+    static var storedTemplates: [SavedTemplate] {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: listKey), let list = try? JSONDecoder().decode([SavedTemplate].self, from: data) {
+            return list
+        }
+        let runs = legacyRuns
+        return runs.isEmpty ? [] : [SavedTemplate(id: legacyID, name: defaultName, runs: runs)]
+    }
+
+    /// The ids in the account's list when this phone last had it (sent or fetched), plus any made
+    /// here since: one the account has that isn't among them was added elsewhere.
+    static var syncedIDs: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: syncedKey) ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: syncedKey) }
+    }
+
+    static func markRefused(_ list: [SavedTemplate]) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(list), forKey: refusedKey)
+    }
+
+    /// The account refused this very list (too long): it isn't sent again until it changes.
+    static func isRefused(_ list: [SavedTemplate]) -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: refusedKey),
+              let refused = try? JSONDecoder().decode([SavedTemplate].self, from: data) else { return false }
+        return refused == list
+    }
+
+    /// Characters in a template's words, as the account counts them.
+    static func characters(_ runs: [DocumentRun]) -> Int {
+        runs.reduce(0) { $0 + $1.text.unicodeScalars.count }
+    }
+
+    /// Whether the list is past what the account keeps.
+    static func isTooLong(_ list: [SavedTemplate]) -> Bool {
+        list.contains { characters($0.runs) > maxCharacters }
+            || list.reduce(0) { $0 + characters($1.runs) } > maxTotalCharacters
+    }
+
+    /// Whether the list is kept here yet (false: nothing, or only an earlier build's one template).
+    static var hasList: Bool {
+        UserDefaults.standard.data(forKey: listKey) != nil
+    }
+
+    /// The one template earlier builds kept.
+    private static var legacyRuns: [DocumentRun] {
         let defaults = UserDefaults.standard
         if let data = defaults.data(forKey: runsKey), let runs = try? JSONDecoder().decode([DocumentRun].self, from: data) { return runs }
-        // One kept by an earlier build, as an entry's blocks.
         if let data = defaults.data(forKey: blocksKey), let blocks = try? JSONDecoder().decode([DocumentBlock].self, from: data) {
             return RichText.typedRuns(from: RichText.attributedString(from: blocks, style: .journal))
         }
         return []
+    }
+
+    /// The template the empty page shows and a swipe puts in: the one used last, or the first.
+    static var preferred: SavedTemplate? {
+        let list = templates
+        let last = UserDefaults.standard.string(forKey: lastUsedKey)
+        return list.first { $0.id == last } ?? list.first
+    }
+
+    /// Put in an entry: it's the one the next empty page shows.
+    static func markUsed(_ template: SavedTemplate) {
+        UserDefaults.standard.set(template.id, forKey: lastUsedKey)
+    }
+
+    static var reminderID: String? {
+        get { UserDefaults.standard.string(forKey: reminderKey) }
+        set {
+            if let newValue { UserDefaults.standard.set(newValue, forKey: reminderKey) } else { UserDefaults.standard.removeObject(forKey: reminderKey) }
+        }
+    }
+
+    static func newID() -> String {
+        let letters = Array("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        return String((0..<12).map { _ in letters.randomElement()! })
     }
 
     /// The template as a new entry's empty page shows it: its words and formatting, without the
@@ -80,6 +189,11 @@ enum EntryTemplate {
         return preview
     }
 
+    /// The template's words on one line, for a list row.
+    static func summary(_ runs: [DocumentRun]) -> String {
+        String(preview(runs).characters).split(separator: "\n").joined(separator: " · ")
+    }
+
     /// A line with nothing of its own: blank, or only a list's marker ("•", "-", "*", "1.", "2)").
     /// A line of other figures or symbols ("1-10", "2025") is words.
     private static func isRoomToWrite(_ line: String) -> Bool {
@@ -90,10 +204,10 @@ enum EntryTemplate {
         return !number.isEmpty && number.allSatisfy(\.isASCII) && number.allSatisfy(\.isNumber)
     }
 
-    /// Signing out: the next account doesn't inherit it (this one's comes back from the account).
+    /// Signing out: the next account doesn't inherit them (this one's come back from the account).
     static func clear() {
-        UserDefaults.standard.removeObject(forKey: runsKey)
-        UserDefaults.standard.removeObject(forKey: blocksKey)
-        UserDefaults.standard.removeObject(forKey: legacyAutoKey)
+        for key in [listKey, lastUsedKey, reminderKey, syncedKey, refusedKey, runsKey, blocksKey, legacyAutoKey] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 }

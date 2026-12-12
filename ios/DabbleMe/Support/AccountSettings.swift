@@ -2,7 +2,7 @@ import Foundation
 
 /// Settings that belong to the account rather than the phone, kept on dabble.me as well
 /// (GET/PATCH /api/v1/app_settings), so signing out, reinstalling or a new phone doesn't lose
-/// them: the entry template, and what the Home Screen widget
+/// them: the entry templates (and which one the reminder emails offer), and what the Home Screen widget
 /// shows next to today's date (Settings → Home Screen Widget; a widget's own Edit Widget choice
 /// is the phone's alone).
 ///
@@ -20,7 +20,9 @@ import Foundation
 @MainActor
 enum AccountSettings {
     enum Field: String, CaseIterable {
-        case entryTemplate, widgetContent
+        // (Raw value from builds with one template, so a change still pending from one is sent.)
+        case entryTemplates = "entryTemplate"
+        case reminderTemplate, widgetContent
     }
 
     static let pendingKey = "accountSettings.pending"
@@ -89,12 +91,45 @@ enum AccountSettings {
         let pending = self.pending
         var update = AppSettingsUpdate()
 
-        // The template.
-        let localTemplate = EntryTemplate.storedRuns
-        if pending.contains(.entryTemplate) || (server.entryTemplate == nil && !localTemplate.isEmpty) {
-            update.entryTemplate = localTemplate
-        } else if let runs = server.entryTemplate, runs != localTemplate {
-            EntryTemplate.runs = runs
+        // The templates. (The account also keeps the first one as entry_template, for builds
+        // that know only one; the server does that.)
+        var localTemplates = EntryTemplate.storedTemplates
+        // A change to the one template, made on a build before several and not yet sent: it's
+        // the account's first template, not the whole list (others may have been added since).
+        if pending.contains(.entryTemplates), !EntryTemplate.hasList, var merged = server.entryTemplates, !merged.isEmpty {
+            merged[0].runs = localTemplates.first?.runs ?? []
+            EntryTemplate.templates = merged
+            localTemplates = merged
+        }
+        // A change made here goes up as the whole list. Templates added elsewhere (the web,
+        // another phone) since this phone last had the account's list are kept in it, not
+        // dropped by it.
+        if pending.contains(.entryTemplates), EntryTemplate.hasList, let list = server.entryTemplates {
+            let synced = EntryTemplate.syncedIDs
+            let here = Set(localTemplates.map(\.id))
+            let added = list.filter { !here.contains($0.id) && !synced.contains($0.id) }
+            if !added.isEmpty {
+                // (All of them, even past the 20 that can be added here: the account takes a
+                // few more, so nothing saved elsewhere is cut.)
+                localTemplates += added
+                EntryTemplate.templates = localTemplates
+            }
+        }
+        if EntryTemplate.isRefused(localTemplates) {
+            // The account refused these (too long): kept here as written, neither sent again
+            // nor replaced by the account's older copy, until they're changed.
+        } else if pending.contains(.entryTemplates) || (server.entryTemplates == nil && !localTemplates.isEmpty) {
+            update.entryTemplates = localTemplates
+        } else if let list = server.entryTemplates {
+            if list != localTemplates { EntryTemplate.templates = list }
+            EntryTemplate.syncedIDs = Set(list.map(\.id))
+        }
+
+        // The template the reminder emails offer ("" for none).
+        if pending.contains(.reminderTemplate) {
+            update.reminderTemplateId = EntryTemplate.reminderID ?? ""
+        } else if server.reminderTemplateId != EntryTemplate.reminderID {
+            EntryTemplate.reminderID = server.reminderTemplateId
         }
 
         // (The account's entry_template_auto, from builds with "Start New Entries with It", is
@@ -112,12 +147,28 @@ enum AccountSettings {
         guard !update.isEmpty else { return }
         do {
             let _: AppSettings = try await model.api.patch("api/v1/app_settings", update)
+        } catch let APIError.server(status, _, _) where status == 422 {
+            if let sent = update.entryTemplates {
+                // The templates were refused (too long to keep). They stay here as written and
+                // Entry Templates says so; the other settings go round again without them.
+                EntryTemplate.markRefused(sent)
+                needsSync = true
+            } else {
+                // A reminder choice the account no longer has: the account's own comes back.
+                var stillPending = self.pending
+                stillPending.remove(.reminderTemplate)
+                stillPending.remove(.widgetContent)
+                self.pending = stillPending
+            }
+            return
         } catch {
             return // Still pending: sent again on the next refresh.
         }
+        if let sent = update.entryTemplates { EntryTemplate.syncedIDs = Set(sent.map(\.id)) }
         // Saved: no longer pending, unless it was changed again while it was on its way.
         var stillPending = self.pending
-        if let sent = update.entryTemplate, sent == EntryTemplate.storedRuns { stillPending.remove(.entryTemplate) }
+        if let sent = update.entryTemplates, sent == EntryTemplate.storedTemplates { stillPending.remove(.entryTemplates) }
+        if let sent = update.reminderTemplateId, sent == (EntryTemplate.reminderID ?? "") { stillPending.remove(.reminderTemplate) }
         if let sent = update.widgetContent, sent == WidgetSnapshot.content.rawValue { stillPending.remove(.widgetContent) }
         self.pending = stillPending
     }
@@ -136,7 +187,8 @@ enum AccountSettings {
 
 /// GET/PATCH /api/v1/app_settings. Each is nil when the account has never had it set.
 struct AppSettings: Decodable, Sendable {
-    var entryTemplate: [DocumentRun]?
+    var entryTemplates: [SavedTemplate]?
+    var reminderTemplateId: String?
     var widgetContent: String?
 }
 
@@ -144,18 +196,20 @@ struct AppSettings: Decodable, Sendable {
 /// out of the JSON: the synthesized encoder would send it as null, and the server would treat
 /// that as a value.
 struct AppSettingsUpdate: Encodable, Sendable {
-    var entryTemplate: [DocumentRun]? = nil
+    var entryTemplates: [SavedTemplate]? = nil
+    var reminderTemplateId: String? = nil
     var widgetContent: String? = nil
 
-    var isEmpty: Bool { entryTemplate == nil && widgetContent == nil }
+    var isEmpty: Bool { entryTemplates == nil && reminderTemplateId == nil && widgetContent == nil }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(entryTemplate, forKey: .entryTemplate)
+        try container.encodeIfPresent(entryTemplates, forKey: .entryTemplates)
+        try container.encodeIfPresent(reminderTemplateId, forKey: .reminderTemplateId)
         try container.encodeIfPresent(widgetContent, forKey: .widgetContent)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case entryTemplate, widgetContent
+        case entryTemplates, reminderTemplateId, widgetContent
     }
 }

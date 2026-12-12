@@ -73,6 +73,13 @@
         Reply to this email with your entry for <%= link_to @send_day.strftime("%B %-d"), new_entry_url(day: @send_day.strftime('%Y-%m-%d')), class: "hover-line" %>.
       </p>
     <% end %>
+    <%# Only a link, never the headings: answers typed into a reply's quoted text are trimmed away. %>
+    <% if @reminder_template_mailto.present? %>
+      <p>
+        <%= link_to "Write with #{@reminder_template_name} →", @reminder_template_mailto, class: "hover-line" %>
+        <span style="color: #8A8A7A;">(opens a new email with your template filled in)</span>
+      </p>
+    <% end %>
     <% if @user.send_past_entry? && @user.random_entries.count > 5 && @random_entry %>
       <% show_entry = true %>
       <div style="background-color: #F4F4F1; color: #2B2B22; padding: 16px 20px; border-radius: 8px; margin: 16px 0;">

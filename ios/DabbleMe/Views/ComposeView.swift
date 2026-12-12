@@ -121,8 +121,11 @@ struct ComposeView: View {
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
-    /// The writer's template (Settings → Entry Template), as it was when this opened.
-    private let template: [DocumentRun]
+    /// The writer's templates (Settings → Entry Templates), as they were when this opened.
+    private let templates: [SavedTemplate]
+    /// The one the empty page shows and a swipe puts in: the one used last.
+    private let preferredTemplate: SavedTemplate?
+    private var template: [DocumentRun] { preferredTemplate?.runs ?? [] }
     /// The template as the empty page shows it: its words, without the blank lines left for writing.
     private let templatePreview: AttributedString
     /// A new entry started from the template (a held Write button).
@@ -152,8 +155,11 @@ struct ComposeView: View {
         draftKey = key
         // A new entry started from the template (a held Write button) has it from the outset,
         // and again after Start Over. A draft, as ever, comes first.
-        let template = EntryTemplate.runs
-        self.template = template
+        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
+        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
+        self.templates = templates
+        preferredTemplate = preferred
+        let template = preferred?.runs ?? []
         templatePreview = EntryTemplate.preview(template)
         let startsWithTemplate = entry == nil && !template.isEmpty && withTemplate
         self.startsWithTemplate = startsWithTemplate
@@ -359,13 +365,15 @@ struct ComposeView: View {
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
         // A swipe right across the empty page puts the template in.
-        if !template.isEmpty {
-            editor.onSwipeRightWhenEmpty = { [editor, template] in
+        if let preferredTemplate {
+            editor.onSwipeRightWhenEmpty = { [editor] in
                 HoldHaptic.play()
-                editor.addTemplate(template)
+                EntryTemplate.markUsed(preferredTemplate)
+                editor.addTemplate(preferredTemplate.runs)
                 editor.focus()
             }
         }
+        if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
         let fromAccount: JournalDay? = model.me.flatMap { JournalDay($0.today) }
@@ -1196,8 +1204,9 @@ struct ComposeView: View {
         }
     }
 
-    /// The empty page, with a template (Settings → Entry Template): "Start writing or [Swipe →] to
-    /// use template:", and the template under it, faint, the way a placeholder is. A swipe right
+    /// The empty page, with a template (Settings → Entry Templates): "Start writing or [Swipe →] to
+    /// use template:", the templates' names when there are two or more, and the one used last
+    /// under it, faint, the way a placeholder is. A swipe right
     /// across the page puts it in, as does a tap on the Swipe badge; a tap anywhere else is just
     /// a tap into the page. A long template shows its first lines and fades out. Gone once
     /// anything's written.
@@ -1220,6 +1229,10 @@ struct ComposeView: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            // Two or more: their names, the one shown below lit. A tap puts that one in.
+            if templates.count > 1 {
+                templateChips
+            }
             // (A template of only empty list items has no words to show: just the line above.)
             if !templatePreview.characters.isEmpty {
                 Text(templatePreview)
@@ -1239,11 +1252,51 @@ struct ComposeView: View {
         }
     }
 
+    /// The writer's templates by name, in their order, when there are two or more: a tap puts
+    /// that one in. The one the page shows (and a swipe puts in) is lit.
+    private var templateChips: some View {
+        // On one line when they fit; scrolled sideways when they don't.
+        ViewThatFits(in: .horizontal) {
+            chipRow
+            ScrollView(.horizontal, showsIndicators: false) { chipRow.padding(.vertical, 1) }
+                .scrollClipDisabled()
+        }
+    }
+
+    private var chipRow: some View {
+        HStack(spacing: 6) {
+            ForEach(templates) { item in
+                let isShown = item.id == preferredTemplate?.id
+                Button {
+                    use(item)
+                } label: {
+                    Text(item.name)
+                        .font(.footnote.weight(isShown ? .semibold : .regular))
+                        .lineLimit(1)
+                        .foregroundStyle(isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(isShown ? Color("AccentColor").opacity(0.1) : .clear, in: .capsule)
+                        .overlay(Capsule().strokeBorder(isShown ? Color("AccentColor").opacity(0.35) : Color(.separator)))
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Use \(item.name)")
+            }
+        }
+    }
+
+    /// Puts a template in the empty page, and remembers it as the one to show next time.
+    private func use(_ item: SavedTemplate) {
+        EntryTemplate.markUsed(item)
+        editor.addTemplate(item.runs)
+        editor.focus()
+    }
+
     /// "Swipe →", the way the swipe is learned: a tap on it puts the template in too.
     private var templateBadge: some View {
         Button {
-            editor.addTemplate(template)
-            editor.focus()
+            if let preferredTemplate { use(preferredTemplate) }
         } label: {
             HStack(spacing: 3) {
                 Text("Swipe")
@@ -1259,7 +1312,7 @@ struct ComposeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Use Template")
-        .accessibilityHint("Adds your entry template. You can also swipe right on the empty page.")
+        .accessibilityHint(templates.count > 1 ? "Adds the template shown. You can also swipe right on the empty page." : "Adds your entry template. You can also swipe right on the empty page.")
     }
 
     /// More than the placeholder's eight lines, or near enough once long lines wrap.

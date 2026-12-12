@@ -1123,15 +1123,16 @@ struct RewindTests {
 
 @MainActor
 struct EntryTemplateTests {
-    /// The template is kept as it was typed: its formatting, and the blank lines and empty
-    /// list items that are where the writing goes. An emptied one is no template at all.
+    /// A template is kept as it was typed: its formatting, and the blank lines and empty
+    /// list items that are where the writing goes.
     @Test func theTemplateIsKeptAsTyped() {
         defer { EntryTemplate.clear() }
         EntryTemplate.clear()
-        #expect(EntryTemplate.runs.isEmpty)
+        #expect(EntryTemplate.templates.isEmpty)
+        #expect(EntryTemplate.preferred == nil)
         let template = [DocumentRun("One Win", bold: true), DocumentRun("\n• \n"), DocumentRun("One Bit of Gratitude", bold: true), DocumentRun("\n\n")]
-        EntryTemplate.runs = template
-        #expect(EntryTemplate.runs == template)
+        EntryTemplate.templates = [SavedTemplate(id: "a", name: "Mine", runs: template)]
+        #expect(EntryTemplate.templates.first?.runs == template)
         // Through the editor's text and back, nothing's lost.
         let text = RichText.attributedString(typed: template, style: .journal)
         #expect(text.string == "One Win\n• \nOne Bit of Gratitude\n\n")
@@ -1139,8 +1140,25 @@ struct EntryTemplateTests {
         // Writing starts at the first empty item.
         #expect(RichText.firstBlank(in: text.string) == ("One Win\n• " as NSString).length)
         #expect(RichText.firstBlank(in: "No room here") == nil)
-        EntryTemplate.runs = []
-        #expect(UserDefaults.standard.data(forKey: EntryTemplate.runsKey) == nil)
+        EntryTemplate.templates = []
+        #expect(EntryTemplate.templates.isEmpty)
+    }
+
+    /// With several, the empty page shows the one used last (the first, until one's used), and
+    /// a deleted one's reminder-email choice goes with it.
+    @Test func theOneUsedLastIsShown() {
+        defer { EntryTemplate.clear() }
+        EntryTemplate.clear()
+        let first = SavedTemplate(id: "a", name: "One-One-One", runs: [DocumentRun("One win", bold: true)])
+        let second = SavedTemplate(id: "b", name: "Quad Check", runs: [DocumentRun("Body", bold: true)])
+        EntryTemplate.templates = [first, second]
+        #expect(EntryTemplate.preferred?.id == "a")
+        EntryTemplate.markUsed(second)
+        #expect(EntryTemplate.preferred?.id == "b")
+        EntryTemplate.reminderID = "b"
+        EntryTemplate.templates = [first]
+        #expect(EntryTemplate.preferred?.id == "a")
+        #expect(EntryTemplate.reminderID == nil)
     }
 
     /// The empty page's preview of the template keeps its words and formatting, but not the blank lines
@@ -1170,7 +1188,18 @@ struct EntryTemplateTests {
         EntryTemplate.clear()
         let blocks: [DocumentBlock] = [.paragraph(DocumentRun("Grateful for", bold: true)), DocumentBlock(type: .bullet, runs: [DocumentRun("One thing")])]
         UserDefaults.standard.set(try JSONEncoder().encode(blocks), forKey: EntryTemplate.blocksKey)
-        #expect(EntryTemplate.runs.map(\.text).joined() == "Grateful for\n• One thing")
+        #expect(EntryTemplate.templates.first?.runs.map(\.text).joined() == "Grateful for\n• One thing")
+        #expect(EntryTemplate.templates.first?.name == EntryTemplate.defaultName)
+    }
+
+    /// The one template a build before several templates kept becomes the first of the list,
+    /// with the account's id for it, so it isn't sent up as a second copy.
+    @Test func theSingleTemplateBecomesTheList() throws {
+        defer { EntryTemplate.clear() }
+        EntryTemplate.clear()
+        let runs = [DocumentRun("One Win", bold: true), DocumentRun("\n\n")]
+        UserDefaults.standard.set(try JSONEncoder().encode(runs), forKey: EntryTemplate.runsKey)
+        #expect(EntryTemplate.templates == [SavedTemplate(id: EntryTemplate.legacyID, name: "My Template", runs: runs)])
     }
 }
 

@@ -1,0 +1,26 @@
+<%= form_with url: (template["id"] ? entry_template_path(template["id"]) : entry_templates_path), method: (template["id"] ? :patch : :post), class: "space-y-5", id: "entry-template-form" do %>
+  <div>
+    <%# template_name, not name: filtered from logs and Sentry like the template itself. %>
+    <%= label_tag :template_name, "Name", class: "field-label" %>
+    <%= text_field_tag :template_name, template["name"], maxlength: EntryTemplates::MAX_NAME, required: true, class: "field-input", placeholder: "Evening check-in" %>
+  </div>
+  <div>
+    <%= label_tag :body, "Template", class: "field-label" %>
+    <%= text_area_tag :body, EntryTemplates.to_html(template["runs"]), class: "form-control summernote", rows: 12 %>
+    <p class="field-help">Leave blank lines where the writing goes. Bold, italic and underline carry over to the app.</p>
+  </div>
+  <%= submit_tag "Save template", class: "button-primary w-full" %>
+<% end %>
+
+<script>
+  var templateEditor = $('#body');
+  templateEditor.summernote({
+    height: 260,
+    disableDragAndDrop: true,
+    toolbar: [["style", ["bold", "italic", "underline"]]]
+  });
+  templateEditor.closest('form').submit(function() {
+    templateEditor.val(templateEditor.summernote("code"));
+    return true;
+  });
+</script>

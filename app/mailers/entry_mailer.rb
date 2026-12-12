@@ -1,4 +1,7 @@
 class EntryMailer < ActionMailer::Base
+  # Longer mailto: links get cut short or refused by some mail apps (Outlook, Android).
+  MAX_MAILTO = 1_800
+
   helper.extend(ApplicationHelper)
   helper EntriesHelper
 
@@ -26,6 +29,7 @@ class EntryMailer < ActionMailer::Base
       ids = on_this_day.map(&:id)
       @past_entries_on_this_day = ids.any? ? user.random_entries.unscope(:order).where(id: ids).count : 0
     end
+    reminder_template(user)
     if @random_entry.present?
       @random_entry_image_link = @random_entry.image_url_cdn(cloudflare: false)
       @random_entry_image_url = @random_entry.image_url_cdn
@@ -55,6 +59,23 @@ class EntryMailer < ActionMailer::Base
   end
 
   private
+
+  # Settings → Entry templates → Reminder emails: a link that starts a new email to the posting
+  # address with the template in it. Only the link, never the headings: a reply's quoted part
+  # is trimmed away (EmailReplyTrimmer), and any answers typed inside it with it.
+  def reminder_template(user)
+    template = EntryTemplates.reminder_template(user)
+    return if template.nil? || template["runs"].blank?
+
+    mailto = "mailto:#{user.user_key}@#{ENV.fetch('SMTP_DOMAIN', nil)}" \
+             "?subject=#{ERB::Util.url_encode(@send_day.strftime('%Y-%m-%d'))}" \
+             "&body=#{ERB::Util.url_encode("#{EntryTemplates.plain_text(template['runs']).strip}\n")}"
+    # A long one would make a link mail apps cut short or refuse: then there's no link.
+    return if mailto.length > MAX_MAILTO
+
+    @reminder_template_name = template["name"]
+    @reminder_template_mailto = mailto
+  end
 
   def subject(entry)
     if entry.date.after?(6.months.ago)

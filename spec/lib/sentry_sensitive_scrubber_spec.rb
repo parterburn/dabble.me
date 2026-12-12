@@ -40,6 +40,8 @@ RSpec.describe SentrySensitiveScrubber do
         "original_email" => { "body-plain" => "plain" },
         "text_body" => "mcp text",
         "entry_template" => [{ "text" => "private template heading" }],
+        "entry_templates" => [{ "name" => "private name" }],
+        "template_name" => "private name",
         "subject" => "Sunday journal",
         "params" => {
           "entry" => {
@@ -58,6 +60,8 @@ RSpec.describe SentrySensitiveScrubber do
       expect(out["original_email"]).to eq(described_class::FILTERED)
       expect(out["text_body"]).to eq(described_class::FILTERED)
       expect(out["entry_template"]).to eq(described_class::FILTERED)
+      expect(out["entry_templates"]).to eq(described_class::FILTERED)
+      expect(out["template_name"]).to eq(described_class::FILTERED)
       expect(out["subject"]).to eq("Sunday journal")
       expect(out["params"]["entry"]["body"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["entry"]).to eq(described_class::FILTERED)

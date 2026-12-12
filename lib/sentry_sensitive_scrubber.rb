@@ -32,6 +32,8 @@ module SentrySensitiveScrubber
     text_body
     entry
     entry_template
+    entry_templates
+    template_name
     gift_code
     first_name
     last_name

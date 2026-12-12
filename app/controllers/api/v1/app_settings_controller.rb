@@ -7,16 +7,16 @@ module Api
     # phone. Only what was ever set is stored; anything never set is null, so the app can tell
     # "never chosen" (keep this phone's own, and send it up) from "chosen, and empty".
     #
-    # - entry_template: the template as typed, a list of runs ({text, bold, italic, underline}),
-    #   [] for none
+    # - entry_templates: the writer's templates, in order, each {id, name, runs, library}
+    #   (EntryTemplates); runs are the template as typed ({text, bold, italic, underline})
+    # - entry_template: the first template's runs, for builds that know only one template;
+    #   such a build saving it changes the first template
+    # - reminder_template_id: the template the email reminder offers to start from ("" for none)
     # - entry_template_auto: whether every new entry starts with it
     # - widget_content: what the medium Home Screen widget shows next to today's date (Settings →
     #   Home Screen Widget). Each widget's own choice (Edit Widget) stays on the phone.
     class AppSettingsController < BaseController
       WIDGET_CONTENTS = %w[prompt promptEntry memoryCount memoryEntry].freeze
-      MAX_TEMPLATE_RUNS = 500
-      MAX_TEMPLATE_CHARACTERS = 10_000
-      RUN_FORMATS = %w[bold italic underline].freeze
 
       def show
         render json: settings_json(current_user)
@@ -35,12 +35,9 @@ module Api
       def apply_update(user)
         settings = user.app_settings_hash
 
-        if provided?(:entry_template)
-          runs = template_runs(params[:entry_template])
-          return render_error(:unprocessable_content, 'invalid', 'That template could not be saved.') if runs.nil?
+        error = apply_templates(settings) || apply_reminder_template(settings)
+        return render_error(:unprocessable_content, 'invalid', error) if error
 
-          settings['entry_template'] = runs
-        end
         settings['entry_template_auto'] = boolean(:entry_template_auto) if provided?(:entry_template_auto)
         if provided?(:widget_content)
           content = params[:widget_content].to_s
@@ -57,34 +54,41 @@ module Api
         end
       end
 
+      # The templates, or (a build that knows only one) the first template. An error, or nil.
+      def apply_templates(settings)
+        if provided?(:entry_templates)
+          templates = EntryTemplates.clean_list(params[:entry_templates])
+          return 'Those templates could not be saved.' if templates.nil?
+
+          EntryTemplates.store(settings, templates)
+        elsif provided?(:entry_template)
+          runs = EntryTemplates.clean_runs(params[:entry_template])
+          return 'That template could not be saved.' if runs.nil? || EntryTemplates.store_single(settings, runs).nil?
+        end
+        nil
+      end
+
+      # The template the reminder emails offer: one of the account's, or "" for none.
+      def apply_reminder_template(settings)
+        return unless provided?(:reminder_template_id)
+
+        id = params[:reminder_template_id].to_s
+        return settings.delete('reminder_template_id') && nil if id.empty?
+        return 'Unknown template.' unless EntryTemplates.list(settings)&.any? { |template| template['id'] == id }
+
+        settings['reminder_template_id'] = id
+        nil
+      end
+
       def settings_json(user)
         settings = user.app_settings_hash
         {
           entry_template: settings['entry_template'],
+          entry_templates: EntryTemplates.list(settings),
+          reminder_template_id: settings['reminder_template_id'],
           entry_template_auto: settings['entry_template_auto'],
           widget_content: settings['widget_content']
         }
-      end
-
-      # The runs as the app keeps them, with only the keys it uses; nil when they aren't runs,
-      # or there are too many of them.
-      def template_runs(value)
-        return [] if value.nil?
-
-        list = value.respond_to?(:to_unsafe_h) ? nil : value
-        return nil unless list.is_a?(Array) && list.size <= MAX_TEMPLATE_RUNS
-
-        runs = list.map do |run|
-          run = run.to_unsafe_h if run.respond_to?(:to_unsafe_h)
-          return nil unless run.is_a?(Hash) && run['text'].is_a?(String)
-
-          RUN_FORMATS.each_with_object({ 'text' => run['text'] }) do |format, kept|
-            kept[format] = true if ActiveModel::Type::Boolean.new.cast(run[format])
-          end
-        end
-        return nil if runs.sum { |run| run['text'].length } > MAX_TEMPLATE_CHARACTERS
-
-        runs
       end
 
       # JSON null is "not in this request". The iOS client encodes an unset optional as null,

@@ -67,6 +67,9 @@ final class RichTextEditorModel {
     /// How much of the text's foot the bar (and any row open in it) covers, in points: 0 with
     /// no keyboard. Something floating over the text's bottom sits this far up to stay clear.
     fileprivate(set) var barCover: CGFloat = 0
+    /// How far down the text view the writing starts, in points: 16, or more with a note
+    /// above it (`RichTextEditor.note`). A placeholder over the empty page sits this far down.
+    fileprivate(set) var textTop: CGFloat = 16
     /// Links are PRO: without them, a pasted address stays plain text.
     @ObservationIgnored var allowsLinks = true
     /// A swipe to the right across the empty page (the composer's template). Only while there's
@@ -682,6 +685,67 @@ final class EditorTextView: UITextView {
     var linksSelection: ((URL, NSRange) -> Bool)?
     /// Puts the address in as linked text; false when it didn't (links aren't allowed).
     var insertsLink: ((URL, NSRange) -> Bool)?
+    /// Told where the writing starts, when a note moves it (`textTop`).
+    var textTopChanged: ((CGFloat) -> Void)?
+
+    /// The text's own top margin, with no note above it.
+    static let textTop: CGFloat = 16
+    private static let noteTop: CGFloat = 12
+    private static let noteBottom: CGFloat = 14
+
+    /// A line or two above the text (the template's note), part of the page: it scrolls away
+    /// with the text instead of staying pinned over it, and leaves the text the whole height.
+    private var noteLabel: UILabel?
+    private let noteRule = UIView()
+
+    var note: String? {
+        get { noteLabel?.text }
+        set {
+            guard newValue != noteLabel?.text else { return }
+            if let newValue, !newValue.isEmpty {
+                let label = noteLabel ?? {
+                    let label = UILabel()
+                    label.numberOfLines = 0
+                    label.textColor = .secondaryLabel
+                    label.adjustsFontForContentSizeCategory = true
+                    label.isAccessibilityElement = false // read as the text view's hint instead
+                    noteRule.backgroundColor = .separator
+                    addSubview(label)
+                    addSubview(noteRule)
+                    noteLabel = label
+                    return label
+                }()
+                label.font = MacTextSize.preferredFont(forTextStyle: .subheadline)
+                label.text = newValue
+                accessibilityHint = newValue
+            } else {
+                noteLabel?.removeFromSuperview()
+                noteRule.removeFromSuperview()
+                noteLabel = nil
+                accessibilityHint = nil
+            }
+            setNeedsLayout()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var top = Self.textTop
+        if let noteLabel {
+            let inset: CGFloat = 20
+            let width = max(0, bounds.width - inset * 2)
+            let height = noteLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height.rounded(.up)
+            // (In the content's coordinates: it scrolls with the text.)
+            noteLabel.frame = CGRect(x: inset, y: Self.noteTop, width: width, height: height)
+            let ruleY = Self.noteTop + height + Self.noteBottom
+            let hairline = 1 / max(1, traitCollection.displayScale)
+            noteRule.frame = CGRect(x: 0, y: ruleY, width: bounds.width, height: hairline)
+            top = ruleY + Self.textTop
+        }
+        guard abs(textContainerInset.top - top) > 0.5 else { return }
+        textContainerInset.top = top
+        textTopChanged?(top)
+    }
 
     override func paste(_ sender: Any?) {
         if let url = Self.address(in: UIPasteboard.general) {
@@ -717,6 +781,8 @@ struct RichTextEditor: UIViewRepresentable {
     /// A row shown above the buttons (hashtags, a prompt, photos), part of the bar so it moves with
     /// the keyboard and is never covered by it.
     var row: AnyView? = nil
+    /// A line or two above the text that scrolls with it (the template's note).
+    var note: String? = nil
 
     func makeUIView(context: Context) -> EditorHost {
         let textView = EditorTextView()
@@ -725,7 +791,12 @@ struct RichTextEditor: UIViewRepresentable {
         textView.delegate = context.coordinator
         textView.allowsEditingTextAttributes = true // B / I / U in the edit menu too
         textView.backgroundColor = .clear
-        textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 24, right: 12)
+        textView.textContainerInset = UIEdgeInsets(top: EditorTextView.textTop, left: 12, bottom: 24, right: 12)
+        textView.textTopChanged = { [model] top in
+            // (From layout: SwiftUI hears of it after this pass.)
+            DispatchQueue.main.async { if abs(model.textTop - top) > 0.5 { model.textTop = top } }
+        }
+        textView.note = note
         textView.keyboardDismissMode = .interactive
         textView.alwaysBounceVertical = true
         textView.linkTextAttributes = [.foregroundColor: UIColor.tintColor, .underlineStyle: NSUnderlineStyle.single.rawValue]
@@ -755,6 +826,7 @@ struct RichTextEditor: UIViewRepresentable {
     }
 
     func updateUIView(_ host: EditorHost, context: Context) {
+        host.textView.note = note
         guard let bar = context.coordinator.bar else { return }
         bar.setRow(row)
         guard context.coordinator.barKey != barKey else { return }

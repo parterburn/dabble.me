@@ -74,11 +74,11 @@ struct SettingsView: View {
                 intelligenceSection
 
                 Section("App") {
-                    // What an entry can start from: added from the composer's lightbulb or to every new one.
+                    // What an entry can start from: the writer's templates, and the library to add from.
                     PaneLink {
-                        EntryTemplateView()
+                        EntryTemplatesView()
                     } label: {
-                        Label("Entry Template", icon: "slab-equals")
+                        Label("Entry Templates", icon: "slab-equals")
                     }
                     // The composer's microphone: on or off, Polished or Verbatim, and words to expect.
                     if Dictation.isSupported {

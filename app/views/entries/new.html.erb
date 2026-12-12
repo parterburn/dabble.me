@@ -61,6 +61,20 @@
           <%= render "entries/photo_picker", f: f, entry: @entry %>
         </div>
 
+        <% entry_templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? } %>
+        <% if entry_templates.any? %>
+          <div class="s-entry-template">
+            <label for="entry-template-picker" class="sr-only">Start from a template</label>
+            <select id="entry-template-picker" class="form-control">
+              <option value="">Start from a template…</option>
+              <% entry_templates.each do |template| %>
+                <option value="<%= template["id"] %>" data-html="<%= EntryTemplates.to_html(template["runs"]) %>"><%= template["name"] %></option>
+              <% end %>
+            </select>
+            <br>
+          </div>
+        <% end %>
+
         <div>
           <%= f.label :entry, class: "sr-only" %>
           <%= f.text_area :entry, :class => "form-control summernote", :rows => 15, toolparamdescription: "Journal entry body to save for the selected date." %>
@@ -112,6 +126,20 @@
   });
 
   summer_note.summernote("code", summer_note.val());
+
+  // Settings → Entry templates: the chosen one becomes the entry, asking first if there's writing.
+  $('#entry-template-picker').on('change', function() {
+    var option = this.options[this.selectedIndex];
+    var html = option.getAttribute('data-html');
+    if (html) {
+      var empty = summer_note.summernote('isEmpty');
+      if (empty || confirm('Replace what you\'ve written with ' + option.text + '?')) {
+        summer_note.summernote('code', html);
+        summer_note.summernote('focus');
+      }
+    }
+    this.selectedIndex = 0;
+  });
   summer_note.closest('form').submit(function() {
     summer_note.val(summer_note.summernote("code"));
     return true;

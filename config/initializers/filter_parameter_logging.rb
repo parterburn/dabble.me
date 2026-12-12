@@ -29,6 +29,9 @@ Rails.application.config.filter_parameters += [
   :original_email,
   :text_body,
   :entry_template,
+  # Settings → Entry templates: the list (app), and a template's name (web form).
+  :entry_templates,
+  :template_name,
   :gift_code, # a gift link's code (Gift) works for anyone who has it
   :first_name,
   :last_name,
