@@ -70,9 +70,6 @@ final class AppModel {
     var journalTopRequest = 0
     /// The Journal shows Stats (Today's count for the year was tapped).
     var statsRequest = 0
-    /// With `statsRequest`, from Today's five dots: Stats goes to this year's grid, zoomed in on
-    /// those days. Stats sets it back.
-    var statsFocusLastDays = false
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player.
     var journalModeRequest: JournalMode?
@@ -940,6 +937,12 @@ final class AppModel {
     /// Entries with a Spotify song, newest first (Journal > Playlist).
     func songEntries(page: Int) async throws -> EntryPage {
         try await api.get("api/v1/entries", query: ["songs": "1", "page": String(page), "per": "30"])
+    }
+
+    /// Whether any entry has a Spotify song (Journal > Media offers Songs only then).
+    func hasSongs() async throws -> Bool {
+        let first: EntryPage = try await api.get("api/v1/entries", query: ["songs": "1", "page": "1", "per": "1"])
+        return first.totalCount > 0
     }
 
     func photoEntries(page: Int) async throws -> EntryPage {

@@ -456,8 +456,6 @@ struct TodayView: View {
         let showsDots = days?.contains(true) == true
         return Button {
             if let rewindYear { rewindTapped = rewindYear }
-            // The dots go straight to the days they stand for: this year's grid, zoomed in.
-            model.statsFocusLastDays = rewindYear == nil && showsDots
             model.selectedTab = .journal
             model.statsRequest += 1
         } label: {

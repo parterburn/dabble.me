@@ -98,15 +98,16 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<3 where !app.buttons["Back"].exists { app.scrollViews.firstMatch.swipeDown() }
         back()
 
-        // Journal's Photos and Stats views, from the title menu.
+        // Journal's Photos and Stats views, from the segments in its title bar.
         func journalView(_ current: String, _ mode: String) {
-            let title = app.navigationBars.buttons[current].exists ? app.navigationBars.buttons[current] : app.navigationBars.staticTexts[current]
-            XCTAssertTrue(title.waitForExistence(timeout: 10))
-            title.tap()
-            // The menu's items, not the tab bar's buttons of the same name.
-        let item = app.buttons["JournalMode-\(mode)"]
-            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            // The segments in the title bar, not the tab bar's buttons of the same name; Photos
+            // and Songs are under Media.
+            let segment = ["Journal": "List", "Photos": "Media", "Songs": "Media"][mode] ?? mode
+            let item = app.buttons["JournalMode-\(segment)"]
+            XCTAssertTrue(item.waitForExistence(timeout: 10))
             item.tap()
+            let kind = app.buttons["MediaKind-\(mode)"]
+            if segment == "Media", kind.waitForExistence(timeout: 3) { kind.tap() }
         }
         // 2. Journal timeline.
         tab("Journal").tap()
@@ -180,7 +181,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
         sleep(1)
 
-        // 7–8. Journal's Photos and Stats views, from the title menu.
+        // 7–8. Journal's Photos and Stats views, from the segments in the title bar.
         journalView("Journal", "Photos")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo from'")).firstMatch.waitForExistence(timeout: 10))
         sleep(6) // the cells load full-size photos; on a cold cache two seconds showed one of eight

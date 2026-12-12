@@ -1,14 +1,19 @@
-An open entry's arrows now step one calendar day at a time, instead of jumping to the next entry wherever it falls. Days without an entry show up too, so you can leaf through On This Day a day at a time.
+The Journal's views are now tabs in its title bar: List, Media and Stats, so you no longer have to find the menu under the title. Photos and Songs share Media. And tapping the entry count at the top right of Today now just opens Stats at the top.
 
-Stepping by day
-- Open any entry and tap the left arrow at the bottom: it goes to the day before, whether or not you wrote that day. The right arrow goes to the day after, up to today.
-- Swiping the date in the title does the same (right for the day before, left for the day after).
-- The left arrow dims once there's no entry earlier than the day you're on.
+Journal tabs
+- Open the Journal tab: List, Media and Stats show in the title bar, with the one you're on in olive.
+- Tap each one: the view changes and the olive slides to it.
+- Media opens on Photos. If any entry has a Spotify song, a small Photos / Songs switch shows under the bar; with no songs, it doesn't.
+- Switch to Songs, go to Stats, then back to Media: it opens on Songs again.
+- Play a song from an entry and tap through to the playlist: you land on Media > Songs.
+- Scroll down the List: the bar (and the tabs) slide away; scroll up a little and they come back.
+- Tap the "me" mark from Media or Stats: back to the List.
+- Settings > Accessibility > Larger Text, turned up past the default few steps: on iPhone the tabs switch to icons. Check nothing is cut off at your usual size.
+- With VoiceOver, each tab reads its name and the one you're on reads as selected.
 
-A day without an entry
-- It says "No entry for this day" in light gray, and the pencil at the top right is a + instead. Tap it to write an entry for that day; once saved, the page shows it.
-- Under it, that date's entries from other years (On This Day), as under an entry. Tap one to open it; Back returns to the empty day.
-- With nothing in other years either, two buttons jump to the nearest entry before and after, with their dates.
-- Free accounts see the On This Day teaser line on empty days, as under entries.
+Opening Stats from Today
+- On Today, tap the dots or "entries" count at the top right: Stats opens at its top, with the tiles in view and the grid at your usual size.
+- Scroll Stats down, go back to Today and tap the corner again: Stats is back at its top.
+- Around the new year, the "Rewind" corner still opens Stats with the Rewind card at its top.
 
-Check on iPhone, and in the side-by-side pane on iPad, iPhone Duo (open) and Mac: stepping through empty days stays in the pane, and picking another entry on the left still replaces it.
+Check on iPhone, iPad and Mac (the tabs should fit between the "me" mark and + on each).
