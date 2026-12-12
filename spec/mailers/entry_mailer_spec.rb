@@ -39,7 +39,7 @@ RSpec.describe EntryMailer do
 
       expect(html).to include("Write with One-One-One")
       expect(html).not_to include("<b>One win</b>")
-      mailto = "mailto:#{user.user_key}@test?subject=2026-11-08&amp;body=One%20win%0A%0AOne%20point"
+      mailto = "mailto:#{user.user_key}@test?subject=2026-11-08&amp;body=One%20win%0A%0A%0AOne%20point"
       expect(html).to include(mailto)
       expect(text).not_to include("One win\n")
       expect(text).to include("mailto:#{user.user_key}@test?subject=2026-11-08&body=One%20win")
