@@ -346,7 +346,7 @@ struct EntryDetailView: View {
         .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot,
                                       isStackRoot: entryPane == nil && backTrail.isEmpty))
         // A tag's date changed (from this entry, or Settings): its pills show the new age.
-        .onChange(of: model.tagDatesChanged) { if entry != nil { Task { await load() } } }
+        .onChange(of: model.tagDatesChanged) { Task { await reloadForTagDates() } }
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -823,6 +823,14 @@ struct EntryDetailView: View {
         } catch {
             if entry == nil { loadError = error.localizedDescription } else { actionError = error.localizedDescription }
         }
+    }
+
+    /// The entry again, for its dated tags' new ages. Dropped if another entry or day is showing
+    /// by the time it comes back, so a slow reply doesn't take the reader back to this one.
+    private func reloadForTagDates() async {
+        guard let shown = entry?.id else { return }
+        guard let fresh = try? await model.entry(id: shown), entry?.id == shown, blankDay == nil else { return }
+        entry = fresh
     }
 
     private func delete() async {
