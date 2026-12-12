@@ -345,6 +345,8 @@ struct EntryDetailView: View {
         }
         .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot,
                                       isStackRoot: entryPane == nil && backTrail.isEmpty))
+        // A tag's date changed (from this entry, or Settings): its pills show the new age.
+        .onChange(of: model.tagDatesChanged) { if entry != nil { Task { await load() } } }
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -840,6 +842,9 @@ private struct EntryBody: View {
     /// The song in the player, and what a tap on a song does.
     var song: Song?
     var play: ((Song) -> Void)?
+    @Environment(AppModel.self) private var model
+    /// The #tag held for Add Date / Edit Date, whose sheet is open.
+    @State private var dating: DatingTag?
     @AppStorage(ReadingTextSize.storageKey) private var textSize = ReadingTextSize.standard
     @AppStorage(ReadingFontStyle.storageKey) private var fontStyle = ReadingFontStyle.serif
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
@@ -878,6 +883,10 @@ private struct EntryBody: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        // Hold a #tag for Add Date (Edit Date when it's dated): its date, set right here (PRO).
+        .environment(\.dateHashtag, model.me?.isPro == true ? DateHashtagAction(
+            datedTags: Set((entry.datedHashtags ?? []).map { $0.tag.lowercased() })) { dating = DatingTag(tag: $0) } : nil)
+        .sheet(item: $dating) { HashtagDateSheet(tag: $0.tag) }
         // An entry with nothing in it still takes a little room, not a line where it collapsed.
         .frame(minHeight: hasWriting || hasPhoto ? nil : 56)
     }
@@ -910,6 +919,11 @@ private struct EntryBody: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+private struct DatingTag: Identifiable {
+    let tag: String
+    var id: String { tag }
 }
 
 /// On This Day, under an entry: its calendar day in other years, earlier and later, each under
@@ -1549,6 +1563,7 @@ private struct ChatBubble: View {
 struct DatedHashtagRow: View {
     let hashtags: [DatedHashtag]
     @Environment(\.openURL) private var openURL
+    @Environment(\.dateHashtag) private var dateHashtag
     /// All of them, wrapped, after a tap on "+2".
     @State private var showsAll = false
 
@@ -1597,6 +1612,10 @@ struct DatedHashtagRow: View {
                 .foregroundStyle(.tint)
                 .contextMenu {
                     Button { search(hashtag) } label: { Label("Search #\(hashtag.tag)", icon: "slab-search") }
+                    // (In an open entry, for PRO: change the tag's date right here.)
+                    if let dateHashtag {
+                        Button { dateHashtag.open(hashtag.tag) } label: { Label("Edit Date", icon: "slab-calendar") }
+                    }
                 } preview: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("#\(hashtag.tag)")

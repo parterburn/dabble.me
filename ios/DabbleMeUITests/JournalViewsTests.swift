@@ -2925,6 +2925,42 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 matching entries"].waitForExistence(timeout: 10)) // #Biscuit is on two
     }
 
+    /// Hold a #tag in an open entry → Add Date: its date is set in a sheet right there, and the
+    /// entry shows it as a dated pill, whose menu then offers Edit Date.
+    func testHoldingAHashtagAddsItsDate() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Started a pottery class")).firstMatch
+        app.scrollTo(row)
+        row.tapRowText()
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        let link = app.links["#newthings"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Search #newthings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Open Link"].exists, "The tag's own menu, not iOS's link menu")
+        app.buttons["Add Date"].tap()
+        XCTAssertTrue(app.navigationBars["#newthings"].waitForExistence(timeout: 10), "The sheet has the tag filled in")
+        snap("hashtag-add-date")
+        app.buttons["Add"].tap()
+        let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "#newthings", "since entry")).firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 10), "The entry shows the tag dated")
+        pill.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit Date"].waitForExistence(timeout: 5))
+        app.buttons["Edit Date"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "A dated tag's date is changed, not added again")
+        app.buttons["Cancel"].tap()
+
+        // Put the demo back.
+        tab(app, "Settings").tap()
+        app.buttons["Manage Hashtags"].tap()
+        let cell = app.cells.containing(.staticText, identifier: "#newthings").firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(cell.waitForNonExistence(timeout: 10))
+    }
+
     /// On This Day rows are the Journal's rows: swipe left for Actions.
     func testOnThisDayRowsSwipe() throws {
         let app = launch()

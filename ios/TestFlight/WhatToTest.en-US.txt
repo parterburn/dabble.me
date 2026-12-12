@@ -1,12 +1,12 @@
-The Stats day grid now opens with the whole year across the screen, no scrolling. On iPhone the dots are small, so missed days are a faint olive dot instead of a ring, months are single letters and the Mon / Wed / Fri labels step aside. Pinch to zoom in as before.
+Hold a #hashtag in an entry to give it a date (a birthday, an anniversary) right there, without going to Settings. PRO.
 
-Stats day grid
-- Open Journal > Stats: January to December all fit across, with today's week near the right edge. Nothing scrolls sideways.
-- Written days are solid olive, missed days a faint olive, days still to come a light grey.
-- Pinch out: the dots grow and the grid scrolls again. Past a point, Mon / Wed / Fri, month names and the open rings for missed days come back. Pinch all the way out: photos show in their days.
-- Pinch back in: it stops at the whole year, not smaller.
-- Leave Stats and come back, or quit the app: the grid opens at the size you left it.
-- Tap a written day in the full-year view: it opens (a tap a little off still finds the nearest written day). Hold a day: its preview shows.
-- Pick an earlier year from the year menu: it fits across too.
-- Rotate the iPhone, and try iPad and Mac: the year fits the wider width, with labels and rings when there's room.
-- Larger Text turned up: the year still fits without scrolling.
+Add Date from a hashtag
+- Open an entry with a #tag that has no date. Hold the tag: the menu has Search #tag and Add Date (no Open Link or Share).
+- Tap Add Date: a sheet opens with the tag already filled in. Pick a date and tap Add.
+- The entry now shows the tag as a pill with its age. Back in the Journal, the row shows it too.
+- Hold the pill: Edit Date opens the same sheet with the saved date, and Save changes it. The age updates.
+- Hold a tag that already has a date (one written in the middle of an entry): the menu says Edit Date.
+- Settings > Manage Hashtags lists the new date; change or remove it there and the open entry's pill follows.
+- Hold a web link in an entry: its usual menu and preview are still there.
+- Free account: holding a tag shows only Search.
+- Writing: holding a link or tag while editing still just selects it, and the keyboard stays.

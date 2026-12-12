@@ -188,15 +188,24 @@ struct TagDatesView: View {
     }
 }
 
-/// Name (unless picked from your tags) and date for a new dated hashtag.
+/// Name (unless picked from your tags) and date for a new dated hashtag, or a new date for one
+/// that has one (`saveTitle` "Save").
 private struct AddTagDateSheet: View {
     let tag: String
+    var saveTitle = "Add"
     let onSave: (String, Date) async -> String?
     @State private var name = ""
     @State private var error: String?
-    @State private var date = Date.now
+    @State private var date: Date
     @State private var isSaving = false
     @Environment(\.dismiss) private var dismiss
+
+    init(tag: String, date: Date = .now, saveTitle: String = "Add", onSave: @escaping (String, Date) async -> String?) {
+        self.tag = tag
+        self.saveTitle = saveTitle
+        self.onSave = onSave
+        _date = State(initialValue: date)
+    }
 
     private var cleaned: String {
         name.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "#"))
@@ -227,7 +236,7 @@ private struct AddTagDateSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
+                    Button(saveTitle) {
                         isSaving = true
                         Task {
                             error = await onSave(tag.isEmpty ? cleaned : tag, date)
@@ -240,5 +249,95 @@ private struct AddTagDateSheet: View {
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+/// Opens the date sheet for a #tag held in an open entry ("Add Date", or "Edit Date" for a tag the
+/// entry already shows dated). Only set where that works: PRO, in the open entry.
+struct DateHashtagAction: Sendable {
+    /// The entry's dated tags, lowercased.
+    let datedTags: Set<String>
+    let open: @MainActor (String) -> Void
+
+    func title(for tag: String) -> String { datedTags.contains(tag.lowercased()) ? "Edit Date" : "Add Date" }
+}
+
+extension EnvironmentValues {
+    @Entry var dateHashtag: DateHashtagAction? = nil
+}
+
+/// A tag's date, set from wherever the tag was held (an open entry): the Manage Hashtags form,
+/// in a sheet, with the tag filled in. The tag's saved date, when it has one, is the one to
+/// change ("Save"); otherwise this adds it.
+struct HashtagDateSheet: View {
+    let tag: String
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var existing: TagDate?
+    @State private var loaded = false
+    @State private var loadError: String?
+
+    var body: some View {
+        if loaded {
+            AddTagDateSheet(tag: existing?.tag ?? tag, date: existing?.day?.localDate ?? .now,
+                            saveTitle: existing == nil ? "Add" : "Save") { _, date in
+                await save(date)
+            }
+        } else {
+            NavigationStack {
+                Group {
+                    if let loadError {
+                        ContentUnavailableView {
+                            Label("Couldn't load your hashtags", systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(loadError)
+                        } actions: {
+                            Button("Try Again") { Task { await load() } }
+                        }
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle("#\(tag)")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+            .task { await load() }
+        }
+    }
+
+    private func load() async {
+        loadError = nil
+        do {
+            let list = try await model.tagDates()
+            existing = list.hashtags.first { $0.tag.caseInsensitiveCompare(tag) == .orderedSame }
+            loaded = true
+        } catch is CancellationError {
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    /// Returns the problem, if any (the sheet stays open to fix it).
+    private func save(_ date: Date) async -> String? {
+        let day = JournalDay(localDate: date).iso
+        do {
+            if let existing {
+                _ = try await model.updateTagDate(id: existing.id, date: day)
+            } else {
+                _ = try await model.addTagDate(tag: tag, date: day)
+            }
+            // The Journal's rows show tags' ages too.
+            Task { await model.refresh() }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 }
