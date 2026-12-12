@@ -48,6 +48,9 @@ class Entry < ActiveRecord::Base
   belongs_to :inspiration, optional: true
 
   validates :date, presence: true, valid_date: true
+  # One entry per day: every screen shows a day's entry, never two. Each way in (web, email, app,
+  # MCP, imports) adds to the day's entry instead; this catches any that doesn't.
+  validate :one_entry_per_day, if: -> { user_id.present? && date.present? && (new_record? || will_save_change_to_date?) }
   validates :image, file_size: { less_than_or_equal_to: 20.megabytes },
                     file_content_type: { allow: ALLOWED_IMAGE_TYPES }
 
@@ -65,6 +68,13 @@ class Entry < ActiveRecord::Base
   before_save :find_songs
   before_save :set_word_count
   before_update :relocate_image_on_date_change
+
+  # The user's entry on this entry's day, other than this one.
+  def other_entry_on_day
+    return nil if user_id.blank? || date.blank?
+
+    Entry.unscoped.where(user_id: user_id, date: date.to_date.all_day).where.not(id: id).first
+  end
 
   def date_format_long
     # Friday, Feb 3, 2014
@@ -405,5 +415,9 @@ class Entry < ActiveRecord::Base
     rescue Encoding::UndefinedConversionError
       string
     end
+  end
+
+  def one_entry_per_day
+    errors.add(:date, "already has an entry. Add to that day's entry instead.") if other_entry_on_day
   end
 end

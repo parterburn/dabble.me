@@ -95,7 +95,7 @@ class ImportController < ApplicationController
       body = ActionController::Base.helpers.simple_format(bodies[i])
       body.gsub!(/\A(\<p\>\<\/p\>)/, '')
       body.gsub!(/(\<p\>\<\/p\>)\z/, '')
-      entry = user.entries.create(date: date, body: body, inspiration_id: 1)
+      entry = user.add_entry_to_day(date, body, inspiration_id: 1)
       unless entry.save
         errors << date
       end
@@ -125,7 +125,7 @@ class ImportController < ApplicationController
         body.gsub!(/\A(\<p\>\<\/p\>)/, '')
         body.gsub!(/(\<p\>\<\/p\>)\z/, '')
         date = Time.at(entry['timestamp']/1000).utc
-        entry = user.entries.create(date: date, body: body, inspiration_id: 59)
+        entry = user.add_entry_to_day(date, body, inspiration_id: 59)
         unless entry.save
           errors << date
         end

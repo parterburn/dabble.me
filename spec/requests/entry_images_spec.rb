@@ -45,11 +45,11 @@ RSpec.describe "Entry images", type: :request do
   describe "stored image checks" do
     it "reads the image column" do
       expect(photo_entry.reload.image_stored?).to be(true)
-      expect(create(:entry, user: paid_user).image_stored?).to be(false)
+      expect(create(:entry, user: paid_user, date: 3.days.ago).image_stored?).to be(false)
     end
 
     it "spots stored HEIC originals by name, so their JPEG version is still served" do
-      heic_entry = create(:entry, user: paid_user).tap { |e| e.update_columns(image: "IMG_1.HEIC") }
+      heic_entry = create(:entry, user: paid_user, date: 3.days.ago).tap { |e| e.update_columns(image: "IMG_1.HEIC") }
       uploader = heic_entry.reload.image
 
       expect(uploader.version_active?(:jpeg)).to be(true)

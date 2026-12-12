@@ -1,6 +1,31 @@
 namespace :entry do
   require 'csv'
 
+  # Days with more than one entry (from before Entry refused a second). Changes nothing.
+  # railway run --service worker bundle exec rake entry:duplicate_days
+  desc "Count days that have more than one entry"
+  task duplicate_days: :environment do
+    merger = DuplicateDayMerger.new(user_ids: ENV["USER_ID"]&.split(","))
+    report = merger.report
+    puts "#{report[:days]} day(s) with more than one entry, across #{report[:users]} account(s); #{report[:extra_entries]} extra entr(ies)."
+    merger.days.first(50).each { |user_id, date, count| puts "  user #{user_id}  #{date}  #{count} entries" }
+  end
+
+  # Merges each such day into one entry (see DuplicateDayMerger). Prints what it would do unless
+  # APPLY=yes. USER_ID=1,2 limits it to those accounts.
+  # railway run --service worker bundle exec rake entry:merge_duplicate_days USER_ID=1
+  # railway run --service worker bundle exec rake entry:merge_duplicate_days USER_ID=1 APPLY=yes
+  desc "Merge days that have more than one entry into one entry (APPLY=yes to change anything)"
+  task merge_duplicate_days: :environment do
+    apply = ENV["APPLY"] == "yes"
+    results = DuplicateDayMerger.new(user_ids: ENV["USER_ID"]&.split(",")).merge!(apply: apply)
+    results.each do |r|
+      puts "user #{r.user_id}  #{r.date}  keep #{r.kept_id}  merge #{r.merged_ids.inspect}  #{r.status}#{"  (#{r.note})" if r.note}"
+    end
+    puts "#{results.count { |r| r.status == 'merged' }} merged, #{results.count { |r| r.status != 'merged' && r.status != 'would merge' }} not, of #{results.size}."
+    puts "Nothing changed. Run again with APPLY=yes to merge." unless apply
+  end
+
   # TRIGGERED MANUALLY
   # railway run --service worker bundle exec rake "entry:resend_daily_pro_users[2024-01-01]"
   task :resend_daily_pro_users, [:send_date] => :environment do |t, args|

@@ -50,7 +50,7 @@ RSpec.describe DeleteUserJob, type: :job do
   it 'keeps the account when it is signed back into while the entries are going' do
     user.update_column(:deleted_at, 1.hour.ago)
     requested_at = user.reload.deleted_at.to_i
-    create(:entry, user: user)
+    create(:entry, user: user, date: 1.day.ago)
     allow_any_instance_of(Entry).to receive(:destroy).and_wrap_original do |original|
       user.cancel_pending_deletion!
       original.call

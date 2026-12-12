@@ -300,6 +300,25 @@ RSpec.describe EntriesController, type: :controller do
       expect(existing.reload.body).to include('Morning')
       expect(existing.body).to include('Afternoon addition')
     end
+
+    it 'adds a photo posted alone to the day\'s entry instead of starting a second one' do
+      sign_in paid_user
+      existing = paid_user.entries.create!(date: Time.utc(2026, 8, 2), body: '<p>Words</p>')
+      file = Tempfile.new(['photo', '.jpg'])
+      file.write('jpeg bytes')
+      file.rewind
+      photo = Rack::Test::UploadedFile.new(file.path, 'image/jpeg', original_filename: 'photo.jpg')
+      # The day's entry is marked as uploading first, so the photo goes through the collage job.
+      allow(controller).to receive(:collage_from_attachments).and_return(['https://x.test/photo.jpg'])
+      allow(ImageCollageJob).to receive(:perform_later)
+
+      expect do
+        post :create, params: { entry: { entry: '', date: Time.utc(2026, 8, 2), image: [photo] } }
+      end.not_to change { Entry.count }
+      expect(ImageCollageJob).to have_received(:perform_later).with(existing.id, urls: ['https://x.test/photo.jpg'])
+      expect(response).to redirect_to(day_entry_url(year: 2026, month: 8, day: 2))
+      expect(existing.reload.body).to eq('<p>Words</p>')
+    end
   end
 
   describe 'update with a blank body' do

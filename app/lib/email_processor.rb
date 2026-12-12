@@ -180,7 +180,8 @@ class EmailProcessor
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
           @body = @body.force_encoding('iso-8859-1').encode('utf-8')
           @raw_body = @raw_body.force_encoding('iso-8859-1').encode('utf-8')
-          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body))
+          # The entry may already be saved (a photo step failed after it): don't make a second one.
+          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body)) unless entry&.persisted?
         end
         entry&.original_email = @inbound_email_params
         entry&.body = entry&.sanitized_body if @user.is_free?

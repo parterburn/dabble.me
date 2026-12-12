@@ -50,9 +50,9 @@ RSpec.describe Api::HashtagCounts do
       expect(counts.top(10)).to eq([{ tag: 'Books', count: 2 }, { tag: 'Outside', count: 2 }])
     end
 
-    it 'breaks a tie on the same date with the later entry' do
+    it 'breaks a tie on the same date with the later entry (an old day with two entries)' do
       entry_with('#Tea', days_ago: 1)
-      entry_with('#tea', days_ago: 1)
+      FactoryBot.build(:entry, user: user, body: '#tea', date: Date.current - 1).save!(validate: false)
 
       expect(counts.top(10)).to eq([{ tag: 'tea', count: 2 }])
     end

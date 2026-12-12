@@ -17,7 +17,7 @@ class ImportTrailmixJob < ActiveJob::Base
       body.gsub!(/\A(\<p\>\<\/p\>)/, '')
       body.gsub!(/(\<p\>\<\/p\>)\z/, '')
       date = entry['date']
-      if @user.entries.where(date: date).exists?
+      if @user.existing_entry(date)
         errors << "Entry already exists for #{date}"
         next
       end

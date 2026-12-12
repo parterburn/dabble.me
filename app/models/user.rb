@@ -270,6 +270,17 @@ class User < ActiveRecord::Base
     nil
   end
 
+  # An imported entry: its text joins the day's entry (after a rule, as on the web), or starts it.
+  # A day has one entry, and an import can hold several for one day.
+  def add_entry_to_day(date, body, inspiration_id: nil)
+    existing = existing_entry(date)
+    return entries.create(date: date, body: body, inspiration_id: inspiration_id) unless existing
+
+    existing.body = [existing.body.presence, body.presence].compact.join("<hr>")
+    existing.save
+    existing
+  end
+
   def can_ai?
     ai_opt_in?
   end

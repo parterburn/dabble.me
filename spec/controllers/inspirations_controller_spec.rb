@@ -34,7 +34,7 @@ RSpec.describe InspirationsController, type: :controller do
     it "counts each inspiration's entries, without asking once per inspiration" do
       used = Inspiration.create!(category: 'Question', body: 'What surprised you?')
       Inspiration.create!(category: 'Question', body: 'Never used')
-      3.times { |n| FactoryBot.create(:entry, user: user, inspiration: used, date: n.days.ago) }
+      3.times { |n| FactoryBot.create(:entry, user: user, inspiration: used, date: (n + 1).days.ago) }
       sign_in_admin superuser
 
       counts = []
