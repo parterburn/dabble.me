@@ -2,6 +2,7 @@ The Journal's views move to Liquid Glass pills at the bottom, the tab bar is ico
 
 Journal
 - There's no title bar and no "me" mark. Entries, Photos, Songs and Stats are pills at the bottom, just above the tab bar, with + (New Entry) floating to their right.
+- Touch and hold +: a menu of your templates (Settings > Entry Templates). Pick one and the new entry starts with it. A tap is still a blank new entry.
 - Songs shows only if an entry has a Spotify song. Tap each pill: the olive thumb slides to it.
 - Scroll down in Entries, Photos, Songs or Stats: the pills, + and tab bar slide away, leaving only the content. Scroll up a little and they come back. Back at the top, they're always there.
 - Tap the Journal tab again: back to Entries, then to the top. Jump to a Day: tap the timeline scrubber on the right edge.

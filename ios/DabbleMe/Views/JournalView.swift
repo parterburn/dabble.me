@@ -60,6 +60,8 @@ struct JournalView: View {
     /// Tapping the timeline scrubber: a calendar of written days, and the day picked from it.
     @State private var actions = EntryActions()
     @State private var composing = false
+    /// The composer opens on this template (picked by holding +).
+    @State private var composingTemplate = false
     @State private var showingProInfo = false
     @State private var scrollProgress: CGFloat = 0
     @State private var isScrolling = false
@@ -116,7 +118,9 @@ struct JournalView: View {
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
                 }
                 // Once written, the new entry opens in full under the closing composer.
-                .sheet(isPresented: $composing) { ComposeView(mode: .new) { open(EntryRoute(id: $0.id)) } }
+                .sheet(isPresented: $composing, onDismiss: { composingTemplate = false }) {
+                    ComposeView(mode: .new, withTemplate: composingTemplate) { open(EntryRoute(id: $0.id)) }
+                }
                 .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
                 // "Open" from the shake-for-a-memory sheet, or the widget's entry. Also on first
                 // appearing: the Journal tab may not exist yet when the request comes.
@@ -437,19 +441,48 @@ struct JournalView: View {
 
     private static let plusSide: CGFloat = 46
 
+    /// + : a tap writes a new entry; held, a menu of the writer's templates (Settings → Entry
+    /// Templates), and the entry starts from the one picked. Without templates (or without
+    /// writing in the app) a hold is just a tap.
     private var newEntryButton: some View {
-        Button { startWriting() } label: {
-            appIcon("slab-plus")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
-                .foregroundStyle(.primary)
-                .frame(width: Self.plusSide, height: Self.plusSide)
-                .contentShape(.circle)
+        let templates = model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+        return Group {
+            if templates.isEmpty {
+                Button { startWriting() } label: { plusLabel }
+            } else {
+                Menu {
+                    ForEach(templates) { template in
+                        Button(template.name) { write(with: template) }
+                    }
+                } label: {
+                    plusLabel
+                } primaryAction: {
+                    startWriting()
+                }
+                .menuIndicator(.hidden)
+                .accessibilityHint("Touch and hold to start from a template.")
+            }
         }
         .buttonStyle(.plain)
         .modifier(GlassCapsule()) // a capsule as wide as it's tall: a circle
         .accessibilityLabel("New Entry")
+    }
+
+    private var plusLabel: some View {
+        appIcon("slab-plus")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
+            .foregroundStyle(.primary)
+            .frame(width: Self.plusSide, height: Self.plusSide)
+            .contentShape(.circle)
+    }
+
+    /// A new entry that starts from `template` (it's then the one the empty page offers first).
+    private func write(with template: SavedTemplate) {
+        EntryTemplate.markUsed(template)
+        composingTemplate = true
+        composing = true
     }
 
     private func startWriting() {
