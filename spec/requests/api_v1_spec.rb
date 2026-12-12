@@ -1184,8 +1184,10 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
         patch "/api/v1/app_settings", params: { entry_template: quad }, headers: auth(pro_user), as: :json
         expect(json["entry_templates"].map { |t| t["id"] }).to eq(%w[a1 b2])
         expect(json["entry_templates"].first["runs"]).to eq(quad)
-        patch "/api/v1/app_settings", params: { entry_template: [] }, headers: auth(pro_user), as: :json
-        expect(json["entry_templates"].map { |t| t["id"] }).to eq(%w[b2])
+        # Emptied (twice, as a retried save would): the first is kept with no words, the rest untouched.
+        2.times { patch "/api/v1/app_settings", params: { entry_template: [] }, headers: auth(pro_user), as: :json }
+        expect(json["entry_templates"].map { |t| [t["id"], t["runs"]] }).to eq([["a1", []], ["b2", quad]])
+        expect(json["entry_template"]).to eq([])
       end
 
       it "keeps the reminder email's template only while it exists" do

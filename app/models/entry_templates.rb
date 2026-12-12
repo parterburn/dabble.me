@@ -42,11 +42,12 @@ class EntryTemplates
   end
 
   # An older build saved its one template: that's the first template now (a new one when
-  # there were none; emptied, the first one goes).
+  # there were none). Emptied, the first one is kept with no words rather than removed, so a
+  # retried save can't remove the next one too; the app and the web skip a template with none.
   def self.store_single(settings, runs)
     templates = (list(settings) || []).map(&:dup)
-    if runs.empty?
-      templates.shift
+    if runs.empty? && templates.size <= 1
+      templates = []
     elsif templates.empty?
       templates << { "id" => LEGACY_ID, "name" => DEFAULT_NAME, "runs" => runs, "library" => nil }
     else

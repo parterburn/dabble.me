@@ -61,7 +61,7 @@
           <%= render "entries/photo_picker", f: f, entry: @entry %>
         </div>
 
-        <% entry_templates = EntryTemplates.list(current_user.app_settings_hash) || [] %>
+        <% entry_templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? } %>
         <% if entry_templates.any? %>
           <div class="s-entry-template">
             <label for="entry-template-picker" class="sr-only">Start from a template</label>

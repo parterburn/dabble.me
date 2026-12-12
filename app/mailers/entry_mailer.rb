@@ -46,7 +46,7 @@ class EntryMailer < ActionMailer::Base
   # is trimmed away (EmailReplyTrimmer), and any answers typed inside it with it.
   def reminder_template(user)
     template = EntryTemplates.reminder_template(user)
-    return unless template
+    return if template.nil? || template["runs"].blank?
 
     @reminder_template_name = template["name"]
     @reminder_template_mailto = "mailto:#{user.user_key}@#{ENV.fetch('SMTP_DOMAIN', nil)}" \
