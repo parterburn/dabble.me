@@ -1,5 +1,6 @@
-Dated hashtags set after an entry now read in lowercase: "in 1wk, 1day" instead of "In 1wk, 1day".
+Stats: with the whole year shown, missed days are now hollow rings, so they no longer look like days still to come.
 
-Future dated hashtags
-- Open an entry that uses a hashtag dated after the entry's day (for example, a trip tagged before it happened): its pill reads "in 3mos" or "in 1wk, 1day", all lowercase.
-- Past dated hashtags look the same as before ("7yrs, 11mos"), and a tag dated the entry's own day still says "Today".
+Stats day grid
+- Open Journal > Stats and pinch the day grid all the way out so the whole year fits. A day you wrote is a solid olive dot, a day you missed is a thin, softer olive ring, and a day still to come is a faint grey dot.
+- Pinch in past the size where Mon / Wed / Fri appear: missed days become the full olive ring, as before.
+- Check both light and dark mode, and that holding a missed day still offers to write it.
