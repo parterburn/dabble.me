@@ -453,12 +453,12 @@ private struct StatTile: View {
 }
 
 /// A calendar year of days as week columns (Sunday on top), like a contribution graph and the
-/// web's. This year's days still to come are outlines only, so the grid shows how much of the year is
+/// web's. This year's days still to come are a light grey, so the grid shows how much of the year is
 /// left, and it opens with today a few weeks from its right edge. Hold a day for a preview of its
 /// entry, or (a day gone by without one) to write it. It opens with the whole year across the width
-/// (on iPhone, small dots, single-letter months and missed days a faint fill). Pinch to make the
-/// dots bigger (easier to tap a day; month names, Mon / Wed / Fri down the side and rings for
-/// missed days from `detailedCell`; near the most, the days' photos), which scrolls; pinch back in
+/// (on iPhone, small dots, single-letter months and missed days thin, softer rings). Pinch to make
+/// the dots bigger (easier to tap a day; month names, Mon / Wed / Fri down the side and full rings
+/// for missed days from `detailedCell`; near the most, the days' photos), which scrolls; pinch back in
 /// for the whole year again. The size is kept.
 private struct WritingHeatmap: View {
     let year: Int
@@ -508,7 +508,7 @@ private struct WritingHeatmap: View {
     }
     private var cell: CGFloat { zoom > 0 ? min(max(CGFloat(zoom), fitCell), Self.largest) : fitCell }
     /// From this size up: Mon / Wed / Fri, month names and open rings for the days missed. Below it
-    /// (the whole year on an iPhone) those don't fit, so a missed day is a faint olive dot instead.
+    /// (the whole year on an iPhone) those don't fit, and a missed day's ring is thinner and softer.
     static let detailedCell: CGFloat = 9
     private var detailed: Bool { cell >= Self.detailedCell }
     /// Photos show in their days only at the top of the pinch (28 to 32): below it every written
@@ -521,7 +521,10 @@ private struct WritingHeatmap: View {
         cell >= 12 ? max(3, (cell * 0.25).rounded()) : max(1, cell * 0.25)
     }
     /// The open ring of an unwritten day: the dots' 1.5 at their size, thicker as the grid zooms in.
-    private var ringWidth: CGFloat { max(1.5, (cell * 0.08 * 2).rounded() / 2) }
+    /// A missed day's ring: 1 pt and a softer olive while the whole year is across the width (a
+    /// full-strength ring would weigh as much as a written day's dot there), the full olive above.
+    private var ringWidth: CGFloat { detailed ? max(1.5, (cell * 0.08 * 2).rounded() / 2) : 1 }
+    private var missedRing: AnyShapeStyle { detailed ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.55)) }
 
     private var weeks: [[JournalDay?]] {
         var calendar = Calendar(identifier: .gregorian)
@@ -591,8 +594,8 @@ private struct WritingHeatmap: View {
                                     Circle()
                                         .fill(fill(for: week[index]))
                                         .overlay {
-                                            if detailed, let day = week[index], !(day > today), !days.contains(day.iso) {
-                                                Circle().strokeBorder(.tint, lineWidth: ringWidth)
+                                            if let day = week[index], !(day > today), !days.contains(day.iso) {
+                                                Circle().strokeBorder(missedRing, lineWidth: ringWidth)
                                             }
                                         }
                                         // A day with a photo: its photo, once the grid is zoomed in
@@ -711,10 +714,10 @@ private struct WritingHeatmap: View {
     private func fill(for day: JournalDay?) -> AnyShapeStyle {
         guard let day else { return AnyShapeStyle(.clear) }
         if days.contains(day.iso) { return AnyShapeStyle(.tint) }
-        // Days still to come are a light grey; the ones that went by unwritten are rings (above), or,
-        // too small for a ring, a faint olive.
+        // Days still to come are a light grey fill; the ones that went by unwritten are rings (above),
+        // at every size, so a missed day and one still to come differ in shape, not just shade.
         if day > today { return AnyShapeStyle(Color.secondary.opacity(0.14)) }
-        return detailed ? AnyShapeStyle(.clear) : AnyShapeStyle(.tint.opacity(0.22))
+        return AnyShapeStyle(.clear)
     }
 }
 
