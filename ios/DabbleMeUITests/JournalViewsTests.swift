@@ -2503,9 +2503,9 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(write.waitForExistence(timeout: 15), "Today is unwritten again")
     }
 
-    /// Today's corner: the last five days as dots for someone who's written in them (tapped, they
-    /// open Stats at this year's grid, zoomed in), and the year's Rewind by name around the new
-    /// year, until it's been tapped. Either way it opens Stats.
+    /// Today's corner: the last five days as dots for someone who's written in them, and the
+    /// year's Rewind by name around the new year, until it's been tapped. Either way it opens
+    /// Stats, at its top.
     func testTodayCornerNamesTheRewindAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
         var app = launch()
@@ -2517,17 +2517,16 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue((count.value as? String)?.hasSuffix("of the last 5 days have entries.") == true, "\(count.value ?? "")")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists, "Dots, not the number")
         snap("today-corner-count")
-        // Tapped: straight to this year's grid in Stats, zoomed in on the last five days.
+        // Tapped: Stats, at its top (its tiles), not scrolled down to the year.
         count.tap()
-        let grid = app.otherElements["Writing days in \(year)"]
-        XCTAssertTrue(grid.waitForExistence(timeout: 15))
-        sleep(1) // the scroll and zoom settle
-        XCTAssertTrue(grid.isHittable, "Scrolled to this year's grid")
-        XCTAssertFalse(app.buttons["StatsLastFiveDays"].exists, "The grid's circles are the dots: no caption for them")
-        snap("stats-last-five-days-zoomed")
+        XCTAssertTrue(app.navigationBars.buttons["Stats"].waitForExistence(timeout: 10), "It opens Stats")
+        let photosTile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Photos'")).firstMatch
+        XCTAssertTrue(photosTile.waitForExistence(timeout: 15))
+        sleep(1) // anything that would scroll has settled
+        XCTAssertTrue(photosTile.isHittable, "At the top of Stats")
+        snap("stats-from-today-corner")
         app.terminate()
 
-        // (The tap above kept the biggest squares; this launch shows the grid at its own size.)
         app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES", "-stats.heatmapCell", "13"])
         let rewind = app.buttons["\(year) Rewind"]
         XCTAssertTrue(rewind.waitForExistence(timeout: 15))
