@@ -1,12 +1,12 @@
-Reflection is one coach now: the "Try another angle" row (Reflect, Just Ask, Encourage) is gone. A reflection is three short paragraphs (about 100 words): what stands out about the entry, one observation about what seems to matter to you (said as a guess, not a fact), and a forward-looking question in bold.
+The Plan screen says what PRO gets you, for App Review (guideline 3.1.2(c)): a list of what Dabble Me PRO includes, each plan's title, price and length, and the renewal terms in full.
 
-Reflection
-- Reflect on a few different entries: an everyday good day, a hard one, and one from a year or more ago.
-- There's no "Try another angle" row under the reflection anymore; the reply field is right below it.
-- It talks to you as "you", doesn't just repeat your entry back, and doesn't invent what someone else said or felt.
-- A good day should stay a good day: no guesses that it was secretly heavy or a struggle.
-- An old entry isn't treated as today or yesterday, and no date is written out in full.
-- The question at the end points forward (what you want, what you'd do differently, a next step), not "how did that feel?"
-- Reply to it and the conversation follows on, as before. Sum Up & Add to Entry still works.
+Plan (needs a Free account: Settings > Plan, or tap Search or Stats)
+- "Dabble Me PRO includes" lists search, On This Day, Stats and the year in review, photos, editing and links, the email on your chosen days, and AI assistant connections.
+- Each plan button shows its name (PRO Yearly, PRO Monthly), the trial if you're eligible ("2 weeks free, then $39.99 a year"), and a line like "1-year subscription, renews automatically".
+- The renewal terms under Restore Purchases show in full on iPhone and iPad: no "…" at the end.
+- The old one-line summary above the plans is gone; the list replaces it.
+- Terms of Use and Privacy Policy still open the right pages, and Restore Purchases still works on its own.
 
-On iOS 27, a photo entry with few words still gets a reflection from its photo.
+PRO paywalls
+- On a Free account, tap Search, Stats, or the photo button while writing: the sheet shows the same list and plans, and nothing is cut off.
+- Text size: try the largest Dynamic Type size; the list and buttons grow instead of truncating.

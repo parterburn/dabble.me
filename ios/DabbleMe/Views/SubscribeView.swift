@@ -27,6 +27,7 @@ struct SubscribeOptions: View {
                         ProgressView()
                     }
                 } else {
+                    ProFeatureList()
                     ForEach(store.products, id: \.id) { product in
                         planButton(product, store: store)
                     }
@@ -47,12 +48,13 @@ struct SubscribeOptions: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
-                Text(store.freeTrials.isEmpty
-                     ? "PRO renews automatically until you cancel it. Cancel at least 24 hours before it renews in Settings → your name → Subscriptions."
-                     : "After a free trial, you're charged unless you cancel at least 24 hours before it ends. PRO then renews automatically until you cancel it in Settings → your name → Subscriptions.")
+                // App Review read this cut off in a List row ("until you canc…", 1.2 (159)): it
+                // must always show in full, so it takes the height it needs.
+                Text(Self.renewalTerms(hasFreeTrial: !store.freeTrials.isEmpty))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 16) {
                     Link("Terms of Use", destination: AppConfig.webURL("terms"))
                     Link("Privacy Policy", destination: AppConfig.webURL("privacy"))
@@ -74,26 +76,83 @@ struct SubscribeOptions: View {
         }
     }
 
+    /// The auto-renewal terms under the plans (guideline 3.1.2): what's charged, when, that it
+    /// renews, and how to cancel.
+    static func renewalTerms(hasFreeTrial: Bool) -> String {
+        let charge = hasFreeTrial
+            ? "Payment is charged to your Apple Account when a free trial ends, or when you buy if you're not eligible for one."
+            : "Payment is charged to your Apple Account when you buy."
+        return charge + " Your subscription renews automatically at the same price for the same length (a month or a year) unless you cancel at least 24 hours before the end of the current period. Manage or cancel it any time in Settings → your name → Subscriptions."
+    }
+
     private func planButton(_ product: Product, store: SubscriptionStore) -> some View {
         let yearly = product.id == SubscriptionStore.yearlyID
+        let trial = store.freeTrials[product.id]
+        let length = product.subscriptionLength
         return Button {
             Task { await store.buy(product, with: purchase) }
         } label: {
             VStack(spacing: 2) {
                 Text(product.displayName).font(.headline)
-                if let trial = store.freeTrials[product.id] {
-                    // Apple asks for the price after the trial to be as clear as the trial (3.1.2).
-                    Text("\(trial), then \(product.pricePerPeriod)").font(.subheadline)
-                } else {
-                    Text(product.pricePerPeriod).font(.subheadline)
+                // Title, length and price, each spelled out (guideline 3.1.2(c)); the price after
+                // a trial as clear as the trial.
+                Text(trial.map { "\($0), then \(product.pricePerPeriod)" } ?? product.pricePerPeriod)
+                    .font(.subheadline)
+                if let length {
+                    Text("\(length) subscription, renews automatically")
+                        .font(.caption)
                 }
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         }
         .buttonStyle(.borderedProminent)
         .tint(yearly ? Color.accentColor : Color.secondary)
-        .accessibilityLabel([product.displayName, store.freeTrials[product.id], product.pricePerPeriod].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([product.displayName, trial, product.pricePerPeriod, length.map { "\($0) subscription, renews automatically" }].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// What Dabble Me PRO includes, listed above the plans so the price comes with what it buys
+/// (guideline 3.1.2(c)). Keep in step with the PRO checks in the app and on the server, and with
+/// the Free/PRO line in ios/AppStore/metadata.md.
+struct ProFeatureList: View {
+    private struct Feature: Identifiable {
+        let icon: String
+        let text: String
+        var id: String { text }
+    }
+
+    private var features: [Feature] {
+        [
+            Feature(icon: "magnifyingglass", text: "Search every entry you've written, and browse your #hashtags"),
+            Feature(icon: "calendar.badge.clock", text: "On This Day: your entries from today's date in past years"),
+            Feature(icon: "chart.bar", text: "Stats, and your year in review (Rewind)"),
+            Feature(icon: "photo.on.rectangle", text: "Photos on your entries, up to \(AppModel.maxPhotos) each"),
+            Feature(icon: "pencil", text: "Edit entries later, and add links"),
+            Feature(icon: "envelope", text: "The \"How was your day?\" email on the days you choose"),
+            Feature(icon: "link", text: "Connect AI assistants to your journal"),
+        ]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Dabble Me PRO includes")
+                .font(.headline)
+            ForEach(features) { feature in
+                Label {
+                    Text(feature.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: feature.icon)
+                        .foregroundStyle(.tint)
+                }
+                .font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -146,8 +205,6 @@ struct PlanView: View {
                 } else {
                     Section {
                         VStack(spacing: 16) {
-                            Text("Dabble Me PRO adds search, Stats and Rewind, photos, editing, and email on the days you choose.")
-                                .multilineTextAlignment(.center)
                             SubscribeOptions()
                         }
                         .padding(.vertical, 8)
