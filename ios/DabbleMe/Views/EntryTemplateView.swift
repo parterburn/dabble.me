@@ -14,6 +14,8 @@ struct EntryTemplateView: View {
     @State private var id: String?
 
     init(template: SavedTemplate? = nil) {
+        // The template as it is now (a sync may have changed it since the list drew), by its id.
+        let template = template.map { shown in EntryTemplate.templates.first { $0.id == shown.id } ?? shown }
         _editor = State(initialValue: RichTextEditorModel(typed: template?.runs ?? []))
         _name = State(initialValue: template?.name ?? "")
         _id = State(initialValue: template?.id)

@@ -44,6 +44,8 @@ enum EntryTemplate {
     /// The account's limits: one template's characters, and all of them together.
     static let maxCharacters = 10_000
     static let maxTotalCharacters = 50_000
+    /// Posted when the list is stored (here, or by a sync), so a page showing it can redraw.
+    static let didChange = Notification.Name("DabbleMeEntryTemplatesDidChange")
 
     /// The writer's templates, in their order.
     static var templates: [SavedTemplate] {
@@ -70,6 +72,7 @@ enum EntryTemplate {
                 defaults.set(data, forKey: listKey)
             }
             if let reminder = reminderID, !newValue.contains(where: { $0.id == reminder }) { reminderID = nil }
+            NotificationCenter.default.post(name: didChange, object: nil)
         }
     }
 

@@ -120,6 +120,11 @@ struct EntryTemplatesView: View {
             templates = EntryTemplate.templates
             reminderID = EntryTemplate.reminderID ?? ""
         }
+        // A sync (an edit on the web, say) while this page is open: drawn, and opened, as it is now.
+        .onReceive(NotificationCenter.default.publisher(for: EntryTemplate.didChange).receive(on: RunLoop.main)) { _ in
+            templates = EntryTemplate.templates
+            reminderID = EntryTemplate.reminderID ?? ""
+        }
         .task { library = await TemplateLibrary.load(model) }
         .onChange(of: reminderID) {
             let chosen = reminderID.isEmpty ? nil : reminderID
