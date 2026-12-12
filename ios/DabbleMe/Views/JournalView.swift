@@ -216,9 +216,29 @@ struct JournalView: View {
                           accessibilityName: "Media", compact: true) { picked in
                 if picked != mode { mode = picked }
             }
-            .padding(.vertical, 6)
+            // Close under the title bar's segments (the bar's own bottom margin is most of the
+            // gap), on the bar's material so the two read as one.
+            .padding(.top, -6)
+            .padding(.bottom, 8)
             .frame(maxWidth: .infinity)
             .background(.bar)
+        }
+    }
+
+    /// Media: the switch, fixed under the title bar, and Photos or Songs filling the rest. (Not
+    /// an inset of the page: while it loads, a page is only a spinner, and the switch would sit
+    /// on it in the middle of the screen.) One view for both, so the switch's thumb slides.
+    private var mediaPage: some View {
+        VStack(spacing: 0) {
+            mediaPicker
+            Group {
+                if mode == .playlist {
+                    PlaylistView { open($0) }
+                } else {
+                    PhotoGridView { open($0) }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -234,12 +254,7 @@ struct JournalView: View {
                 // Its Entries and Photos tiles go to those views.
                 StatsView { mode = $0 }
             }
-        case .photos:
-            PhotoGridView { open($0) }
-                .safeAreaInset(edge: .top, spacing: 0) { mediaPicker }
-        case .playlist:
-            PlaylistView { open($0) }
-                .safeAreaInset(edge: .top, spacing: 0) { mediaPicker }
+        case .photos, .playlist: mediaPage
         }
     }
 

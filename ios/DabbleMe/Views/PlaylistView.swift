@@ -9,10 +9,13 @@ import WebKit
 struct PlaylistView: View {
     var open: (EntryRoute) -> Void = { _ in }
     @Environment(AppModel.self) private var model
-    @State private var entries: [EntrySummary] = []
-    @State private var nextPage: Int? = 1
-    @State private var isLoading = false
-    @State private var error: String?
+    /// What's loaded lives in the model (`AppModel.songPages`), so it's there again when the
+    /// view comes back.
+    private var pages: PagedEntries { model.songPages }
+    private var entries: [EntrySummary] { pages.entries }
+    private var nextPage: Int? { pages.nextPage }
+    private var isLoading: Bool { pages.isLoading }
+    private var error: String? { pages.error }
     /// The song in the player.
     @State private var playing: Song?
     /// Counts the taps on Play: each starts the player's song.
@@ -82,7 +85,9 @@ struct PlaylistView: View {
         }
         .animation(.snappy(duration: 0.25), value: playing)
         .refreshDots { await load(reset: true) }
-        .task { if entries.isEmpty { await load(reset: true) } }
+        // The first time, a spinner until the first page is in; after that, what's loaded shows
+        // at once, and loads again from the top only if entries changed since (shown meanwhile).
+        .task { if entries.isEmpty || pages.stale { await load(reset: true) } }
     }
 
     /// Plays a song, or stops the one that's playing when it's tapped again.
@@ -96,19 +101,30 @@ struct PlaylistView: View {
     }
 
     private func load(reset: Bool) async {
-        let page = reset ? 1 : nextPage
-        guard let page, !isLoading || reset else { return }
-        isLoading = true
-        defer { isLoading = false }
+        // This account's list, held through the request: if they sign out meanwhile, the reply
+        // lands in a list no one shows.
+        let pages = self.pages
+        let page = reset ? 1 : pages.nextPage
+        guard let page, !pages.isLoading || reset else { return }
+        pages.isLoading = true
+        defer { pages.isLoading = false }
+        // Marked stale again while this loads (another edit), it stays stale.
+        if reset { pages.stale = false }
         do {
             let result = try await model.songEntries(page: page)
-            entries = reset ? result.entries : entries + result.entries.filter { new in !entries.contains { $0.id == new.id } }
-            nextPage = result.nextPage
-            error = nil
+            pages.entries = reset ? result.entries : pages.entries + result.entries.filter { new in !pages.entries.contains { $0.id == new.id } }
+            pages.nextPage = result.nextPage
+            pages.error = nil
         } catch is CancellationError {
+            if reset { pages.stale = true }
         } catch {
-            self.error = error.localizedDescription
-            if reset { nextPage = nil }
+            pages.error = error.localizedDescription
+            if reset {
+                // Still to load: tried again next time it shows. Nothing showing yet: the error
+                // shows (no spinner); otherwise what's there stays, with its pages under it.
+                pages.stale = true
+                if pages.entries.isEmpty { pages.nextPage = nil }
+            }
         }
     }
 }
