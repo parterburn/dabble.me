@@ -177,19 +177,17 @@ struct JournalView: View {
     /// there isn't.
     private var bottomRow: some View {
         let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
-        return PillsAndPlusLayout(gap: 10) {
-            // Names where they fit beside the +; icons where they don't (a narrow phone at a
-            // large text size, the list's column beside an entry pane).
-            ViewThatFits(in: .horizontal) {
-                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: false, pick: pick)
-                JournalPills(items: pillModes, selected: mode, namespace: modeThumb, iconsOnly: true, pick: pick)
-            }
+        return PillsAndPlusLayout(gap: 8) {
+            // Always the names (Paul: never icons); where they're tight they shrink a little.
+            JournalPills(items: pillModes, selected: mode, namespace: modeThumb, pick: pick)
             newEntryButton
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.bottom, 10)
         .opacity(barHidden ? 0 : 1)
-        .offset(y: barHidden ? 24 : 0)
+        .offset(y: barHidden ? 40 : 0)
+        // Quick, so the row is gone with the tab bar rather than fading on after it.
+        .animation(.easeOut(duration: 0.15), value: barHidden)
         .allowsHitTesting(!barHidden)
         .accessibilityHidden(barHidden)
     }
@@ -548,13 +546,12 @@ private final class OnScreenRows {
 }
 
 /// The Journal's views as pills on the tab bar's glass, the one showing on an olive thumb that
-/// slides between them. Where the names don't fit, icons (each still named for VoiceOver).
+/// slides between them. Always the names; where they're tight (a narrow phone at a large text
+/// size, the list's column beside an entry pane) they shrink to fit.
 private struct JournalPills: View {
     let items: [JournalMode]
     let selected: JournalMode
     let namespace: Namespace.ID
-    /// Icons in place of the names (chosen by the room there is: `ViewThatFits`).
-    let iconsOnly: Bool
     let pick: (JournalMode) -> Void
 
     var body: some View {
@@ -562,21 +559,12 @@ private struct JournalPills: View {
             ForEach(items) { option in
                 let isOn = option == selected
                 Button { pick(option) } label: {
-                    Group {
-                        if iconsOnly {
-                            appIcon(isOn ? option.icon + "-full" : option.icon)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 18, height: 18)
-                        } else {
-                            Text(option.pillLabel)
-                                .font(.subheadline.weight(isOn ? .semibold : .medium))
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
-                    }
-                    .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, iconsOnly ? 14 : 15)
+                    Text(option.pillLabel)
+                        .font(.subheadline.weight(isOn ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
+                        .padding(.horizontal, 12)
                     .frame(minHeight: 38)
                     .background {
                         if isOn {
