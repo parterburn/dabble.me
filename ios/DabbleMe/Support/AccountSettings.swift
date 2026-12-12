@@ -101,10 +101,23 @@ enum AccountSettings {
             EntryTemplate.templates = merged
             localTemplates = merged
         }
+        // A change made here goes up as the whole list. Templates added elsewhere (the web,
+        // another phone) since this phone last had the account's list are kept in it, not
+        // dropped by it.
+        if pending.contains(.entryTemplates), EntryTemplate.hasList, let list = server.entryTemplates {
+            let synced = EntryTemplate.syncedIDs
+            let here = Set(localTemplates.map(\.id))
+            let added = list.filter { !here.contains($0.id) && !synced.contains($0.id) }
+            if !added.isEmpty {
+                localTemplates = Array((localTemplates + added).prefix(EntryTemplate.maxTemplates))
+                EntryTemplate.templates = localTemplates
+            }
+        }
         if pending.contains(.entryTemplates) || (server.entryTemplates == nil && !localTemplates.isEmpty) {
             update.entryTemplates = localTemplates
-        } else if let list = server.entryTemplates, list != localTemplates {
-            EntryTemplate.templates = list
+        } else if let list = server.entryTemplates {
+            if list != localTemplates { EntryTemplate.templates = list }
+            EntryTemplate.syncedIDs = Set(list.map(\.id))
         }
 
         // The template the reminder emails offer ("" for none).
@@ -129,9 +142,19 @@ enum AccountSettings {
         guard !update.isEmpty else { return }
         do {
             let _: AppSettings = try await model.api.patch("api/v1/app_settings", update)
+        } catch let APIError.server(status, _, _) where status == 422 {
+            // Refused (a template too long to keep): sending it again would be refused again,
+            // and hold up the other settings. The account's copy comes back on the next refresh.
+            var stillPending = self.pending
+            if update.entryTemplates != nil { stillPending.remove(.entryTemplates) }
+            if update.reminderTemplateId != nil { stillPending.remove(.reminderTemplate) }
+            if update.widgetContent != nil { stillPending.remove(.widgetContent) }
+            self.pending = stillPending
+            return
         } catch {
             return // Still pending: sent again on the next refresh.
         }
+        if let sent = update.entryTemplates { EntryTemplate.syncedIDs = Set(sent.map(\.id)) }
         // Saved: no longer pending, unless it was changed again while it was on its way.
         var stillPending = self.pending
         if let sent = update.entryTemplates, sent == EntryTemplate.storedTemplates { stillPending.remove(.entryTemplates) }

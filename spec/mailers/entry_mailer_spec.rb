@@ -45,6 +45,14 @@ RSpec.describe EntryMailer do
       expect(text).to include("mailto:#{user.user_key}@test?subject=2026-11-08&body=One%20win")
     end
 
+    it "leaves the link out when the template would make it too long for mail apps" do
+      runs = [{ "text" => "A long heading " * 200 }]
+      user.update!(app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
+                                                           [{ "id" => "t1", "name" => "Long", "runs" => runs, "library" => nil }]))
+      html, text = deliver(remembered)
+      expect(html + text).not_to include("Write with")
+    end
+
     it "leaves templates out unless one's chosen" do
       html, text = deliver(remembered)
       expect(html + text).not_to include("Write with")

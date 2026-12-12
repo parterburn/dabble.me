@@ -25,6 +25,7 @@ enum EntryTemplate {
     static let lastUsedKey = "templates.lastUsed"
     /// The template the reminder emails offer to start from (Settings → Entry Templates).
     static let reminderKey = "templates.reminder"
+    static let syncedKey = "templates.synced"
     /// Where builds before several templates kept the one template.
     static let runsKey = "template.runs"
     /// Where builds before 87 kept it, without its blank lines.
@@ -68,6 +69,13 @@ enum EntryTemplate {
         }
         let runs = legacyRuns
         return runs.isEmpty ? [] : [SavedTemplate(id: legacyID, name: defaultName, runs: runs)]
+    }
+
+    /// The ids in the account's list when this phone last had it (sent or fetched): one the
+    /// account has that isn't among them was added elsewhere since.
+    static var syncedIDs: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: syncedKey) ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: syncedKey) }
     }
 
     /// Whether the list is kept here yet (false: nothing, or only an earlier build's one template).
@@ -160,7 +168,7 @@ enum EntryTemplate {
 
     /// Signing out: the next account doesn't inherit them (this one's come back from the account).
     static func clear() {
-        for key in [listKey, lastUsedKey, reminderKey, runsKey, blocksKey, legacyAutoKey] {
+        for key in [listKey, lastUsedKey, reminderKey, syncedKey, runsKey, blocksKey, legacyAutoKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

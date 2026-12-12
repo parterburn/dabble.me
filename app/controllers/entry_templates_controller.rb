@@ -7,6 +7,11 @@ class EntryTemplatesController < ApplicationController
   before_action :authenticate_user!
   before_action :find_template, only: %i[edit update destroy move]
 
+  GONE = "That template is gone."
+  TOO_MUCH = "Your templates are too long together to save that. Shorten or delete one first."
+  # Far more than a template's 10,000 characters can take as HTML; past it, not parsed.
+  MAX_HTML = 200_000
+
   def index
     @templates = templates
     @library = EntryTemplateLibrary.all
@@ -20,54 +25,61 @@ class EntryTemplatesController < ApplicationController
   def edit; end
 
   def create
-    return redirect_to(entry_templates_path, alert: "You can keep up to #{EntryTemplates::MAX_TEMPLATES} templates.") if full?
-
     runs = template_runs
     return too_long({ "id" => nil }, :new) unless runs
 
-    change do |list|
+    respond_to_change("Template saved.") do |list|
+      next full_alert if list.size >= EntryTemplates::MAX_TEMPLATES
+
       list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:template_name]),
                 "runs" => runs, "library" => nil }
+      nil
     end
-    redirect_to entry_templates_path, notice: "Template saved."
   end
 
   def update
     runs = template_runs
     return too_long(@template, :edit) unless runs
 
-    change do |list|
+    respond_to_change("Template saved.") do |list|
       template = list.find { |item| item["id"] == @template["id"] }
+      next GONE unless template
+
       template["name"] = EntryTemplates.clean_name(params[:template_name])
       template["runs"] = runs
+      nil
     end
-    redirect_to entry_templates_path, notice: "Template saved."
   end
 
   def destroy
-    change { |list| list.reject! { |item| item["id"] == @template["id"] } }
-    redirect_to entry_templates_path, notice: "Template deleted."
+    respond_to_change("Template deleted.") do |list|
+      list.reject! { |item| item["id"] == @template["id"] }
+      nil
+    end
   end
 
   # Up or down one place. The first is the one older app builds show.
   def move
-    change do |list|
+    respond_to_change(nil) do |list|
       index = list.index { |item| item["id"] == @template["id"] }
+      next GONE unless index
+
       other = params[:direction] == "up" ? index - 1 : index + 1
       list[index], list[other] = list[other], list[index] if other.between?(0, list.size - 1)
+      nil
     end
-    redirect_to entry_templates_path
   end
 
   def add
     item = EntryTemplateLibrary.find(params[:key])
     return redirect_to(entry_templates_path, alert: "That template isn't in the library.") unless item
-    return redirect_to(entry_templates_path, alert: "You can keep up to #{EntryTemplates::MAX_TEMPLATES} templates.") if full?
 
-    change do |list|
-      list << { "id" => EntryTemplates.new_id, "name" => item.name, "runs" => item.runs, "library" => item.key }
+    respond_to_change("#{item.name} added.") do |list|
+      next full_alert if list.size >= EntryTemplates::MAX_TEMPLATES
+
+      list << { "id" => EntryTemplates.new_id, "name" => item.name, "runs" => item.runs.deep_dup, "library" => item.key }
+      nil
     end
-    redirect_to entry_templates_path, notice: "#{item.name} added."
   end
 
   def reminder
@@ -96,31 +108,51 @@ class EntryTemplatesController < ApplicationController
     redirect_to(entry_templates_path, alert: "That template is gone.") unless @template
   end
 
-  def full?
-    templates.size >= EntryTemplates::MAX_TEMPLATES
+  def full_alert
+    "You can keep up to #{EntryTemplates::MAX_TEMPLATES} templates."
   end
 
   # The editor's text as runs; nil when it's past the limits (kept as it was, never emptied).
   def template_runs
-    EntryTemplates.clean_runs(EntryTemplates.from_html(params[:body]))
+    html = params[:body].to_s
+    return nil if html.length > MAX_HTML
+
+    EntryTemplates.clean_runs(EntryTemplates.from_html(html))
+  rescue ArgumentError # (Nokogiri: nested too deep)
+    nil
   end
 
   def too_long(template, page)
     # The form again with what was typed, so nothing written is lost.
-    @template = template.merge("name" => params[:template_name].to_s, "runs" => EntryTemplates.from_html(params[:body]))
+    typed = params[:body].to_s.length <= MAX_HTML ? safe_runs(params[:body]) : []
+    @template = template.merge("name" => params[:template_name].to_s, "runs" => typed)
     flash.now[:alert] = "That template is too long to save. Keep it under #{EntryTemplates::MAX_CHARACTERS.to_fs(:delimited)} characters."
     render page, status: :unprocessable_content
   end
 
-  # Read, change and save the list under the row's lock, as the app's PATCH does.
-  def change
+  def safe_runs(html)
+    EntryTemplates.from_html(html)
+  rescue ArgumentError
+    []
+  end
+
+  # Reads, changes and saves the list under the row's lock, as the app's PATCH does, then goes
+  # back to the list. The block returns nil, or an alert to show instead of saving (the
+  # template went, or the list is full, since the page was loaded).
+  def respond_to_change(notice)
+    alert = nil
     current_user.with_lock do
       settings = current_user.app_settings_hash
       list = (EntryTemplates.list(settings) || []).map(&:dup)
-      yield list
-      EntryTemplates.store(settings, list.first(EntryTemplates::MAX_TEMPLATES))
+      alert = yield list
+      next if alert
+
+      next alert = TOO_MUCH if EntryTemplates.characters(list) > EntryTemplates::MAX_TOTAL_CHARACTERS
+
+      EntryTemplates.store(settings, list)
       current_user.app_settings_hash = settings
       current_user.save!
     end
+    alert ? redirect_to(entry_templates_path, alert: alert) : redirect_to(entry_templates_path, notice: notice)
   end
 end

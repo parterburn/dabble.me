@@ -54,6 +54,22 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(templates.size).to eq(1)
   end
 
+  it "says so when a template went, or the list filled, after the page loaded" do
+    sign_in user
+    post add_entry_templates_path(key: "one-one-one")
+    id = templates.first["id"]
+    allow_any_instance_of(EntryTemplatesController).to receive(:find_template) { |c| c.instance_variable_set(:@template, { "id" => "gone" }) }
+    patch entry_template_path(id), params: { template_name: "x", body: "<p>x</p>" }
+    expect(flash[:alert]).to eq("That template is gone.")
+    patch move_entry_template_path(id, direction: "up")
+    expect(flash[:alert]).to eq("That template is gone.")
+
+    user.update!(app_settings_hash: EntryTemplates.store({}, Array.new(20) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [], "library" => nil } }))
+    post add_entry_templates_path(key: "quad-check")
+    expect(flash[:alert]).to include("up to 20")
+    expect(templates.size).to eq(20)
+  end
+
   it "offers templates on New Entry" do
     sign_in user
     post add_entry_templates_path(key: "one-one-one")

@@ -14,6 +14,8 @@ class EntryTemplates
   MAX_NAME = 60
   MAX_RUNS = 500
   MAX_CHARACTERS = 10_000
+  # All of them together: they're read with the account on every request.
+  MAX_TOTAL_CHARACTERS = 50_000
   RUN_FORMATS = %w[bold italic underline].freeze
   ID_FORMAT = /\A[A-Za-z0-9_-]{1,64}\z/
   # The name a template gets when an older build made it (one template, no name).
@@ -65,7 +67,9 @@ class EntryTemplates
   # The templates sent by the app or the web form, cleaned; nil when they aren't templates.
   def self.clean_list(value)
     templates = map_all(value, MAX_TEMPLATES) { |template| clean(template) }
-    templates if templates && templates.map { |template| template["id"] }.uniq.size == templates.size
+    return nil unless templates && templates.map { |template| template["id"] }.uniq.size == templates.size
+
+    templates if characters(templates) <= MAX_TOTAL_CHARACTERS
   end
 
   def self.clean(template)
@@ -113,6 +117,10 @@ class EntryTemplates
   def self.plain_hash(value)
     value = value.to_unsafe_h if value.respond_to?(:to_unsafe_h)
     value.is_a?(Hash) ? value : nil
+  end
+
+  def self.characters(templates)
+    templates.sum { |template| template["runs"].sum { |run| run["text"].length } }
   end
 
   def self.new_id
