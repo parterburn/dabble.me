@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings → Entry Templates: the writer's templates (open one to edit it, swipe to delete,
-/// Edit to reorder), New Template, which one the reminder emails offer, and the library of
+/// hold and drag to reorder), New Template, which one the reminder emails offer, and the library of
 /// ready-made ones to add.
 struct EntryTemplatesView: View {
     @Environment(AppModel.self) private var model
@@ -10,7 +10,9 @@ struct EntryTemplatesView: View {
     @State private var library: [LibraryTemplate] = []
 
     var body: some View {
-        List {
+        // A Form and a plain swipe to delete, as Dictation's Custom Vocabulary: no Edit button.
+        // Reordering is a touch-and-hold drag (onMove works out of edit mode).
+        Form {
             Section {
                 ForEach(templates) { template in
                     PaneLink {
@@ -108,9 +110,6 @@ struct EntryTemplatesView: View {
                     Text("Add one, then change it however you like.")
                 }
             }
-        }
-        .toolbar {
-            if templates.count > 1 { EditButton() }
         }
         .slabBackButton()
         .navigationTitle("Entry Templates")

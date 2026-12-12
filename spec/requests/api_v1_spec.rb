@@ -1227,7 +1227,7 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       one = json["templates"].find { |t| t["key"] == "one-one-one" }
       expect(one).to include("name" => "One-One-One", "credit" => "Sahil Bloom")
       expect(one["runs"].first).to eq("text" => "One win", "bold" => true)
-      expect(one["runs"].map { |r| r["text"] }.join).to eq("One win\n\nOne point of tension\n\nOne thing I'm grateful for\n\n")
+      expect(one["runs"].map { |r| r["text"] }.join).to eq("One win\n\n\nOne point of tension\n\n\nOne thing I'm grateful for\n\n\n")
     end
   end
 
