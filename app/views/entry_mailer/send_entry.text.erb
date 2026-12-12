@@ -23,7 +23,7 @@ Image: <%= @random_entry_image_link %>
   <% hashtags.each do |tag| %>
     <% add_timeframe = "" %>
     <% if (date = @user.hashtags.select{ |h| h.tag&.downcase == tag.downcase }.first&.date).present? %>
-      <% add_timeframe = " (#{ApplicationController.helpers.tag_relative_date(date, @random_entry.date)})" %>
+      <% add_timeframe = " (#{Entry.dated_tag_age(date, @random_entry.date)})" %>
     <% end %>
     <% h << tag + add_timeframe %>
   <% end %>

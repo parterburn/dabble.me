@@ -76,7 +76,7 @@ RSpec.describe Mcp::EntrySearch do
     entry_date = Date.new(2026, 3, 5)
     entry = entry_with('Park day with #Leo', days_ago: 0)
     entry.update!(date: entry_date)
-    user.original_hashtags.create!(tag: 'Leo', date: entry_date - (9 * 365 + 2))
+    user.original_hashtags.create!(tag: 'Leo', date: Date.new(2017, 3, 3))
 
     highlight = search.analyze[:sample_highlights].find { |row| row[:id] == entry.id }
     expect(highlight[:excerpt]).to end_with("#Leo (9 years, 2 days)")

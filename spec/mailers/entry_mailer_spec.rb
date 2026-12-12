@@ -127,5 +127,18 @@ RSpec.describe EntryMailer do
       expect(text).to include("Keep writing...once you have a few entries, you'll rewind to one of them here!")
       expect(html + text).not_to match(/blast from the past/i)
     end
+
+    it "words dated tags like the app: lowercase \"in\" for a date after the entry" do
+      allow(user).to receive(:is_pro?).and_return(true)
+      user.original_hashtags.create!(tag: "Leo", date: Date.new(2016, 11, 5))
+      user.original_hashtags.create!(tag: "Trip", date: Date.new(2025, 11, 15))
+      entry = create(:entry, user: user, date: Date.new(2025, 11, 7), body: "Packing with #Leo for the #Trip")
+
+      html, text = deliver(entry)
+
+      expect(text).to include("Tags: Leo (9 years, 2 days), Trip (in 1 week, 1 day)")
+      expect(html).to include("<small>(in 1 week, 1 day)</small>")
+      expect(html + text).not_to match(/since entry|from entry|\(In /)
+    end
   end
 end
