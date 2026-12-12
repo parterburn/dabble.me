@@ -455,9 +455,11 @@ private struct StatTile: View {
 /// A calendar year of days as week columns (Sunday on top), like a contribution graph and the
 /// web's. This year's days still to come are outlines only, so the grid shows how much of the year is
 /// left, and it opens with today a few weeks from its right edge. Hold a day for a preview of its
-/// entry, or (a day gone by without one) to write it. Month names along the top, Mon / Wed / Fri down the side. Pinch to make the
-/// squares bigger (easier to tap a day, and near the most, the days' photos) or smaller (more of the
-/// year at once); the size is kept.
+/// entry, or (a day gone by without one) to write it. It opens with the whole year across the width
+/// (on iPhone, small dots, single-letter months and missed days a faint fill). Pinch to make the
+/// dots bigger (easier to tap a day; month names, Mon / Wed / Fri down the side and rings for
+/// missed days from `detailedCell`; near the most, the days' photos), which scrolls; pinch back in
+/// for the whole year again. The size is kept.
 private struct WritingHeatmap: View {
     let year: Int
     let days: Set<String>
@@ -470,18 +472,54 @@ private struct WritingHeatmap: View {
     /// Writes an entry for a day without one, tapped or held down (nil: not offered).
     var onWrite: ((JournalDay) -> Void)?
 
-    @AppStorage("stats.heatmapCell") private var cellSize: Double = 13
+    /// The size pinched to; 0 is the whole year across the width (a new key, so everyone starts
+    /// there rather than at a size pinched to before it fit).
+    @AppStorage("stats.heatmapZoom") private var zoom: Double = 0
     @State private var pinchStart: Double?
+    /// The width the grid has, Mon / Wed / Fri included (measured).
+    @State private var width: CGFloat = 0
+    @ScaledMetric(relativeTo: .caption2) private var weekdayWidth: CGFloat = 24
     @Environment(AppModel.self) private var model
-    private static let sizes = 9.0...32.0
+    private static let largest = 32.0
     private let labelRow: CGFloat = 16
+    private let labelSpacing: CGFloat = 6
 
-    private var cell: CGFloat { CGFloat(cellSize) }
+    /// The dot size that shows every week of the year without scrolling.
+    private var fitCell: CGFloat {
+        guard width > 0 else { return 13 }
+        let columns = Self.columns(in: year)
+        let labelled = Self.fit(width - weekdayWidth - labelSpacing, columns: columns)
+        if labelled >= Self.detailedCell { return min(labelled, Self.largest) }
+        // Too small for the weekday names: the year without them, kept under the size that has them.
+        return min(Self.fit(width, columns: columns), Self.detailedCell - 0.5)
+    }
+    /// The year's week columns (as `weeks` counts them), by arithmetic: this is read for every dot.
+    static func columns(in year: Int) -> Int {
+        // Sakamoto's day of the week for January 1 (0 is Sunday).
+        let y = year - 1
+        let leading = ((y + y / 4 - y / 100 + y / 400 + 1) % 7 + 7) % 7
+        let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+        return (leading + (leap ? 366 : 365) + 6) / 7
+    }
+    /// The dot size for `columns` across `width`, with `gap(for:)` between them.
+    private static func fit(_ width: CGFloat, columns: Int) -> CGFloat {
+        let pitch = width / CGFloat(max(columns, 1))
+        return max(1, pitch >= 5 ? pitch * 0.8 : pitch - 1)
+    }
+    private var cell: CGFloat { zoom > 0 ? min(max(CGFloat(zoom), fitCell), Self.largest) : fitCell }
+    /// From this size up: Mon / Wed / Fri, month names and open rings for the days missed. Below it
+    /// (the whole year on an iPhone) those don't fit, so a missed day is a faint olive dot instead.
+    static let detailedCell: CGFloat = 9
+    private var detailed: Bool { cell >= Self.detailedCell }
     /// Photos show in their days only at the top of the pinch (28 to 32): below it every written
     /// day is the same olive, so the grid reads as the writing pattern at a glance.
-    static let photoCell = 28.0
-    private var showsPhotos: Bool { cellSize >= Self.photoCell }
-    private var gap: CGFloat { max(3, (cell * 0.25).rounded()) }
+    static let photoCell: CGFloat = 28
+    private var showsPhotos: Bool { cell >= Self.photoCell }
+    private var gap: CGFloat { Self.gap(for: cell) }
+    /// A quarter of the dot: whole points from 12 up (3 at 12), down to 1 for the smallest.
+    private static func gap(for cell: CGFloat) -> CGFloat {
+        cell >= 12 ? max(3, (cell * 0.25).rounded()) : max(1, cell * 0.25)
+    }
     /// The open ring of an unwritten day: the dots' 1.5 at their size, thicker as the grid zooms in.
     private var ringWidth: CGFloat { max(1.5, (cell * 0.08 * 2).rounded() / 2) }
 
@@ -523,13 +561,14 @@ private struct WritingHeatmap: View {
     private func monthName(_ key: String) -> String? {
         let parts = key.split(separator: "-")
         guard parts.count == 2, let index = Int(parts[1]), (1...12).contains(index) else { return nil }
-        return Calendar.current.shortMonthSymbols[index - 1].uppercased() // the reader's language
+        // The reader's language; a letter when the whole year is across a phone.
+        return (detailed ? Calendar.current.shortMonthSymbols : Calendar.current.veryShortMonthSymbols)[index - 1].uppercased()
     }
 
     var body: some View {
         let weeks = weeks
-        HStack(alignment: .top, spacing: 6) {
-            weekdayLabels
+        HStack(alignment: .top, spacing: labelSpacing) {
+            if detailed { weekdayLabels }
             ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -552,7 +591,7 @@ private struct WritingHeatmap: View {
                                     Circle()
                                         .fill(fill(for: week[index]))
                                         .overlay {
-                                            if let day = week[index], !(day > today), !days.contains(day.iso) {
+                                            if detailed, let day = week[index], !(day > today), !days.contains(day.iso) {
                                                 Circle().strokeBorder(.tint, lineWidth: ringWidth)
                                             }
                                         }
@@ -599,15 +638,18 @@ private struct WritingHeatmap: View {
             .scrollIndicators(.hidden)
             .onAppear { proxy.scrollTo(restingColumn(in: weeks), anchor: .trailing) }
             // Resizing keeps the same weeks in view (otherwise it jumps to the year's start).
-            .onChange(of: cellSize) { proxy.scrollTo(restingColumn(in: weeks), anchor: .trailing) }
+            .onChange(of: cell) { proxy.scrollTo(restingColumn(in: weeks), anchor: .trailing) }
             }
         }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .simultaneousGesture(
             MagnifyGesture()
                 .onChanged { value in
-                    let start = pinchStart ?? cellSize
+                    let start = pinchStart ?? Double(cell)
                     pinchStart = start
-                    cellSize = min(max(start * value.magnification, Self.sizes.lowerBound), Self.sizes.upperBound)
+                    let size = min(start * value.magnification, Self.largest)
+                    // Back down to the whole year: kept as "fit", so it follows the width.
+                    zoom = size <= Double(fitCell) + 0.25 ? 0 : size
                 }
                 .onEnded { _ in pinchStart = nil }
         )
@@ -635,6 +677,7 @@ private struct WritingHeatmap: View {
                     .frame(height: cell)
             }
         }
+        .frame(width: weekdayWidth, alignment: .trailing)
         .padding(.top, labelRow + 4 + 2)
         .accessibilityHidden(true)
     }
@@ -668,8 +711,10 @@ private struct WritingHeatmap: View {
     private func fill(for day: JournalDay?) -> AnyShapeStyle {
         guard let day else { return AnyShapeStyle(.clear) }
         if days.contains(day.iso) { return AnyShapeStyle(.tint) }
-        // Days still to come are a light grey; the ones that went by unwritten are rings (above).
-        return day > today ? AnyShapeStyle(Color.secondary.opacity(0.14)) : AnyShapeStyle(.clear)
+        // Days still to come are a light grey; the ones that went by unwritten are rings (above), or,
+        // too small for a ring, a faint olive.
+        if day > today { return AnyShapeStyle(Color.secondary.opacity(0.14)) }
+        return detailed ? AnyShapeStyle(.clear) : AnyShapeStyle(.tint.opacity(0.22))
     }
 }
 

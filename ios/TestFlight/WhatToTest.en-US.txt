@@ -1,11 +1,12 @@
-Smoother Journal tabs: switching between Media's Photos and Songs (or back to Media from another tab) no longer jumps or reloads, and the Photos / Songs switch sits closer under the main tabs.
+The Stats day grid now opens with the whole year across the screen, no scrolling. On iPhone the dots are small, so missed days are a faint olive dot instead of a ring, months are single letters and the Mon / Wed / Fri labels step aside. Pinch to zoom in as before.
 
-Journal tabs
-- Open Journal > Media and wait for your photos. Tap Songs: the Photos / Songs switch stays put right under Entries / Media / Stats, and nothing jumps to the middle of the screen.
-- The very first time Songs (or Photos) opens, a spinner shows under the switch until it loads. After that, tap back and forth: your songs and photos show at once, with no spinner.
-- Go to Entries or Stats and back to Media: the photos or songs are still there straight away.
-- Add, edit or delete an entry with a photo or song, then come back to Media: it shows the change within a moment (what was there stays in view while it reloads).
-- The gap between the main tabs and the Photos / Songs switch is small, about the same as the space around the switch.
-- Sign out and back in (or into another account): Media shows only that account's photos and songs.
-
-Check on iPhone, iPad and Mac.
+Stats day grid
+- Open Journal > Stats: January to December all fit across, with today's week near the right edge. Nothing scrolls sideways.
+- Written days are solid olive, missed days a faint olive, days still to come a light grey.
+- Pinch out: the dots grow and the grid scrolls again. Past a point, Mon / Wed / Fri, month names and the open rings for missed days come back. Pinch all the way out: photos show in their days.
+- Pinch back in: it stops at the whole year, not smaller.
+- Leave Stats and come back, or quit the app: the grid opens at the size you left it.
+- Tap a written day in the full-year view: it opens (a tap a little off still finds the nearest written day). Hold a day: its preview shows.
+- Pick an earlier year from the year menu: it fits across too.
+- Rotate the iPhone, and try iPad and Mac: the year fits the wider width, with labels and rings when there's room.
+- Larger Text turned up: the year still fits without scrolling.

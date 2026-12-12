@@ -86,7 +86,7 @@ final class JournalViewsTests: XCTestCase {
 
     func testJournalStatsAndPhotos() throws {
         // The default square size, whatever an earlier run pinched it to (the tap below is measured).
-        let app = launch(["-stats.heatmapCell", "13"])
+        let app = launch(["-stats.heatmapZoom", "13"])
         let journal = tab(app, "Journal")
         XCTAssertTrue(journal.waitForExistence(timeout: 15))
         journal.tap()
@@ -1296,7 +1296,7 @@ final class JournalViewsTests: XCTestCase {
     /// Under the tiles, Stats is one year at a time: picking another from the year's menu turns the
     /// grid, the months and the hashtags to it. A month held in the bars is named in full.
     func testStatsFollowTheYearPicked() throws {
-        let app = launch(["-stats.heatmapCell", "13"])
+        let app = launch(["-stats.heatmapZoom", "13"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         let thisYear = Calendar.current.component(.year, from: .now)
@@ -1344,7 +1344,7 @@ final class JournalViewsTests: XCTestCase {
     /// A day held down in the year's grid: its entry in a preview with Open, or, for a day gone by
     /// without one, "Nothing written on this day." with Write Entry (the composer, on that day).
     func testHoldingADayInTheGridShowsItOrOffersToWriteIt() throws {
-        let app = launch(["-stats.heatmapCell", "13"])
+        let app = launch(["-stats.heatmapZoom", "13"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         let calendar = Calendar(identifier: .gregorian)
@@ -2517,7 +2517,7 @@ final class JournalViewsTests: XCTestCase {
         snap("stats-from-today-corner")
         app.terminate()
 
-        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES", "-stats.heatmapCell", "13"])
+        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES", "-stats.heatmapZoom", "13"])
         let rewind = app.buttons["\(year) Rewind"]
         XCTAssertTrue(rewind.waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists)
