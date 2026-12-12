@@ -218,6 +218,19 @@ struct SameDayEntries: Decodable, Sendable {
     let entries: [EntrySummary]
 }
 
+/// GET /api/v1/entries/day?date=YYYY-MM-DD: one calendar day, for an open entry's arrows,
+/// which step a day at a time. Its entry (nil on a day without one), the nearest entries before
+/// and after it, and its date in other years (On This Day).
+struct DayPage: Decodable, Sendable {
+    let date: String
+    let entry: EntryDetail?
+    let previousEntry: EntryNeighbour?
+    let nextEntry: EntryNeighbour?
+    let sameDay: SameDayEntries
+
+    var day: JournalDay? { JournalDay(date) }
+}
+
 struct DatedHashtag: Decodable, Sendable, Hashable, Identifiable {
     let tag: String
     let date: String
@@ -395,6 +408,13 @@ struct JournalDay: Hashable, Sendable, Comparable {
     }
 
     var monthKey: String { String(iso.prefix(7)) }
+
+    /// The day `days` calendar days later (earlier, when negative).
+    func adding(days: Int) -> JournalDay? {
+        guard let moved = Self.utc.date(byAdding: .day, value: days, to: date) else { return nil }
+        let parts = Self.utc.dateComponents([.year, .month, .day], from: moved)
+        return JournalDay(String(format: "%04d-%02d-%02d", parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1))
+    }
 
     func formatted(_ style: Date.FormatStyle) -> String {
         var style = style

@@ -908,6 +908,14 @@ final class AppModel {
         try? await api.get("api/v1/entries/\(entryID)/same_day")
     }
 
+    /// One calendar day, for an open entry's arrows: its entry or none, the entries either side
+    /// of it, and On This Day.
+    func day(_ day: JournalDay) async throws -> DayPage {
+        let page: DayPage = try await api.get("api/v1/entries/day", query: ["date": day.iso])
+        if let entry = page.entry { upsert(entry.summary) }
+        return page
+    }
+
     func stats() async throws -> JournalStats {
         try await api.get("api/v1/stats")
     }

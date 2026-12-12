@@ -4,6 +4,9 @@ import SwiftUI
 /// swipe left for its actions (reflect, edit, delete).
 struct EntryDetailView: View {
     let entryID: Int
+    /// Open on this day (YYYY-MM-DD) rather than the entry: a day without one, carried over from
+    /// the entry pane when the screen folds or the pane is rebuilt.
+    var startDay: String? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -42,6 +45,15 @@ struct EntryDetailView: View {
     @State private var playerHidden = true
     /// The entry's calendar day in other years: On This Day, under it.
     @State private var sameDay: SameDayEntries?
+    /// Which entry (and plan) `sameDay` was loaded for: a day stepped to brings its own, so it
+    /// isn't asked for again.
+    @State private var sameDayLoadedFor: String?
+    /// A day without an entry, stepped to with the arrows: shown in place of the entry (kept
+    /// underneath) until the arrows reach a day with one, or one is written for it.
+    @State private var blankDay: DayPage?
+    /// The + on a day without an entry: the composer, on that day.
+    @State private var writingDay: StatsDay?
+    @State private var openedStartDay = false
     /// Scrolled down into On This Day (its heading has gone under the bar), and an entry opened from it.
     @State private var reading = ReadingSpot()
     @State private var opened: EntryRoute?
@@ -59,9 +71,37 @@ struct EntryDetailView: View {
     /// to a day that had one.
     private var id: Int { entry?.id ?? entryID }
 
+    /// The calendar day on screen: the entry's, or the day without one that the arrows reached.
+    private var shownDay: JournalDay? { blankDay != nil ? blankDay?.day : entry?.day }
+
+    /// Today, by the journal's clock.
+    private var today: JournalDay { model.today?.day ?? JournalDay(localDate: .now) }
+
+    /// The nearest entry before the day on screen (the left arrow has somewhere to go).
+    private var earlierEntry: EntryNeighbour? {
+        if let blankDay { return blankDay.previousEntry }
+        return entry?.previousEntry
+    }
+
+    /// The right arrow goes on a day at a time up to today (and past it only to an entry that's
+    /// dated later).
+    private var canStepForward: Bool {
+        guard let day = shownDay else { return false }
+        if day < today { return true }
+        if let blankDay { return blankDay.nextEntry != nil }
+        return entry?.nextEntry != nil
+    }
+
+    /// The key `sameDay` is loaded under for an entry.
+    private func onThisDayKey(for entry: EntryDetail) -> String {
+        "\(entry.id)|\(entry.date)|\(model.me?.isPro == true)"
+    }
+
     var body: some View {
         Group {
-            if let entry {
+            if let blankDay {
+                blankPage(blankDay)
+            } else if let entry {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         // The entry that was opened is on the page's own background (white, in
@@ -110,8 +150,7 @@ struct EntryDetailView: View {
                                 }
                             }
                         if let sameDay, hasOnThisDay {
-                            SameDaySection(entry: entry, sameDay: sameDay, reading: reading,
-                                           today: model.today?.day ?? JournalDay(localDate: .now)) { opened = EntryRoute(id: $0) }
+                            SameDaySection(sameDay: sameDay, reading: reading, today: today) { opened = EntryRoute(id: $0) }
                                 // (Each of its rows: from the leading edge of the column, as
                                 // the entry is. Without the alignment its heading sat centered.)
                                 .frame(maxWidth: 680, alignment: .leading)
@@ -159,18 +198,22 @@ struct EntryDetailView: View {
                 }
                 // Again when the entry moves to another day, or the account turns PRO (bought from
                 // On This Day's upsell line) so the teaser gives way to the entries.
-                .task(id: "\(entry.id)|\(entry.date)|\(model.me?.isPro == true)") {
+                .task(id: onThisDayKey(for: entry)) {
+                    let key = onThisDayKey(for: entry)
+                    // A day stepped to with the arrows came with its On This Day.
+                    guard sameDayLoadedFor != key else { return }
                     let loaded = await model.sameDay(as: entry.id)
                     // Still this entry's (it can change while the answer's on its way).
                     if !Task.isCancelled, self.entry?.id == entry.id {
                         sameDay = loaded
+                        sameDayLoadedFor = key
                         // Only the months still listed (the day can change, and its list with it).
                         reading.passedMonths.formIntersection(loaded?.entries.map(\.id) ?? [])
                         if reading.passedMonths.isEmpty, loaded?.entries.isEmpty != false { reading.headingPassed = false }
                     }
                 }
                 .id(entry.id) // each entry starts at its top (the title's swipe steps between them)
-                .overlay(alignment: .bottom) { floatingActions(for: entry) }
+                .overlay(alignment: .bottom) { floatingActions(reflecting: entry) }
                 .modifier(PullToReflect(action: canReflect(entry) ? { await reflect(on: entry) } : nil))
                 .overlay {
                     if let textSizeHUD {
@@ -207,21 +250,50 @@ struct EntryDetailView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(entry?.day?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
+        .navigationTitle(shownDay?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
         .navigationBarTitleDisplayMode(.inline)
         // The arrow held: everywhere there is to go back to, once that's more than one place.
         .slabBackButton(trail: trail.reversed(), shown: !isPaneRoot)
         .toolbar {
-            if let entry {
+            if let blankDay {
+                ToolbarItem(placement: .principal) {
+                    EntryTitle(reading: reading, hasOnThisDay: hasOnThisDay) {
+                        onThisDayTitle
+                    } date: {
+                        dateTitle(for: blankDay.day, fallback: blankDay.date)
+                    }
+                }
+                // No entry to edit: the pencil's place is a +, to write one for this day.
+                if model.me?.canWrite != false, let day = blankDay.day {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { writingDay = StatsDay(day: day) } label: { appIcon("slab-plus") }
+                            .accessibilityLabel("Write an Entry for This Day")
+                    }
+                }
+            }
+            if blankDay == nil, let entry {
                 // Down in On This Day, the bar says so in place of the entry's date.
                 ToolbarItem(placement: .principal) {
                     EntryTitle(reading: reading, hasOnThisDay: hasOnThisDay) {
                         onThisDayTitle
                     } date: {
-                        dateTitle(for: entry)
+                        dateTitle(for: entry.day, fallback: entry.date)
                     }
                 }
                 ToolbarItem(placement: .primaryAction) { editButton(for: entry) }
+            }
+        }
+        .sheet(item: $writingDay) { writing in
+            ComposeView(mode: .new, day: writing.day) { saved in
+                // The day's On This Day is the new entry's too (unless its date was changed).
+                if saved.date == writing.day.iso, sameDay != nil {
+                    sameDayLoadedFor = onThisDayKey(for: saved)
+                } else {
+                    sameDay = nil
+                    sameDayLoadedFor = nil
+                }
+                entry = saved
+                blankDay = nil
             }
         }
         .sheet(isPresented: $showingActions, onDismiss: {
@@ -263,8 +335,16 @@ struct EntryDetailView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: swipeArmed) { _, armed in armed }
         .sensoryFeedback(.selection, trigger: textSize)
         .disabled(isDeleting)
-        .task { await load() }
-        .modifier(FollowsSavesAndPane(entry: $entry, isPaneRoot: isPaneRoot))
+        .task {
+            if let startDay, !openedStartDay, let day = JournalDay(startDay) {
+                openedStartDay = true
+                await open(day, forward: false)
+                if blankDay != nil || entry != nil { return }
+            }
+            await load()
+        }
+        .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot,
+                                      isStackRoot: entryPane == nil && backTrail.isEmpty))
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -272,9 +352,9 @@ struct EntryDetailView: View {
             songPlays = 0
             playerHidden = true
         }
-        .task(id: entry?.imageProcessing) {
+        .task(id: "\(entry?.imageProcessing == true)|\(blankDay == nil)") {
             // Swap the placeholder for the finished photo/collage as soon as it's ready.
-            while entry?.imageProcessing == true, !Task.isCancelled {
+            while entry?.imageProcessing == true, blankDay == nil, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(4))
                 await load()
             }
@@ -398,8 +478,60 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Swiping the title: the entry before this one by date (a swipe right, as if pulling it in
-    /// from the left) or the one after (a swipe left), in place.
+    /// The arrows, and swiping the title: the calendar day before this one (a swipe right, as if
+    /// pulling it in from the left) or the one after (a swipe left), in place, whether or not it
+    /// has an entry. So On This Day can be leafed through a day at a time.
+    private func stepDay(_ offset: Int) async {
+        guard !isStepping, let from = shownDay else { return }
+        // Older journals have a few days with two entries: the day's other one comes first.
+        if blankDay == nil, let entry, let same = offset < 0 ? entry.previousEntry : entry.nextEntry, same.date == entry.date {
+            await step(to: same)
+            return
+        }
+        guard let day = from.adding(days: offset) else { return }
+        await open(day, forward: offset > 0)
+    }
+
+    /// A day in place: its entry, or a page saying it has none. Going forward onto a day with
+    /// two entries, the earlier one first (the server's is the later; going back reaches both).
+    private func open(_ day: JournalDay, forward: Bool) async {
+        guard !isStepping else { return }
+        isStepping = true
+        defer { isStepping = false }
+        do {
+            let page = try await model.day(day)
+            if forward, let shown = page.entry, let earlier = shown.previousEntry, earlier.date == shown.date {
+                show(page, entry: try await model.entry(id: earlier.id))
+            } else {
+                show(page)
+            }
+        } catch is CancellationError {
+        } catch {
+            actionError = error.localizedDescription
+        }
+    }
+
+    /// A day the arrows reached: its entry, or a page saying it has none.
+    private func show(_ page: DayPage, entry chosen: EntryDetail? = nil) {
+        playerHidden = true
+        reading.headingPassed = false
+        reading.passedMonths = []
+        showsRelativeDate = false
+        actionsHidden = false
+        withAnimation(.easeInOut(duration: 0.2)) {
+            sameDay = page.sameDay
+            if let shown = chosen ?? page.entry {
+                entry = shown
+                blankDay = nil
+                sameDayLoadedFor = onThisDayKey(for: shown)
+            } else {
+                blankDay = page
+            }
+        }
+    }
+
+    /// An entry by id, in place: one of a day's two entries, or the nearest entry from a day
+    /// without one.
     private func step(to neighbour: EntryNeighbour?) async {
         guard let neighbour, !isStepping else { return }
         isStepping = true
@@ -410,18 +542,23 @@ struct EntryDetailView: View {
             // On This Day is the entry's own: the one left behind's doesn't show under this one
             // while its own loads.
             sameDay = nil
+            sameDayLoadedFor = nil
             reading.headingPassed = false
             reading.passedMonths = []
             showsRelativeDate = false
-            withAnimation(.easeInOut(duration: 0.2)) { entry = other }
+            actionsHidden = false
+            withAnimation(.easeInOut(duration: 0.2)) {
+                entry = other
+                blankDay = nil
+            }
         } catch is CancellationError {
         } catch {
             actionError = error.localizedDescription
         }
     }
 
-    private func jumpToADay(from entry: EntryDetail) {
-        model.dayPickerOpensOn = entry.day
+    private func jumpToADay(from day: JournalDay?) {
+        model.dayPickerOpensOn = day
         model.showsDayPicker = true
     }
 
@@ -443,11 +580,10 @@ struct EntryDetailView: View {
         .transition(.opacity)
     }
 
-    /// Tap: the date or how long ago it was. Swipe: the entry before or after. Hold: Jump to a Day.
-    private func dateTitle(for entry: EntryDetail) -> some View {
-        let full = entry.day?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? entry.date
-        let today = model.today?.day ?? JournalDay(localDate: .now)
-        let relative = entry.day.map { $0.ago(from: today) } ?? full
+    /// Tap: the date or how long ago it was. Swipe: the day before or after. Hold: Jump to a Day.
+    private func dateTitle(for day: JournalDay?, fallback: String) -> some View {
+        let full = day?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? fallback
+        let relative = day.map { $0.ago(from: today) } ?? full
         return Text(showsRelativeDate ? relative : full)
             .font(.headline)
             .foregroundStyle(.tint) // olive, like the dates over entries elsewhere
@@ -463,35 +599,42 @@ struct EntryDetailView: View {
             // Held: Jump to a Day's calendar, on this entry's month.
             .onLongPressGesture(minimumDuration: 0.45) {
                 HoldHaptic.play()
-                jumpToADay(from: entry)
+                jumpToADay(from: day)
             }
             .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
                 guard abs(drag.translation.width) > abs(drag.translation.height) * 1.5 else { return }
-                Task { await step(to: drag.translation.width > 0 ? entry.previousEntry : entry.nextEntry) }
+                if drag.translation.width > 0 {
+                    guard earlierEntry != nil else { return }
+                    Task { await stepDay(-1) }
+                } else {
+                    guard canStepForward else { return }
+                    Task { await stepDay(1) }
+                }
             })
             .accessibilityElement()
-            .accessibilityLabel(entry.day?.long ?? entry.date)
+            .accessibilityLabel(day?.long ?? fallback)
             .accessibilityValue(relative)
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Switches between the date and how long ago it was. Swipe for the entry before or after.")
+            .accessibilityHint("Switches between the date and how long ago it was. Swipe for the day before or after.")
             .accessibilityAction { toggleDate() }
-            .accessibilityAction(named: "Jump to a Day") { jumpToADay(from: entry) }
-            .accessibilityAction(named: "Previous Entry") { Task { await step(to: entry.previousEntry) } }
-            .accessibilityAction(named: "Next Entry") { Task { await step(to: entry.nextEntry) } }
+            .accessibilityAction(named: "Jump to a Day") { jumpToADay(from: day) }
+            .accessibilityAction(named: "Previous Day") { if earlierEntry != nil { Task { await stepDay(-1) } } }
+            .accessibilityAction(named: "Next Day") { if canStepForward { Task { await stepDay(1) } } }
             .animation(.easeOut(duration: 0.3), value: showsRelativeDate)
     }
 
-    /// The entry before, Reflect and the entry after, in one group at the bottom's middle (over
+    /// The day before, Reflect and the day after, in one group at the bottom's middle (over
     /// the song player when there is one): the obvious way to do what a pull down and a swipe on
-    /// the date also do. Without Apple Intelligence it's just the two arrows; an arrow with
-    /// nowhere to go is dimmed, so the group keeps its shape.
-    private func floatingActions(for entry: EntryDetail) -> some View {
+    /// the date also do. Without Apple Intelligence (or an entry) it's just the two arrows; an
+    /// arrow with nowhere to go (no entry before; nothing after today) is dimmed, so the group
+    /// keeps its shape.
+    private func floatingActions(reflecting entry: EntryDetail?) -> some View {
         HStack(spacing: 0) {
-            floatingAction("slab-angle-left", "Previous Entry", isOn: entry.previousEntry != nil) { await step(to: entry.previousEntry) }
-            if canReflect(entry) {
+            floatingAction("slab-angle-left", "Previous Day", isOn: earlierEntry != nil) { await stepDay(-1) }
+            if let entry, canReflect(entry) {
                 floatingAction("slab-sparkles", "Reflect on This Entry") { await reflect(on: entry) }
             }
-            floatingAction("slab-angle-right", "Next Entry", isOn: entry.nextEntry != nil) { await step(to: entry.nextEntry) }
+            floatingAction("slab-angle-right", "Next Day", isOn: canStepForward) { await stepDay(1) }
         }
         .padding(.horizontal, 6)
         .modifier(GlassCapsule())
@@ -518,6 +661,102 @@ struct EntryDetailView: View {
         .opacity(isOn ? 1 : 0.3)
         .disabled(!isOn || isStepping)
         .accessibilityLabel(name)
+    }
+
+    /// A day without an entry, reached with the arrows: a light grey line saying so, then the
+    /// day's On This Day. With no other years either, the way to the nearest entries.
+    private func blankPage(_ page: DayPage) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("No entry for this day")
+                        .font(.system(.body, design: fontStyle.design))
+                        .foregroundStyle(.tertiary)
+                    if page.sameDay.count == 0 {
+                        nearestEntries(page)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 16)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                // White, as an entry's page is, up under the bar; Paper follows with On This Day.
+                .background(Color(.systemBackground))
+                .background(alignment: .top) {
+                    Color(.systemBackground)
+                        .ignoresSafeArea(.container, edges: .horizontal)
+                        .frame(height: 1200)
+                        .offset(y: -1200)
+                }
+                .overlay(alignment: .bottom) {
+                    if hasOnThisDay {
+                        Rectangle().fill(.quaternary).frame(height: 1)
+                            .ignoresSafeArea(.container, edges: .horizontal)
+                    }
+                }
+                if let sameDay, hasOnThisDay {
+                    SameDaySection(sameDay: sameDay, reading: reading, today: today) { opened = EntryRoute(id: $0) }
+                        .frame(maxWidth: 680, alignment: .leading)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.bottom, 64)
+        }
+        .background(hasOnThisDay ? Color("Paper") : Color(.systemBackground))
+        .modifier(TopBarExtension {
+            PinnedMonth(reading: reading, entries: sameDay?.entries ?? [], today: today)
+        })
+        .navigationDestination(item: $opened) {
+            EntryDetailView(entryID: $0.id)
+                .environment(\.backTrail, trail + [BackStep(title: page.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? page.date) { opened = nil }])
+        }
+        // Bought PRO from On This Day's upsell line: the teaser gives way to the entries.
+        .task(id: model.me?.isPro == true) {
+            guard let day = page.day, (model.me?.isPro == true) != page.sameDay.available,
+                  let fresh = try? await model.day(day), !Task.isCancelled, blankDay?.date == fresh.date else { return }
+            show(fresh)
+        }
+        .id(page.date) // each day starts at its top
+        .overlay(alignment: .bottom) { floatingActions(reflecting: nil) }
+    }
+
+    /// Jump to the nearest entry before and after a day that has nothing to show.
+    @ViewBuilder
+    private func nearestEntries(_ page: DayPage) -> some View {
+        if page.previousEntry != nil || page.nextEntry != nil {
+            HStack(spacing: 10) {
+                if let earlier = page.previousEntry {
+                    jumpButton(to: earlier, title: "Previous Entry", icon: "slab-angle-left", leading: true)
+                }
+                if let later = page.nextEntry {
+                    jumpButton(to: later, title: "Next Entry", icon: "slab-angle-right", leading: false)
+                }
+            }
+        }
+    }
+
+    private func jumpButton(to neighbour: EntryNeighbour, title: String, icon: String, leading: Bool) -> some View {
+        let date = neighbour.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? neighbour.date
+        let arrow = appIcon(icon).resizable().scaledToFit().frame(width: 11, height: 11)
+        return Button {
+            Task {
+                if let day = neighbour.day { await open(day, forward: !leading) } else { await step(to: neighbour) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                if leading { arrow }
+                VStack(alignment: leading ? .leading : .trailing, spacing: 1) {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Text(date).font(.caption).foregroundStyle(.secondary)
+                }
+                if !leading { arrow }
+            }
+            .padding(.vertical, 2)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isStepping)
+        .accessibilityLabel("Jump to \(title), \(neighbour.day?.long ?? neighbour.date)")
     }
 
     private func toggleDate() {
@@ -678,7 +917,6 @@ private struct EntryBody: View {
 /// entry isn't drowned out by a long one from another year; a tap opens it. A free account sees
 /// how many would be there (On This Day is PRO).
 private struct SameDaySection: View {
-    let entry: EntryDetail
     let sameDay: SameDayEntries
     /// How far down On This Day the page has been read (the bar follows it).
     let reading: ReadingSpot
@@ -1486,9 +1724,14 @@ private struct PullToReflect: ViewModifier {
 /// `EntryDetailView.body`'s chain short for the type checker).
 private struct FollowsSavesAndPane: ViewModifier {
     @Binding var entry: EntryDetail?
+    /// The day without an entry on screen, if that's what the arrows reached.
+    let blankDate: String?
     let isPaneRoot: Bool
+    /// Pushed straight onto a list's stack (not opened from another entry's On This Day).
+    let isStackRoot: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.entryPane) private var entryPane
+    @Environment(\.pushedEntry) private var pushedEntry
 
     func body(content: Content) -> some View {
         content
@@ -1501,6 +1744,12 @@ private struct FollowsSavesAndPane: ViewModifier {
             // day, so folding carries that one over and its row is the tinted one.
             .onChange(of: entry?.id) { _, id in
                 if isPaneRoot, let id { entryPane?.showing(id) }
+                if isStackRoot, let id { pushedEntry?.showing(id, blankDate) }
+            }
+            // And when it's a day without an entry, which day (so folding opens that day).
+            .onChange(of: blankDate) { _, date in
+                if isPaneRoot { entryPane?.showingDay(date) }
+                if isStackRoot, let id = entry?.id { pushedEntry?.showing(id, date) }
             }
     }
 }

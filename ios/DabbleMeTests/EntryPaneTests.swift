@@ -34,6 +34,33 @@ struct EntryPaneRoutingTests {
         #expect(path.isEmpty)
     }
 
+    /// A day without an entry that the pane's arrows reached goes with it onto the stack and back.
+    @Test func foldingKeepsAnEmptyDay() {
+        var routing = EntryPaneRouting()
+        var path = NavigationPath()
+        routing.open(EntryRoute(id: 7), wide: true, path: &path)
+        routing.showingDay("2024-06-21")
+        #expect(routing.openDay == "2024-06-21")
+        routing.widthChanged(wide: false, path: &path)
+        #expect(routing.pushed == EntryRoute(id: 7, day: "2024-06-21"))
+        routing.widthChanged(wide: true, path: &path)
+        #expect(routing.openDay == "2024-06-21")
+        // Back on an entry: no day to carry.
+        routing.showingDay(nil)
+        #expect(routing.openDay == nil)
+    }
+
+    /// Stepping while folded: unfolding opens where the arrows got to, not the day folded on.
+    @Test func unfoldingFollowsStepsOnTheStack() {
+        var routing = EntryPaneRouting()
+        var path = NavigationPath()
+        routing.open(EntryRoute(id: 3), wide: false, path: &path)
+        routing.pushedShowing(id: 3, day: "2024-06-22")
+        routing.widthChanged(wide: true, path: &path)
+        #expect(routing.paneEntry == EntryRoute(id: 3, day: "2024-06-22"))
+        #expect(routing.openDay == "2024-06-22")
+    }
+
     @Test func unfoldingMovesAPushedEntryIntoThePane() {
         var routing = EntryPaneRouting()
         var path = NavigationPath()

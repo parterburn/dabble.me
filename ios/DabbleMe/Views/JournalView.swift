@@ -2,6 +2,9 @@ import SwiftUI
 
 struct EntryRoute: Hashable {
     let id: Int
+    /// A day without an entry that the entry's arrows had reached (YYYY-MM-DD): it opens on that
+    /// day, not the entry (carried across folding and unfolding).
+    var day: String? = nil
 }
 
 /// The Journal tab's views, picked from the menu on its title, in the menu's order: Stats is
@@ -88,7 +91,10 @@ struct JournalView: View {
             modeContent
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
-                .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id) }
+                .navigationDestination(for: EntryRoute.self) {
+                    EntryDetailView(entryID: $0.id, startDay: $0.day)
+                        .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                }
                 .toolbar {
                     // The "me" mark, always in view.
                     if #available(iOS 26.0, *) {

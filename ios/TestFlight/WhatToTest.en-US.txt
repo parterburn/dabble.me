@@ -1,12 +1,14 @@
-The Plan screen says what PRO gets you, for App Review (guideline 3.1.2(c)): a list of what Dabble Me PRO includes, each plan's title, price and length, and the renewal terms in full.
+An open entry's arrows now step one calendar day at a time, instead of jumping to the next entry wherever it falls. Days without an entry show up too, so you can leaf through On This Day a day at a time.
 
-Plan (needs a Free account: Settings > Plan, or tap Search or Stats)
-- "Dabble Me PRO includes" lists search, On This Day, Stats and the year in review, photos, editing and links, the email on your chosen days, and AI assistant connections.
-- Each plan button shows its name (PRO Yearly, PRO Monthly), the trial if you're eligible ("2 weeks free, then $39.99 a year"), and a line like "1-year subscription, renews automatically".
-- The renewal terms under Restore Purchases show in full on iPhone and iPad: no "…" at the end.
-- The old one-line summary above the plans is gone; the list replaces it.
-- Terms of Use and Privacy Policy still open the right pages, and Restore Purchases still works on its own.
+Stepping by day
+- Open any entry and tap the left arrow at the bottom: it goes to the day before, whether or not you wrote that day. The right arrow goes to the day after, up to today.
+- Swiping the date in the title does the same (right for the day before, left for the day after).
+- The left arrow dims once there's no entry earlier than the day you're on.
 
-PRO paywalls
-- On a Free account, tap Search, Stats, or the photo button while writing: the sheet shows the same list and plans, and nothing is cut off.
-- Text size: try the largest Dynamic Type size; the list and buttons grow instead of truncating.
+A day without an entry
+- It says "No entry for this day" in light gray, and the pencil at the top right is a + instead. Tap it to write an entry for that day; once saved, the page shows it.
+- Under it, that date's entries from other years (On This Day), as under an entry. Tap one to open it; Back returns to the empty day.
+- With nothing in other years either, two buttons jump to the nearest entry before and after, with their dates.
+- Free accounts see the On This Day teaser line on empty days, as under entries.
+
+Check on iPhone, and in the side-by-side pane on iPad, iPhone Duo (open) and Mac: stepping through empty days stays in the pane, and picking another entry on the left still replaces it.
