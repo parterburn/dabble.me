@@ -216,7 +216,6 @@ struct JournalView: View {
                           accessibilityName: "Media", compact: true) { picked in
                 if picked != mode { mode = picked }
             }
-            .frame(maxWidth: 220)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
             .background(.bar)
@@ -560,9 +559,10 @@ private final class OnScreenRows {
     var days: [Int: String] = [:]
 }
 
-/// A row of segments on a sliding olive thumb: the Journal's views in its title bar, and
-/// Media's Photos and Songs under it. (The app's own control, not a system segmented picker:
-/// that can't show the one that's on in olive.)
+/// A row of equal segments on a sliding thumb: the Journal's views in its title bar (olive),
+/// and Media's Photos and Songs under it (`compact`: smaller, with a gray thumb, so it reads as
+/// second to the bar's). (The app's own control, not a system segmented picker: that can't
+/// show the one that's on in olive.)
 private struct SegmentPicker<Item: Hashable & Identifiable>: View {
     let items: [Item]
     let selected: Item
@@ -571,7 +571,7 @@ private struct SegmentPicker<Item: Hashable & Identifiable>: View {
     let icon: (Item) -> String
     let identifier: (Item) -> String
     let accessibilityName: String
-    /// Smaller, for the row under the bar.
+    /// Smaller and gray, for the row under the bar.
     var compact = false
     let pick: (Item) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -582,7 +582,7 @@ private struct SegmentPicker<Item: Hashable & Identifiable>: View {
     private var iconsOnly: Bool { sizeClass == .compact && typeSize > .xLarge }
 
     var body: some View {
-        HStack(spacing: 0) {
+        EqualWidthHStack {
             ForEach(items) { option in
                 let isOn = option == selected
                 Button { pick(option) } label: {
@@ -599,12 +599,12 @@ private struct SegmentPicker<Item: Hashable & Identifiable>: View {
                                 .minimumScaleFactor(0.8)
                         }
                     }
-                    .foregroundStyle(isOn ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, minHeight: compact ? 26 : 30)
+                    .foregroundStyle(isOn && !compact ? AnyShapeStyle(Color("OnAccent")) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, compact ? 12 : 14)
+                    .frame(maxWidth: .infinity, minHeight: compact ? 24 : 30)
                     .background {
                         if isOn {
-                            Capsule().fill(.tint)
+                            Capsule().fill(compact ? AnyShapeStyle(Color.primary.opacity(0.16)) : AnyShapeStyle(.tint))
                                 .matchedGeometryEffect(id: "thumb", in: namespace)
                         }
                     }
@@ -617,14 +617,39 @@ private struct SegmentPicker<Item: Hashable & Identifiable>: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.primary.opacity(0.07)))
-        // Tall enough to hit easily; the title bar's is as wide as the bar allows between the
-        // mark and +.
-        .frame(minHeight: compact ? 36 : 44)
-        .frame(maxWidth: 300)
+        .background(Capsule().fill(Color.primary.opacity(compact ? 0.06 : 0.07)))
+        // Tall enough to hit easily (the frame, not the drawn capsule).
+        .frame(minHeight: compact ? 32 : 44)
+        .contentShape(.rect)
         .animation(.snappy(duration: 0.25), value: selected)
         .sensoryFeedback(.selection, trigger: selected)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityName)
+    }
+}
+
+/// Lays segments side by side, each as wide as the widest one wants, so the thumb is the same
+/// size on every segment. Narrower than that on offer, they share the width equally.
+private struct EqualWidthHStack: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = segmentWidth(proposal: proposal, subviews: subviews)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height }.max() ?? 0
+        return CGSize(width: width * CGFloat(subviews.count), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let width = bounds.width / CGFloat(subviews.count)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + width * CGFloat(index), y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: width, height: bounds.height))
+        }
+    }
+
+    private func segmentWidth(proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        guard let offered = proposal.width, offered.isFinite else { return widest }
+        return min(widest, offered / CGFloat(subviews.count))
     }
 }
