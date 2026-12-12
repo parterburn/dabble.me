@@ -1,0 +1,16 @@
+<% title "Edit template — Dabble me." %>
+<% content_for :tailwind, true %>
+
+<div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8">
+  <header class="mb-8">
+    <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Edit template</h1>
+  </header>
+
+  <section class="card p-6 sm:p-8">
+    <%= render "form", template: @template %>
+  </section>
+
+  <p class="mt-8">
+    <%= link_to "← Entry templates", entry_templates_path, class: "text-sm text-muted hover:text-primary" %>
+  </p>
+</div>

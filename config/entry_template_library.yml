@@ -1,0 +1,112 @@
+# Entry templates anyone can add from Settings (EntryTemplateLibrary): iOS (GET
+# /api/v1/entry_template_library) and the web (/settings/templates).
+#
+# The words are ours. A method someone is known for is credited by name only, with no link
+# and nothing quoted from them beyond a short public-domain line (Franklin's questions).
+#
+# body: one line per line of the template. A line wrapped in ** is bold. An empty line is room
+# to write. Keys never change once shipped: an account's copy remembers which one it came from.
+- key: one-one-one
+  name: One-One-One
+  credit: Sahil Bloom
+  blurb: Two minutes a day. One win, one point of tension, one thing you're grateful for.
+  body: |
+    **One win**
+
+    **One point of tension**
+
+    **One thing I'm grateful for**
+
+- key: quad-check
+  name: Quad Check
+  credit: The Hoffman Process
+  blurb: Check in with all four parts of you, how each is doing and what it needs today.
+  body: |
+    **Body: how does it feel, and what does it need?**
+
+    **Feelings: what's here right now?**
+
+    **Mind: what's it busy with?**
+
+    **Spirit: what would feel meaningful today?**
+
+- key: three-good-things
+  name: Three Good Things
+  credit: Martin Seligman
+  blurb: Three things that went well, and why each one happened. Small counts.
+  body: |
+    **Three good things, and why they happened**
+    1.
+    2.
+    3.
+
+- key: evening-review
+  name: Evening Review
+  credit: Seneca and the Stoics
+  blurb: Look back on the day without judging it, then set up tomorrow.
+  body: |
+    **What did I do well today?**
+
+    **Where did I fall short?**
+
+    **What will I do differently tomorrow?**
+
+- key: daily-examen
+  name: Daily Examen
+  credit: Ignatius of Loyola
+  blurb: Notice where the day gave you energy and where it took it away.
+  body: |
+    **What am I thankful for today?**
+
+    **When did I feel most alive?**
+
+    **When did I feel drained, or least like myself?**
+
+    **What do I want to carry into tomorrow?**
+
+- key: rose-bud-thorn
+  name: Rose, Bud, Thorn
+  blurb: A highlight, something just starting, and something that was hard.
+  body: |
+    **Rose: the best part of the day**
+
+    **Bud: something starting to grow**
+
+    **Thorn: something that was hard**
+
+- key: bookends
+  name: Morning and Evening
+  credit: Inspired by the Five Minute Journal
+  blurb: A few lines when you wake up, a few more before bed, in the same entry.
+  body: |
+    **Morning**
+    **I'm grateful for**
+
+    **Today will be great if**
+
+    **Evening**
+    **Highlights**
+
+    **What I'd do differently**
+
+- key: franklin
+  name: Franklin's Two Questions
+  credit: Benjamin Franklin
+  blurb: The two questions Franklin asked himself every day, one each morning and evening.
+  body: |
+    **Morning: what good shall I do this day?**
+
+    **Evening: what good have I done today?**
+
+- key: weekly-review
+  name: Weekly Review
+  blurb: For a Sunday entry. Look back at the week before the next one starts.
+  body: |
+    **Wins this week**
+
+    **What I learned**
+
+    **What felt heavy**
+
+    **One thing for next week**
+

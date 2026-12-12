@@ -356,7 +356,7 @@ struct TodayView: View {
             }
             .filledButtonStyle()
             .controlSize(.large)
-            // Held, with a template (Settings → Entry Template): the entry starts from it.
+            // Held, with a template (Settings → Entry Templates): the entry starts from the one used last.
             // (Through the composer for a given day, as yesterday's is: what it's to start with
             // travels with the request.)
             .writesWithTemplate(held: $heldWrite) {
@@ -701,13 +701,13 @@ private extension View {
     /// follows the hold, to do nothing.)
     func writesWithTemplate(held: Binding<Bool>, write: @escaping () -> Void) -> some View {
         simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-            guard !EntryTemplate.runs.isEmpty else { return }
+            guard EntryTemplate.preferred != nil else { return }
             held.wrappedValue = true
             HoldHaptic.play()
             write()
         })
         .accessibilityAction(named: "Write with Template") {
-            if !EntryTemplate.runs.isEmpty { write() }
+            if EntryTemplate.preferred != nil { write() }
         }
     }
 }

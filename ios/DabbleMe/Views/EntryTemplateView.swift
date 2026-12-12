@@ -1,13 +1,23 @@
 import SwiftUI
 
-/// Settings → Entry Template: headings or questions an entry can start from, written and
-/// formatted as an entry is. Kept as it's typed; emptied, there's no template.
+/// Settings → Entry Templates → one template: its name, and the headings or questions an entry
+/// can start from, written and formatted as an entry is. Kept as it's typed. A new one (`id`
+/// nil) is added to the list once it has words.
 struct EntryTemplateView: View {
-    /// What it's for, in a line or two over the template.
-    static let note = "New entries show this faintly. Swipe right on an empty entry to start from it."
+    /// What it's for, in a line over the template.
+    static let note = "Leave blank lines where the writing goes."
 
     @Environment(AppModel.self) private var model
-    @State private var editor = RichTextEditorModel(typed: EntryTemplate.runs)
+    @State private var editor: RichTextEditorModel
+    @State private var name: String
+    /// The template's id, once it's in the list.
+    @State private var id: String?
+
+    init(template: SavedTemplate? = nil) {
+        _editor = State(initialValue: RichTextEditorModel(typed: template?.runs ?? []))
+        _name = State(initialValue: template?.name ?? "")
+        _id = State(initialValue: template?.id)
+    }
 
     var body: some View {
         // B, I and U, always: as in an entry's bar, and the only buttons here. The note is
@@ -27,12 +37,25 @@ struct EntryTemplateView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    TextField("Name", text: $name)
+                        .font(.headline)
+                        .submitLabel(.done)
+                        .padding(.horizontal, 17)
+                        .padding(.vertical, 10)
+                        .accessibilityLabel("Template Name")
+                    Divider()
+                }
+                .background(Color(.systemBackground))
+            }
             .background(Color(.systemBackground))
             .slabBackButton()
-            .navigationTitle("Entry Template")
+            .navigationTitle(id == nil ? "New Template" : "Edit Template")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { editor.allowsLinks = false }
             .onChange(of: editor.revision) { save() }
+            .onChange(of: name) { save(force: true) }
             .onDisappear {
                 save()
                 // Sent to the account once, on the way out, not on every letter typed.
@@ -50,10 +73,27 @@ struct EntryTemplateView: View {
         }
     }
 
-    private func save() {
-        guard editor.isDirty else { return }
-        EntryTemplate.runs = editor.isEmpty ? [] : editor.typedRuns
+    private var cleanName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? EntryTemplate.defaultName : String(trimmed.prefix(60))
+    }
+
+    private func save(force: Bool = false) {
+        guard force || editor.isDirty else { return }
+        let runs = editor.isEmpty ? [] : editor.typedRuns
+        var list = EntryTemplate.templates
+        if let id, let index = list.firstIndex(where: { $0.id == id }) {
+            list[index].name = cleanName
+            list[index].runs = runs
+        } else {
+            // A new one goes in the list once there's something in it.
+            guard !runs.isEmpty, list.count < EntryTemplate.maxTemplates else { return }
+            let template = SavedTemplate.new(name: cleanName, runs: runs)
+            id = template.id
+            list.append(template)
+        }
+        EntryTemplate.templates = list
         // On the account too, so signing out or a new phone doesn't lose it.
-        AccountSettings.markPending(.entryTemplate)
+        AccountSettings.markPending(.entryTemplates)
     }
 }

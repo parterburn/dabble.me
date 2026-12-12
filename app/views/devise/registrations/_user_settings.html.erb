@@ -150,6 +150,17 @@
   </section>
 
   <% unless from_email_link %>
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Entry templates</h2>
+      <% template_count = (EntryTemplates.list(user.app_settings_hash) || []).size %>
+      <p class="mt-1 text-sm text-muted">
+        Headings or questions an entry can start from, in the app and on the web<%= template_count.positive? ? " (you have #{template_count})" : "" %>. Browse the library for ideas, or put one in your reminder emails.
+      </p>
+      <%= link_to "Manage templates", entry_templates_path, class: "button-secondary mt-5" %>
+    </section>
+  <% end %>
+
+  <% unless from_email_link %>
     <% if user.is_pro? %>
       <section class="card p-6 sm:p-8">
         <h2 class="font-serif text-2xl text-primary">Dates for your tags</h2>

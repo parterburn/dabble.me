@@ -30,6 +30,26 @@ RSpec.describe EntryMailer do
       expect(html + text).not_to include("streak")
     end
 
+    it "links to a new email with the chosen template, without the headings a reply would trim away" do
+      runs = EntryTemplateLibrary.find("one-one-one").runs
+      user.update!(app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
+                                                           [{ "id" => "t1", "name" => "One-One-One", "runs" => runs, "library" => nil }]))
+
+      html, text = deliver(remembered)
+
+      expect(html).to include("Write with One-One-One")
+      expect(html).not_to include("<b>One win</b>")
+      mailto = "mailto:#{user.user_key}@test?subject=2026-11-08&amp;body=One%20win%0A%0AOne%20point"
+      expect(html).to include(mailto)
+      expect(text).not_to include("One win\n")
+      expect(text).to include("mailto:#{user.user_key}@test?subject=2026-11-08&body=One%20win")
+    end
+
+    it "leaves templates out unless one's chosen" do
+      html, text = deliver(remembered)
+      expect(html + text).not_to include("Write with")
+    end
+
     it "says 'entry' for one" do
       create(:entry, user: user, date: Date.new(2026, 3, 2))
 

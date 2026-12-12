@@ -26,6 +26,7 @@ class EntryMailer < ActionMailer::Base
       ids = on_this_day.map(&:id)
       @past_entries_on_this_day = ids.any? ? user.random_entries.unscope(:order).where(id: ids).count : 0
     end
+    reminder_template(user)
     if @random_entry.present?
       @random_entry_image_link = @random_entry.image_url_cdn(cloudflare: false)
       @random_entry_image_url = @random_entry.image_url_cdn
@@ -38,6 +39,19 @@ class EntryMailer < ActionMailer::Base
                   text: render_to_string('entry_mailer/send_entry', formats: [:text]).to_str
 
     email.mailgun_options = { tag: 'Entry' }
+  end
+
+  # Settings → Entry templates → Reminder emails: a link that starts a new email to the posting
+  # address with the template in it. Only the link, never the headings: a reply's quoted part
+  # is trimmed away (EmailReplyTrimmer), and any answers typed inside it with it.
+  def reminder_template(user)
+    template = EntryTemplates.reminder_template(user)
+    return unless template
+
+    @reminder_template_name = template["name"]
+    @reminder_template_mailto = "mailto:#{user.user_key}@#{ENV.fetch('SMTP_DOMAIN', nil)}" \
+                                "?subject=#{ERB::Util.url_encode(@send_day.strftime('%Y-%m-%d'))}" \
+                                "&body=#{ERB::Util.url_encode("#{EntryTemplates.plain_text(template['runs']).strip}\n")}"
   end
 
   def image_error(user, entry, type, errors)

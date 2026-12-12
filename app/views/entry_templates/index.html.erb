@@ -1,0 +1,77 @@
+<% title "Entry templates — Dabble me." %>
+<% content_for :tailwind, true %>
+
+<div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8">
+  <header class="mb-8">
+    <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Entry templates</h1>
+    <p class="mt-2 text-muted">Headings or questions an entry can start from. The app shows them on an empty entry, and the web's New Entry page has a Template menu.</p>
+  </header>
+
+  <div class="space-y-6">
+    <section class="card p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="font-serif text-2xl text-primary">Your templates</h2>
+        <% if @templates.size < EntryTemplates::MAX_TEMPLATES %>
+          <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
+        <% end %>
+      </div>
+      <% if @templates.empty? %>
+        <p class="mt-4 text-muted">None yet. Write your own, or add one from the library below.</p>
+      <% else %>
+        <ul class="mt-4 divide-y divide-subtle">
+          <% @templates.each_with_index do |template, index| %>
+            <li class="flex items-center gap-3 py-3">
+              <div class="min-w-0 flex-1">
+                <%= link_to template["name"], edit_entry_template_path(template["id"]), class: "font-medium text-primary no-underline hover:underline" %>
+                <p class="truncate text-sm text-muted"><%= EntryTemplates.plain_text(template["runs"]).squish %></p>
+              </div>
+              <% if index.positive? %>
+                <%= button_to move_entry_template_path(template["id"], direction: "up"), method: :patch, class: "button-icon", title: "Move up", "aria-label": "Move #{template['name']} up" do %>↑<% end %>
+              <% end %>
+              <%= button_to entry_template_path(template["id"]), method: :delete, class: "button-icon", title: "Delete", "aria-label": "Delete #{template['name']}", data: { confirm: "Delete #{template['name']}?" } do %>
+                <span class="slab-icon slab-icon--trash" aria-hidden="true"></span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <% if @templates.any? %>
+      <section class="card p-6 sm:p-8">
+        <h2 class="font-serif text-2xl text-primary">Reminder emails</h2>
+        <p class="mt-1 text-sm text-muted">Add a link to your reminder emails that starts a new email with a template filled in.</p>
+        <%= form_with url: reminder_entry_templates_path, method: :patch, class: "mt-4 flex flex-col gap-3 sm:flex-row" do %>
+          <%= select_tag :reminder_template_id,
+                         options_for_select([["None", ""]] + @templates.map { |template| [template["name"], template["id"]] }, @reminder_id),
+                         class: "field-input sm:flex-1", "aria-label": "Template for reminder emails" %>
+          <%= submit_tag "Save", class: "button-primary" %>
+        <% end %>
+      </section>
+    <% end %>
+
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Library</h2>
+      <p class="mt-1 text-sm text-muted">Add one to your templates, then change it however you like.</p>
+      <ul class="mt-4 divide-y divide-subtle">
+        <% @library.each do |item| %>
+          <li class="flex items-start gap-4 py-4">
+            <details class="min-w-0 flex-1">
+              <summary class="cursor-pointer">
+                <span class="font-medium text-primary"><%= item.name %></span>
+                <% if item.credit %><span class="text-sm text-muted"> · <%= item.credit %></span><% end %>
+                <span class="block text-sm text-muted"><%= item.blurb %></span>
+              </summary>
+              <div class="mt-3 rounded-lg border border-subtle bg-surface-elevated px-4 py-3 text-sm text-primary"><%= sanitize(EntryTemplates.to_html(item.runs), tags: %w[p br b i u]) %></div>
+            </details>
+            <%= button_to "Add", add_entry_templates_path(key: item.key), method: :post, class: "button-secondary shrink-0" %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  </div>
+
+  <p class="mt-8">
+    <%= link_to "← Settings", edit_user_registration_path, class: "text-sm text-muted hover:text-primary" %>
+  </p>
+</div>

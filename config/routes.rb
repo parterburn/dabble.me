@@ -89,6 +89,7 @@ Rails.application.routes.draw do
       get 'hashtags', to: 'hashtags#index'
       resource :email_schedule, only: %i[show update]
       resource :app_settings, only: %i[show update]
+      get 'entry_template_library', to: 'entry_template_library#index'
       resources :dated_hashtags, only: %i[index create update destroy]
       resources :image_uploads, only: :create
       # In-app purchases and restores (StoreKit 2), checked with Apple (AppStore::Subscriptions).
@@ -168,6 +169,17 @@ Rails.application.routes.draw do
   post 'notices/stop', to: 'notice_stops#create'
   get 'updates/unsubscribe', to: 'email_updates#show', as: 'email_updates'
   post 'updates/unsubscribe', to: 'email_updates#destroy'
+
+  # Settings → Entry templates (EntryTemplatesController). Before settings/(:user_key).
+  scope "settings" do
+    resources :entry_templates, path: "templates", only: %i[index new create edit update destroy] do
+      patch :move, on: :member
+      collection do
+        post "library/:key", action: :add, as: :add
+        patch :reminder
+      end
+    end
+  end
 
   devise_scope :user do
     get 'settings/mcp', to: redirect { |_params, req| "#{req.protocol}#{req.host_with_port}/mcp-server" }
