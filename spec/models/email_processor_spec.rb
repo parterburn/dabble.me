@@ -111,6 +111,32 @@ describe EmailProcessor do
       end
     end
 
+    it "fails for a retry, without the failed-entry email, when the day's entry was saved a moment before" do
+      user.entries.destroy_all
+      email = FactoryBot.build(
+        :email,
+        to: [{ token: user.user_key, host: ENV['SMTP_DOMAIN'], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+        body: "Second email"
+      )
+      raced = nil
+      calls = 0
+      allow_any_instance_of(User).to receive(:existing_entry).and_wrap_original do |original, date|
+        calls += 1
+        # Another email saves the day's entry just after this one looked for it.
+        if calls == 1
+          raced = FactoryBot.create(:entry, user: user, date: Date.parse(date.to_s), body: "<p>First email</p>")
+          next nil
+        end
+        original.call(date)
+      end
+      allow(UserMailer).to receive(:failed_entry)
+
+      expect { EmailProcessor.new(email).process }.to raise_error(RuntimeError, /retry appends/)
+      expect(user.entries.reload.count).to eq(1)
+      expect(raced.reload.body).to eq("<p>First email</p>")
+      expect(UserMailer).not_to have_received(:failed_entry)
+    end
+
     it "creates an entry based on the email token" do
       user.entries.destroy_all
       email = FactoryBot.build(

@@ -80,12 +80,19 @@ RSpec.describe DuplicateDayMerger do
     expect(@second[:image]).to eq("lake.jpg")
   end
 
-  it "leaves a day alone when its photos can't be put in a collage" do
+  it "leaves a day with two photos for a person, and changes nothing" do
     @first.update_columns(image: "a.jpg")
     @second.update_columns(image: "b.jpg")
-    allow_any_instance_of(ImageCollageJob).to receive(:perform)
     results = described_class.new.merge!(apply: true)
     expect(results.map(&:status)).to eq(["skipped"])
     expect(user.entries.count).to eq(3)
+  end
+
+  it "adds no empty text from an entry that was only a photo" do
+    @second.update_columns(image: "lake.jpg")
+    old_entry(Time.utc(2026, 4, 21, 9), "<p></p>")
+    described_class.new.merge!(apply: true)
+    expect(@second.reload.body).to eq("<p>Morning</p><hr><p>Evening</p>")
+    expect(user.entries.where(date: Date.new(2026, 4, 21).all_day).count).to eq(1)
   end
 end

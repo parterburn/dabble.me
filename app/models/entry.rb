@@ -69,13 +69,6 @@ class Entry < ActiveRecord::Base
   before_save :set_word_count
   before_update :relocate_image_on_date_change
 
-  # The user's entry on this entry's day, other than this one.
-  def other_entry_on_day
-    return nil if user_id.blank? || date.blank?
-
-    Entry.unscoped.where(user_id: user_id, date: date.to_date.all_day).where.not(id: id).first
-  end
-
   def date_format_long
     # Friday, Feb 3, 2014
     self.date.present? ? self.date.strftime("%A, %b %-d, %Y") : ""
@@ -418,6 +411,7 @@ class Entry < ActiveRecord::Base
   end
 
   def one_entry_per_day
-    errors.add(:date, "already has an entry. Add to that day's entry instead.") if other_entry_on_day
+    taken = Entry.unscoped.where(user_id: user_id, date: date.to_date.all_day).where.not(id: id).exists?
+    errors.add(:date, "already has an entry. Add to that day's entry instead.") if taken
   end
 end
