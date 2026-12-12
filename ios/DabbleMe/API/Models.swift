@@ -13,9 +13,10 @@ struct Me: Decodable, Sendable, Equatable {
     let plan: String
     let isPro: Bool
     let timezone: String?
-    /// The journal's time zone by its IANA name ("America/Denver"; nil from an older server).
+    /// The Email tab's time zone by its IANA name ("America/Denver"; nil from an older server).
+    /// The app's own "today" goes by the phone's zone instead (sent as X-Time-Zone).
     var timezoneIdentifier: String? = nil
-    /// Today's date in the user's journal time zone (YYYY-MM-DD).
+    /// Today's date (YYYY-MM-DD) in the phone's zone (the Email tab's, from an older server).
     let today: String
     let entryCount: Int
     let canWrite: Bool

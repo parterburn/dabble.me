@@ -82,8 +82,10 @@ module Mcp
         [text.to_s.presence, songs_text.presence, tags_text.presence].compact.join("\n\n")
       end
 
+      # Today's date for a new entry. The iOS app's requests carry the phone's zone
+      # (Current.time_zone); MCP and the web never set it, so they use the Email-tab zone.
       def default_entry_date_iso8601(user)
-        tz = ActiveSupport::TimeZone[user.send_timezone] || Time.zone
+        tz = Current.time_zone || ActiveSupport::TimeZone[user.send_timezone] || Time.zone
         Time.current.in_time_zone(tz).to_date.iso8601
       end
 

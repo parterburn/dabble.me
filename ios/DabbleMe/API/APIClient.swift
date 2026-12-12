@@ -77,6 +77,9 @@ struct APIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(try await tokens.accessToken())", forHTTPHeaderField: "Authorization")
         request.setValue(AppConfig.deviceFamily, forHTTPHeaderField: "X-Dabble-Device")
+        // The phone's own zone, so "today" (Today, the widget, reminders, Stats, a new entry's
+        // date) is the phone's date wherever it is. The Email tab's zone stays as it's set.
+        request.setValue(TimeZone.autoupdatingCurrent.identifier, forHTTPHeaderField: "X-Time-Zone")
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

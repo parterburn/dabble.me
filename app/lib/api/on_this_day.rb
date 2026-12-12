@@ -1,13 +1,19 @@
 # frozen_string_literal: true
 
 module Api
-  # Entries from today's calendar date in earlier years (the user's journal time zone),
+  # Entries from today's calendar date in earlier years (the phone's time zone on an app
+  # request, otherwise the account's Email-tab zone),
   # using the same day ranges as the web sidebar's "years ago" list.
   module OnThisDay
     module_function
 
     def today_for(user)
-      Time.current.in_time_zone(user.send_timezone).to_date
+      Time.current.in_time_zone(time_zone_for(user)).to_date
+    end
+
+    # The phone's zone when the app sent one (Current.time_zone), else the Email-tab zone.
+    def time_zone_for(user)
+      Current.time_zone || ActiveSupport::TimeZone[user.send_timezone.to_s] || Time.zone
     end
 
     def entries(user, today: today_for(user))

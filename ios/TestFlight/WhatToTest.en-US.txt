@@ -1,22 +1,18 @@
-Two changes to an open entry. Hold a #hashtag to give it a date (a birthday, an anniversary) right there, without going to Settings (PRO). And the bottom buttons are now ← Calendar →: the middle one opens Jump to a Day instead of Reflection, on every day, with an entry or without.
+Today now goes by your phone's time zone. When you travel, Today, the widget, reminders, Stats and a new entry's date follow the clock on your phone, not the time zone in Settings > Email. The email schedule doesn't change.
 
-Add Date from a hashtag
-- Open an entry with a #tag that has no date. Hold the tag: the menu has Search #tag and Add Date (no Open Link or Share).
-- Tap Add Date: a sheet opens with the tag already filled in. Pick a date and tap Add.
-- The entry now shows the tag as a pill with its age. Back in the Journal, the row shows it too.
-- Hold the pill: Edit Date opens the same sheet with the saved date, and Save changes it. The age updates.
-- Hold a tag that already has a date (one written in the middle of an entry): the menu says Edit Date.
-- Settings > Manage Hashtags lists the new date, even if it was already open in the Settings tab. Change or remove it there and the open entry's pill follows.
-- Hold a web link in an entry: its usual menu and preview are still there.
-- Free account: holding a tag shows only Search.
-- Writing: holding a link or tag while editing still just selects it, and the keyboard stays.
+Today's date while traveling
+- In iOS Settings > General > Date & Time, turn off Set Automatically and pick a city where it's already tomorrow (or still yesterday), such as Tokyo or Honolulu.
+- Open the app: Today shows that city's date, with that day's On This Day and prompt.
+- Tap + on Today: the new entry is dated that city's today.
+- The widget and the Today corner count match the same date.
+- Settings > Email still shows your usual time zone, and emails still arrive at their usual hour.
+- Switch the time zone back with the app open: Today moves to the right date on its own within a moment, without leaving the app.
 
-Entry bottom buttons
-- Open any entry: the middle of the bottom row is a calendar. Tap it and Jump to a Day opens on that entry's month.
-- Pick a day with an entry: it opens. Pick one without: you can write for it, as before.
-- Step with the arrows to a day with no entry: the same three buttons stay put, and the calendar still works.
-- The arrows still step one calendar day at a time, dimmed where there's nowhere to go.
+Midnight with the app open
+- Leave the app open on Today across midnight: the date moves to the new day.
 
-Reflection
-- Still a pull down on the entry.
-- Also in the entry's Actions: swipe the entry left, hold the pencil, or (Free accounts) tap the bars. Reflection is the row under Open.
+New Entry in the morning
+- Early in the morning (before 9:30 by the phone's clock), New Entry from the widget or the app icon still asks about yesterday when yesterday has no entry.
+
+Reminders
+- With a reminder set and today already written, no reminder fires later today, even in the other time zone.

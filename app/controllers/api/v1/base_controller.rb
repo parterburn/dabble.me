@@ -9,6 +9,7 @@ module Api
 
       before_action :authorize_app_token!
       before_action :ensure_account_active
+      before_action :use_device_time_zone
 
       rescue_from ActiveRecord::RecordNotFound do
         render_error(:not_found, 'not_found', 'Entry not found.')
@@ -33,6 +34,13 @@ module Api
           doorkeeper_token.revoke
           render json: { error: 'unauthorized', message: 'Sign in again to continue.' }, status: :unauthorized
         end
+      end
+
+      # X-Time-Zone: the phone's IANA zone ("Europe/Lisbon"), so the app's "today" (Today, the
+      # widget, reminders, Stats, the new-entry date) is the phone's date. Older builds don't
+      # send it; they get the Email-tab zone, as before. The account's saved zone isn't changed.
+      def use_device_time_zone
+        Current.time_zone = DeviceTimeZone.parse(request.headers['X-Time-Zone'])
       end
 
       def current_user

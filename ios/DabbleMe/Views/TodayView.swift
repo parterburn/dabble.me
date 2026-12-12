@@ -146,10 +146,10 @@ struct TodayView: View {
                     guard model.composeRequest else { return }
                     if model.composeByMorningRule {
                         // "New Entry" from the widget, a link or the app's icon: morning by the
-                        // journal's clock, which waits for the account (a cold start).
-                        guard model.today != nil, let me = model.me else { return }
+                        // phone's clock (Today's date is the phone's too), once Today has loaded.
+                        guard model.today != nil, model.me != nil else { return }
                         model.composeByMorningRule = false
-                        model.composePrefersYesterday = AppModel.isMorning(at: .now, in: me.timezoneIdentifier.flatMap(TimeZone.init(identifier:)))
+                        model.composePrefersYesterday = AppModel.isMorning(at: .now, in: .autoupdatingCurrent)
                     }
                     guard model.composePrefersYesterday else {
                         model.composeRequest = false
