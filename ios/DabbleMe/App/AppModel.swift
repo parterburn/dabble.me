@@ -877,16 +877,25 @@ final class AppModel {
         try await api.get("api/v1/dated_hashtags")
     }
 
+    /// Counts the tag dates added, changed and removed: an open entry loads again, so its pills
+    /// show the new age.
+    private(set) var tagDatesChanged = 0
+
     func addTagDate(tag: String, date: String) async throws -> TagDate {
-        try await api.post("api/v1/dated_hashtags", TagDateUpdate(tag: tag, date: date))
+        let saved: TagDate = try await api.post("api/v1/dated_hashtags", TagDateUpdate(tag: tag, date: date))
+        tagDatesChanged += 1
+        return saved
     }
 
     func updateTagDate(id: Int, date: String) async throws -> TagDate {
-        try await api.patch("api/v1/dated_hashtags/\(id)", TagDateUpdate(date: date))
+        let saved: TagDate = try await api.patch("api/v1/dated_hashtags/\(id)", TagDateUpdate(date: date))
+        tagDatesChanged += 1
+        return saved
     }
 
     func removeTagDate(id: Int) async throws {
         try await api.delete("api/v1/dated_hashtags/\(id)")
+        tagDatesChanged += 1
     }
 
     func updateEmailSchedule(_ update: EmailScheduleUpdate) async throws -> EmailSchedule {

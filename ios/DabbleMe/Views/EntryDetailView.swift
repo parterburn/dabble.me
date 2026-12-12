@@ -213,7 +213,7 @@ struct EntryDetailView: View {
                     }
                 }
                 .id(entry.id) // each entry starts at its top (the title's swipe steps between them)
-                .overlay(alignment: .bottom) { floatingActions(reflecting: entry) }
+                .overlay(alignment: .bottom) { floatingActions }
                 .modifier(PullToReflect(action: canReflect(entry) ? { await reflect(on: entry) } : nil))
                 .overlay {
                     if let textSizeHUD {
@@ -345,6 +345,8 @@ struct EntryDetailView: View {
         }
         .modifier(FollowsSavesAndPane(entry: $entry, blankDate: blankDay?.date, isPaneRoot: isPaneRoot,
                                       isStackRoot: entryPane == nil && backTrail.isEmpty))
+        // A tag's date changed (from this entry, or Settings): its pills show the new age.
+        .onChange(of: model.tagDatesChanged) { Task { await reloadForTagDates() } }
         // An edit that takes the playing song away takes the player with it.
         .onChange(of: entry?.songs) { _, songs in
             guard let song, songs?.contains(song) != true else { return }
@@ -623,17 +625,15 @@ struct EntryDetailView: View {
             .animation(.easeOut(duration: 0.3), value: showsRelativeDate)
     }
 
-    /// The day before, Reflect and the day after, in one group at the bottom's middle (over
-    /// the song player when there is one): the obvious way to do what a pull down and a swipe on
-    /// the date also do. Without Apple Intelligence (or an entry) it's just the two arrows; an
-    /// arrow with nowhere to go (no entry before; nothing after today) is dimmed, so the group
-    /// keeps its shape.
-    private func floatingActions(reflecting entry: EntryDetail?) -> some View {
+    /// The day before, Jump to a Day and the day after, in one group at the bottom's middle (over
+    /// the song player when there is one): the obvious way to do what a swipe on the date, and
+    /// holding it, also do. The same three on every day, with an entry or without; an arrow with
+    /// nowhere to go (no entry before; nothing after today) is dimmed, so the group keeps its
+    /// shape. (Reflect is a pull down, and in the entry's Actions.)
+    private var floatingActions: some View {
         HStack(spacing: 0) {
             floatingAction("slab-angle-left", "Previous Day", isOn: earlierEntry != nil) { await stepDay(-1) }
-            if let entry, canReflect(entry) {
-                floatingAction("slab-sparkles", "Reflect on This Entry") { await reflect(on: entry) }
-            }
+            floatingAction("slab-calendar", "Jump to a Day") { jumpToADay(from: shownDay) }
             floatingAction("slab-angle-right", "Next Day", isOn: canStepForward) { await stepDay(1) }
         }
         .padding(.horizontal, 6)
@@ -718,7 +718,7 @@ struct EntryDetailView: View {
             show(fresh)
         }
         .id(page.date) // each day starts at its top
-        .overlay(alignment: .bottom) { floatingActions(reflecting: nil) }
+        .overlay(alignment: .bottom) { floatingActions }
     }
 
     /// Jump to the nearest entry before and after a day that has nothing to show.
@@ -823,6 +823,14 @@ struct EntryDetailView: View {
         }
     }
 
+    /// The entry again, for its dated tags' new ages. Dropped if another entry or day is showing
+    /// by the time it comes back, so a slow reply doesn't take the reader back to this one.
+    private func reloadForTagDates() async {
+        guard let shown = entry?.id else { return }
+        guard let fresh = try? await model.entry(id: shown), entry?.id == shown, blankDay == nil else { return }
+        entry = fresh
+    }
+
     private func delete() async {
         isDeleting = true
         defer { isDeleting = false }
@@ -840,6 +848,9 @@ private struct EntryBody: View {
     /// The song in the player, and what a tap on a song does.
     var song: Song?
     var play: ((Song) -> Void)?
+    @Environment(AppModel.self) private var model
+    /// The #tag held for Add Date / Edit Date, whose sheet is open.
+    @State private var dating: DatingTag?
     @AppStorage(ReadingTextSize.storageKey) private var textSize = ReadingTextSize.standard
     @AppStorage(ReadingFontStyle.storageKey) private var fontStyle = ReadingFontStyle.serif
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
@@ -878,6 +889,10 @@ private struct EntryBody: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        // Hold a #tag for Add Date (Edit Date when it's dated): its date, set right here (PRO).
+        .environment(\.dateHashtag, model.me?.isPro == true ? DateHashtagAction(
+            datedTags: Set((entry.datedHashtags ?? []).map { $0.tag.lowercased() })) { dating = DatingTag(tag: $0) } : nil)
+        .sheet(item: $dating) { HashtagDateSheet(tag: $0.tag) }
         // An entry with nothing in it still takes a little room, not a line where it collapsed.
         .frame(minHeight: hasWriting || hasPhoto ? nil : 56)
     }
@@ -910,6 +925,11 @@ private struct EntryBody: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+private struct DatingTag: Identifiable {
+    let tag: String
+    var id: String { tag }
 }
 
 /// On This Day, under an entry: its calendar day in other years, earlier and later, each under
@@ -1549,6 +1569,7 @@ private struct ChatBubble: View {
 struct DatedHashtagRow: View {
     let hashtags: [DatedHashtag]
     @Environment(\.openURL) private var openURL
+    @Environment(\.dateHashtag) private var dateHashtag
     /// All of them, wrapped, after a tap on "+2".
     @State private var showsAll = false
 
@@ -1597,6 +1618,10 @@ struct DatedHashtagRow: View {
                 .foregroundStyle(.tint)
                 .contextMenu {
                     Button { search(hashtag) } label: { Label("Search #\(hashtag.tag)", icon: "slab-search") }
+                    // (In an open entry, for PRO: change the tag's date right here.)
+                    if let dateHashtag {
+                        Button { dateHashtag.open(hashtag.tag) } label: { Label("Edit Date", icon: "slab-calendar") }
+                    }
                 } preview: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("#\(hashtag.tag)")
