@@ -1190,6 +1190,14 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
         expect(json["entry_template"]).to eq([])
       end
 
+      it "refuses an older build's change that takes the list past the total" do
+        big = Array.new(6) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [{ "text" => "y" * 8_300 }] } }
+        patch "/api/v1/app_settings", params: { entry_templates: big }, headers: auth(pro_user), as: :json
+        patch "/api/v1/app_settings", params: { entry_template: [{ "text" => "z" * 8_600 }] }, headers: auth(pro_user), as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(EntryTemplates.list(pro_user.reload.app_settings_hash).first["runs"]).to eq([{ "text" => "y" * 8_300 }])
+      end
+
       it "keeps the reminder email's template only while it exists" do
         patch "/api/v1/app_settings", params: { entry_templates: list, reminder_template_id: "b2" }, headers: auth(pro_user), as: :json
         expect(json["reminder_template_id"]).to eq("b2")

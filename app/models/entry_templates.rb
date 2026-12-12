@@ -58,6 +58,9 @@ class EntryTemplates
     else
       templates[0]["runs"] = runs
     end
+    # (nil, and nothing changed, when that takes the list past the total.)
+    return nil if characters(templates) > MAX_TOTAL_CHARACTERS
+
     store(settings, templates)
   end
 

@@ -63,9 +63,7 @@ module Api
           EntryTemplates.store(settings, templates)
         elsif provided?(:entry_template)
           runs = EntryTemplates.clean_runs(params[:entry_template])
-          return 'That template could not be saved.' if runs.nil?
-
-          EntryTemplates.store_single(settings, runs)
+          return 'That template could not be saved.' if runs.nil? || EntryTemplates.store_single(settings, runs).nil?
         end
         nil
       end
