@@ -89,18 +89,6 @@ RSpec.describe ExportArchive do
     expect(Nokogiri::HTML(unzip['journal.html']).css('article').size).to eq(5)
   end
 
-  it 'gives two photos on the same day different names (an old day with two entries)' do
-    first = entry_on(Time.utc(2026, 5, 1, 8), 'morning', image: 'a.jpg')
-    second = FactoryBot.build(:entry, user: user, body: 'evening', date: Time.utc(2026, 5, 1, 20))
-    second.save!(validate: false)
-    second.update_columns(image: 'b.jpg')
-
-    described_class.new(user.entries).write_to(path)
-
-    expect(unzip.keys).to include('images/2026-05-01.jpg', "images/2026-05-01-#{second.id}.jpg")
-    expect(first.id).to be < second.id
-  end
-
   it 'leaves out a photo that cannot be read and keeps going' do
     allow_any_instance_of(described_class).to receive(:image_data).and_return(nil)
     entry_on(Time.utc(2026, 6, 1, 12), 'has a photo', image: 'gone.jpg')

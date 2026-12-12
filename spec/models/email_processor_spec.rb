@@ -137,6 +137,25 @@ describe EmailProcessor do
       expect(UserMailer).not_to have_received(:failed_entry)
     end
 
+    it "fails for a retry when the database's one-a-day index catches the race" do
+      user.entries.destroy_all
+      email = FactoryBot.build(
+        :email,
+        to: [{ token: user.user_key, host: ENV['SMTP_DOMAIN'], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+        body: "Second email"
+      )
+      raced = FactoryBot.create(:entry, user: user, date: Time.zone.today, body: "<p>First email</p>")
+      # Both saves passed the validation's look; only the index stops the second.
+      allow_any_instance_of(User).to receive(:existing_entry).and_return(nil)
+      allow_any_instance_of(Entry).to receive(:one_entry_per_day)
+      allow(UserMailer).to receive(:failed_entry)
+
+      expect { EmailProcessor.new(email).process }.to raise_error(RuntimeError, /retry appends/)
+      expect(user.entries.reload.count).to eq(1)
+      expect(raced.reload.body).to eq("<p>First email</p>")
+      expect(UserMailer).not_to have_received(:failed_entry)
+    end
+
     it "creates an entry based on the email token" do
       user.entries.destroy_all
       email = FactoryBot.build(

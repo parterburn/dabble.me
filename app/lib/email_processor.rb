@@ -179,6 +179,9 @@ class EmailProcessor
           else
             Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "ActiveRecord::RecordInvalid", error: error, subject: @subject })
           end
+        rescue ActiveRecord::RecordNotUnique
+          # The same race, caught by the database's one-entry-a-day index.
+          raise "Day taken while saving; retry appends"
         rescue => error
           @error = error
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })

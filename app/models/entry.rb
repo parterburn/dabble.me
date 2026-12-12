@@ -51,6 +51,7 @@ class Entry < ActiveRecord::Base
   # One entry per day: every screen shows a day's entry, never two. Each way in (web, email, app,
   # MCP, imports) adds to the day's entry instead; this catches any that doesn't.
   validate :one_entry_per_day, if: -> { user_id.present? && date.present? && (new_record? || will_save_change_to_date?) }
+  validate :date_from_1900, if: -> { date.present? && (new_record? || will_save_change_to_date?) }
   validates :image, file_size: { less_than_or_equal_to: 20.megabytes },
                     file_content_type: { allow: ALLOWED_IMAGE_TYPES }
 
@@ -417,5 +418,10 @@ class Entry < ActiveRecord::Base
   def one_entry_per_day
     taken = Entry.unscoped.where(user_id: user_id, date: date.to_date.all_day).where.not(id: id).exists?
     errors.add(:date, "already has an entry. Add to that day's entry instead.") if taken
+  end
+
+  # A mistyped year ("0024", "-0006", "1018") once saved, leaving the entry on a day no page can show.
+  def date_from_1900
+    errors.add(:date, "must be in 1900 or later") if date.year < 1900
   end
 end
