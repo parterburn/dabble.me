@@ -154,8 +154,12 @@ struct JournalView: View {
                 }
                 .sheet(isPresented: $showingProInfo) { ProInfoView(feature: .writing) }
                 // Another view, or back from an entry: the pills are showing.
-                .onChange(of: mode) { barHidden = false }
-                .onChange(of: path.count) { barHidden = false }
+                // (And no finger on it yet: a flick still carrying the last view when it was
+                // swapped out never reports coming to rest, and Stats scrolling itself into place
+                // as it loads would then read as reading down, hiding the pills and bringing
+                // them straight back.)
+                .onChange(of: mode) { barHidden = false; barDragging = false }
+                .onChange(of: path.count) { barHidden = false; barDragging = false }
                 // Asked on opening the Journal and on each change of view, so a song added since
                 // brings in the Songs pill.
                 .task(id: mode) {
