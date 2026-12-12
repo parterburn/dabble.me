@@ -1,11 +1,11 @@
-Smoother Journal tabs: switching between Media's Photos and Songs (or back to Media from another tab) no longer jumps or reloads, and the Photos / Songs switch sits closer under the main tabs.
+An open entry's bottom buttons are now ← Calendar →. The middle button opens Jump to a Day instead of Reflection, and it's there on every day, with an entry or without, so the row no longer changes shape.
 
-Journal tabs
-- Open Journal > Media and wait for your photos. Tap Songs: the Photos / Songs switch stays put right under Entries / Media / Stats, and nothing jumps to the middle of the screen.
-- The very first time Songs (or Photos) opens, a spinner shows under the switch until it loads. After that, tap back and forth: your songs and photos show at once, with no spinner.
-- Go to Entries or Stats and back to Media: the photos or songs are still there straight away.
-- Add, edit or delete an entry with a photo or song, then come back to Media: it shows the change within a moment (what was there stays in view while it reloads).
-- The gap between the main tabs and the Photos / Songs switch is small, about the same as the space around the switch.
-- Sign out and back in (or into another account): Media shows only that account's photos and songs.
+Entry bottom buttons
+- Open any entry: the middle of the bottom row is a calendar. Tap it and Jump to a Day opens on that entry's month.
+- Pick a day with an entry: it opens. Pick one without: you can write for it, as before.
+- Step with the arrows to a day with no entry: the same three buttons stay put, and the calendar still works.
+- The arrows still step one calendar day at a time, dimmed where there's nowhere to go.
 
-Check on iPhone, iPad and Mac.
+Reflection
+- Still a pull down on the entry.
+- Also in the entry's Actions: swipe the entry left, hold the pencil, or (Free accounts) tap the bars. Reflection is the row under Open.

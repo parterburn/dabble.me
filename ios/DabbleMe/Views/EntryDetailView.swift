@@ -213,7 +213,7 @@ struct EntryDetailView: View {
                     }
                 }
                 .id(entry.id) // each entry starts at its top (the title's swipe steps between them)
-                .overlay(alignment: .bottom) { floatingActions(reflecting: entry) }
+                .overlay(alignment: .bottom) { floatingActions }
                 .modifier(PullToReflect(action: canReflect(entry) ? { await reflect(on: entry) } : nil))
                 .overlay {
                     if let textSizeHUD {
@@ -623,17 +623,15 @@ struct EntryDetailView: View {
             .animation(.easeOut(duration: 0.3), value: showsRelativeDate)
     }
 
-    /// The day before, Reflect and the day after, in one group at the bottom's middle (over
-    /// the song player when there is one): the obvious way to do what a pull down and a swipe on
-    /// the date also do. Without Apple Intelligence (or an entry) it's just the two arrows; an
-    /// arrow with nowhere to go (no entry before; nothing after today) is dimmed, so the group
-    /// keeps its shape.
-    private func floatingActions(reflecting entry: EntryDetail?) -> some View {
+    /// The day before, Jump to a Day and the day after, in one group at the bottom's middle (over
+    /// the song player when there is one): the obvious way to do what a swipe on the date, and
+    /// holding it, also do. The same three on every day, with an entry or without; an arrow with
+    /// nowhere to go (no entry before; nothing after today) is dimmed, so the group keeps its
+    /// shape. (Reflect is a pull down, and in the entry's Actions.)
+    private var floatingActions: some View {
         HStack(spacing: 0) {
             floatingAction("slab-angle-left", "Previous Day", isOn: earlierEntry != nil) { await stepDay(-1) }
-            if let entry, canReflect(entry) {
-                floatingAction("slab-sparkles", "Reflect on This Entry") { await reflect(on: entry) }
-            }
+            floatingAction("slab-calendar", "Jump to a Day") { jumpToADay(from: shownDay) }
             floatingAction("slab-angle-right", "Next Day", isOn: canStepForward) { await stepDay(1) }
         }
         .padding(.horizontal, 6)
@@ -718,7 +716,7 @@ struct EntryDetailView: View {
             show(fresh)
         }
         .id(page.date) // each day starts at its top
-        .overlay(alignment: .bottom) { floatingActions(reflecting: nil) }
+        .overlay(alignment: .bottom) { floatingActions }
     }
 
     /// Jump to the nearest entry before and after a day that has nothing to show.
