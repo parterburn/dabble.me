@@ -137,6 +137,12 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NewEntryControlRequest.notification)) { _ in openRequestedNewEntry() }
+        // Midnight, or the phone moved to another time zone (a trip): Today's date moves with it.
+        // (In the background, the foreground refresh below picks it up instead.)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            guard scenePhase == .active, model.isSignedIn, model.hasLoaded else { return }
+            Task { await model.refresh() }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:

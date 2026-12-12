@@ -409,6 +409,64 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
     end
   end
 
+  describe "the phone's time zone (X-Time-Zone)" do
+    # 6 PM June 20 in Denver is 1 AM June 21 in Lisbon.
+    let(:evening_in_denver) { Time.find_zone("America/Denver").local(2026, 6, 20, 18) }
+
+    before { pro_user.update!(send_timezone: "Mountain Time (US & Canada)") }
+
+    it "dates Today by the phone's zone, and by the Email tab's without one" do
+      travel_to evening_in_denver do
+        get "/api/v1/today", headers: auth(pro_user).merge("X-Time-Zone" => "Europe/Lisbon")
+        expect(json["date"]).to eq("2026-06-21")
+
+        # Older builds send no header; the zone doesn't stick to the next request either.
+        get "/api/v1/today", headers: auth(pro_user)
+        expect(json["date"]).to eq("2026-06-20")
+      end
+      expect(pro_user.reload.send_timezone).to eq("Mountain Time (US & Canada)")
+    end
+
+    it "ignores a zone that isn't a tz database name" do
+      travel_to evening_in_denver do
+        ["Mars/Olympus", "Lisbon", "", "../../etc/passwd", "A" * 200].each do |zone|
+          get "/api/v1/today", headers: auth(pro_user).merge("X-Time-Zone" => zone)
+          expect(response).to have_http_status(:ok)
+          expect(json["date"]).to eq("2026-06-20")
+        end
+      end
+    end
+
+    it "uses the phone's date for me, a new entry's default date and memory days" do
+      create(:entry, user: pro_user, date: Time.zone.local(2024, 6, 21), body: "<p>Two years ago</p>")
+      headers = auth(pro_user).merge("X-Time-Zone" => "Europe/Lisbon")
+      travel_to evening_in_denver do
+        get "/api/v1/me", headers: headers
+        expect(json["today"]).to eq("2026-06-21")
+        # The Email tab's zone is still the account's.
+        expect(json["timezone_identifier"]).to eq("America/Denver")
+
+        get "/api/v1/entries/memory_days", params: { days: 1 }, headers: headers
+        expect(json["days"].map { |d| d["date"] }).to eq(["2026-06-21"])
+
+        post "/api/v1/entries", params: { body: "Landed" }, headers: headers
+        expect(json["entry"]["date"]).to eq("2026-06-21")
+      end
+    end
+
+    it "lets an entry move to the phone's tomorrow-plus-one, no further" do
+      entry = create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 1), body: "<p>Moved</p>")
+      headers = auth(pro_user).merge("X-Time-Zone" => "Pacific/Kiritimati") # UTC+14: already June 21
+      travel_to evening_in_denver do
+        patch "/api/v1/entries/#{entry.id}", params: { date: "2026-06-22" }, headers: headers
+        expect(response).to have_http_status(:ok)
+
+        patch "/api/v1/entries/#{entry.id}", params: { date: "2026-06-23" }, headers: headers
+        expect(json["error"]).to eq("invalid_date")
+      end
+    end
+  end
+
   describe "document" do
     it "is exact for formatting the app can hold, and simplified (and marked so) otherwise" do
       editable = create(:entry, user: pro_user, body: "<p>Hi <b>there</b></p>")
