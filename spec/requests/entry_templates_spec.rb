@@ -40,6 +40,20 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(EntryTemplates.reminder_template(user.reload)).to be_nil
   end
 
+  it "refuses a template past the limits and keeps the one saved" do
+    sign_in user
+    post add_entry_templates_path(key: "one-one-one")
+    saved = templates.first
+    patch entry_template_path(saved["id"]), params: { name: "Long", body: "<p>#{'x' * 10_001}</p>" }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("too long")
+    expect(response.body).to include("x" * 100)
+    expect(templates.first).to eq(saved)
+    post entry_templates_path, params: { name: "Long", body: "<p>#{'x' * 10_001}</p>" }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(templates.size).to eq(1)
+  end
+
   it "offers templates on New Entry" do
     sign_in user
     post add_entry_templates_path(key: "one-one-one")

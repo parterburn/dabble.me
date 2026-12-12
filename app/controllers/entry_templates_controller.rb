@@ -22,18 +22,24 @@ class EntryTemplatesController < ApplicationController
   def create
     return redirect_to(entry_templates_path, alert: "You can keep up to #{EntryTemplates::MAX_TEMPLATES} templates.") if full?
 
+    runs = template_runs
+    return too_long({ "id" => nil }, :new) unless runs
+
     change do |list|
       list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:name]),
-                "runs" => template_runs, "library" => nil }
+                "runs" => runs, "library" => nil }
     end
     redirect_to entry_templates_path, notice: "Template saved."
   end
 
   def update
+    runs = template_runs
+    return too_long(@template, :edit) unless runs
+
     change do |list|
       template = list.find { |item| item["id"] == @template["id"] }
       template["name"] = EntryTemplates.clean_name(params[:name])
-      template["runs"] = template_runs
+      template["runs"] = runs
     end
     redirect_to entry_templates_path, notice: "Template saved."
   end
@@ -94,9 +100,16 @@ class EntryTemplatesController < ApplicationController
     templates.size >= EntryTemplates::MAX_TEMPLATES
   end
 
+  # The editor's text as runs; nil when it's past the limits (kept as it was, never emptied).
   def template_runs
-    runs = EntryTemplates.clean_runs(EntryTemplates.from_html(params[:body]))
-    runs || []
+    EntryTemplates.clean_runs(EntryTemplates.from_html(params[:body]))
+  end
+
+  def too_long(template, page)
+    # The form again with what was typed, so nothing written is lost.
+    @template = template.merge("name" => params[:name].to_s, "runs" => EntryTemplates.from_html(params[:body]))
+    flash.now[:alert] = "That template is too long to save. Keep it under #{EntryTemplates::MAX_CHARACTERS.to_fs(:delimited)} characters."
+    render page, status: :unprocessable_content
   end
 
   # Read, change and save the list under the row's lock, as the app's PATCH does.
