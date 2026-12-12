@@ -231,6 +231,11 @@ struct RootView: View {
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// On a phone the tab bar is icons alone (they say enough). A wide window keeps the names:
+    /// iPad's tab bar at the top shows names, not icons.
+    private var iconOnlyTabs: Bool { sizeClass == .compact }
 
     var body: some View {
         @Bindable var model = model
@@ -246,17 +251,17 @@ struct MainTabs: View {
             }
         )
         TabView(selection: selection) {
-            Tab("Today", image: tabIcon("slab-calendar", .today), value: AppModel.Tab.today) {
-                TodayView().tabBarClearance()
+            Tab(value: AppModel.Tab.today) { TodayView().tabBarClearance() } label: {
+                TabLabel(name: "Today", image: tabIcon("slab-calendar", .today), iconOnly: iconOnlyTabs)
             }
-            Tab("Journal", image: tabIcon("slab-book", .journal), value: AppModel.Tab.journal) {
-                JournalView().tabBarClearance()
+            Tab(value: AppModel.Tab.journal) { JournalView().tabBarClearance() } label: {
+                TabLabel(name: "Journal", image: tabIcon("slab-book", .journal), iconOnly: iconOnlyTabs)
             }
-            Tab("Search", image: tabIcon("slab-search", .search), value: AppModel.Tab.search) {
-                SearchView().tabBarClearance()
+            Tab(value: AppModel.Tab.search) { SearchView().tabBarClearance() } label: {
+                TabLabel(name: "Search", image: tabIcon("slab-search", .search), iconOnly: iconOnlyTabs)
             }
-            Tab("Settings", image: tabIcon("slab-gear", .settings), value: AppModel.Tab.settings) {
-                SettingsView().tabBarClearance()
+            Tab(value: AppModel.Tab.settings) { SettingsView().tabBarClearance() } label: {
+                TabLabel(name: "Settings", image: tabIcon("slab-gear", .settings), iconOnly: iconOnlyTabs)
             }
         }
         .sheet(isPresented: $model.showsRandomEntry) { RandomEntrySheet() }
@@ -340,6 +345,22 @@ struct MainTabs: View {
     /// The selected tab shows the filled version of its icon.
     private func tabIcon(_ name: String, _ tab: AppModel.Tab) -> String {
         model.selectedTab == tab ? name + "-full" : name
+    }
+}
+
+/// A tab's label: its icon alone, or its icon and name. Alone, the icon still carries the name
+/// for VoiceOver (and UI tests find the tab by it).
+struct TabLabel: View {
+    let name: String
+    let image: String
+    let iconOnly: Bool
+
+    var body: some View {
+        if iconOnly {
+            Image(image).accessibilityLabel(name)
+        } else {
+            Label(name, image: image)
+        }
     }
 }
 

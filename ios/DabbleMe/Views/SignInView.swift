@@ -5,28 +5,29 @@ import SwiftUI
 struct SignInView: View {
     @State private var selected = "Today"
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $selected) {
-            Tab("Today", image: icon("slab-calendar", "Today"), value: "Today") { WelcomeView().tabBarClearance() }
-            Tab("Journal", image: icon("slab-book", "Journal"), value: "Journal") {
+            Tab(value: "Today") { WelcomeView().tabBarClearance() } label: { label("Today", "slab-calendar") }
+            Tab(value: "Journal") {
                 LockedGlimpse(icon: "slab-book",
                               title: "The private timeline of your life",
                               message: "Every entry and photo, in order and just for you. Jump back a week or ten years.") {
                     SampleJournal()
                 }
                 .tabBarClearance()
-            }
-            Tab("Search", image: icon("slab-search", "Search"), value: "Search") {
+            } label: { label("Journal", "slab-book") }
+            Tab(value: "Search") {
                 LockedGlimpse(icon: "slab-search",
                               title: "Find any moment",
                               message: "Search every word you've ever written, or tap one of your #hashtags.") {
                     SampleHashtags()
                 }
                 .tabBarClearance()
-            }
-            Tab("Settings", image: icon("slab-gear", "Settings"), value: "Settings") { GuestSettings().tabBarClearance() }
+            } label: { label("Search", "slab-search") }
+            Tab(value: "Settings") { GuestSettings().tabBarClearance() } label: { label("Settings", "slab-gear") }
         }
         .opensDabbleLinksInApp()
         // Sign in and sign up are the app's own forms (passkeys go to dabble.me from there).
@@ -36,9 +37,9 @@ struct SignInView: View {
         }
     }
 
-    /// The selected tab shows the filled version of its icon.
-    private func icon(_ name: String, _ tab: String) -> String {
-        selected == tab ? name + "-full" : name
+    /// The selected tab shows the filled version of its icon; on a phone, the icon alone.
+    private func label(_ tab: String, _ icon: String) -> TabLabel {
+        TabLabel(name: tab, image: selected == tab ? icon + "-full" : icon, iconOnly: sizeClass == .compact)
     }
 }
 

@@ -32,9 +32,9 @@ struct EntryDetailView: View {
     /// The title says how long ago the entry was, in place of its date: while the page is
     /// scrolled down (back at the top, it's the date again), and when the date's tapped.
     @State private var showsRelativeDate = false
-    /// The floating actions are out of the way: while scrolling down through a long entry.
+    /// The bar's buttons and the floating ← Calendar → are out of the way: while reading down.
     @State private var actionsHidden = false
-    /// How tall the entry's card is, to know when its foot has come into view.
+    /// How tall the entry's card is, to keep the swipe's bolt level with what shows of it.
     @State private var cardHeight: CGFloat = 0
     @State private var hideHUD: Task<Void, Never>?
     /// The song for the player under the entry (the one tapped), how many times a song's been
@@ -164,34 +164,13 @@ struct EntryDetailView: View {
                 // apart; with nothing after the entry, the page's own background all the way
                 // down.
                 .background(hasOnThisDay ? Color("Paper") : Color(.systemBackground))
-                // The floating actions step aside while a long entry is scrolled down through,
-                // and come back on the way up, at the entry's foot and at the page's.
-                .onScrollGeometryChange(for: ScrollSpot.self) { geometry in
-                    ScrollSpot(offset: geometry.contentOffset.y + geometry.contentInsets.top,
-                               viewport: geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom,
-                               content: geometry.contentSize.height)
-                } action: { old, new in
-                    let footInView = new.offset + new.viewport >= cardHeight && new.offset <= cardHeight
-                    let atEnd = new.offset + new.viewport >= new.content - 8
-                    let hidden: Bool
-                    if new.offset <= 8 || footInView || atEnd {
-                        hidden = false
-                    } else if abs(new.offset - old.offset) < 2 {
-                        hidden = actionsHidden
-                    } else {
-                        hidden = new.offset > old.offset
-                    }
-                    if hidden != actionsHidden { withAnimation(.snappy(duration: 0.25)) { actionsHidden = hidden } }
-                    // Scrolled down, the title says how long ago the entry was; back at the top, its date.
-                    let down = new.offset > 12
-                    if down != (old.offset > 12), down != showsRelativeDate { showsRelativeDate = down }
+                // The bar and the floating actions step aside while reading down, and come back
+                // on the way up (`HidesChromeOnScroll`).
+                .modifier(HidesChromeOnScroll(hidden: $actionsHidden))
+                // Scrolled down, the title says how long ago the entry was; back at the top, its date.
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, down in
+                    if down != showsRelativeDate { showsRelativeDate = down }
                 }
-                // Under On This Day, the month of the entry being read stays at the top, as on
-                // Today. It's part of the bar (not a header pinned in the page), so the bar's own
-                // backing runs on under it and the two are one header.
-                .modifier(TopBarExtension {
-                    PinnedMonth(reading: reading, entries: sameDay?.entries ?? [], today: model.today?.day ?? JournalDay(localDate: .now))
-                })
                 .navigationDestination(item: $opened) {
                     EntryDetailView(entryID: $0.id)
                         .environment(\.backTrail, trail + [BackStep(title: entry.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? entry.date) { opened = nil }])
@@ -207,9 +186,7 @@ struct EntryDetailView: View {
                     if !Task.isCancelled, self.entry?.id == entry.id {
                         sameDay = loaded
                         sameDayLoadedFor = key
-                        // Only the months still listed (the day can change, and its list with it).
-                        reading.passedMonths.formIntersection(loaded?.entries.map(\.id) ?? [])
-                        if reading.passedMonths.isEmpty, loaded?.entries.isEmpty != false { reading.headingPassed = false }
+                        if loaded?.entries.isEmpty != false { reading.headingPassed = false }
                     }
                 }
                 .id(entry.id) // each entry starts at its top (the title's swipe steps between them)
@@ -252,6 +229,8 @@ struct EntryDetailView: View {
         }
         .navigationTitle(shownDay?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        // Reading down, nothing but the page: the bar goes with the floating actions.
+        .toolbarVisibility(actionsHidden ? .hidden : .visible, for: .navigationBar)
         // The arrow held: everywhere there is to go back to, once that's more than one place.
         .slabBackButton(trail: trail.reversed(), shown: !isPaneRoot)
         .toolbar {
@@ -517,7 +496,6 @@ struct EntryDetailView: View {
     private func show(_ page: DayPage, entry chosen: EntryDetail? = nil) {
         playerHidden = true
         reading.headingPassed = false
-        reading.passedMonths = []
         showsRelativeDate = false
         actionsHidden = false
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -546,7 +524,6 @@ struct EntryDetailView: View {
             sameDay = nil
             sameDayLoadedFor = nil
             reading.headingPassed = false
-            reading.passedMonths = []
             showsRelativeDate = false
             actionsHidden = false
             withAnimation(.easeInOut(duration: 0.2)) {
@@ -704,9 +681,7 @@ struct EntryDetailView: View {
             .padding(.bottom, 64)
         }
         .background(hasOnThisDay ? Color("Paper") : Color(.systemBackground))
-        .modifier(TopBarExtension {
-            PinnedMonth(reading: reading, entries: sameDay?.entries ?? [], today: today)
-        })
+        .modifier(HidesChromeOnScroll(hidden: $actionsHidden))
         .navigationDestination(item: $opened) {
             EntryDetailView(entryID: $0.id)
                 .environment(\.backTrail, trail + [BackStep(title: page.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? page.date) { opened = nil }])
@@ -932,8 +907,9 @@ private struct DatingTag: Identifiable {
     var id: String { tag }
 }
 
-/// On This Day, under an entry: its calendar day in other years, earlier and later, each under
-/// its month and year. Quieter than Today's rows (a few lines and a small photo), so a short
+/// On This Day, under an entry: its calendar day in other years, earlier and later, each row
+/// led by its year and how long ago that was (no headings over them, and none pinned under the
+/// bar: that made a long list stutter). Quieter than Today's rows (a few lines and a small photo), so a short
 /// entry isn't drowned out by a long one from another year; a tap opens it. A free account sees
 /// how many would be there (On This Day is PRO).
 private struct SameDaySection: View {
@@ -944,11 +920,6 @@ private struct SameDaySection: View {
     /// everywhere else, not from the open entry.
     let today: JournalDay
 
-    /// "November 2021 • 5 years ago".
-    static func title(for entry: EntrySummary, today: JournalDay) -> String {
-        guard let day = entry.day else { return entry.date }
-        return "\(day.monthTitle) • \(day.ago(from: today))"
-    }
     let onOpen: (Int) -> Void
 
     /// A Free account's line, up to "Dabble Me PRO": how many entries it would show, when there are any.
@@ -959,9 +930,6 @@ private struct SameDaySection: View {
         default: "\(sameDay.count) entries from other years would show here with "
         }
     }
-
-    /// A month heading's height, in the page and in the bar.
-    nonisolated static let headerHeight: CGFloat = 36
 
     // The page's lazy stack takes these as its own rows (no container around them).
     var body: some View {
@@ -994,35 +962,23 @@ private struct SameDaySection: View {
         .padding(.horizontal)
         if sameDay.available {
             ForEach(sameDay.entries) { other in
-                MonthHeader(title: Self.title(for: other, today: today), isDay: true)
-                    .padding(.horizontal)
-                    .frame(height: Self.headerHeight)
-                    .padding(.top, 8)
-                    // At the top: the bar takes its month over. The scroll view's space starts at
-                    // the bar's foot, and the bar's month line, once there is one, lies over the
-                    // first of it: so the first heading hands over as it reaches the bar, and each
-                    // one after as it reaches the line. One scrolled far enough away to be
-                    // unloaded keeps what it last said.
-                    .onGeometryChange(for: Bool.self) { [lineShown = !reading.passedMonths.isEmpty] proxy in
-                        // (Part way under the line, so the same month isn't read twice at once.)
-                        proxy.frame(in: .scrollView).minY <= (lineShown ? Self.headerHeight * 0.45 : 0)
-                    } action: { passed in
-                        if passed { reading.passedMonths.insert(other.id) } else { reading.passedMonths.remove(other.id) }
-                    }
-                MemoryRow(entry: other) { onOpen(other.id) }
+                MemoryRow(entry: other, today: today) { onOpen(other.id) }
                     // Held: the entry in the Journal's preview, with Open.
                     .modifier(MemoryPreview(entry: other) { onOpen(other.id) })
                     .padding(.horizontal)
-                    .padding(.bottom, other.id == sameDay.entries.last?.id ? 24 : 4)
+                    .padding(.top, other.id == sameDay.entries.first?.id ? 6 : 0)
+                    .padding(.bottom, other.id == sameDay.entries.last?.id ? 24 : 14)
             }
         }
     }
 }
 
-/// One of On This Day's entries under an open entry: its date in the Journal's column, the start
-/// of it (three lines) and its photo small beside it. The whole row opens the entry.
+/// One of On This Day's entries under an open entry: its year and how long ago in the Journal's
+/// date column (the day and month are the open entry's own), the start of it (three lines) and
+/// its photo small beside it. The whole row opens the entry.
 private struct MemoryRow: View {
     let entry: EntrySummary
+    let today: JournalDay
     let open: () -> Void
     @ScaledMetric(relativeTo: .callout) private var textSize: CGFloat = 16
     @AppStorage(ReadingTextSize.storageKey) private var readingSize = ReadingTextSize.standard
@@ -1047,7 +1003,7 @@ private struct MemoryRow: View {
             .contentShape(.rect)
             .onTapGesture(perform: open)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(entry.day?.long ?? entry.date). \(preview)")
+            .accessibilityLabel("\(entry.day?.long ?? entry.date), \(entry.day?.ago(from: today) ?? ""). \(preview)")
             .accessibilityHint("Opens the entry")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, open)
@@ -1055,15 +1011,20 @@ private struct MemoryRow: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 0) {
-                Text(entry.day?.weekdayShort.uppercased() ?? "")
+            VStack(spacing: 1) {
+                Text(entry.day?.year ?? entry.date)
+                    .font(.headline)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(entry.day?.yearsAgoShort(from: today).uppercased() ?? "")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
-                Text(entry.day?.dayNumber ?? "")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
-            .frame(width: 42)
+            .frame(width: 50)
             Text(preview)
                 .font(.system(size: textSize * readingSize.scale, design: fontStyle.design))
                 .foregroundStyle(.primary.opacity(0.82))
@@ -1079,15 +1040,66 @@ private struct MemoryRow: View {
     }
 }
 
-/// Where an open entry is scrolled to: how far down, how much of it shows, and how long it is.
-private struct ScrollSpot: Equatable {
-    var offset: CGFloat
-    var viewport: CGFloat
-    var content: CGFloat
+/// Hides an open entry's bar and its floating ← Calendar → while reading down, and brings them
+/// back on the way up, at the top, and on coming to rest at the very end (for the arrow to the
+/// next day). As with the Journal's bars, a direction has to carry on a while (40pt down, 60pt
+/// up) before they move; only the person's own scrolling moves them (not rows loading, nor the
+/// bar's own inset changing as it goes); and not again for a moment after they have. Before,
+/// they came back whenever the entry's foot was in view, so scrolling on through a long On This
+/// Day had them pop in and out.
+private struct HidesChromeOnScroll: ViewModifier {
+    @Binding var hidden: Bool
+    @State private var anchor: CGFloat = 0
+    @State private var changed = Date.distantPast
+    @State private var dragging = false
+    @State private var atEnd = false
+
+    private struct Spot: Equatable {
+        /// The raw content offset: below zero while the page is still under the bar at its top.
+        var offset: CGFloat
+        var height: CGFloat
+        var atEnd: Bool
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollPhaseChange { _, phase in
+                dragging = phase == .interacting || phase == .decelerating
+                if phase == .idle, atEnd, hidden { set(false) }
+            }
+            .onScrollGeometryChange(for: Spot.self) { geometry in
+                let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
+                return Spot(offset: geometry.contentOffset.y, height: geometry.contentSize.height,
+                            atEnd: geometry.contentOffset.y >= end - 8)
+            } action: { old, new in
+                atEnd = new.atEnd
+                update(new, resized: abs(new.height - old.height) > 1)
+            }
+    }
+
+    private func update(_ spot: Spot, resized: Bool) {
+        guard !resized, Date.now.timeIntervalSince(changed) > 0.35 else { anchor = spot.offset; return }
+        if spot.offset < 0 {
+            set(false)
+            anchor = spot.offset
+        } else if !dragging {
+            anchor = spot.offset
+        } else if hidden {
+            if spot.offset > anchor { anchor = spot.offset } else if anchor - spot.offset > 60 { set(false); anchor = spot.offset }
+        } else {
+            if spot.offset < anchor { anchor = spot.offset } else if spot.offset - anchor > 40 { set(true); anchor = spot.offset }
+        }
+    }
+
+    private func set(_ value: Bool) {
+        guard value != hidden else { return }
+        changed = .now
+        withAnimation(.snappy(duration: 0.25)) { hidden = value }
+    }
 }
 
 /// The tab bar's glass for a floating group of buttons (a material before iOS 26).
-private struct GlassCapsule: ViewModifier {
+struct GlassCapsule: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content.glassEffect(.regular.interactive(), in: .capsule)
@@ -1114,30 +1126,12 @@ private struct MemoryPreview: ViewModifier {
     }
 }
 
-/// A strip under the navigation bar that reads as part of it: iOS 26 runs the bar's own
-/// see-through backing on under it (`safeAreaBar`); before that it has the bar material.
-private struct TopBarExtension<Strip: View>: ViewModifier {
-    /// Nothing, until there's something to show.
-    @ViewBuilder var strip: Strip
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.safeAreaBar(edge: .top, spacing: 0) { strip }
-        } else {
-            content.safeAreaInset(edge: .top, spacing: 0) { strip }
-        }
-    }
-}
-
 /// How far down On This Day an open entry has been read. Kept apart from the entry's page, so
-/// that scrolling past a heading redraws only the two things that follow it (the bar's title and
-/// its month line) and not the whole page, which made the hand-over stutter.
+/// that scrolling past the heading redraws only the bar's title and not the whole page.
 @MainActor @Observable
 final class ReadingSpot {
     /// On This Day's heading has scrolled up under the bar (which then says so in the date's place).
     var headingPassed = false
-    /// The entries whose month headings have scrolled up past the top (the bar shows the last's).
-    var passedMonths: Set<Int> = []
 }
 
 /// The bar's title: the entry's date, or "On This Day" once that's what's being read.
@@ -1149,31 +1143,6 @@ private struct EntryTitle<OnThisDay: View, DateTitle: View>: View {
 
     var body: some View {
         if reading.headingPassed, hasOnThisDay { onThisDay } else { date }
-    }
-}
-
-/// The month of the On This Day entry being read, as a line under the bar.
-private struct PinnedMonth: View {
-    let reading: ReadingSpot
-    let entries: [EntrySummary]
-    let today: JournalDay
-
-    var body: some View {
-        if reading.headingPassed, let current = entries.last(where: { reading.passedMonths.contains($0.id) }) {
-            MonthHeader(title: SameDaySection.title(for: current, today: today), isDay: true)
-                .padding(.horizontal)
-                .frame(height: SameDaySection.headerHeight)
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
-                .modifier(BarBackingBefore26())
-        }
-    }
-}
-
-/// Before iOS 26 a strip under the bar needs the bar's material itself.
-private struct BarBackingBefore26: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) { content } else { content.background(.bar) }
     }
 }
 

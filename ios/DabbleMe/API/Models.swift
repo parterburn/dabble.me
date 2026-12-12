@@ -455,6 +455,17 @@ struct JournalDay: Hashable, Sendable, Comparable {
         return parts.joined(separator: Self.unitJoiner) + " ago"
     }
 
+    /// Whole years between this day and today, short, for On This Day's rows (every row is the
+    /// same calendar day, so months would say nothing): "1 yr ago", "5 yrs ago", "This year", and
+    /// for a day still ahead (an entry dated later), "In 2 yrs".
+    func yearsAgoShort(from today: JournalDay) -> String {
+        let ahead = today < self
+        let years = abs(Self.utc.dateComponents([.year], from: ahead ? today.date : date, to: ahead ? date : today.date).year ?? 0)
+        guard years > 0 else { return "This year" }
+        let span = "\(years) \(years == 1 ? "yr" : "yrs")"
+        return ahead ? "In \(span)" : "\(span) ago"
+    }
+
     /// What an empty new entry asks about this day: "How has today been?", "How was yesterday?",
     /// or the day by name ("How was Tuesday, November 3?", with its year when it isn't this one).
     func writingQuestion(today: JournalDay) -> String {
