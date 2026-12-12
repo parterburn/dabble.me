@@ -251,6 +251,20 @@ extension Product.SubscriptionPeriod {
 }
 
 extension Product {
+    /// "1-year", "1-month": the subscription's length, for the plan button; nil if it isn't one.
+    var subscriptionLength: String? {
+        guard let period = subscription?.subscriptionPeriod else { return nil }
+        let unit: String
+        switch period.unit {
+        case .day: unit = "day"
+        case .week: unit = "week"
+        case .month: unit = "month"
+        case .year: unit = "year"
+        @unknown default: return nil
+        }
+        return "\(period.value)-\(unit)"
+    }
+
     /// "$39.99 a year", "$3.99 a month".
     var pricePerPeriod: String {
         guard let period = subscription?.subscriptionPeriod else { return displayPrice }

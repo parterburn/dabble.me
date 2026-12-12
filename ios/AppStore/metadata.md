@@ -126,12 +126,12 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 
 | Product ID | Level | Display name (35) | Description (55) | Price |
 |---|---|---|---|---|
-| `me.dabble.ios.pro.yearly` | 1 | PRO Yearly | Search, Stats, Rewind, photos and editing, all year | $39.99 |
-| `me.dabble.ios.pro.monthly` | 2 | PRO Monthly | Search, Stats, Rewind, photos and editing | $3.99 |
+| `me.dabble.ios.pro.yearly` | 1 | PRO Yearly | 1 year of search, On This Day, Stats and photos | $39.99 |
+| `me.dabble.ios.pro.monthly` | 2 | PRO Monthly | 1 month of search, On This Day, Stats and photos | $3.99 |
 
 - Group display name: Dabble Me PRO.
 - Introductory offer on each: Free, 2 weeks, all territories, new subscribers.
-- **Review screenshot (required for each subscription, not shown on the store):** Settings → Plan on a Free account, from TestFlight or the simulator, with both plans, the trial line, Restore Purchases and the Terms/Privacy links in view. One iPhone screenshot can serve both products.
+- **Review screenshot (required for each subscription, not shown on the store):** Settings → Plan on a Free account, from TestFlight or the simulator, with the "Dabble Me PRO includes" list, both plans (title, price, length), the trial line, the renewal terms in full, Restore Purchases and the Terms/Privacy links in view. One iPhone screenshot can serve both products. Retake it whenever the Plan screen changes (1.2 (159) was rejected under 3.1.2(c) partly from the old one).
 - **Review notes for each subscription:** "Unlocks Dabble Me PRO for the signed-in account: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. Buy in Settings → Plan with a Free account; the demo account is on the Free plan, so it can buy PRO in the sandbox."
 - Family Sharing: off.
 
@@ -142,9 +142,9 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 - **Notes for the reviewer** (the six answers App Review asked for under guideline 2.1, led by what changed for a resubmission; fill in the bracketed lines):
 
 > RESUBMISSION: WHAT CHANGED
-> - Sign-in (2.1): this build fixes password sign-in, which failed in the build you reviewed. The demo account in Sign-In Information signs in with its password, on iPhone and iPad.
-> - In-app purchase (2.1 / 3.1.1): the build you reviewed did not include the subscriptions. This build adds PRO Monthly and PRO Yearly, submitted with this version. PRO can now be bought in the app with In-App Purchase; nothing in the app links to buying it elsewhere.
-> - Terms of Use (3.1.2): the App Store description now ends with links to our Terms of Use (EULA), https://dabble.me/terms, and Privacy Policy, https://dabble.me/privacy. The Terms cover App Store subscriptions (billing, auto-renewal, cancelling in Settings, refunds through Apple). Both links are also on the Plan screen in the app.
+> - Terms of Use (3.1.2): every localization's App Store description now ends with working links to our Terms of Use (EULA), https://dabble.me/terms, and Privacy Policy, https://dabble.me/privacy. The Terms cover App Store subscriptions (billing, auto-renewal, cancelling in Settings, refunds through Apple). Both links are also on the Plan screen in the app.
+> - Subscription details (3.1.2(c)): Settings > Plan now lists what Dabble Me PRO includes (search, On This Day, Stats and the year in review, photos, editing and links, the daily email on chosen days, AI assistant connections) above the plans. Each plan shows its title, price, and length ("PRO Yearly: 2 weeks free, then $39.99 a year, 1-year subscription, renews automatically"), and the full auto-renewal terms show under them, no longer cut off on iPad.
+> - China (5): we have removed China mainland from this app's availability.
 >
 > 1. SCREEN RECORDING
 > One video is attached to this submission ([length]), recorded on an iPhone [model], iOS [version], version 1.2 ([N]). It shows, in order:
