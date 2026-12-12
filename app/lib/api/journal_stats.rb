@@ -3,6 +3,9 @@
 module Api
   # Numbers for the iOS app's Journal > Stats view: totals, streaks, a year of writing days,
   # recent months, and the past year's hashtags. Counts only; no entry text.
+  #
+  # Entry counts count entries, as the web Rewind does: two entries on one day are two. Streaks,
+  # writing days and the busiest weekday count days.
   class JournalStats
     HEATMAP_DAYS = 365
     RECENT_MONTHS = 12
@@ -14,7 +17,7 @@ module Api
 
     def as_json(*)
       {
-        total_entries: dates.size,
+        total_entries: entry_dates.size,
         total_words: total_words,
         photo_entries: user.entries.where("image IS NOT NULL AND image != ''").count,
         first_entry_date: dates.first&.iso8601,
@@ -24,7 +27,7 @@ module Api
         longest_streak_year: longest_streak_end&.year,
         entries_this_year: entries_this_year,
         # Every year with an entry, newest first, for the app's year menu ("2026 • 23 entries").
-        entries_by_year: dates.group_by(&:year).map { |year, days| { year: year, count: days.size } }.sort_by { |row| -row[:year] },
+        entries_by_year: entry_dates.group_by(&:year).map { |year, days| { year: year, count: days.size } }.sort_by { |row| -row[:year] },
         writing_days: dates.select { |date| date > today - HEATMAP_DAYS && date <= today }.map(&:iso8601),
         months: recent_months,
         busiest_weekday: busiest_weekday,
@@ -46,7 +49,7 @@ module Api
 
     # Entries written in the current calendar year (the app's Today shows it, and the widget).
     def entries_this_year
-      dates.count { |date| date.year == today.year }
+      entry_dates.count { |date| date.year == today.year }
     end
 
     # YYYY-MM-DD days with an entry in a calendar year, oldest first.
@@ -60,9 +63,14 @@ module Api
 
     attr_reader :user
 
-    # One date per entry (there's at most one entry per day), oldest first.
+    # One date per entry, oldest first (a day with two entries is in it twice).
+    def entry_dates
+      @entry_dates ||= user.entries.unscope(:order).pluck(:date).compact.map(&:to_date).sort
+    end
+
+    # The days with an entry, oldest first.
     def dates
-      @dates ||= user.entries.unscope(:order).pluck(:date).compact.map(&:to_date).uniq.sort
+      @dates ||= entry_dates.uniq
     end
 
     # Summed from entries.word_count (kept current by Entry on save).
@@ -93,7 +101,7 @@ module Api
     end
 
     def recent_months
-      counts = dates.group_by { |date| [date.year, date.month] }.transform_values(&:size)
+      counts = entry_dates.group_by { |date| [date.year, date.month] }.transform_values(&:size)
       (0...RECENT_MONTHS).map do |offset|
         month = today.beginning_of_month << offset
         { year: month.year, month: month.month, count: counts.fetch([month.year, month.month], 0) }
