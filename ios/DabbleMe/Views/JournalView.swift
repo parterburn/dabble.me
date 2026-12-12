@@ -7,11 +7,11 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views. The title bar's segments are List, Media and Stats
+/// The Journal tab's views. The title bar's segments are Entries, Media and Stats
 /// (`JournalSegment`); Photos and Songs share Media, picked between under the bar.
 enum JournalMode: String, CaseIterable, Identifiable {
     // The raw values name the title bar (and are kept in scene storage); the list's segment
-    // says "List" (`JournalSegment`), since the tab is already the Journal.
+    // says "Entries" (`JournalSegment`), since the tab is already the Journal.
     case list = "Journal"
     case photos = "Photos"
     case playlist = "Songs"
@@ -41,7 +41,7 @@ enum JournalMode: String, CaseIterable, Identifiable {
 /// The Journal's segments in its title bar, in order: Stats is the one looked at least, so
 /// it's last. Songs are rare, so they share Media with Photos rather than take a segment.
 enum JournalSegment: String, CaseIterable, Identifiable {
-    case list = "List"
+    case list = "Entries"
     case media = "Media"
     case stats = "Stats"
 
@@ -81,7 +81,7 @@ struct JournalView: View {
     @State private var heldMark = false
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
-    /// Bumped to scroll the timeline to its newest entry (after the List view is back on screen).
+    /// Bumped to scroll the timeline to its newest entry (after the Entries view is back on screen).
     @State private var scrollToTop = 0
     /// Tapping the timeline scrubber: a calendar of written days, and the day picked from it.
     @State private var actions = EntryActions()
