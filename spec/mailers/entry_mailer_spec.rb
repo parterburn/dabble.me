@@ -132,7 +132,8 @@ RSpec.describe EntryMailer do
       allow(user).to receive(:is_pro?).and_return(true)
       user.original_hashtags.create!(tag: "Leo", date: Date.new(2016, 11, 5))
       user.original_hashtags.create!(tag: "Trip", date: Date.new(2025, 11, 15))
-      entry = create(:entry, user: user, date: Date.new(2025, 11, 7), body: "Packing with #Leo for the #Trip")
+      # Nov 7 already has an entry (remembered), and a day holds one: give it these words.
+      entry = remembered.tap { |e| e.update!(body: "Packing with #Leo for the #Trip") }
 
       html, text = deliver(entry)
 
