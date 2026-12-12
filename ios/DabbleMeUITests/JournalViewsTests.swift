@@ -74,7 +74,15 @@ final class JournalViewsTests: XCTestCase {
         app.swipeUp()
         app.swipeUp()
         XCTAssertFalse(newest.isHittable, "Scrolled away from the top")
-        tab(app, "Journal").tap()
+        // Reading down hid the tab bar: a little way up brings it back.
+        let journalTab = tab(app, "Journal")
+        for _ in 0..<3 where !journalTab.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.55)))
+            sleep(1)
+        }
+        XCTAssertFalse(newest.isHittable, "Still away from the top")
+        journalTab.tap()
         sleep(2)
         XCTAssertTrue(newest.isHittable, "A tap on the tab is back to the top")
     }
