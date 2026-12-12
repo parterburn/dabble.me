@@ -3,6 +3,7 @@ Follow-up to the Journal's new bottom pills, from TestFlight feedback.
 Journal pills
 - The pills always show their names (Entries, Photos, Songs, Stats), never icons, at any text size. On a narrow phone or with large text they shrink slightly to fit beside the +.
 - Scroll down: the pills and + now disappear as quickly as the tab bar, sliding down with it rather than fading out after it. Scroll up: they come back together.
+- Tap Stats, including right after a flick in Entries or Photos: the pills should stay put while Stats loads, not drop away and pop back.
 
 Still worth a look from the last build
 - Hold +: a menu of your templates.
