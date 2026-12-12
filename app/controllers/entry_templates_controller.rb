@@ -26,7 +26,7 @@ class EntryTemplatesController < ApplicationController
     return too_long({ "id" => nil }, :new) unless runs
 
     change do |list|
-      list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:name]),
+      list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:template_name]),
                 "runs" => runs, "library" => nil }
     end
     redirect_to entry_templates_path, notice: "Template saved."
@@ -38,7 +38,7 @@ class EntryTemplatesController < ApplicationController
 
     change do |list|
       template = list.find { |item| item["id"] == @template["id"] }
-      template["name"] = EntryTemplates.clean_name(params[:name])
+      template["name"] = EntryTemplates.clean_name(params[:template_name])
       template["runs"] = runs
     end
     redirect_to entry_templates_path, notice: "Template saved."
@@ -107,7 +107,7 @@ class EntryTemplatesController < ApplicationController
 
   def too_long(template, page)
     # The form again with what was typed, so nothing written is lost.
-    @template = template.merge("name" => params[:name].to_s, "runs" => EntryTemplates.from_html(params[:body]))
+    @template = template.merge("name" => params[:template_name].to_s, "runs" => EntryTemplates.from_html(params[:body]))
     flash.now[:alert] = "That template is too long to save. Keep it under #{EntryTemplates::MAX_CHARACTERS.to_fs(:delimited)} characters."
     render page, status: :unprocessable_content
   end

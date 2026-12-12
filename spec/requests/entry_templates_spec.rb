@@ -17,14 +17,14 @@ RSpec.describe "Entry templates on the web", type: :request do
     post add_entry_templates_path(key: "quad-check")
     expect(templates.map { |t| [t["name"], t["library"]] }).to eq([["Quad Check", "quad-check"]])
 
-    post entry_templates_path, params: { name: "Evening", body: "<p><b>Grateful for</b></p><p><br></p><p><i>Tomorrow</i></p>" }
+    post entry_templates_path, params: { template_name: "Evening", body: "<p><b>Grateful for</b></p><p><br></p><p><i>Tomorrow</i></p>" }
     evening = templates.last
     expect(evening["runs"]).to eq([{ "text" => "Grateful for", "bold" => true }, { "text" => "\n\n" }, { "text" => "Tomorrow", "italic" => true }])
 
     get edit_entry_template_path(evening["id"])
     expect(response.body).to include("&lt;p&gt;&lt;b&gt;Grateful for&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;")
 
-    patch entry_template_path(evening["id"]), params: { name: "Evening check-in", body: "<p>Done</p>" }
+    patch entry_template_path(evening["id"]), params: { template_name: "Evening check-in", body: "<p>Done</p>" }
     expect(templates.last).to include("name" => "Evening check-in", "runs" => [{ "text" => "Done" }])
 
     patch move_entry_template_path(evening["id"], direction: "up")
@@ -44,12 +44,12 @@ RSpec.describe "Entry templates on the web", type: :request do
     sign_in user
     post add_entry_templates_path(key: "one-one-one")
     saved = templates.first
-    patch entry_template_path(saved["id"]), params: { name: "Long", body: "<p>#{'x' * 10_001}</p>" }
+    patch entry_template_path(saved["id"]), params: { template_name: "Long", body: "<p>#{'x' * 10_001}</p>" }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("too long")
     expect(response.body).to include("x" * 100)
     expect(templates.first).to eq(saved)
-    post entry_templates_path, params: { name: "Long", body: "<p>#{'x' * 10_001}</p>" }
+    post entry_templates_path, params: { template_name: "Long", body: "<p>#{'x' * 10_001}</p>" }
     expect(response).to have_http_status(:unprocessable_content)
     expect(templates.size).to eq(1)
   end
@@ -65,7 +65,7 @@ RSpec.describe "Entry templates on the web", type: :request do
     other = FactoryBot.create(:user)
     other.update!(app_settings_hash: EntryTemplates.store({}, [{ "id" => "theirs", "name" => "Theirs", "runs" => [], "library" => nil }]))
     sign_in user
-    patch entry_template_path("theirs"), params: { name: "Mine now", body: "" }
+    patch entry_template_path("theirs"), params: { template_name: "Mine now", body: "" }
     expect(response).to redirect_to(entry_templates_path)
     expect(EntryTemplates.list(other.reload.app_settings_hash).first["name"]).to eq("Theirs")
   end

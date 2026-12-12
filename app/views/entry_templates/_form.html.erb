@@ -1,7 +1,8 @@
 <%= form_with url: (template["id"] ? entry_template_path(template["id"]) : entry_templates_path), method: (template["id"] ? :patch : :post), class: "space-y-5", id: "entry-template-form" do %>
   <div>
-    <%= label_tag :name, "Name", class: "field-label" %>
-    <%= text_field_tag :name, template["name"], maxlength: EntryTemplates::MAX_NAME, required: true, class: "field-input", placeholder: "Evening check-in" %>
+    <%# template_name, not name: filtered from logs and Sentry like the template itself. %>
+    <%= label_tag :template_name, "Name", class: "field-label" %>
+    <%= text_field_tag :template_name, template["name"], maxlength: EntryTemplates::MAX_NAME, required: true, class: "field-input", placeholder: "Evening check-in" %>
   </div>
   <div>
     <%= label_tag :body, "Template", class: "field-label" %>
