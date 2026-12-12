@@ -67,7 +67,7 @@ RSpec.describe AdminController, type: :controller do
     before { sign_in_admin superuser }
 
     def photo_entries(count, date: Date.new(2026, 1, 1))
-      Entry.insert_all(Array.new(count) { |i| { user_id: paid_user.id, date: date, image: "photo#{i}.jpg" } })
+      Entry.insert_all(Array.new(count) { |i| { user_id: paid_user.id, date: date - i, image: "photo#{i}.jpg" } })
     end
 
     it 'shows up to 300 photos a page, past the usual 100-per-page cap' do
