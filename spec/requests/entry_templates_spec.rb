@@ -12,10 +12,10 @@ RSpec.describe "Entry templates on the web", type: :request do
   it "adds from the library, writes, edits, reorders and deletes templates" do
     sign_in user
     get entry_templates_path
-    expect(response.body).to include("One-One-One", "Sahil Bloom", "Quad Check")
+    expect(response.body).to include("One-One-One", "Sahil Bloom", "Quadrinity Check-In")
 
     post add_entry_templates_path(key: "quad-check")
-    expect(templates.map { |t| [t["name"], t["library"]] }).to eq([["Quad Check", "quad-check"]])
+    expect(templates.map { |t| [t["name"], t["library"]] }).to eq([["Quadrinity Check-In", "quad-check"]])
 
     post entry_templates_path, params: { template_name: "Evening", body: "<p><b>Grateful for</b></p><p><br></p><p><i>Tomorrow</i></p>" }
     evening = templates.last
@@ -28,7 +28,7 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(templates.last).to include("name" => "Evening check-in", "runs" => [{ "text" => "Done" }])
 
     patch move_entry_template_path(evening["id"], direction: "up")
-    expect(templates.map { |t| t["name"] }).to eq(["Evening check-in", "Quad Check"])
+    expect(templates.map { |t| t["name"] }).to eq(["Evening check-in", "Quadrinity Check-In"])
     # The first is the one older app builds see.
     expect(user.reload.app_settings_hash["entry_template"]).to eq([{ "text" => "Done" }])
 
@@ -36,7 +36,7 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(EntryTemplates.reminder_template(user.reload)["id"]).to eq(evening["id"])
 
     delete entry_template_path(evening["id"])
-    expect(templates.map { |t| t["name"] }).to eq(["Quad Check"])
+    expect(templates.map { |t| t["name"] }).to eq(["Quadrinity Check-In"])
     expect(EntryTemplates.reminder_template(user.reload)).to be_nil
   end
 
