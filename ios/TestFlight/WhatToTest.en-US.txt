@@ -1,4 +1,4 @@
-The Journal's views are now tabs in its title bar: List, Media and Stats, so you no longer have to find the menu under the title. Photos and Songs share Media. And tapping the entry count at the top right of Today now just opens Stats at the top.
+The Journal's views are now tabs in its title bar: List, Media and Stats, so you no longer have to find the menu under the title. Photos and Songs share Media. Tapping the entry count at the top right of Today now just opens Stats at the top. And the Stats day grid shows photos only when you pinch it all the way in, so the writing pattern is easy to read.
 
 Journal tabs
 - Open the Journal tab: List, Media and Stats show in the title bar, with the one you're on in olive.
@@ -15,5 +15,11 @@ Opening Stats from Today
 - On Today, tap the dots or "entries" count at the top right: Stats opens at its top, with the tiles in view and the grid at your usual size.
 - Scroll Stats down, go back to Today and tap the corner again: Stats is back at its top.
 - Around the new year, the "Rewind" corner still opens Stats with the Rewind card at its top.
+
+Stats day grid
+- Open Stats at its usual size: every day you wrote is a plain olive circle, with or without a photo.
+- Pinch the grid out to its biggest: near the top of the pinch, days with a photo fade in to show it.
+- Pinch back in a little: the photos fade back to olive.
+- Tap and hold days with and without photos: they still open and preview as before.
 
 Check on iPhone, iPad and Mac (the tabs should fit between the "me" mark and + on each).

@@ -456,11 +456,13 @@ private struct StatTile: View {
 /// web's. This year's days still to come are outlines only, so the grid shows how much of the year is
 /// left, and it opens with today a few weeks from its right edge. Hold a day for a preview of its
 /// entry, or (a day gone by without one) to write it. Month names along the top, Mon / Wed / Fri down the side. Pinch to make the
-/// squares bigger (easier to tap a day) or smaller (more of the year at once); the size is kept.
+/// squares bigger (easier to tap a day, and near the most, the days' photos) or smaller (more of the
+/// year at once); the size is kept.
 private struct WritingHeatmap: View {
     let year: Int
     let days: Set<String>
-    /// The days with a photo (YYYY-MM-DD) and its address: each shows as a thumbnail in its square.
+    /// The days with a photo (YYYY-MM-DD) and its address: each shows as a thumbnail in its circle
+    /// when the grid is zoomed in near the most (`photoCell`).
     var photos: [String: String] = [:]
     let today: JournalDay
     /// A day with an entry was tapped.
@@ -475,6 +477,10 @@ private struct WritingHeatmap: View {
     private let labelRow: CGFloat = 16
 
     private var cell: CGFloat { CGFloat(cellSize) }
+    /// Photos show in their days only at the top of the pinch (28 to 32): below it every written
+    /// day is the same olive, so the grid reads as the writing pattern at a glance.
+    static let photoCell = 28.0
+    private var showsPhotos: Bool { cellSize >= Self.photoCell }
     private var gap: CGFloat { max(3, (cell * 0.25).rounded()) }
     /// The open ring of an unwritten day: the dots' 1.5 at their size, thicker as the grid zooms in.
     private var ringWidth: CGFloat { max(1.5, (cell * 0.08 * 2).rounded() / 2) }
@@ -550,9 +556,11 @@ private struct WritingHeatmap: View {
                                                 Circle().strokeBorder(.tint, lineWidth: ringWidth)
                                             }
                                         }
-                                        // A day with a photo: the photo, tiny (pinch for more of it).
+                                        // A day with a photo: its photo, once the grid is zoomed in
+                                        // near the most (smaller, a photo is a few pixels that break up
+                                        // the olive, so a written day reads the same with or without one).
                                         .overlay {
-                                            if let day = week[index], let url = EntrySummary.thumbnailURL(photos[day.iso], width: 96) {
+                                            if showsPhotos, let day = week[index], let url = EntrySummary.thumbnailURL(photos[day.iso], width: 96) {
                                                 AsyncImage(url: url) { image in
                                                     image.resizable().scaledToFill()
                                                 } placeholder: {
@@ -561,8 +569,10 @@ private struct WritingHeatmap: View {
                                                 .frame(width: cell, height: cell)
                                                 .clipShape(.circle)
                                                 .allowsHitTesting(false)
+                                                .transition(.opacity)
                                             }
                                         }
+                                        .animation(.easeInOut(duration: 0.2), value: showsPhotos)
                                         .frame(width: cell, height: cell)
                                         .modifier(HeldSquare(day: week[index], days: days, today: today, reach: gap / 2,
                                                              model: model, open: onSelect, write: onWrite))
