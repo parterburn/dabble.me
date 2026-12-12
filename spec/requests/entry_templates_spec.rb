@@ -54,6 +54,21 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(templates.size).to eq(1)
   end
 
+  it "keeps what was typed when the templates together would be too long" do
+    sign_in user
+    full = Array.new(6) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [{ "text" => "y" * 8_300 }], "library" => nil } }
+    user.update!(app_settings_hash: EntryTemplates.store({}, full))
+    post entry_templates_path, params: { template_name: "Draft", body: "<p>#{'z' * 300}</p>" }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("too long together", "z" * 300, "Draft")
+    expect(templates.size).to eq(6)
+
+    patch entry_template_path("t0"), params: { template_name: "Edited", body: "<p>#{'z' * 8_600}</p>" }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("too long together", "z" * 200)
+    expect(templates.first["name"]).to eq("T")
+  end
+
   it "says so when a template went, or the list filled, after the page loaded" do
     sign_in user
     post add_entry_templates_path(key: "one-one-one")

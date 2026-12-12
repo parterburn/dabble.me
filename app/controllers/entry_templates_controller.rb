@@ -28,7 +28,7 @@ class EntryTemplatesController < ApplicationController
     runs = template_runs
     return too_long({ "id" => nil }, :new) unless runs
 
-    respond_to_change("Template saved.") do |list|
+    respond_to_change("Template saved.", draft: [{ "id" => nil }, :new]) do |list|
       next full_alert if list.size >= EntryTemplates::MAX_ADDED
 
       list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:template_name]),
@@ -41,7 +41,7 @@ class EntryTemplatesController < ApplicationController
     runs = template_runs
     return too_long(@template, :edit) unless runs
 
-    respond_to_change("Template saved.") do |list|
+    respond_to_change("Template saved.", draft: [@template, :edit]) do |list|
       template = list.find { |item| item["id"] == @template["id"] }
       next GONE unless template
 
@@ -122,11 +122,11 @@ class EntryTemplatesController < ApplicationController
     nil
   end
 
-  def too_long(template, page)
+  def too_long(template, page, alert = nil)
     # The form again with what was typed, so nothing written is lost.
     typed = params[:body].to_s.length <= MAX_HTML ? safe_runs(params[:body]) : []
     @template = template.merge("name" => params[:template_name].to_s, "runs" => typed)
-    flash.now[:alert] = "That template is too long to save. Keep it under #{EntryTemplates::MAX_CHARACTERS.to_fs(:delimited)} characters."
+    flash.now[:alert] = alert || "That template is too long to save. Keep it under #{EntryTemplates::MAX_CHARACTERS.to_fs(:delimited)} characters."
     render page, status: :unprocessable_content
   end
 
@@ -138,21 +138,28 @@ class EntryTemplatesController < ApplicationController
 
   # Reads, changes and saves the list under the row's lock, as the app's PATCH does, then goes
   # back to the list. The block returns nil, or an alert to show instead of saving (the
-  # template went, or the list is full, since the page was loaded).
-  def respond_to_change(notice)
-    alert = nil
+  # template went, or the list is full, since the page was loaded). With draft ([template, page]),
+  # a list too long together shows the form again with what was typed instead.
+  def respond_to_change(notice, draft: nil, &)
+    alert = change_list(&)
+    return too_long(*draft, TOO_MUCH) if draft && alert == TOO_MUCH
+
+    alert ? redirect_to(entry_templates_path, alert: alert) : redirect_to(entry_templates_path, notice: notice)
+  end
+
+  # The alert, or nil once saved.
+  def change_list
     current_user.with_lock do
       settings = current_user.app_settings_hash
       list = (EntryTemplates.list(settings) || []).map(&:dup)
       alert = yield list
-      next if alert
-
-      next alert = TOO_MUCH if EntryTemplates.characters(list) > EntryTemplates::MAX_TOTAL_CHARACTERS
+      alert ||= TOO_MUCH if EntryTemplates.characters(list) > EntryTemplates::MAX_TOTAL_CHARACTERS
+      next alert if alert
 
       EntryTemplates.store(settings, list)
       current_user.app_settings_hash = settings
       current_user.save!
+      nil
     end
-    alert ? redirect_to(entry_templates_path, alert: alert) : redirect_to(entry_templates_path, notice: notice)
   end
 end

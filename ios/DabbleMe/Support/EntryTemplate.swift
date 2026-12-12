@@ -57,6 +57,12 @@ enum EntryTemplate {
             return storedTemplates
         }
         set {
+            // One made here counts as known from now: if it reached the account but the reply
+            // was lost, and it's deleted here before the next sync, the account's copy is a
+            // deletion to send, not one "added elsewhere" to bring back.
+            let before = Set(storedTemplates.map(\.id))
+            let made = newValue.map(\.id).filter { !before.contains($0) }
+            if !made.isEmpty { syncedIDs.formUnion(made) }
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: runsKey)
             defaults.removeObject(forKey: blocksKey)
@@ -78,8 +84,8 @@ enum EntryTemplate {
         return runs.isEmpty ? [] : [SavedTemplate(id: legacyID, name: defaultName, runs: runs)]
     }
 
-    /// The ids in the account's list when this phone last had it (sent or fetched): one the
-    /// account has that isn't among them was added elsewhere since.
+    /// The ids in the account's list when this phone last had it (sent or fetched), plus any made
+    /// here since: one the account has that isn't among them was added elsewhere.
     static var syncedIDs: Set<String> {
         get { Set(UserDefaults.standard.stringArray(forKey: syncedKey) ?? []) }
         set { UserDefaults.standard.set(newValue.sorted(), forKey: syncedKey) }
