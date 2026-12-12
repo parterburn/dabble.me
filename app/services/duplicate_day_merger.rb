@@ -9,7 +9,8 @@
 # - Every entry's text, earliest written first, joined with a rule (as adding to a day does).
 #   Entries with no text (a photo alone) add none, and the same words twice are kept once.
 # - A day where more than one entry has a photo, or a photo is still being processed, is left
-#   as it is and reported, to merge by hand: nothing here deletes a photo.
+#   as it is and reported, to merge by hand: nothing here deletes a photo. So is a day before
+#   1900 (a mistyped year: those entries likely belong on different days).
 # - The day's rows are locked and read again before writing, so an edit made meanwhile is kept.
 #
 #   DuplicateDayMerger.new.report      # => { users: 3, days: 4, extra_entries: 4 }
@@ -77,6 +78,7 @@ class DuplicateDayMerger
 
   # Why a day is left for a person to merge, or nil.
   def hands_off(entries)
+    return "the date looks mistyped (year #{entries.first.date.year}); fix the dates by hand" if entries.first.date.year < 1900
     return "#{entries.count { |entry| photo?(entry) }} entries have photos; merge by hand" if entries.count { |entry| photo?(entry) } > 1
 
     "a photo is still being processed" if entries.any? { |entry| entry.uploading_image_at.present? }
