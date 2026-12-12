@@ -29,17 +29,15 @@ final class JournalViewsTests: XCTestCase {
         app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name].firstMatch
     }
 
-    /// Picks one of the Journal's views from the segments in its title bar (by their
-    /// identifiers, not the tab bar's buttons of the same name): Photos and Songs are under
-    /// Media, then picked from the row under the bar. `current` is the one showing.
+    /// Picks one of the Journal's views from the pills at the bottom (by their identifiers, not
+    /// the tab bar's buttons of the same name). `current` is the one showing.
     private func switchJournal(_ app: XCUIApplication, from current: String, to mode: String) {
-        let segment = ["Journal": "Entries", "Photos": "Media", "Songs": "Media"][mode] ?? mode
-        let item = app.buttons["JournalMode-\(segment)"]
+        let pill = ["Journal": "Entries"][mode] ?? mode
+        let item = app.buttons["JournalMode-\(pill)"]
+        // (Scrolled down, the pills are hidden: back up to them.)
+        for _ in 0..<3 where !item.isHittable { app.swipeDown() }
         XCTAssertTrue(item.waitForExistence(timeout: 10))
         item.tap()
-        guard segment == "Media" else { return }
-        let kind = app.buttons["MediaKind-\(mode)"]
-        if kind.waitForExistence(timeout: mode == "Songs" ? 10 : 3) { kind.tap() }
     }
 
     /// A tap on a held photo's preview opens its entry (in the Photos grid).
@@ -58,30 +56,27 @@ final class JournalViewsTests: XCTestCase {
         snap("photo-preview-tapped")
     }
 
-    /// A tap on the "me" mark from another of the Journal's views is the way back to the list.
-    func testTheMarkLeadsBackToTheList() throws {
+    /// Tapping the Journal tab again, from another of the Journal's views, is the way back to the
+    /// list; on the list, it's back to the top.
+    func testJournalTabLeadsBackToTheList() throws {
         let app = launch()
         tab(app, "Journal").tap()
         var current = "Journal"
         for mode in ["Stats", "Photos", "Songs"] {
             switchJournal(app, from: current, to: mode)
-            XCTAssertTrue(app.navigationBars[mode].waitForExistence(timeout: 5))
-            app.buttons["JournalBrandMark"].tap()
-            XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 5), "The mark leads back from \(mode)")
+            XCTAssertTrue(app.journalShowing(mode).waitForExistence(timeout: 5))
+            tab(app, "Journal").tap()
+            XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 5), "The tab leads back from \(mode)")
             current = "Journal"
         }
-        // On the list, it's back to the top: down the journal, then a little way up (which
-        // brings the bar back), and a tap.
         let newest = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to")).firstMatch
         XCTAssertTrue(newest.waitForExistence(timeout: 10))
         app.swipeUp()
         app.swipeUp()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.55)))
         XCTAssertFalse(newest.isHittable, "Scrolled away from the top")
-        app.buttons["JournalBrandMark"].tap()
+        tab(app, "Journal").tap()
         sleep(2)
-        XCTAssertTrue(newest.isHittable, "A tap on the mark is back to the top")
+        XCTAssertTrue(newest.isHittable, "A tap on the tab is back to the top")
     }
 
     func testJournalStatsAndPhotos() throws {
@@ -122,7 +117,7 @@ final class JournalViewsTests: XCTestCase {
                 snap("stats-day-entry")
             }
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 5), "Back is back to Stats")
+            XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 5), "Back is back to Stats")
         }
 
         // Pinch out for bigger squares (kept for next time), then back. Up the page first, so the
@@ -149,11 +144,11 @@ final class JournalViewsTests: XCTestCase {
         sleep(2)
         snap("journal-photos")
         photo.tap()
-        XCTAssertTrue(app.navigationBars["Photos"].waitForExistence(timeout: 5) || app.navigationBars.buttons.firstMatch.exists)
+        XCTAssertTrue(app.journalShowing("Photos").waitForExistence(timeout: 5) || app.navigationBars.buttons.firstMatch.exists)
         app.navigationBars.buttons.firstMatch.tap()
 
         switchJournal(app, from: "Photos", to: "Journal")
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 5))
     }
 
     func testSearchHashtagCloud() throws {
@@ -1388,7 +1383,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "A tap on the preview opens the day's entry")
         snap("stats-day-preview-tapped")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 5), "Back is back to Stats")
+        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 5), "Back is back to Stats")
         sleep(1)
 
         // Eleven days ago: nothing written.
@@ -1504,7 +1499,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(player.waitForExistence(timeout: 10))
         player.swipeRight()
         XCTAssertTrue(app.buttons["The Weeknd – Blinding Lights"].waitForExistence(timeout: 10), "The Playlist")
-        XCTAssertTrue(app.navigationBars["Songs"].exists)
+        XCTAssertTrue(app.journalShowing("Songs").exists)
         snap("journal-title-menu")
 
         switchJournal(app, from: "Songs", to: "Journal")
@@ -1565,51 +1560,37 @@ final class JournalViewsTests: XCTestCase {
         snap("calendar-empty-day")
     }
 
-    /// The Journal's views are segments in its title bar, all in view: List, Media and
-    /// Stats, the one showing selected. Media opens on Photos, with Songs beside it under the
-    /// bar (the journal has songs).
-    func testJournalViewSegments() throws {
+    /// The Journal's views are pills at the bottom, all in view: Entries, Photos, Songs (the
+    /// journal has songs) and Stats, the one showing selected, with + beside them. No title bar.
+    func testJournalViewPills() throws {
         let app = launch()
         tab(app, "Journal").tap()
         let list = app.buttons["JournalMode-Entries"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
-        for segment in ["Media", "Stats"] {
-            XCTAssertTrue(app.buttons["JournalMode-\(segment)"].isHittable, "\(segment) is in view without opening anything")
+        for pill in ["Photos", "Songs", "Stats"] {
+            XCTAssertTrue(app.buttons["JournalMode-\(pill)"].waitForExistence(timeout: 10), "\(pill) is in view without opening anything")
+            XCTAssertTrue(app.buttons["JournalMode-\(pill)"].isHittable)
         }
-        XCTAssertFalse(app.buttons["JournalMode-Photos"].exists, "Photos is under Media, not a segment")
+        XCTAssertTrue(app.buttons["New Entry"].isHittable, "+ sits beside the pills")
+        XCTAssertFalse(app.navigationBars.firstMatch.exists, "No title bar")
         XCTAssertTrue(list.isSelected, "The view that's showing is marked")
         sleep(1)
-        snap("journal-segments")
-        app.buttons["JournalMode-Media"].tap()
-        XCTAssertTrue(app.navigationBars["Photos"].waitForExistence(timeout: 10), "Media opens on Photos")
-        XCTAssertTrue(app.buttons["JournalMode-Media"].isSelected)
-        let songs = app.buttons["MediaKind-Songs"]
-        XCTAssertTrue(songs.waitForExistence(timeout: 10), "With songs in the journal, Media offers Songs")
-        XCTAssertTrue(app.buttons["MediaKind-Photos"].isSelected)
-        sleep(1)
-        snap("journal-media-photos")
-        songs.tap()
-        XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["JournalMode-Media"].isSelected, "Songs is still Media")
-        snap("journal-media-songs")
-        // Away and back, Media opens on the one last looked at.
-        app.buttons["JournalMode-Stats"].tap()
-        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10))
-        app.buttons["JournalMode-Media"].tap()
-        XCTAssertTrue(app.navigationBars["Songs"].waitForExistence(timeout: 10), "Back on Songs")
-        app.buttons["MediaKind-Photos"].tap()
+        snap("journal-pills")
+        for pill in ["Photos", "Songs", "Stats"] {
+            app.buttons["JournalMode-\(pill)"].tap()
+            XCTAssertTrue(app.journalShowing(pill).waitForExistence(timeout: 10))
+            snap("journal-\(pill.lowercased())")
+        }
+        // Reading down hides the pills and +; a little way up brings them back.
         list.tap()
-
-        // Held, the "me" mark opens Jump to a Day's calendar; a written day opens its entry.
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10))
-        app.buttons["JournalBrandMark"].press(forDuration: 1.2)
-        XCTAssertTrue(app.staticTexts["Jump to a Day"].waitForExistence(timeout: 10), "The calendar's sheet")
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
+        app.swipeUp()
         sleep(1)
-        snap("journal-mark-held")
-        guard Calendar.current.component(.day, from: .now) > 1 else { return }
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!.formatted(.dateTime.month(.wide).day())
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", yesterday)).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The day picked opens its entry")
+        XCTAssertFalse(list.isHittable, "Hidden while reading down")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6)))
+        sleep(1)
+        XCTAssertTrue(list.isHittable, "Back on the way up")
     }
 
     /// A long journal (1,500 entries, most of its months not loaded): the scrubber dragged to
@@ -1761,7 +1742,7 @@ final class JournalViewsTests: XCTestCase {
         app.swipeDown(); app.swipeDown()
 
         app.statTile("Entries").tap()
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10), "Entries opens the Journal's list")
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10), "Entries opens the Journal's list")
     }
 
     /// An entry with songs has Spotify's player under it, showing the first (in bold above) and
@@ -2513,7 +2494,7 @@ final class JournalViewsTests: XCTestCase {
         snap("today-corner-count")
         // Tapped: Stats, at its top (its tiles), not scrolled down to the year.
         count.tap()
-        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10), "It opens Stats")
+        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
         let photosTile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Photos'")).firstMatch
         XCTAssertTrue(photosTile.waitForExistence(timeout: 15))
         sleep(1) // anything that would scroll has settled
@@ -2527,7 +2508,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists)
         snap("today-corner-rewind")
         rewind.tap()
-        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10), "It opens Stats")
+        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
         XCTAssertTrue(app.buttons["\(year) Rewind"].waitForExistence(timeout: 15), "With the Rewind at its top")
         // Tapped once: back on Today the corner's its usual self.
         tab(app, "Today").tap()

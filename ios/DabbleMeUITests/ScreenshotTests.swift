@@ -111,10 +111,10 @@ final class ScreenshotTests: XCTestCase {
         // 2. Journal timeline.
         tab("Journal").tap()
         // In the timeline, whichever view the app was left in (the Journal keeps it).
-        for mode in ["Photos", "Songs", "Stats"] where app.navigationBars[mode].waitForExistence(timeout: 1) {
+        for mode in ["Photos", "Songs", "Stats"] where app.journalShowing(mode).waitForExistence(timeout: 1) {
             journalView(mode, "Journal")
         }
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         // A wide screen (iPhone Duo open, iPad) opens entries in a pane beside the list, not over it.
         // (The pane may come back with the entry it last showed.)
         let wide = app.staticTexts["No entry open"].waitForExistence(timeout: 3) || app.buttons["Edit Entry"].exists

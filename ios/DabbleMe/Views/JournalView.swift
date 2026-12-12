@@ -42,8 +42,7 @@ struct JournalView: View {
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var expanded: Set<Int> = []
-    /// The title bar and the pills hide while scrolling down; `barAnchor` is where the current
-    /// direction began.
+    /// The pills and + hide while scrolling down; `barAnchor` is where the current direction began.
     @State private var barHidden = false
     @State private var barAnchor: CGFloat = 0
     @State private var barChanged = Date.distantPast
@@ -53,8 +52,6 @@ struct JournalView: View {
     @State private var handledStatsRequest = 0
     /// The olive thumb slides between the pills.
     @Namespace private var modeThumb
-    /// The "me" mark was held (for Jump to a Day): the tap that ends the hold isn't one.
-    @State private var heldMark = false
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
     /// Bumped to scroll the timeline to its newest entry (after the Entries view is back on screen).
@@ -94,44 +91,26 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
-                // The bars hide while reading down, in every view, and come back on the way up.
+                // The pills and + hide while reading down, in every view, and come back on the
+                // way up.
                 .onScrollPhaseChange { _, phase in
                     barDragging = phase == .interacting || phase == .decelerating
                 }
-                // The content offset alone: the bar showing or hiding changes the top inset, which
-                // mustn't read as scrolling (that would flip it back and forth). With the content's
-                // height, so a jump from rows loading or resizing isn't taken for scrolling either.
+                // With the content's height, so a jump from rows loading or resizing isn't taken
+                // for scrolling.
                 .onScrollGeometryChange(for: BarScroll.self) { BarScroll(offset: $0.contentOffset.y, height: $0.contentSize.height) } action: { old, new in
                     updateBar(for: new.offset, contentResized: abs(new.height - old.height) > 1)
                 }
-                .toolbarVisibility(barHidden ? .hidden : .visible, for: .navigationBar)
-                .safeAreaInset(edge: .bottom, spacing: 0) { modePills }
+                // No title bar at all (as on Today): the page, with the views and + at the bottom.
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomRow }
                 .animation(.easeInOut(duration: 0.2), value: barHidden)
-                // Not shown (the bar has no title, only its two buttons), but it names the bar.
+                // Not shown, but it names the page (and the back step of an entry opened from it).
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: EntryRoute.self) {
                     EntryDetailView(entryID: $0.id, startDay: $0.day)
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
-                }
-                .toolbar {
-                    // The "me" mark, always in view.
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .topBarLeading) { brandMark }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .topBarLeading) { brandMark }
-                    }
-                    // No title: open space between the mark and the +.
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button { startWriting() } label: { Label("New Entry", icon: "slab-plus") }
-                    }
                 }
                 // Once written, the new entry opens in full under the closing composer.
                 .sheet(isPresented: $composing) { ComposeView(mode: .new) { open(EntryRoute(id: $0.id)) } }
@@ -167,8 +146,9 @@ struct JournalView: View {
                     }
                 }
                 .sheet(isPresented: $showingProInfo) { ProInfoView(feature: .writing) }
-                // Another view starts with its bars showing.
+                // Another view, or back from an entry: the pills are showing.
                 .onChange(of: mode) { barHidden = false }
+                .onChange(of: path.count) { barHidden = false }
                 // Asked on opening the Journal and on each change of view, so a song added since
                 // brings in the Songs pill.
                 .task(id: mode) {
@@ -184,14 +164,20 @@ struct JournalView: View {
         JournalMode.allCases.filter { $0 != .playlist || hasSongs || mode == .playlist }
     }
 
-    /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are;
-    /// they step aside with the title bar while reading down.
-    private var modePills: some View {
-        JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
+    /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are, with
+    /// + (New Entry) floating at the right; both step aside while reading down. The pills sit
+    /// in the middle while there's room for the + beside them, and move left to make room when
+    /// there isn't.
+    private var bottomRow: some View {
+        let pills = JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
             if picked != mode { mode = picked }
         }
+        return PillsAndPlusLayout(gap: 10) {
+            pills
+            newEntryButton
+        }
+        .padding(.horizontal, 16)
         .padding(.bottom, 10)
-        .frame(maxWidth: .infinity)
         .opacity(barHidden ? 0 : 1)
         .offset(y: barHidden ? 24 : 0)
         .allowsHitTesting(!barHidden)
@@ -446,31 +432,21 @@ struct JournalView: View {
         withAnimation(.snappy(duration: 0.25)) { _ = expanded.insert(entry.id) }
     }
 
-    private var brandMark: some View {
-        // A tap is the way back to the list from Stats, Photos or the Playlist, and on the list
-        // it's back to the top; held, it's Jump to a Day's calendar.
-        Button {
-            // Not the tap that ends a hold.
-            if heldMark { heldMark = false } else if mode != .list { mode = .list } else { scrollToTop += 1 }
-        } label: {
-            Image("Logo")
+    private static let plusSide: CGFloat = 46
+
+    private var newEntryButton: some View {
+        Button { startWriting() } label: {
+            appIcon("slab-plus")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 44, height: 44) // the size of the + button opposite
-                .clipShape(.circle)
+                .frame(width: 18, height: 18)
+                .foregroundStyle(.primary)
+                .frame(width: Self.plusSide, height: Self.plusSide)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
-            heldMark = true
-            HoldHaptic.play()
-            model.showsDayPicker = true
-        })
-        .onChange(of: model.showsDayPicker) { _, open in if !open { heldMark = false } }
-        .accessibilityIdentifier("JournalBrandMark")
-        .accessibilityLabel("Dabble Me")
-        .accessibilityHint(mode == .list ? "Scrolls to the top. Touch and hold to jump to a day." : "Shows your journal as a list")
-        .accessibilityAction(named: "Jump to a Day") { model.showsDayPicker = true }
+        .modifier(GlassCapsule()) // a capsule as wide as it's tall: a circle
+        .accessibilityLabel("New Entry")
     }
 
     private func startWriting() {
@@ -589,5 +565,30 @@ private struct JournalPills: View {
         .sensoryFeedback(.selection, trigger: selected)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Journal views")
+    }
+}
+
+/// The Journal's bottom row: the pills in the middle and the + at the trailing edge, with the
+/// pills moved toward the leading edge only as far as they must be to clear the +.
+private struct PillsAndPlusLayout: Layout {
+    let gap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let height = sizes.map(\.height).max() ?? 0
+        let needed = sizes.map(\.width).reduce(0, +) + gap * CGFloat(max(sizes.count - 1, 0))
+        guard let offered = proposal.width, offered.isFinite else { return CGSize(width: needed, height: height) }
+        return CGSize(width: max(offered, needed), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let pills = subviews[0].sizeThatFits(.unspecified)
+        let plus = subviews[1].sizeThatFits(.unspecified)
+        let plusX = bounds.maxX - plus.width
+        let centered = bounds.midX - pills.width / 2
+        let pillsX = max(bounds.minX, min(centered, plusX - gap - pills.width))
+        subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(pills))
+        subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
     }
 }

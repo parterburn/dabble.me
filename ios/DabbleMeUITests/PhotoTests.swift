@@ -60,7 +60,7 @@ final class PhotoEntryTests: XCTestCase {
         app.launch()
 
         app.tabBars.buttons["Journal"].tap()
-        XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 15))
         app.buttons["New Entry"].tap()
         let editor = app.textViews["Entry"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))

@@ -907,9 +907,9 @@ private struct DatingTag: Identifiable {
     var id: String { tag }
 }
 
-/// On This Day, under an entry: its calendar day in other years, earlier and later, each row
-/// led by its year and how long ago that was (no headings over them, and none pinned under the
-/// bar: that made a long list stutter). Quieter than Today's rows (a few lines and a small photo), so a short
+/// On This Day, under an entry: its calendar day in other years, earlier and later, each under
+/// its month and year and how long ago (headings in the page; none pinned under the bar, which
+/// made a long list stutter). Quieter than Today's rows (a few lines and a small photo), so a short
 /// entry isn't drowned out by a long one from another year; a tap opens it. A free account sees
 /// how many would be there (On This Day is PRO).
 private struct SameDaySection: View {
@@ -920,6 +920,11 @@ private struct SameDaySection: View {
     /// everywhere else, not from the open entry.
     let today: JournalDay
 
+    /// "November 2021 • 5 years ago".
+    static func title(for entry: EntrySummary, today: JournalDay) -> String {
+        guard let day = entry.day else { return entry.date }
+        return "\(day.monthTitle) • \(day.ago(from: today))"
+    }
     let onOpen: (Int) -> Void
 
     /// A Free account's line, up to "Dabble Me PRO": how many entries it would show, when there are any.
@@ -962,23 +967,24 @@ private struct SameDaySection: View {
         .padding(.horizontal)
         if sameDay.available {
             ForEach(sameDay.entries) { other in
-                MemoryRow(entry: other, today: today) { onOpen(other.id) }
+                MonthHeader(title: Self.title(for: other, today: today), isDay: true)
+                    .padding(.horizontal)
+                    .frame(height: 36)
+                    .padding(.top, 8)
+                MemoryRow(entry: other) { onOpen(other.id) }
                     // Held: the entry in the Journal's preview, with Open.
                     .modifier(MemoryPreview(entry: other) { onOpen(other.id) })
                     .padding(.horizontal)
-                    .padding(.top, other.id == sameDay.entries.first?.id ? 6 : 0)
-                    .padding(.bottom, other.id == sameDay.entries.last?.id ? 24 : 14)
+                    .padding(.bottom, other.id == sameDay.entries.last?.id ? 24 : 4)
             }
         }
     }
 }
 
-/// One of On This Day's entries under an open entry: its year and how long ago in the Journal's
-/// date column (the day and month are the open entry's own), the start of it (three lines) and
-/// its photo small beside it. The whole row opens the entry.
+/// One of On This Day's entries under an open entry: its date in the Journal's column, the start
+/// of it (three lines) and its photo small beside it. The whole row opens the entry.
 private struct MemoryRow: View {
     let entry: EntrySummary
-    let today: JournalDay
     let open: () -> Void
     @ScaledMetric(relativeTo: .callout) private var textSize: CGFloat = 16
     @AppStorage(ReadingTextSize.storageKey) private var readingSize = ReadingTextSize.standard
@@ -1003,7 +1009,7 @@ private struct MemoryRow: View {
             .contentShape(.rect)
             .onTapGesture(perform: open)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(entry.day?.long ?? entry.date), \(entry.day?.ago(from: today) ?? ""). \(preview)")
+            .accessibilityLabel("\(entry.day?.long ?? entry.date). \(preview)")
             .accessibilityHint("Opens the entry")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, open)
@@ -1011,20 +1017,15 @@ private struct MemoryRow: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 1) {
-                Text(entry.day?.year ?? entry.date)
-                    .font(.headline)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(entry.day?.yearsAgoShort(from: today).uppercased() ?? "")
+            VStack(spacing: 0) {
+                Text(entry.day?.weekdayShort.uppercased() ?? "")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                Text(entry.day?.dayNumber ?? "")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
             }
-            .frame(width: 50)
+            .frame(width: 42)
             Text(preview)
                 .font(.system(size: textSize * readingSize.scale, design: fontStyle.design))
                 .foregroundStyle(.primary.opacity(0.82))
