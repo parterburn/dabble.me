@@ -89,9 +89,11 @@ RSpec.describe ExportArchive do
     expect(Nokogiri::HTML(unzip['journal.html']).css('article').size).to eq(5)
   end
 
-  it 'gives two photos on the same day different names' do
+  it 'gives two photos on the same day different names (an old day with two entries)' do
     first = entry_on(Time.utc(2026, 5, 1, 8), 'morning', image: 'a.jpg')
-    second = entry_on(Time.utc(2026, 5, 1, 20), 'evening', image: 'b.jpg')
+    second = FactoryBot.build(:entry, user: user, body: 'evening', date: Time.utc(2026, 5, 1, 20))
+    second.save!(validate: false)
+    second.update_columns(image: 'b.jpg')
 
     described_class.new(user.entries).write_to(path)
 

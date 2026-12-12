@@ -241,7 +241,8 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
     end
 
     it "lists every day with an entry, newest first, once each" do
-      create(:entry, user: pro_user, date: Time.zone.local(2024, 6, 3, 18), body: "<p>Same day</p>")
+      # A second entry on a day, from before a day was held to one.
+      build(:entry, user: pro_user, date: Time.zone.local(2024, 6, 3, 18), body: "<p>Same day</p>").save!(validate: false)
       get "/api/v1/entries/days", headers: auth(pro_user)
       expect(json["days"]).to eq(%w[2025-01-02 2024-06-20 2024-06-03])
 
@@ -470,7 +471,7 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
   describe "document" do
     it "is exact for formatting the app can hold, and simplified (and marked so) otherwise" do
       editable = create(:entry, user: pro_user, body: "<p>Hi <b>there</b></p>")
-      complex = create(:entry, user: pro_user, body: %(<h2>Trip</h2><blockquote>quoted <i>well</i></blockquote><p><img src="https://x.test/a.png">After</p>))
+      complex = create(:entry, user: pro_user, date: 1.day.ago, body: %(<h2>Trip</h2><blockquote>quoted <i>well</i></blockquote><p><img src="https://x.test/a.png">After</p>))
       exact = Api::EntrySerializer.full(editable)
       expect(exact[:document]).to eq([
         { "type" => "paragraph", "runs" => [{ "text" => "Hi " }, { "text" => "there", "bold" => true }] }
@@ -1003,20 +1004,24 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
         create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 18), body: "<p>#books</p>")
         create(:entry, user: pro_user, date: Time.zone.local(2026, 1, 1), body: "<p>One</p><p>two three</p>")
         create(:entry, user: pro_user, date: Time.zone.local(2026, 1, 2), body: "<div><br></div>")
+        # A second entry on a day: two entries (as the web Rewind counts them), still one writing day.
+        build(:entry, user: pro_user, date: Time.zone.local(2026, 6, 18), body: "<p>Again</p>").save!(validate: false)
         create(:entry, user: free_user, date: Time.zone.local(2026, 6, 20), body: "<p>Not counted #secret</p>")
 
+        get "/api/v1/today", headers: auth(pro_user)
+        expect(json["entries_this_year"]).to eq(6)
         get "/api/v1/stats", headers: auth(pro_user)
       end
 
       expect(response).to have_http_status(:ok)
       expect(json).to include(
-        "total_entries" => 5, "total_words" => 11, "current_streak" => 3, "longest_streak" => 3, "longest_streak_year" => 2026,
-        "entries_this_year" => 5, "entries_by_year" => [{ "year" => 2026, "count" => 5 }],
+        "total_entries" => 6, "total_words" => 12, "current_streak" => 3, "longest_streak" => 3, "longest_streak_year" => 2026,
+        "entries_this_year" => 6, "entries_by_year" => [{ "year" => 2026, "count" => 6 }],
         "first_entry_date" => "2026-01-01", "photo_entries" => 0
       )
       expect(json["writing_days"]).to eq(%w[2026-01-01 2026-01-02 2026-06-18 2026-06-19 2026-06-20])
       expect(json["months"].size).to eq(12)
-      expect(json["months"].last).to eq("year" => 2026, "month" => 6, "count" => 3)
+      expect(json["months"].last).to eq("year" => 2026, "month" => 6, "count" => 4)
       expect(json["months"].find { |m| m["month"] == 1 && m["year"] == 2026 }["count"]).to eq(2)
       expect(json["top_hashtags"]).to eq([{ "tag" => "Outside", "count" => 2 }, { "tag" => "books", "count" => 1 }])
     end
@@ -1025,7 +1030,8 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       travel_to Time.find_zone(pro_user.send_timezone).local(2026, 6, 20, 12) do
         create(:entry, user: pro_user, date: Time.zone.local(2011, 6, 3), body: "<p>First one #Silas</p>")
         create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>Morning #silas #hike</p>")
-        create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>Evening #Silas walk</p>")
+        # A day with two entries, from before a day was held to one.
+        build(:entry, user: pro_user, date: Time.zone.local(2026, 6, 19), body: "<p>Evening #Silas walk</p>").save!(validate: false)
         create(:entry, user: pro_user, date: Time.zone.local(2026, 6, 20), body: "<p>Plain</p>")
         create(:entry, user: free_user, date: Time.zone.local(2026, 6, 20), body: "<p>Not counted #secret</p>")
         get "/api/v1/stats/entries", headers: auth(pro_user)
@@ -1035,7 +1041,7 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["today"]).to eq("2026-06-20")
       expect(json["days"]).to eq([
         { "date" => "2011-06-03", "words" => 3, "tags" => ["Silas"] },
-        { "date" => "2026-06-19", "words" => 6, "tags" => %w[silas hike] },
+        { "date" => "2026-06-19", "words" => 6, "tags" => %w[silas hike], "entries" => 2 },
         { "date" => "2026-06-20", "words" => 1 }
       ])
       expect(response.body).not_to include("Morning")
@@ -1279,7 +1285,7 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
   describe "GET /api/v1/search" do
     before do
       create(:entry, user: pro_user, body: "<p>Went hiking today</p>")
-      create(:entry, user: pro_user, body: "<p>Rainy</p>")
+      create(:entry, user: pro_user, date: 1.day.ago, body: "<p>Rainy</p>")
     end
 
     it "requires PRO" do

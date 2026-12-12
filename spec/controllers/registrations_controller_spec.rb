@@ -200,7 +200,7 @@ RSpec.describe RegistrationsController, type: :controller do
 
     it 'renders edit when a user entry has an unclosed angle bracket followed by 400+ words and a hashtag' do
       filler = (1..410).map { |i| "word#{i}<br>" }.join(' ')
-      paid_user.entries.create!(date: Time.current, body: "<p>Note <sigh #{filler} #resilience</p>")
+      paid_user.entries.create!(date: 3.days.ago, body: "<p>Note <sigh #{filler} #resilience</p>")
       sign_in paid_user
 
       get :edit

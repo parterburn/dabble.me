@@ -8,24 +8,36 @@ class ImportTrailmixJob < ActiveJob::Base
     ImportUploadStore.cleanup!(stored_path)
   end
 
+  # Imports one Trailmix entry; returns an error to report, or nil. A day already in the journal
+  # is skipped (so importing twice adds nothing); a second entry for a day in this file joins
+  # the first.
+  def import_trailmix_entry(entry, imported_days)
+    body = unfold_paragraphs(entry['body'])
+    body = ActionController::Base.helpers.simple_format(body)
+    body.gsub!(/\A(\<p\>\<\/p\>)/, '')
+    body.gsub!(/(\<p\>\<\/p\>)\z/, '')
+    date = entry['date']
+    day = trailmix_day(date)
+    return date.to_s if day.nil?
+    return "Entry already exists for #{date}" if @user.existing_entry(day) && !imported_days.include?(day)
+
+    imported_days << day
+    date unless @user.add_entry_to_day(day, body, inspiration_id: 68).persisted?
+  end
+
+  def trailmix_day(date)
+    Date.parse(date.to_s)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
   def import_trailmix_entries(file)
     json_data = JSON.parse(File.read(file))
     errors = []
+    imported_days = Set.new
     json_data.each do |entry|
-      body = unfold_paragraphs(entry['body'])
-      body = ActionController::Base.helpers.simple_format(body)
-      body.gsub!(/\A(\<p\>\<\/p\>)/, '')
-      body.gsub!(/(\<p\>\<\/p\>)\z/, '')
-      date = entry['date']
-      if @user.entries.where(date: date).exists?
-        errors << "Entry already exists for #{date}"
-        next
-      end
-
-      entry = @user.entries.create(date: date, body: body, inspiration_id: 68)
-      unless entry.save
-        errors << date
-      end
+      error = import_trailmix_entry(entry, imported_days)
+      errors << error if error
     end
 
     errors_for_mailer = ""

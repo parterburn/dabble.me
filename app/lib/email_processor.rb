@@ -169,6 +169,10 @@ class EmailProcessor
           end
         rescue ActiveRecord::RecordInvalid => error
           @error = error
+          # Another email (or the app) saved this day's entry a moment ago. Fail without the
+          # failed-entry email so Mailgun retries, and the retry adds to that entry.
+          raise "Day taken while saving; retry appends" if error.record&.errors&.include?(:date) && @user.existing_entry(date.to_s)
+
           if error.to_s.include?("Image Failed to manipulate")
             entry = @user.entries.create!(params.except(:image, :remote_image_url).merge(body: @body, original_email_body: @raw_body))
             Sentry.capture_message("Error processing image via email", level: :error, extra: { reason: "Image Failed to manipulate", error: error, image: best_attachment, remote_image_url: best_attachment_url, subject: @subject, entry_id: entry&.id })
@@ -180,7 +184,8 @@ class EmailProcessor
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
           @body = @body.force_encoding('iso-8859-1').encode('utf-8')
           @raw_body = @raw_body.force_encoding('iso-8859-1').encode('utf-8')
-          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body))
+          # The entry may already be saved (a photo step failed after it): don't make a second one.
+          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body)) unless entry&.persisted?
         end
         entry&.original_email = @inbound_email_params
         entry&.body = entry&.sanitized_body if @user.is_free?
@@ -190,7 +195,7 @@ class EmailProcessor
           if entry.present?
             record_errors = entry.errors.full_messages.to_sentence
           else
-            record_errors = @error.full_messages.to_sentence
+            record_errors = @error.respond_to?(:record) ? @error.record.errors.full_messages.to_sentence : @error.message
           end
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save new entry (failed_entry email sent to hello@dabble.me)", errors: entry&.errors&.full_messages, rescue_error: @error, date: date })
           UserMailer.failed_entry(@user, record_errors, date, @body).deliver_now # not queued: job arguments would hold the entry text in Redis

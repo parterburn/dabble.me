@@ -161,8 +161,9 @@ class EntriesController < ApplicationController
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
-    if @existing_entry.present? && params[:entry][:entry].present?
-      @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
+    # A day has one entry: new words and photos join the day's entry (a photo alone too).
+    if @existing_entry.present? && (params[:entry][:entry].present? || params[:entry][:image].present?)
+      @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}" if params[:entry][:entry].present?
       @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
       if params[:entry][:image].present?
         @existing_entry.uploading_image = true
