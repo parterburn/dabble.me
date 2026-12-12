@@ -92,7 +92,12 @@ struct PhotoGridView: View {
             if reset { pages.stale = true }
         } catch {
             pages.error = error.localizedDescription
-            if reset { pages.nextPage = nil }
+            if reset {
+                // Still to load: tried again next time it shows. Nothing showing yet: the error
+                // shows (no spinner); otherwise what's there stays, with its pages under it.
+                pages.stale = true
+                if pages.entries.isEmpty { pages.nextPage = nil }
+            }
         }
     }
 }

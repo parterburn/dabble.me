@@ -766,6 +766,7 @@ final class AppModel {
                         await self.loadToday()
                     }
                     self.photosFinished += 1
+                    self.photoPages.stale = true // seen next time even if Photos isn't showing now
                     return
                 }
             }
