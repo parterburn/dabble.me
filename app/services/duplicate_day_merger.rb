@@ -7,9 +7,10 @@
 # - The kept entry is the day's one with a photo, else the earliest written. Its photo, email
 #   and prompt stay.
 # - Every entry's text, earliest written first, joined with a rule (as adding to a day does).
-#   Entries with no text (a photo alone) add none.
+#   Entries with no text (a photo alone) add none, and the same words twice are kept once.
 # - A day where more than one entry has a photo, or a photo is still being processed, is left
-#   as it is and reported, to merge by hand: nothing here deletes a photo.
+#   as it is and reported, to merge by hand: nothing here deletes a photo. So is a day before
+#   1900 (a mistyped year: those entries likely belong on different days).
 # - The day's rows are locked and read again before writing, so an edit made meanwhile is kept.
 #
 #   DuplicateDayMerger.new.report      # => { users: 3, days: 4, extra_entries: 4 }
@@ -50,7 +51,7 @@ class DuplicateDayMerger
     result = Result.new(user_id: user_id, date: date, kept_id: kept.id, merged_ids: (entries - [kept]).map(&:id))
     reason = hands_off(entries)
     return finish(result, "skipped", reason) if reason
-    return finish(result, "would merge") unless apply
+    return finish(result, "would merge", ("same text, kept once" if texts(entries).size < entries.size)) unless apply
 
     apply_merge(result, user_id, date, entries.map(&:id))
   rescue StandardError => e
@@ -77,6 +78,7 @@ class DuplicateDayMerger
 
   # Why a day is left for a person to merge, or nil.
   def hands_off(entries)
+    return "the date looks mistyped (year #{entries.first.date.year}); fix the dates by hand" if entries.first.date.year < 1900
     return "#{entries.count { |entry| photo?(entry) }} entries have photos; merge by hand" if entries.count { |entry| photo?(entry) } > 1
 
     "a photo is still being processed" if entries.any? { |entry| entry.uploading_image_at.present? }
@@ -97,8 +99,20 @@ class DuplicateDayMerger
     entries.find { |entry| photo?(entry) } || entries.first
   end
 
+  # The day's texts, earliest first: none that are empty, and the same words once (an import
+  # run twice left many days with the same entry twice).
+  def texts(entries)
+    entries.map(&:body)
+           .reject { |body| plain(body).empty? }
+           .uniq { |body| plain(body) }
+  end
+
+  def plain(body)
+    Rails::HTML5::FullSanitizer.new.sanitize(body.to_s).squish
+  end
+
   def combine(kept, entries)
-    texts = entries.map(&:body).select { |body| Rails::HTML5::FullSanitizer.new.sanitize(body.to_s).strip.present? }
+    texts = texts(entries)
     kept.body = texts.join("<hr>") if texts.any?
     kept.save!(validate: false) # its date isn't changing; the others go next
     # No other entry has a photo (see hands_off), so there are no files to remove.

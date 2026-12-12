@@ -88,6 +88,21 @@ RSpec.describe DuplicateDayMerger do
     expect(user.entries.count).to eq(3)
   end
 
+  it "keeps the same words once, as when an import ran twice" do
+    old_entry(Time.utc(2026, 4, 21, 12), "<p>Morning</p>")
+    expect(described_class.new.merge!(apply: false).first.note).to eq("same text, kept once")
+    described_class.new.merge!(apply: true)
+    expect(@first.reload.body).to eq("<p>Morning</p><hr><p>Evening</p>")
+  end
+
+  it "leaves a day with a mistyped year for a person" do
+    old_entry(Time.utc(13, 5, 6), "<p>A</p>")
+    old_entry(Time.utc(13, 5, 6, 5), "<p>B</p>")
+    results = described_class.new.merge!(apply: true)
+    expect(results.find { |r| r.date.year == 13 }.status).to eq("skipped")
+    expect(Entry.unscoped.where(user: user).where("date < ?", Time.utc(1900)).count).to eq(2)
+  end
+
   it "adds no empty text from an entry that was only a photo" do
     @second.update_columns(image: "lake.jpg")
     old_entry(Time.utc(2026, 4, 21, 9), "<p></p>")
