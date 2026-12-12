@@ -21,6 +21,10 @@
 
     var attempt = 0;
     var pending = null;
+    // The server keeps one challenge per session, so a new attempt waits for
+    // the previous one to settle: an options request still loading can't be
+    // aborted and would otherwise overwrite the new attempt's challenge.
+    var previous = Promise.resolve();
 
     function start(manual) {
       if (pending) { pending.abort(); }
@@ -30,7 +34,13 @@
       if (manual) { button.disabled = true; }
       error.classList.add("hidden");
 
-      DABBLE.webauthn.verify({ signal: controller && controller.signal })
+      var run = previous.then(function() {
+        if (id !== attempt) { return false; }
+        return DABBLE.webauthn.verify({ signal: controller && controller.signal });
+      });
+      previous = run.catch(function() {});
+
+      run
         .then(function(done) {
           if (id !== attempt) { return; }
           pending = null;
