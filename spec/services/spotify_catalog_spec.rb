@@ -59,6 +59,15 @@ RSpec.describe SpotifyCatalog do
       expect(described_class.find(artist: "BTS", title: "불타오르네")&.spotify_id).to eq("fire")
     end
 
+    it "reads credits and asides the same however they're written" do
+      expect(described_class.normalized("Crazy In Love (feat. Jay-Z) [Live]")).to eq("crazy in love")
+      expect(described_class.normalized("Hey Jude - Remastered 2015")).to eq("hey jude")
+      expect(described_class.normalized("Run This Town ft. Rihanna")).to eq("run this town")
+      expect(described_class.normalized("Feat of Clay")).to eq("feat of clay")
+      expect(described_class.artist_names("A, B & C feat. D")).to eq(%w[a b c d])
+      expect(described_class.normalized("#{' ' * 5000}(#{'(' * 5000}")).to eq("")
+    end
+
     it "gives no link for a near miss" do
       stub_search(item("cover", "Bloom", "Some Cover Band"), item("other", "Bloom Again", "The Paper Kites"))
       expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil

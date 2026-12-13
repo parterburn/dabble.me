@@ -32,17 +32,39 @@ class SpotifyCatalog
     end
   end
 
+  # Words that join one credited artist to the next ("A feat. B").
+  CREDIT_WORDS = %w[and x with feat ft featuring].freeze
+
   # Lowercased, without accents, bracketed asides, "- Remastered"-style suffixes, "feat."
   # credits or punctuation: "Beyoncé" and "Beyonce", "Hey Jude - Remastered 2015" and
-  # "Hey Jude" read the same.
+  # "Hey Jude" read the same. (No backtracking patterns: these are names from the device.)
   def self.normalized(text)
-    # (Accents come off; other scripts stay: "봄날" and "불타오르네" are different songs.)
-    text = text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").unicode_normalize(:nfkc).downcase
-    text = text.gsub(/\s*[(\[][^)\]]*[)\]]/, " ")
-    text = text.sub(/\s+-\s+.*\z/, "")
-    text = text.sub(/\s+(?:feat\.?|ft\.?|featuring)\s+.*\z/, "")
-    text = text.gsub("&", " and ")
-    text.gsub(/[^\p{L}\p{N}]+/, " ").squish
+    text = without_brackets(text.to_s.squish).split(" - ", 2).first.to_s
+    list = words(text)
+    credit = list.index { |word| %w[feat ft featuring].include?(word) }
+    list = list.first(credit) if credit&.positive?
+    list.join(" ")
+  end
+
+  # The text's words: accents off, lowercased, other scripts kept ("봄날" and "불타오르네" are
+  # different songs), "&" read as "and", punctuation dropped.
+  def self.words(text)
+    plain = text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").unicode_normalize(:nfkc).downcase
+    plain.gsub("&", " and ").split(/[^\p{L}\p{N}]+/).compact_blank
+  end
+
+  # The text without anything in (round) or [square] brackets.
+  def self.without_brackets(text)
+    depth = 0
+    text.each_char.with_object(+"") do |char, kept|
+      if "([".include?(char)
+        depth += 1
+      elsif ")]".include?(char)
+        depth = [depth - 1, 0].max
+      elsif depth.zero?
+        kept << char
+      end
+    end
   end
 
   # Every artist Apple names is on Spotify's track ("Artist A & Artist B" against [A, B]), or
@@ -60,8 +82,10 @@ class SpotifyCatalog
 
   # "A, B & C feat. D" as [a, b, c, d].
   def self.artist_names(text)
-    text.to_s.split(/\s*(?:,|&|\band\b|\bx\b|\bwith\b|\bfeat\.?|\bft\.?|\bfeaturing\b)\s*/i)
-        .map { |name| normalized(name) }.compact_blank
+    text.to_s.split(",").flat_map do |part|
+      words(without_brackets(part)).slice_when { |_, word| CREDIT_WORDS.include?(word) }
+                                   .map { |name| (name - CREDIT_WORDS).join(" ") }
+    end.compact_blank
   end
 
   def self.search(artist, title)
