@@ -553,28 +553,38 @@ private final class OnScreenRows {
 }
 
 /// The Journal's views as pills on the tab bar's glass, the one showing in olive on a soft grey
-/// thumb (as the tab bar marks its selected tab) that slides between them. Always the names; where they're tight (a narrow phone at a large text
-/// size, the list's column beside an entry pane) they shrink to fit.
+/// thumb (as the tab bar marks its selected tab) that slides between them. Always the names; where
+/// they're tight (a narrow phone at a large text size, the list's column beside an entry pane)
+/// they shrink to fit. Like the tab bar, a finger can slide along them: the thumb follows it, and
+/// the view under it opens when it lifts (a tap is the same slide, without the sliding).
 private struct JournalPills: View {
     let items: [JournalMode]
     let selected: JournalMode
     let namespace: Namespace.ID
     let pick: (JournalMode) -> Void
 
+    /// The pill under a finger that's down on them, shown as chosen until it lifts (and cleared
+    /// on its own should the touch be cancelled).
+    @GestureState private var pressed: JournalMode?
+    /// Each pill's place in the row, to find the one under the finger.
+    @State private var frames: [JournalMode: CGRect] = [:]
+    private static let space = "JournalPills"
+
+    private var shown: JournalMode { pressed ?? selected }
+
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items) { option in
-                let isOn = option == selected
-                Button { pick(option) } label: {
-                    Text(option.pillLabel)
-                        .font(.subheadline.weight(isOn ? .semibold : .medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        // The tab bar's own selected look: olive on a soft grey capsule, not a
-                        // solid olive thumb (the views are different enough to need no shouting).
-                        .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
+                let isOn = option == shown
+                Text(option.pillLabel)
+                    .font(.subheadline.weight(isOn ? .semibold : .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    // The tab bar's own selected look: olive on a soft grey capsule, not a
+                    // solid olive thumb (the views are different enough to need no shouting).
+                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 38)
                     .background {
                         if isOn {
                             Capsule().fill(Color.primary.opacity(0.1))
@@ -582,20 +592,42 @@ private struct JournalPills: View {
                         }
                     }
                     .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(option.pillLabel)
-                .accessibilityIdentifier("JournalMode-\(option.pillLabel)")
-                .accessibilityAddTraits(isOn ? .isSelected : [])
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+                        frames[option] = $0
+                    }
+                    // Still a button to VoiceOver and UI tests (a test's tap is a real touch, so
+                    // the slide below picks it).
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(option.pillLabel)
+                    .accessibilityIdentifier("JournalMode-\(option.pillLabel)")
+                    .accessibilityAddTraits(option == selected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { pick(option) }
             }
         }
         .padding(4)
+        .coordinateSpace(.named(Self.space))
+        .contentShape(.capsule)
+        .gesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+                .updating($pressed) { drag, pressed, _ in pressed = pill(at: drag.location.x) }
+                .onEnded { drag in
+                    if let chosen = pill(at: drag.location.x) { pick(chosen) }
+                }
+        )
         .modifier(GlassCapsule())
-        .animation(.snappy(duration: 0.25), value: selected)
+        .animation(.snappy(duration: 0.25), value: shown)
         .animation(.snappy(duration: 0.25), value: items)
-        .sensoryFeedback(.selection, trigger: selected)
+        // A tick for each pill the finger crosses, as on the tab bar.
+        .sensoryFeedback(.selection, trigger: shown)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Journal views")
+    }
+
+    /// The pill under `x`, or past either end the nearest one.
+    private func pill(at x: CGFloat) -> JournalMode? {
+        let placed = items.compactMap { item in frames[item].map { (item, $0) } }
+        if let hit = placed.first(where: { $0.1.minX - 1 <= x && x <= $0.1.maxX + 1 }) { return hit.0 }
+        return placed.min { abs($0.1.midX - x) < abs($1.1.midX - x) }?.0
     }
 }
 
