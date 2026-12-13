@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Journal > Photos: every entry with a photo, newest first. Tap one to open that day.
+/// Journal > Photos: every entry with a photo, newest first. Tap one to open that day; the
+/// Journal's scrubber on the right edge goes to a month.
 struct PhotoGridView: View {
     /// Opens an entry (a tap, or long-press → Open).
     var open: (EntryRoute) -> Void = { _ in }
@@ -35,6 +36,7 @@ struct PhotoGridView: View {
                     }
                 }
             } else {
+                ScrollViewReader { proxy in
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 220 : 110), spacing: 2)], spacing: 2) {
                         ForEach(entries) { entry in
@@ -52,6 +54,9 @@ struct PhotoGridView: View {
                     if nextPage != nil {
                         ProgressView().padding()
                     }
+                }
+                // The Journal's scrubber: drag to a month, tap for the calendar.
+                .entriesScrubber(entries, proxy: proxy)
                 }
             }
         }

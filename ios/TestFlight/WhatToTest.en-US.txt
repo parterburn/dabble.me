@@ -10,3 +10,6 @@ Rewind: a better story
 Rewind card on Today
 - Tap the card, look through your Rewind and close it: the card is still there. It stays for five days from the first time you open it. Swipe it left or right and it's gone for good, as before.
 - Inside the green 2026 Rewind card, the space under the dots is now a little larger than the space above the title, and there's more room between the card and today's date.
+
+Photos and Songs: the drag scroller
+- Journal > Photos and Journal > Songs now have the same scroller on the right edge as Entries. Scroll and the tab appears; drag it to jump to a month, or tap it for Jump to a Day. It shows once what's loaded spans three months or more.

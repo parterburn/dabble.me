@@ -195,3 +195,64 @@ struct TimelineScrubber: View {
         }
     }
 }
+
+extension View {
+    /// The Journal's timeline scrubber over another scrolling run of entries, newest first
+    /// (Journal > Photos and Songs): the thumb shows while scrolling, a drag goes to a month (of
+    /// the entries loaded so far), a tap opens Jump to a Day. From three months up, as in the
+    /// Journal's list. `proxy` is the reader around the scroll view this is put on.
+    func entriesScrubber(_ entries: [EntrySummary], proxy: ScrollViewProxy) -> some View {
+        modifier(EntriesScrubber(entries: entries, proxy: proxy))
+    }
+}
+
+private struct EntriesScrubber: ViewModifier {
+    let entries: [EntrySummary]
+    let proxy: ScrollViewProxy
+    @Environment(AppModel.self) private var model
+    /// Beside the entry pane: the list's edge is iPhone Duo's fold.
+    @Environment(\.compactTimelineRows) private var besidePane
+    @State private var progress: CGFloat = 0
+    @State private var isScrolling = false
+
+    /// The entries' months, in their order, with how many each has and its first entry.
+    private var months: [(month: MonthCount, first: Int)] {
+        var result: [(month: MonthCount, first: Int)] = []
+        for entry in entries {
+            let parts = (entry.day?.monthKey ?? String(entry.date.prefix(7))).split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 2 else { continue }
+            if let last = result.last, last.month.year == parts[0], last.month.month == parts[1] {
+                result[result.count - 1].month.count += 1
+            } else {
+                result.append((MonthCount(year: parts[0], month: parts[1], count: 1), entry.id))
+            }
+        }
+        return result
+    }
+
+    func body(content: Content) -> some View {
+        let months = months
+        let shows = months.count >= 3
+        content
+            .scrollIndicators(shows ? .hidden : .automatic)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                let scrollable = geometry.contentSize.height - geometry.containerSize.height
+                return scrollable > 0 ? min(max((geometry.contentOffset.y + geometry.contentInsets.top) / scrollable, 0), 1) : 0
+            } action: { _, progress in
+                self.progress = progress
+            }
+            .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling }
+            .overlay(alignment: .trailing) {
+                if shows {
+                    TimelineScrubber(months: months.map(\.month), progress: progress, isScrolling: isScrolling,
+                                     inset: besidePane ? TimelineScrubber.foldInset : 0, onSelect: { month in
+                        if let first = months.first(where: { $0.month.key == month.key })?.first {
+                            proxy.scrollTo(first, anchor: .top)
+                        }
+                    }, onTap: {
+                        model.showsDayPicker = true
+                    })
+                }
+            }
+    }
+}
