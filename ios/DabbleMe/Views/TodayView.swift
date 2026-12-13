@@ -62,7 +62,7 @@ struct TodayView: View {
                         .id(TodayFocus.top.anchor)
                         .plainRow()
                         // Around the new year: the year's Rewind, above the day.
-                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
+                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.todayCardMinimumEntries {
                             RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now)) {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }

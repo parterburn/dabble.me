@@ -6,6 +6,9 @@ import NaturalLanguage
 /// and the free plan's page name around the new year.
 enum RewindSeason {
     static let minimumEntries = 5
+    /// Today's card wants a fuller year than the Rewind itself (its strip of a few dots would
+    /// look thin); Stats' year row opens a Rewind from `minimumEntries`.
+    static let todayCardMinimumEntries = 20
 
     /// The year to look back on as of `day`, or nil outside the season.
     static func year(on day: JournalDay) -> Int? {
