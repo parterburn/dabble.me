@@ -24,9 +24,11 @@ struct NewEntryComposer: View {
         _page = State(initialValue: Self.opening(model: model, day: day))
     }
 
-    /// Today's entry, if that's the day and the app can edit it; otherwise a new entry.
+    /// Today's entry, if that's the day and the app can edit it; otherwise a new entry. An
+    /// unsaved new-entry draft comes first, as ever (whatever its day): the new composer puts it
+    /// back, and saving it adds to the day's entry.
     private static func opening(model: AppModel, day: JournalDay?) -> Page {
-        guard model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
+        guard DraftStore.load(DraftStore.key(forEntry: nil)) == nil, model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
               (day ?? JournalDay(localDate: .now)).iso == today.date else { return .new(day) }
         return .edit(entry)
     }
