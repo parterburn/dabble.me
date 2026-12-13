@@ -512,6 +512,7 @@ struct TodayView: View {
                 row(throwback)
                     .id(TodayFocus.entry(throwback.id).anchor)
                     .timelineRowLayout()
+                    .listRowSeparator(.hidden, edges: .bottom) // Today's last row: no line under it
             } header: {
                 MonthHeader(title: Self.throwbackTitle(throwback, today: today), isDay: true)
             }
@@ -571,6 +572,9 @@ struct TodayView: View {
                 row(memory)
                     .id(TodayFocus.entry(memory.id).anchor)
                     .timelineRowLayout()
+                    // The last one ends Today: no line under it with nothing after. (Between
+                    // memories the line stays, above the next one's date, as in the Journal.)
+                    .listRowSeparator(memory.id == today.onThisDay.last?.id ? .hidden : .automatic, edges: .bottom)
             } header: {
                 MonthHeader(title: Self.memoryTitle(memory), isDay: true)
             }
