@@ -202,6 +202,9 @@ struct ComposeView: View {
     private var hasChanges: Bool { dictation.isActive || editor.isDirty || !photoItems.isEmpty || restoredDraft != nil || removesExistingPhoto || movedTo != nil }
     private var canSave: Bool {
         guard !isSaving, !isLoadingPhotos else { return false }
+        // Opened from New Entry, a date change alone switches days (followDay), never moves the
+        // entry: no saving that, even while the day's being looked up or when it can't be.
+        if !isNew, dayChanged != nil, isUntouched { return false }
         return isNew ? ((!editor.isEmpty && !isUntouchedTemplate) || !photos.isEmpty)
             : ((!editor.isEmpty || keepsAPhoto) && (editor.isDirty || restoredDraft != nil || !photos.isEmpty || removesExistingPhoto || movedTo != nil))
     }
