@@ -413,7 +413,10 @@ struct ComposeView: View {
             // The empty page's template, in a tray just over the bar: its name, its headings, and
             // Use (a swipe right across the page does the same). Gone once anything's written.
             .overlay(alignment: .bottom) {
-                if editor.isEmpty, !template.isEmpty, openRow == nil, autoTagNotice == nil, dictation.problem == nil {
+                // Not until the bar's spot is measured for good: on open the keyboard is still
+                // arriving, and the tray would show too high, then slide down.
+                if editor.isEmpty, editor.barSettled, !template.isEmpty, openRow == nil,
+                   autoTagNotice == nil, dictation.problem == nil {
                     templateTray
                         // Just over the bar (the notices float higher, clear of the writing).
                         .padding(.bottom, editor.barCover + 8)
@@ -422,6 +425,7 @@ struct ComposeView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: editor.isEmpty)
+            .animation(.easeOut(duration: 0.2), value: editor.barSettled)
             // Low in the page, over the bar: clear of the entry's first lines.
             .overlay(alignment: .bottom) {
                 if let autoTagNotice {

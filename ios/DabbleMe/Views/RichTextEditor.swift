@@ -67,6 +67,10 @@ final class RichTextEditorModel {
     /// How much of the text's foot the bar (and any row open in it) covers, in points: 0 with
     /// no keyboard. Something floating over the text's bottom sits this far up to stay clear.
     fileprivate(set) var barCover: CGFloat = 0
+    /// `barCover` has been measured after the keyboard finished arriving (or after a short
+    /// wait when none comes). Before that it can be off while the page is still settling, so
+    /// something placed by it (the template tray) waits rather than slide into place.
+    fileprivate(set) var barSettled = false
     /// How far down the text view the writing starts, in points: 16, or more with a note
     /// above it (`RichTextEditor.note`). A placeholder over the empty page sits this far down.
     fileprivate(set) var textTop: CGFloat = 16
@@ -945,10 +949,10 @@ struct RichTextEditor: UIViewRepresentable {
             for name in [UIResponder.keyboardDidShowNotification, UIResponder.keyboardDidHideNotification,
                          UIResponder.keyboardDidChangeFrameNotification] {
                 keyboardObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.padBottomForBar() }
+                    MainActor.assumeIsolated { self?.padBottomForBar(settled: true) }
                 })
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.padBottomForBar() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.padBottomForBar(settled: true) }
         }
 
         // Written once on the main actor; read only in deinit, when nothing else can touch it.
@@ -958,7 +962,7 @@ struct RichTextEditor: UIViewRepresentable {
             for observer in keyboardObservers { NotificationCenter.default.removeObserver(observer) }
         }
 
-        private func padBottomForBar() {
+        private func padBottomForBar(settled: Bool = false) {
             guard let textView = paddedTextView else { return }
             var covered: CGFloat = 0
             if let bar, let barWindow = bar.window, let window = textView.window {
@@ -971,6 +975,7 @@ struct RichTextEditor: UIViewRepresentable {
                 covered = max(0, textBottom - barTop)
             }
             if abs(model.barCover - covered) > 0.5 { model.barCover = covered }
+            if settled, !model.barSettled { model.barSettled = true }
             guard abs(textView.contentInset.bottom - covered) > 0.5 else { return }
             let grew = covered > textView.contentInset.bottom
             textView.contentInset.bottom = covered
