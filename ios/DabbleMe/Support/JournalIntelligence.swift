@@ -969,18 +969,18 @@ enum JournalIntelligence {
             for _ in 0..<3 where story.sixWords == nil {
                 let reply = try? await respond(
                     instructions: """
-                    From notes about someone's year in their journal, write exactly six words that sum the whole \
-                    year up, as two or three very short phrases each ending in a period, like "Gate open. Boys \
-                    outside. Grateful, mostly." Weigh every part of the year the same: the first months count as \
-                    much as the last. Count the words: there must be six. Use only things in the notes. Reply \
-                    with the six words and nothing else.
+                    From notes about someone's year in their journal, sum the whole year up in three phrases of \
+                    two words each, every phrase ending in a period, like "Gate open. Boys outside. Grateful, \
+                    mostly." Three phrases, six words in all, no more. Weigh every part of the year the same: the \
+                    first months count as much as the last. Use only things in the notes. Reply with the three \
+                    phrases and nothing else.
                     """,
                     journalText: true, prompt: source, temperature: 0.8)
                 // Each short phrase starts with a capital, so they're checked one at a time: a name
                 // inside one still has to be in the notes.
                 // Asked for six; it counts loosely, so four to eight are taken (the card says "a few").
                 // (It often puts each phrase on a line of its own: they're read as one.)
-                let line = reply.map(fewWords) ?? ""
+                let line = reply.map { fewWords($0) } ?? ""
                 let counted = (4...8).contains(Rewind.wordCount(in: line))
                 let grounded = line.split(separator: ".").allSatisfy { namesAreGrounded($0.trimmingCharacters(in: .whitespaces), in: source) }
                 rewindLog.debug("Few words: \(reply ?? "no reply", privacy: .private) counted \(counted) grounded \(grounded)")
@@ -997,13 +997,19 @@ enum JournalIntelligence {
     /// The reply for "in a few words" as one line: its lines joined (the model likes a phrase a
     /// line), without wrapping quotes, list marks or a "Here are…:" lead-in, each phrase ending in
     /// a period.
-    static func fewWords(_ reply: String) -> String {
+    ///
+    /// Asked for three phrases, the model often writes six (a phrase for everything in the notes):
+    /// past `phrases`, the ones kept are spread from the first to the last, so the start, the
+    /// middle and the end of the year each keep one.
+    static func fewWords(_ reply: String, phrases: Int = 3) -> String {
         let quotes = CharacterSet(charactersIn: "\"“”'*-•").union(.whitespaces)
         let lines = reply.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: quotes) }
             .filter { !$0.isEmpty && !$0.hasSuffix(":") }
             .map { ".!?".contains($0.last ?? ".") ? $0 : $0 + "." }
-        return lines.joined(separator: " ")
+        let all = lines.joined(separator: " ").split(separator: ".").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard all.count > phrases else { return lines.joined(separator: " ") }
+        return Rewind.spread(all, limit: phrases).map { $0 + "." }.joined(separator: " ")
     }
 
     /// A reply as one clean line: no wrapping quotes, no line breaks.

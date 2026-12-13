@@ -1122,6 +1122,9 @@ struct RewindTests {
     @MainActor @Test func readsTheFewWordsAsOneLine() {
         #expect(JournalIntelligence.fewWords("New job.\nPorch evenings.\nGrateful, mostly.") == "New job. Porch evenings. Grateful, mostly.")
         #expect(JournalIntelligence.fewWords("\"Gate open. Boys outside.\"") == "Gate open. Boys outside.")
+        // Six phrases where three were asked for: the first, one from the middle and the last.
+        #expect(JournalIntelligence.fewWords("Quiet hours. Repeated attempts. Strength found. Porch evenings. Shared moments. Simple rituals.")
+            == "Quiet hours. Porch evenings. Simple rituals.")
         #expect(JournalIntelligence.fewWords("Here are six words:\n- New job\n- Quiet weeks, shared treats") == "New job. Quiet weeks, shared treats.")
     }
 
