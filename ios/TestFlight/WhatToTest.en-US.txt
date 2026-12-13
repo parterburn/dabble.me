@@ -9,6 +9,7 @@ New entry with a template
 - With two or more templates, the small grey up/down chevron lists them; pick one to put it in.
 - Opening a new entry: the tray rides up with the keyboard, attached to the format buttons, and never starts too high and slides down. With the keyboard down it waits at the bottom of the page.
 - The tray goes once you type, and steps aside while the lightbulb, dictation or a hashtag row is open.
+- With no templates, the empty page shows "Start from a template" in the same spot: tap it to open Entry Templates and the Library, or tap × to hide it for good.
 
 Journal +
 - The + beside the pills is now olive, so it stands out as the way to write.

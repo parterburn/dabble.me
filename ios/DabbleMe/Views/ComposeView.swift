@@ -131,6 +131,11 @@ struct ComposeView: View {
     /// The editor holds the template and nothing else yet (a new entry started from it):
     /// there's nothing to save until something's written.
     @State private var isUntouchedTemplate: Bool
+    /// No templates yet: the empty page's row says they can add one, until it's closed (then
+    /// never again) or opened (not again in this entry).
+    @AppStorage("tips.templateHint.dismissed") private var templateHintDismissed = false
+    @State private var openedTemplateHint = false
+    @State private var showingTemplates = false
     /// The lightbulb button was held (so the tap that ends the hold doesn't also open its row).
     @State private var heldAskIcon = false
 
@@ -326,6 +331,17 @@ struct ComposeView: View {
             }
             // Photos are PRO: what PRO adds, with the plans to subscribe right there.
             .sheet(isPresented: $explainingProPhotos) { ProInfoView(feature: .photos) }
+            // Settings → Entry Templates, from the empty page's "Start from a template" row.
+            .sheet(isPresented: $showingTemplates) {
+                NavigationStack {
+                    EntryTemplatesView()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showingTemplates = false }
+                            }
+                        }
+                }
+            }
             #if canImport(JournalingSuggestions)
             .momentPicker { view in
                 AnyView(view.journalingSuggestionsPicker(isPresented: $pickingMoment) { suggestion in
@@ -581,8 +597,51 @@ struct ComposeView: View {
     private var trayInBar: Bool { editor.isFocused || EditorHost.barIsInPage }
 
     private var trayRow: AnyView? {
-        guard editor.isEmpty, !template.isEmpty, autoTagNotice == nil, dictation.problem == nil else { return nil }
-        return AnyView(VStack(spacing: 0) { Divider(); templateTray }.padding(.bottom, 4))
+        guard editor.isEmpty, autoTagNotice == nil, dictation.problem == nil else { return nil }
+        if !template.isEmpty {
+            return AnyView(VStack(spacing: 0) { Divider(); templateTray }.padding(.bottom, 4))
+        }
+        guard templates.isEmpty, !templateHintDismissed, !openedTemplateHint else { return nil }
+        return AnyView(VStack(spacing: 0) { Divider(); templateHint }.padding(.bottom, 4))
+    }
+
+    /// No templates yet: a row like the tray's that opens Entry Templates (and its Library),
+    /// with an × that puts it away for good.
+    private var templateHint: some View {
+        HStack(spacing: 4) {
+            Button {
+                openedTemplateHint = true
+                showingTemplates = true
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Start from a template")
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Pick one from the Library, or write your own.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Entry Templates.")
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { templateHintDismissed = true }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Don't Show Templates Tip Again")
+        }
+        .padding(.leading)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
     }
 
     /// The photo picker's selection: the library photos only. Camera photos keep their places (and
