@@ -382,7 +382,7 @@ final class JournalViewsTests: XCTestCase {
         // It's in already: nothing offers it again.
         app.buttons["Prompt"].tap()
         XCTAssertTrue(app.staticTexts["AskMeQuestion"].waitForExistence(timeout: 60))
-        XCTAssertFalse(app.buttons["Use Template"].exists)
+        XCTAssertFalse(app.buttons["Use My Template"].exists)
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
@@ -401,7 +401,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertFalse(app.buttons["TodayTemplate"].exists)
         let editor = openComposer(app)
         XCTAssertEqual(editor.value as? String ?? "", "")
-        XCTAssertTrue(app.buttons["Use Template"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Use My Template"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
     }
 
