@@ -415,7 +415,8 @@ struct ComposeView: View {
             .overlay(alignment: .bottom) {
                 if editor.isEmpty, !template.isEmpty, openRow == nil, autoTagNotice == nil, dictation.problem == nil {
                     templateTray
-                        .padding(.bottom, noticeBottom)
+                        // Right on the bar (the notices float higher, clear of the writing).
+                        .padding(.bottom, editor.barCover + 6)
                         .padding(.horizontal, 12)
                         .transition(.opacity)
                 }
@@ -1230,18 +1231,26 @@ struct ComposeView: View {
             if templates.count > 1 {
                 Menu {
                     ForEach(templates) { item in
-                        Button(item.name) { use(item) }
+                        Button { use(item) } label: {
+                            // The one the tray shows is checked.
+                            if item.id == preferredTemplate?.id {
+                                Label(item.name, systemImage: "checkmark")
+                            } else {
+                                Text(item.name)
+                            }
+                        }
                     }
                 } label: {
                     HStack(spacing: 3) {
                         Text("Change")
                         Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                     }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tint)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .overlay(Capsule().strokeBorder(Color(.separator)))
+                    .background(Color("AccentColor").opacity(0.12), in: .capsule)
+                    .overlay(Capsule().strokeBorder(Color("AccentColor").opacity(0.4)))
                     .contentShape(.capsule)
                 }
                 .accessibilityLabel("Change Template")
