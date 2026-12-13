@@ -23,5 +23,5 @@ Past Entry Filters
 - Settings > Reminders > Past Entry Filters: each word you leave out is now a chip with its own ×. Type a word and tap Add, press Return or type a comma to add it. Your existing words should show as chips.
 
 Entry Templates
-- Settings > Entry Templates: swipe a template left to delete it, the same way as Dictation > Custom Vocabulary. There's no Edit button now: touch and hold a template, then drag it to reorder.
+- Settings > Entry Templates: swipe a template left to delete it, the same way as Dictation > Custom Vocabulary. Edit (top right) is still how you reorder them.
 - Add one from the Library (say One-One-One) and use it: there are now two empty lines under each heading, so what you write doesn't run into the next one. Templates you already added keep their old spacing. The Hoffman one is now called Quadrinity Check-In.
