@@ -120,11 +120,12 @@ struct DictationSettingsView: View {
                 }
 
                 // The same chips without an ×: dictation picks these up from the journal, so
-                // there's nothing to remove here.
-                if !hashtagTerms.isEmpty {
+                // there's nothing to remove here. (Worked out once a pass: up to 100 of them.)
+                let terms = hashtagTerms
+                if !terms.isEmpty {
                     Section {
                         FlowLayout(spacing: 8) {
-                            ForEach(hashtagTerms, id: \.self) { tag in
+                            ForEach(terms, id: \.self) { tag in
                                 WordChip(word: "#" + tag)
                             }
                         }

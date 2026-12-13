@@ -571,7 +571,7 @@ private struct JournalPills: View {
                         // solid olive thumb (the views are different enough to need no shouting).
                         .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .padding(.horizontal, 12)
-                    .frame(minHeight: 38)
+                        .frame(minHeight: 38)
                     .background {
                         if isOn {
                             Capsule().fill(Color.primary.opacity(0.1))
