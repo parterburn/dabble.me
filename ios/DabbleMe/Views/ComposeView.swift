@@ -1249,7 +1249,7 @@ struct ComposeView: View {
             pickingMoment = true
         } label: {
             HStack(spacing: 12) {
-                ideaIcon("sparkles")
+                ideaIcon("slab-sparkles")
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Journaling Suggestions")
                         .font(.system(.subheadline, design: .serif, weight: .semibold))
@@ -1260,9 +1260,12 @@ struct ComposeView: View {
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                appIcon("slab-angle-right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 12, height: 12)
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal)
             .padding(.vertical, 11)
@@ -1273,10 +1276,13 @@ struct ComposeView: View {
         .accessibilityHint("Opens your iPhone's suggestions: photos, places, workouts and music to write about")
     }
 
-    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own.
+    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own: one of
+    /// the app's Slab icons, like the rest of the panel's.
     private func ideaIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.subheadline)
+        appIcon(name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 16, height: 16)
             .foregroundStyle(.tint)
             .frame(width: 22)
             .accessibilityHidden(true)
