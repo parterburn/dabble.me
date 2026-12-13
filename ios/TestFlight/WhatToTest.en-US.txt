@@ -1,5 +1,6 @@
 Journal pills
 
+- The pills now sit at the left and the + at the right, so their ends line up with the tab bar below. Check both edges line up on your phone.
 - Slide along the pills like the tab bar: put a finger on Entries and slide to Stats. The grey highlight follows your finger with a tick for each pill, and the view under your finger opens when you lift. A plain tap still works.
 - Sliding past either end picks the pill at that end.
 - Tap Stats while it loads: the pills and the + should stay at the bottom of the screen the whole time, not jump up to sit under the loading spinner in the middle of the page. The same goes for Entries while your journal first loads.

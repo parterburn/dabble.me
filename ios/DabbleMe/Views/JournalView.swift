@@ -179,9 +179,11 @@ struct JournalView: View {
     }
 
     /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are, with
-    /// + (New Entry) floating at the right; both step aside while reading down. The pills sit
-    /// in the middle while there's room for the + beside them, and move left to make room when
-    /// there isn't.
+    /// + (New Entry) floating at the right; both step aside while reading down. Pills at the left
+    /// and + at the right, inset like the tab bar so their ends line up with it.
+    /// How far in from the screen's sides the floating tab bar sits on iPhone (iOS 26).
+    private static let tabBarInset: CGFloat = 20
+
     private var bottomRow: some View {
         let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
         return PillsAndPlusLayout(gap: 8) {
@@ -189,7 +191,9 @@ struct JournalView: View {
             JournalPills(items: pillModes, selected: mode, namespace: modeThumb, pick: pick)
             newEntryButton
         }
-        .padding(.horizontal, 12)
+        // The iPhone tab bar's own side inset, so the pills' left end and the +'s right end line
+        // up with it.
+        .padding(.horizontal, Self.tabBarInset)
         .padding(.bottom, 10)
         .opacity(barHidden ? 0 : 1)
         .offset(y: barHidden ? 40 : 0)
@@ -631,8 +635,8 @@ private struct JournalPills: View {
     }
 }
 
-/// The Journal's bottom row: the pills in the middle and the + at the trailing edge, with the
-/// pills moved toward the leading edge only as far as they must be to clear the +.
+/// The Journal's bottom row: the pills at the leading edge and the + at the trailing edge, lined
+/// up with the tab bar's ends; the pills get all the room left of the +.
 private struct PillsAndPlusLayout: Layout {
     let gap: CGFloat
 
@@ -649,7 +653,7 @@ private struct PillsAndPlusLayout: Layout {
         let height = max(pills.height, plus.height)
         let needed = pills.width + gap + plus.width
         guard let offered = proposal.width, offered.isFinite else { return CGSize(width: needed, height: height) }
-        // As wide as offered: the pills center in it (never wider than it).
+        // As wide as offered: the pills at the leading edge, the + at the trailing one.
         return CGSize(width: offered, height: height)
     }
 
@@ -659,8 +663,8 @@ private struct PillsAndPlusLayout: Layout {
         let room = pillsProposal(bounds.width, plus: plus)
         let pills = subviews[0].sizeThatFits(room)
         let plusX = bounds.maxX - plus.width
-        let centered = bounds.midX - pills.width / 2
-        let pillsX = max(bounds.minX, min(centered, plusX - gap - pills.width))
+        // At the leading edge, under the tab bar's own (Paul: line up with the main nav).
+        let pillsX = bounds.minX
         subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: room)
         subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
     }
