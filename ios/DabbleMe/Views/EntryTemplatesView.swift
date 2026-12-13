@@ -63,7 +63,7 @@ struct EntryTemplatesView: View {
                 } else if templates.count > 1 {
                     Text("An empty entry offers the one you used last at the bottom. Tap + to start from it; the arrows pick another.")
                 } else {
-                    Text("An empty entry offers your template at the bottom. Tap + or swipe right to start from it.")
+                    Text("An empty entry offers your template at the bottom. Tap + to start from it.")
                 }
             }
 

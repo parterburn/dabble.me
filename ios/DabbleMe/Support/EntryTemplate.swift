@@ -17,9 +17,9 @@ struct SavedTemplate: Codable, Hashable, Identifiable, Sendable {
 }
 
 /// The writer's templates (Settings → Entry Templates). Kept on this device and on the account
-/// (`AccountSettings`). A new entry's empty page shows the one used last, a swipe right there
-/// puts it in, and with two or more a row of their names puts in any of them; a held Write
-/// button on Today starts an entry with the one used last.
+/// (`AccountSettings`). A new entry's empty page offers the one used last in a row over the bar
+/// (with two or more, a menu picks another); a held Write button on Today starts an entry with
+/// the one used last.
 enum EntryTemplate {
     static let listKey = "templates.list"
     static let lastUsedKey = "templates.lastUsed"

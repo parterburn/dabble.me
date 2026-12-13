@@ -337,7 +337,7 @@ final class JournalViewsTests: XCTestCase {
     }
 
     /// With a template (Settings → Entry Templates), the empty page has a tray over the bar with
-    /// its name, headings and Use: a tap on Use or a swipe right puts it in, and the tray goes
+    /// its name, headings and a +: a tap puts it in, and the tray goes
     /// once there's writing. It steps aside while the lightbulb row is open.
     func testTheTemplateIsOfferedOnTheEmptyPage() throws {
         let app = launch(["-DabbleDebugTemplate", "What went well today?"])
@@ -355,13 +355,6 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertFalse(use.exists)
         app.buttons["Prompt"].tap()
 
-        // Emptied again, a swipe right across the page puts it in.
-        app.buttons["Cancel"].tap()
-        app.buttons["Discard"].tap()
-        let again = openComposer(app)
-        XCTAssertTrue(use.waitForExistence(timeout: 5))
-        again.swipeRight()
-        XCTAssertEqual(again.value as? String, "What went well today?")
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
     }
