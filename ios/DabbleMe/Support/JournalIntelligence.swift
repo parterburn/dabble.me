@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import NaturalLanguage
+import OSLog
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -894,7 +895,7 @@ enum JournalIntelligence {
                 """,
                 journalText: true, prompt: "Entries from \(chapter.name):\n\(source)", temperature: 0.5)
             if let line = reply.map(oneLine), line.count <= 190, namesAreGrounded(line, in: source) {
-                chapterLines[String(chapter.quarter)] = capitalizingFirst(line)
+                chapterLines[String(chapter.quarter)] = capitalizingFirst(".!?".contains(line.last ?? ".") ? line : line + ".")
             }
             step()
         }
@@ -978,14 +979,31 @@ enum JournalIntelligence {
                 // Each short phrase starts with a capital, so they're checked one at a time: a name
                 // inside one still has to be in the notes.
                 // Asked for six; it counts loosely, so four to eight are taken (the card says "a few").
-                if let line = reply.map(oneLine), (4...8).contains(Rewind.wordCount(in: line)),
-                   line.split(separator: ".").allSatisfy({ namesAreGrounded($0.trimmingCharacters(in: .whitespaces), in: source) }) {
-                    story.sixWords = line
-                }
+                // (It often puts each phrase on a line of its own: they're read as one.)
+                let line = reply.map(fewWords) ?? ""
+                let counted = (4...8).contains(Rewind.wordCount(in: line))
+                let grounded = line.split(separator: ".").allSatisfy { namesAreGrounded($0.trimmingCharacters(in: .whitespaces), in: source) }
+                rewindLog.debug("Few words: \(reply ?? "no reply", privacy: .private) counted \(counted) grounded \(grounded)")
+                if counted, grounded { story.sixWords = line }
             }
         }
         step()
         return story
+    }
+
+    /// What went wrong with a Rewind's lines, for Console (the text itself stays private).
+    private static let rewindLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "me.dabble.ios", category: "Rewind")
+
+    /// The reply for "in a few words" as one line: its lines joined (the model likes a phrase a
+    /// line), without wrapping quotes, list marks or a "Here are…:" lead-in, each phrase ending in
+    /// a period.
+    static func fewWords(_ reply: String) -> String {
+        let quotes = CharacterSet(charactersIn: "\"“”'*-•").union(.whitespaces)
+        let lines = reply.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: quotes) }
+            .filter { !$0.isEmpty && !$0.hasSuffix(":") }
+            .map { ".!?".contains($0.last ?? ".") ? $0 : $0 + "." }
+        return lines.joined(separator: " ")
     }
 
     /// A reply as one clean line: no wrapping quotes, no line breaks.

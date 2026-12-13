@@ -1118,6 +1118,13 @@ struct RewindTests {
         #expect(!hasRun("2025|2025-12-13", on: "2026-12-20"))
     }
 
+    /// The model's few words come a phrase a line, quoted or listed as often as not.
+    @MainActor @Test func readsTheFewWordsAsOneLine() {
+        #expect(JournalIntelligence.fewWords("New job.\nPorch evenings.\nGrateful, mostly.") == "New job. Porch evenings. Grateful, mostly.")
+        #expect(JournalIntelligence.fewWords("\"Gate open. Boys outside.\"") == "Gate open. Boys outside.")
+        #expect(JournalIntelligence.fewWords("Here are six words:\n- New job\n- Quiet weeks, shared treats") == "New job. Quiet weeks, shared treats.")
+    }
+
     @Test func offersTheWritersOwnSentencesForLineOfTheYear() {
         let lines = year.lineCandidates().map(\.text)
         #expect(lines == ["I felt lucky to be there with her."])
