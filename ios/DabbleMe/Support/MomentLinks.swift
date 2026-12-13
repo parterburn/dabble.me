@@ -12,27 +12,26 @@ enum MomentLinks {
 
     /// `moment` with its songs, other music and podcast episodes linked where they were found.
     static func adding(to moment: Moment, spotify: @escaping @Sendable ([Moment.Track]) async -> [URL?],
-                       session: URLSession = .shared, deadline: Duration = MomentLinks.deadline) async -> Moment {
+                       podcast: @escaping @Sendable (Moment.Track) async -> URL? = { await MomentLinks.podcastLink(show: $0.by, episode: $0.title) },
+                       deadline: Duration = MomentLinks.deadline) async -> Moment {
         let music = moment.songs + moment.media
         let podcasts = moment.podcasts
         guard !music.isEmpty || !podcasts.isEmpty else { return moment }
 
         // A race the deadline always wins in time: nothing here waits on a lookup that's still
-        // going (a token being refreshed on a slow connection, say). What's in by then is used.
-        let lookups = Lookups()
+        // going (a token being refreshed on a slow connection, say). Whatever is in by then is
+        // used, episode by episode.
+        let lookups = Lookups(podcasts: podcasts.count)
         let found: Found = await withCheckedContinuation { continuation in
-            lookups.start(continuation, tasks: [
-                Task { lookups.add(.withMusic(await spotify(music))) },
-                Task {
-                    var links: [URL?] = []
-                    for podcast in podcasts { links.append(await podcastLink(show: podcast.by, episode: podcast.title, session: session)) }
-                    lookups.add(.withPodcasts(links))
-                },
-                Task {
-                    try? await Task.sleep(for: deadline)
-                    lookups.finish()
-                }
-            ])
+            var tasks: [Task<Void, Never>] = [Task { lookups.addMusic(await spotify(music)) }]
+            for (index, episode) in podcasts.enumerated() {
+                tasks.append(Task { lookups.addPodcast(await podcast(episode), at: index) })
+            }
+            tasks.append(Task {
+                try? await Task.sleep(for: deadline)
+                lookups.finish()
+            })
+            lookups.start(continuation, tasks: tasks)
         }
         lookups.cancel()
 
@@ -42,18 +41,31 @@ enum MomentLinks {
                 if index < moment.songs.count { linked.songs[index].link = link } else { linked.media[index - moment.songs.count].link = link }
             }
         }
-        if let links = found.podcasts, links.count == podcasts.count {
-            for (index, link) in links.enumerated() { linked.podcasts[index].link = link }
+        for (index, link) in found.podcasts.enumerated() where index < linked.podcasts.count {
+            linked.podcasts[index].link = link
         }
         return linked
     }
 
-    /// The lookups' answers as they come in, handed over once: when both are in, or at the deadline.
+    /// What the lookups found: Spotify's answer for the music (all at once, or nothing yet), and
+    /// each podcast episode's link as it comes.
+    private struct Found: Sendable {
+        var music: [URL?]?
+        var podcasts: [URL?]
+        var podcastsLeft: Int
+        var isComplete: Bool { music != nil && podcastsLeft == 0 }
+    }
+
+    /// The lookups' answers as they come in, handed over once: when all are in, or at the deadline.
     private final class Lookups: @unchecked Sendable {
         private let lock = NSLock()
-        private var found = Found.empty
+        private var found: Found
         private var continuation: CheckedContinuation<Found, Never>?
         private var tasks: [Task<Void, Never>] = []
+
+        init(podcasts: Int) {
+            found = Found(music: nil, podcasts: Array(repeating: nil, count: podcasts), podcastsLeft: podcasts)
+        }
 
         func start(_ continuation: CheckedContinuation<Found, Never>, tasks: [Task<Void, Never>]) {
             lock.lock()
@@ -64,9 +76,21 @@ enum MomentLinks {
             if ready { finish() }
         }
 
-        func add(_ answer: Found) {
+        func addMusic(_ links: [URL?]) {
+            update { $0.music = links }
+        }
+
+        func addPodcast(_ link: URL?, at index: Int) {
+            update { found in
+                guard found.podcasts.indices.contains(index) else { return }
+                found.podcasts[index] = link
+                found.podcastsLeft -= 1
+            }
+        }
+
+        private func update(_ change: (inout Found) -> Void) {
             lock.lock()
-            found.merge(answer)
+            change(&found)
             let ready = found.isComplete
             lock.unlock()
             if ready { finish() }
@@ -87,19 +111,6 @@ enum MomentLinks {
             tasks = []
             lock.unlock()
             running.forEach { $0.cancel() }
-        }
-    }
-
-    private struct Found: Sendable {
-        var music: [URL?]?
-        var podcasts: [URL?]?
-        static let empty = Found()
-        static func withMusic(_ links: [URL?]) -> Found { Found(music: links) }
-        static func withPodcasts(_ links: [URL?]) -> Found { Found(podcasts: links) }
-        var isComplete: Bool { music != nil && podcasts != nil }
-        mutating func merge(_ other: Found) {
-            music = other.music ?? music
-            podcasts = other.podcasts ?? podcasts
         }
     }
 

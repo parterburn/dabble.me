@@ -37,6 +37,7 @@ module SentrySensitiveScrubber
     gift_code
     first_name
     last_name
+    tracks
   ].freeze
 
   module_function

@@ -1566,6 +1566,18 @@ struct MomentTextTests {
         #expect(ContinuousClock.now - started < .seconds(3))
     }
 
+    @Test func episodesFoundInTimeKeepTheirLinks() async throws {
+        let found = try #require(URL(string: "https://podcasts.apple.com/us/podcast/x/id1?i=9"))
+        var moment = Moment(title: "Commute")
+        moment.podcasts = [.init(title: "Quick", by: "Show"), .init(title: "Slow", by: "Show")]
+        // The first episode is found at once; the second never answers.
+        let asked = await MomentLinks.adding(to: moment, spotify: { _ in [] }, podcast: { episode in
+            if episode.title == "Quick" { return found }
+            return await withUnsafeContinuation { (_: UnsafeContinuation<URL?, Never>) in }
+        }, deadline: .milliseconds(200))
+        #expect(asked.podcasts.map(\.link) == [found, nil])
+    }
+
     @Test func podcastEpisodesMatchByNameAndShow() throws {
         let answer = Data(#"""
         {"resultCount": 3, "results": [

@@ -272,6 +272,11 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["matches"].first).to eq("spotify_id" => "abc123", "artists" => ["The Paper Kites"], "title" => "Bloom",
                                           "url" => "https://open.spotify.com/track/abc123")
       expect(json["matches"].second).to be_nil
+
+      # Listening history stays out of logs and error reports.
+      filtered = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters).filter("tracks" => tracks)
+      expect(filtered["tracks"]).to eq("[FILTERED]")
+      expect(SentrySensitiveScrubber::PRIVATE_CONTENT_KEYS).to include("tracks")
     end
 
     it "lists an entry's calendar day in other years, newest first" do
