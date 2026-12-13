@@ -354,7 +354,7 @@ struct ComposeView: View {
             // Settings → Entry Templates, from the empty page's "Start from a template" row.
             .sheet(isPresented: $showingTemplates, onDismiss: reloadTemplates) {
                 NavigationStack {
-                    EntryTemplatesView()
+                    EntryTemplatesView(showsBack: false)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { showingTemplates = false }
