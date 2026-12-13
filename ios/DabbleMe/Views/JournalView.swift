@@ -94,6 +94,9 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
+                // The whole screen, whatever is showing: a loading spinner on its own is only as
+                // tall as itself, and the pills below would ride up to sit under it (Stats).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // The pills, + and tab bar hide while reading down, in every view, and come back
                 // on the way up.
                 .onScrollPhaseChange { _, phase in
