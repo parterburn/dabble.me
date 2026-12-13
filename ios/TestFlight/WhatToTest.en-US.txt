@@ -1,15 +1,9 @@
-Rewind: a better story
-- Open your Rewind (Today's green card, or Journal > Stats > Rewind). The loading page now shows the rewind icon beside "2026 Rewind".
-- With Apple Intelligence on, the Rewind is written again the first time you open it (it takes a little longer than before, then it's kept). It now reads the year a quarter at a time, from entries spread evenly across each quarter, so no month crowds out another.
-- New card, "How 2026 went": one line for each quarter of the year you wrote in (it shows when at least two quarters have a line).
-- The last card's "2026, in a few words" is now built from those quarter lines, so it should speak for the whole year and not just one busy month. Does it?
-- "Every photo from 2026" now comes before the last card. A tap on a photo goes on like a tap anywhere else. Hold a photo to peek at that day; tap the peek to open the entry.
-- Every Rewind now ends on the same card, with a See All Stats button (opens Journal > Stats). A tap anywhere else closes the Rewind.
-- Apple Intelligence off: every other card still shows, and the last card says what turning it on adds and where. To see it, turn off Apple Intelligence in Dabble Me's Settings and open the Rewind. On a device that can't run Apple Intelligence, the note doesn't show.
-
-Rewind card on Today
-- Tap the card, look through your Rewind and close it: the card is still there. It stays for five days from the first time you open it. Swipe it left or right and it's gone for good, as before.
-- Inside the green 2026 Rewind card, the space under the dots is now a little larger than the space above the title, and there's more room between the card and today's date.
-
-Photos and Songs: the drag scroller
-- Journal > Photos and Journal > Songs now have the same scroller on the right edge as Entries. Scroll and the tab appears; drag it to jump to a month, or tap it for Jump to a Day. It shows once what's loaded spans three months or more.
+Journaling Suggestions: links (PRO)
+Open a new entry, hold the lightbulb (or Writing ideas > Journaling Suggestions) and pick moments with places, music and podcasts. This needs an iPhone: the picker isn't on iPad, Mac or the simulator.
+- Places: each 📍 line is now a link to the place in Apple Maps. Tap it in the saved entry. On iOS 26 it should open the place's own card (the restaurant, the park). For somewhere without one (Home, a street), it should drop a pin with the entry's name for it. Is it the right place?
+- Songs: each 🎶 line is now a Spotify link when Spotify has that exact song (same title and artist). The song also shows up under the entry's songs and in Journal > Songs, like a Spotify link you paste yourself. If Spotify isn't sure, the line goes in as plain text, as before. Try a well-known song and an obscure one, and tell me about any wrong matches.
+- Music from other apps (🎵, for example something played in Spotify) gets the same Spotify lookup.
+- Podcasts: each 🎧 line links to the episode in Apple Podcasts when Apple's podcast directory has it under the same name.
+- The lookups wait at most about 5 seconds. With no connection, everything goes in as plain text.
+- Free accounts: the lines go in plain, with no links (links are PRO).
+- Workouts, steps, people, events and feelings have nothing to link to, so they're unchanged.

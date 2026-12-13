@@ -260,6 +260,20 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["prompts"].size).to eq(1)
     end
 
+    it "matches Journaling Suggestions songs on Spotify, null where there's no match" do
+      bloom = SpotifyCatalog::Track.new(spotify_id: "abc123", artists: ["The Paper Kites"], title: "Bloom")
+      allow(SpotifyCatalog).to receive(:find).and_return(nil)
+      allow(SpotifyCatalog).to receive(:find).with(artist: "The Paper Kites", title: "Bloom").and_return(bloom)
+      tracks = [{ artist: "The Paper Kites", title: "Bloom" }, { artist: "Nobody", title: "Nothing" }] +
+               Array.new(10) { { artist: "A", title: "B" } }
+      post "/api/v1/song_matches", params: { tracks: tracks }, headers: auth(free_user), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json["matches"].size).to eq(Api::V1::SongMatchesController::MAX)
+      expect(json["matches"].first).to eq("spotify_id" => "abc123", "artists" => ["The Paper Kites"], "title" => "Bloom",
+                                          "url" => "https://open.spotify.com/track/abc123")
+      expect(json["matches"].second).to be_nil
+    end
+
     it "lists an entry's calendar day in other years, newest first" do
       earlier = create(:entry, user: pro_user, date: Time.zone.local(2023, 6, 20), body: "<p>The year before</p>")
       later = create(:entry, user: pro_user, date: Time.zone.local(2025, 6, 20), body: "<p>The year after</p>")

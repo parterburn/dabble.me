@@ -70,6 +70,8 @@ Rails.application.routes.draw do
       patch 'me', to: 'me#update'
       get 'today', to: 'today#show'
       get 'prompts', to: 'prompts#index'
+      # Songs from Journaling Suggestions (artist + title only), matched on Spotify.
+      resources :song_matches, only: :create
       resources :entries, only: %i[index show create update destroy] do
         collection do
           get :random

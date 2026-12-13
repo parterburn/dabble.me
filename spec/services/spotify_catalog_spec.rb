@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe SpotifyCatalog do
+  let(:token_response) { instance_double(RestClient::Response, body: { access_token: "tok" }.to_json) }
+
+  def search_response(*items)
+    instance_double(RestClient::Response, body: { tracks: { items: items } }.to_json)
+  end
+
+  def item(id, name, *artists)
+    { id: id, name: name, artists: artists.map { |artist| { name: artist } } }
+  end
+
+  def with_env(values)
+    saved = values.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
+    values.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    saved.each { |key, value| ENV[key] = value }
+  end
+
+  around do |example|
+    with_env("SPOTIFY_API_CLIENT" => "client", "SPOTIFY_API_SECRET" => "secret") { example.run }
+  end
+
+  def stub_search(*items)
+    allow(RestClient::Request).to receive(:execute) do |args|
+      args[:method] == :post ? token_response : search_response(*items)
+    end
+  end
+
+  describe ".find" do
+    it "returns the track whose title and artist both match" do
+      stub_search(item("wrong", "Bloom (Live)", "Someone Else"), item("abc123", "Bloom", "The Paper Kites"))
+      track = described_class.find(artist: "The Paper Kites", title: "Bloom")
+      expect(track.spotify_id).to eq("abc123")
+      expect(track.url).to eq("https://open.spotify.com/track/abc123")
+      expect(track.as_json).to eq(spotify_id: "abc123", artists: ["The Paper Kites"], title: "Bloom",
+                                  url: "https://open.spotify.com/track/abc123")
+    end
+
+    it "sets aside remaster suffixes, features, accents and joined artists" do
+      stub_search(item("hj", "Hey Jude - Remastered 2015", "The Beatles"))
+      expect(described_class.find(artist: "The Beatles", title: "Hey Jude")&.spotify_id).to eq("hj")
+
+      stub_search(item("cl", "Crazy In Love (feat. Jay-Z)", "Beyoncé", "JAY-Z"))
+      expect(described_class.find(artist: "Beyonce & JAY-Z", title: "Crazy in Love")&.spotify_id).to eq("cl")
+    end
+
+    it "gives no link for a near miss" do
+      stub_search(item("cover", "Bloom", "Some Cover Band"), item("other", "Bloom Again", "The Paper Kites"))
+      expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
+    end
+
+    it "gives no link without both an artist and a title, or without Spotify keys" do
+      expect(RestClient::Request).not_to receive(:execute)
+      expect(described_class.find(artist: " ", title: "Bloom")).to be_nil
+      with_env("SPOTIFY_API_CLIENT" => nil) do
+        expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
+      end
+    end
+
+    it "gives no link when Spotify can't be reached" do
+      allow(RestClient::Request).to receive(:execute).and_raise(RestClient::Exceptions::OpenTimeout)
+      expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
+    end
+  end
+end
