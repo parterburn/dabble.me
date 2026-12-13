@@ -477,7 +477,9 @@ struct JournalView: View {
             }
         }
         .buttonStyle(.plain)
-        .modifier(GlassCapsule()) // a capsule as wide as it's tall: a circle
+        // Olive, so the one thing to tap stands out from the pills beside it. A capsule as wide
+        // as it's tall: a circle.
+        .modifier(GlassCapsule(tint: Color("AccentColor")))
         .accessibilityLabel("New Entry")
     }
 
@@ -486,7 +488,7 @@ struct JournalView: View {
             .resizable()
             .scaledToFit()
             .frame(width: 18, height: 18)
-            .foregroundStyle(.primary)
+            .foregroundStyle(Color("OnAccent"))
             .frame(width: Self.plusSide, height: Self.plusSide)
             .contentShape(.circle)
     }

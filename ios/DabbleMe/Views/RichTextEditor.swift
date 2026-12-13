@@ -784,9 +784,6 @@ struct RichTextEditor: UIViewRepresentable {
     /// A row shown above the buttons (hashtags, a prompt, photos), part of the bar so it moves with
     /// the keyboard and is never covered by it.
     var row: AnyView? = nil
-    /// The row sits on the bar's Paper backing (false: on the page, for a row that brings its
-    /// own card, like the template tray).
-    var rowBackdrop = true
     /// A line or two above the text that scrolls with it (the template's note).
     var note: String? = nil
 
@@ -834,7 +831,7 @@ struct RichTextEditor: UIViewRepresentable {
     func updateUIView(_ host: EditorHost, context: Context) {
         host.textView.note = note
         guard let bar = context.coordinator.bar else { return }
-        bar.setRow(row, backdrop: rowBackdrop)
+        bar.setRow(row)
         guard context.coordinator.barKey != barKey else { return }
         context.coordinator.configure(bar.toolbar, for: self)
     }
@@ -1024,7 +1021,7 @@ struct RichTextEditor: UIViewRepresentable {
         func makeBar(for editor: RichTextEditor) -> EditorBar {
             let bar = EditorBar()
             configure(bar.toolbar, for: editor)
-            bar.setRow(editor.row, backdrop: editor.rowBackdrop)
+            bar.setRow(editor.row)
             return bar
         }
 
@@ -1141,13 +1138,13 @@ final class EditorBar: UIView {
     /// The buttons and the row open over them.
     var shownHeight: CGFloat { rowHeight + Self.toolbarHeight }
 
-    func setRow(_ row: AnyView?, backdrop showsBackdrop: Bool = true) {
+    func setRow(_ row: AnyView?) {
         // A closed row is taken down, not just hidden, so reopening one starts it afresh (the link
         // row takes the keyboard when it appears).
         if hasRow, row == nil { rowHost.rootView = AnyView(EmptyView()) }
         hasRow = row != nil
         rowHost.view.isHidden = !hasRow
-        backdrop.isHidden = !(hasRow && showsBackdrop)
+        backdrop.isHidden = !hasRow
         if let row { rowHost.rootView = row }
         updateRowHeight()
     }

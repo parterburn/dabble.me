@@ -409,12 +409,13 @@ struct ComposeView: View {
         // The bar's icons are olive, not black: there are a lot of them, next to the writing.
         RichTextEditor(model: editor, leading: barLeading, trailing: barTrailing, trailingEnd: barTrailingEnd,
                        barKey: barKey,
-                       row: openRow ?? (trayInBar ? trayRow : nil),
-                       rowBackdrop: openRow != nil)
+                       row: openRow ?? (trayInBar ? trayRow : nil))
             // With the keyboard down on an iPhone the bar's gone with it: the tray waits at the
             // page's foot instead (nothing to measure, nothing covering it).
             .overlay(alignment: .bottom) {
-                if !trayInBar, openRow == nil, let trayRow { trayRow.transition(.opacity) }
+                if !trayInBar, openRow == nil, let trayRow {
+                    trayRow.background(Color("Paper")).transition(.opacity)
+                }
             }
             .animation(.easeOut(duration: 0.2), value: trayInBar)
             // Low in the page, over the bar: clear of the entry's first lines.
@@ -572,15 +573,16 @@ struct ComposeView: View {
         return row.map { row in AnyView(VStack(spacing: 0) { Divider(); row }.padding(.bottom, 8)) }
     }
 
-    /// The empty page's template, in a tray just over the bar's buttons: its name, its headings,
-    /// and Use (a swipe right across the page does the same). It rides in the bar like the rows,
-    /// so it moves with the keyboard and is in place from the first frame. Gone once anything's
-    /// written, and while a row or a notice is open.
+    /// The empty page's template, a row over the bar's buttons set like the Writing ideas rows:
+    /// its name and headings, a + to put it in (a tap on the row, or a swipe right across the
+    /// page, does the same), and a quiet chevron to pick another. It rides in the bar like the
+    /// rows, so it moves with the keyboard and is in place from the first frame. Gone once
+    /// anything's written, and while a row or a notice is open.
     private var trayInBar: Bool { editor.isFocused || EditorHost.barIsInPage }
 
     private var trayRow: AnyView? {
         guard editor.isEmpty, !template.isEmpty, autoTagNotice == nil, dictation.problem == nil else { return nil }
-        return AnyView(templateTray.padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8))
+        return AnyView(VStack(spacing: 0) { Divider(); templateTray }.padding(.bottom, 4))
     }
 
     /// The photo picker's selection: the library photos only. Camera photos keep their places (and
@@ -1218,27 +1220,31 @@ struct ComposeView: View {
     /// last, by name, its headings on one line, and Use. With two or more, Change picks another
     /// (and puts it in). A swipe right across the empty page puts in the one shown.
     private var templateTray: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.body)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(preferredTemplate?.name ?? EntryTemplate.defaultName)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Text(EntryTemplate.headings(template))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        let name = preferredTemplate?.name ?? EntryTemplate.defaultName
+        return HStack(spacing: 4) {
+            Button {
+                if let preferredTemplate { use(preferredTemplate) }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text(EntryTemplate.headings(template))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Use \(name)")
+            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
             if templates.count > 1 {
                 Menu {
                     ForEach(templates) { item in
                         Button { use(item) } label: {
-                            // The one the tray shows is checked.
+                            // The one the row shows is checked.
                             if item.id == preferredTemplate?.id {
                                 Label(item.name, systemImage: "checkmark")
                             } else {
@@ -1247,41 +1253,31 @@ struct ComposeView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 3) {
-                        Text("Change")
-                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color("AccentColor").opacity(0.12), in: .capsule)
-                    .overlay(Capsule().strokeBorder(Color("AccentColor").opacity(0.4)))
-                    .contentShape(.capsule)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(.rect)
                 }
                 .accessibilityLabel("Change Template")
             }
             Button {
                 if let preferredTemplate { use(preferredTemplate) }
             } label: {
-                HStack(spacing: 3) {
-                    Text("Use")
-                    Image(systemName: "arrow.right")
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color("OnAccent"))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Color("AccentColor"), in: .capsule)
-                .contentShape(.capsule)
+                appIcon("slab-plus")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .foregroundStyle(.tint)
+                    .frame(width: 36, height: 36)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Use \(preferredTemplate?.name ?? "Template")")
-            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
+            .accessibilityHidden(true) // the row's own button says it
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.leading)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
     }
 
     /// Puts a template in the empty page, and remembers it as the one to show next time.
