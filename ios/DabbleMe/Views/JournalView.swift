@@ -64,6 +64,8 @@ struct JournalView: View {
     @State private var composingTemplate = false
     @State private var showingProInfo = false
     @State private var scrollProgress: CGFloat = 0
+    /// How tall the pills' row is: its room stays kept at the bottom while it's hidden.
+    @State private var bottomRowHeight: CGFloat = 0
     @State private var isScrolling = false
     /// The entries on screen now (their days), for Jump to a Day from the scrubber to open on
     /// the day being read. A plain box, not observed: rows coming and going don't redraw the list.
@@ -97,6 +99,9 @@ struct JournalView: View {
                 // The whole screen, whatever is showing: a loading spinner on its own is only as
                 // tall as itself, and the pills below would ride up to sit under it (Stats).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The room the hidden pills leave, for the Songs player to drop into (else it
+                // floats with a band of empty bar under it).
+                .environment(\.journalHiddenRowHeight, barHidden ? bottomRowHeight : 0)
                 // The pills, + and tab bar hide while reading down, in every view, and come back
                 // on the way up.
                 .onScrollPhaseChange { _, phase in
@@ -196,6 +201,7 @@ struct JournalView: View {
         // up with it.
         .padding(.horizontal, Self.tabBarInset)
         .padding(.bottom, 10)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomRowHeight = $0 }
         .opacity(barHidden ? 0 : 1)
         .offset(y: barHidden ? 40 : 0)
         // Quick, so the row is gone with the tab bar rather than fading on after it.
@@ -671,4 +677,10 @@ private struct PillsAndPlusLayout: Layout {
         subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: room)
         subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
     }
+}
+
+extension EnvironmentValues {
+    /// While reading down: the height of the Journal's hidden pills row, whose room at the bottom
+    /// is still kept (0 while it shows).
+    @Entry var journalHiddenRowHeight: CGFloat = 0
 }

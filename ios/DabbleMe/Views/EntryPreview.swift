@@ -171,6 +171,8 @@ private struct CellContextMenu<Preview: View>: UIViewRepresentable {
 
         func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
                                     configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+            // A song in the row: holding it opens Spotify instead (`OwnsHold`).
+            if let view = interaction.view, OwnHoldMark.covers(location, in: view) { return nil }
             let parent = parent
             return UIContextMenuConfiguration(identifier: nil, previewProvider: {
                 let controller = UIHostingController(rootView: parent.preview())
@@ -286,6 +288,8 @@ private final class AreaMenuDispatcher: NSObject, UIContextMenuInteractionDelega
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
                                 configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
         guard let host = interaction.view else { return nil }
+        // A song in the row: holding it opens Spotify instead (`OwnsHold`).
+        if OwnHoldMark.covers(location, in: host) { return nil }
         // The mark under the finger; between small neighbors (a grid of days), the nearest within reach.
         let reach: CGFloat = 4
         let candidates = marks.allObjects.filter { $0.window != nil && $0.preview != nil }.map { mark -> (AreaMenuMark, CGRect) in

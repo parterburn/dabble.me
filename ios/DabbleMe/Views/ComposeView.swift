@@ -73,6 +73,14 @@ struct ComposeView: View {
     @State private var dayTakenNotice: String?
     /// The day `followDay` last looked at (nil until it first has): a notice is only for a change.
     @State private var followedDay: String?
+    /// `followDay` is still finding out whether the day picked has an entry.
+    @State private var isLookingUpDay = false
+    /// The date calendar closed during that: the keyboard comes up once it's known whether this
+    /// composer stays (rather than up, down as it gives way to the day's entry, and up again).
+    @State private var focusAfterLookup = false
+    /// Swapped in for another composer (`NewEntryComposer`), in a sheet that's already up: the
+    /// keyboard comes straight up, with no wait for the sheet to settle.
+    private let opensSettled: Bool
     /// An unsaved draft from an earlier session was put back in the editor.
     @State private var restoredDraft: DraftStore.Draft?
     @State private var draftSave: Task<Void, Never>?
@@ -151,10 +159,11 @@ struct ComposeView: View {
     /// `day`: a new entry for that day (Stats' grid), not today. `withTemplate`: a new entry
     /// that starts from the writer's template (a held Write button).
     init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in },
-         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil) {
+         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil, opensSettled: Bool = false) {
         self.mode = mode
         self.onSaved = onSaved
         self.dayChanged = dayChanged
+        self.opensSettled = opensSettled
         startsOnDay = day != nil
         let entry: EntryDetail? = if case .edit(let entry) = mode { entry } else { nil }
         let original = entry?.document ?? []
@@ -450,8 +459,9 @@ struct ComposeView: View {
 
     /// The keyboard up once the sheet's settled, then the speech model loaded.
     private func focusThenPrewarm() async {
-        // Give the sheet a moment to settle so the keyboard animates in with it.
-        try? await Task.sleep(for: .milliseconds(350))
+        // Give the sheet a moment to settle so the keyboard animates in with it (unless it's
+        // already up: this composer took another's place in it).
+        if !opensSettled { try? await Task.sleep(for: .milliseconds(350)) }
         editor.focus()
         // Then, once the keyboard's up, the speech model loads, so the mic records at its
         // tap. Nothing that slows the composer: no microphone, and the loading is iOS's.
@@ -614,7 +624,11 @@ struct ComposeView: View {
         .accessibilityLabel("Entry date")
         .accessibilityValue(date.formatted(date: .complete, time: .omitted))
         .popover(isPresented: $choosingDate) { EntryDatePopover(date: $date) }
-        .onChange(of: choosingDate) { _, open in if !open { editor.focus() } }
+        .onChange(of: choosingDate) { _, open in
+            guard !open else { return }
+            // A day still being looked up may hand over to its entry: the keyboard waits for that.
+            if isLookingUpDay { focusAfterLookup = true } else { editor.focus() }
+        }
     }
 
     /// The entry's photos: its current one (editing) and those being added.
@@ -1832,12 +1846,23 @@ struct ComposeView: View {
         let day = JournalDay(localDate: date)
         let isChange = followedDay != nil && followedDay != day.iso
         followedDay = day.iso
+        isLookingUpDay = true
+        var handsOver = false
+        defer {
+            // (A newer lookup, for a date picked since, takes over the waiting.)
+            if !Task.isCancelled {
+                isLookingUpDay = false
+                if focusAfterLookup, !handsOver { editor.focus() }
+                focusAfterLookup = false
+            }
+        }
         guard let page = try? await model.day(day), !Task.isCancelled, JournalDay(localDate: date).iso == day.iso else { return }
         let found = page.entry
         switch mode {
         case .new:
             guard let found else { return }
             if isUntouched, found.document != nil {
+                handsOver = true
                 dayChanged(day, found)
             } else if isChange, !isUntouched {
                 dayTakenNotice = "\(day.localDate.formatted(date: .long, time: .omitted)) already has an entry"
@@ -1847,8 +1872,10 @@ struct ComposeView: View {
             guard isUntouched else { return }
             if let found {
                 guard found.id != entry.id || found.updatedAt != entry.updatedAt, found.document != nil else { return }
+                handsOver = true
                 dayChanged(day, found)
             } else {
+                handsOver = true
                 dayChanged(day, nil)
             }
         }
