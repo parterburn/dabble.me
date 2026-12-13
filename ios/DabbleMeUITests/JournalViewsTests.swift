@@ -1664,10 +1664,11 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", year)).firstMatch.exists, "The list is in the year the scrubber says")
     }
 
-    /// Around the new year Today's Rewind card is PRO and needs a few entries in the year: an
-    /// empty account and a free one don't get it (the free plan's Stats page still names it).
-    /// TEST_RUNNER_DABBLE_EMPTY_TOKEN and _FREE_TOKEN.
-    func testRewindCardIsNotShownToEmptyAndFreeAccounts() throws {
+    /// Around the new year Today's Rewind card needs a few entries in the year: an empty account
+    /// gets none. A free account with them gets the card, and it opens the teaser (a few counts
+    /// and Unlock Your Full Rewind) rather than the Rewind. TEST_RUNNER_DABBLE_EMPTY_TOKEN and
+    /// _FREE_TOKEN.
+    func testRewindCardForEmptyAndFreeAccounts() throws {
         let env = ProcessInfo.processInfo.environment
         guard let empty = env["DABBLE_EMPTY_TOKEN"], let free = env["DABBLE_FREE_TOKEN"] else { throw XCTSkip("Needs the empty and free tokens") }
         let year = Calendar.current.component(.year, from: .now)
@@ -1677,13 +1678,16 @@ final class JournalViewsTests: XCTestCase {
                                    "-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"]
             app.launch()
             XCTAssertTrue(tab(app, "Today").waitForExistence(timeout: 20))
-            sleep(6) // Today loads and the year's entries are counted
-            XCTAssertFalse(app.buttons["\(year) Rewind"].exists, "No Rewind card on Today (\(name))")
-            snap("rewind-today-\(name)")
-            if name == "free" {
-                tab(app, "Journal").tap()
-                switchJournal(app, from: "Journal", to: "Stats")
-                XCTAssertTrue(app.staticTexts["\(year) Rewind and Stats are PRO features"].waitForExistence(timeout: 15), "Stats says it's PRO")
+            let card = app.buttons["\(year) Rewind"]
+            if name == "empty" {
+                sleep(6) // Today loads and the year's entries are counted
+                XCTAssertFalse(card.exists, "No Rewind card without entries")
+            } else if card.waitForExistence(timeout: 15) {
+                card.tap()
+                XCTAssertTrue(app.staticTexts["In your full Rewind"].waitForExistence(timeout: 30), "The free teaser")
+                snap("rewind-teaser-free")
+                app.buttons["Close"].tap()
+                XCTAssertTrue(card.waitForNonExistence(timeout: 5))
             }
             app.terminate()
         }

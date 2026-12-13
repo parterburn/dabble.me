@@ -62,8 +62,9 @@ struct TodayView: View {
                         .id(TodayFocus.top.anchor)
                         .plainRow()
                         // Around the new year: the year's Rewind, above the day.
-                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.todayCardMinimumEntries {
-                            RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now)) {
+                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
+                            RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),
+                                         isPro: model.me?.isPro == true) {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }
                             .plainRow()
@@ -119,8 +120,13 @@ struct TodayView: View {
                 .timelinePinsDates()
                 // (Counted again when the journal's total moves: an entry written for that year.)
                 .task(id: "\(rewindYear ?? 0)|\(model.me?.entryCount ?? 0)") {
-                    guard let year = rewindYear, let days = try? await model.writingDays(year: year) else { return }
-                    rewindDays[year] = Set(days)
+                    guard let year = rewindYear else { return }
+                    // (Stats' days are PRO; a free account's come from its entries.)
+                    if model.me?.isPro == true {
+                        if let days = try? await model.writingDays(year: year) { rewindDays[year] = Set(days) }
+                    } else if let entries = try? await model.entries(year: year) {
+                        rewindDays[year] = Set(entries.compactMap { $0.day?.iso })
+                    }
                 }
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
@@ -455,10 +461,11 @@ struct TodayView: View {
     }
 
     /// Around the new year (December 10 to January 10) Today shows the year's Rewind as a card
-    /// above the day (PRO), until it's been opened or swiped away. Its year, or nil the rest of
-    /// the time. (Stats' year row opens any year's Rewind, any time.)
+    /// above the day, until it's been opened or swiped away (a free account's opens a teaser
+    /// with the way to PRO). Its year, or nil the rest of the time. (Stats' year row opens any
+    /// year's Rewind, any time, PRO.)
     private var rewindYear: Int? {
-        guard model.me?.isPro == true, let day = model.today?.day, RewindSeason.isHeadline(on: day),
+        guard let day = model.today?.day, RewindSeason.isHeadline(on: day),
               let year = RewindSeason.year(on: day), year != rewindTapped else { return nil }
         return year
     }

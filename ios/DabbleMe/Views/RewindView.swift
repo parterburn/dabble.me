@@ -751,36 +751,43 @@ private struct YearDots: View {
     }
 }
 
-/// Today's card for the year's Rewind around the new year (`RewindSeason.isHeadline`): olive,
-/// the tape deck's rewind before its title, and the year's writing
-/// days as a strip of dots under it. Tapped, it opens the Rewind; swiped off either side, it's
-/// dismissed. Either way it's gone until next season.
+/// Today's card for the year's Rewind around the new year (`RewindSeason.isHeadline`), once the
+/// year has `RewindSeason.minimumEntries`: olive, the tape deck's rewind before its title, and
+/// (from `RewindSeason.stripMinimumEntries`) the year's writing days as a strip of dots. Tapped,
+/// it opens the Rewind (a free account gets `RewindTeaser`: a few counts and the way to PRO);
+/// swiped off either side, it's dismissed. Either way it's gone until next season.
 struct RewindBanner: View {
     let year: Int
     /// The year's days with an entry (YYYY-MM-DD).
     let days: Set<String>
     let today: JournalDay
+    /// PRO opens the Rewind; free, the teaser.
+    let isPro: Bool
     /// Opened (on letting the Rewind go) or swiped away.
     let dismiss: () -> Void
     @State private var showing = false
     @State private var offset: CGFloat = 0
     @State private var width: CGFloat = 0
     @State private var swiped = false
+    /// A sideways drag is under way (or just ended): the touch that ends it isn't a tap.
+    @State private var dragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button { showing = true } label: {
+        Button {
+            guard !dragging else { return }
+            showing = true
+        } label: {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    // The tape deck's rewind leading the title.
-                    // The title as big as Today's wordmark above it (Paul).
-                    HStack(alignment: .center, spacing: 8) {
+                    // The tape deck's rewind leading the title, a little under the wordmark's size.
+                    HStack(alignment: .center, spacing: 7) {
                         appIcon("slab-backward")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 20, height: 20)
+                            .frame(width: 17, height: 17)
                         Text("\(String(year)) Rewind")
-                            .font(.custom("InstrumentSerif-Regular", size: 28))
+                            .font(.custom("InstrumentSerif-Regular", size: 24))
                     }
                     // What a tap does (the Rewind itself has the counts). In January the year is
                     // last year.
@@ -789,7 +796,10 @@ struct RewindBanner: View {
                         .opacity(0.9)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                YearStrip(year: year, days: days, through: today)
+                // A few dots would look thin: the strip waits for a fuller year.
+                if days.count >= RewindSeason.stripMinimumEntries {
+                    YearStrip(year: year, days: days, through: today)
+                }
             }
             // The color the filled buttons use on the accent: white on the light theme's olive,
             // dark on the dark theme's pale sage.
@@ -810,6 +820,7 @@ struct RewindBanner: View {
             DragGesture(minimumDistance: 14)
                 .onChanged { value in
                     guard abs(value.translation.width) > abs(value.translation.height) || offset != 0 else { return }
+                    dragging = true
                     offset = value.translation.width
                 }
                 .onEnded { value in
@@ -820,10 +831,18 @@ struct RewindBanner: View {
                     } else {
                         withAnimation(.snappy(duration: 0.25)) { offset = 0 }
                     }
+                    // The button hears the same lift (before or after this): it stays shut a
+                    // moment longer, so letting go of a drag doesn't open the Rewind.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        dragging = false
+                    }
                 }
         )
         .sensoryFeedback(.impact(weight: .light), trigger: swiped)
-        .fullScreenCover(isPresented: $showing, onDismiss: dismiss) { RewindView(year: year) }
+        .fullScreenCover(isPresented: $showing, onDismiss: dismiss) {
+            if isPro { RewindView(year: year) } else { RewindTeaser(year: year) }
+        }
         .accessibilityLabel("\(String(year)) Rewind")
         .accessibilityHint("Opens a look back on your year")
         .accessibilityAction(named: "Dismiss") { dismiss() }
@@ -835,6 +854,157 @@ struct RewindBanner: View {
             offset = side * (width + 40)
         } completion: {
             dismiss()
+        }
+    }
+}
+
+/// A free account's Rewind: the year's few plain counts (worked out on the device from its
+/// entries, as the Rewind is), what the full one holds, and the way to PRO.
+struct RewindTeaser: View {
+    let year: Int
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var rewind: Rewind?
+    @State private var error: String?
+    @State private var showingPlan = false
+
+    private var opensPlan: Bool { model.me?.appleAccountToken != nil }
+    private var tone: Tone { .paper }
+
+    var body: some View {
+        ZStack {
+            tone.background.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    Text("\(String(year)) Rewind")
+                        .font(.custom("InstrumentSerif-Regular", size: 54))
+                    if let rewind {
+                        counts(rewind)
+                        locked
+                        unlock
+                    } else if let error {
+                        Text(error)
+                            .foregroundStyle(tone.text.opacity(0.7))
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 40)
+                    }
+                }
+                .foregroundStyle(tone.text)
+                .padding(.horizontal, 28)
+                .padding(.top, 72)
+                .padding(.bottom, 40)
+                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button { dismiss() } label: {
+                appIcon("slab-close")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
+                    .foregroundStyle(tone.text)
+                    .frame(width: 40, height: 40)
+                    .background(tone.text.opacity(0.12), in: .circle)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+            .padding(.trailing, 16)
+            .padding(.top, 8)
+        }
+        .environment(\.colorScheme, .light)
+        .statusBarHidden()
+        .task { await load() }
+        .sheet(isPresented: $showingPlan) {
+            NavigationStack {
+                PlanView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingPlan = false }
+                        }
+                    }
+            }
+        }
+    }
+
+    /// Entries, words, the biggest month and the favorite day: two by two.
+    private func counts(_ rewind: Rewind) -> some View {
+        var items: [(value: String, label: String)] = [
+            (rewind.entries.count.formatted(), rewind.entries.count == 1 ? "entry" : "entries"),
+            (rewind.wordCount.formatted(), rewind.wordCount == 1 ? "word" : "words"),
+        ]
+        if let month = rewind.biggestMonth { items.append((Calendar.current.monthSymbols[month.month - 1], "your biggest month")) }
+        if let weekday = rewind.busiestWeekday { items.append((weekday.name, "your favorite day to write")) }
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 16, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 20) {
+            ForEach(items.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(items[index].value)
+                        .font(.custom("InstrumentSerif-Regular", size: 34))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(items[index].label)
+                        .font(.subheadline)
+                        .foregroundStyle(tone.text.opacity(0.65))
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    /// What the full Rewind has, each behind a lock.
+    private var locked: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("In your full Rewind")
+                .font(.footnote.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(tone.text.opacity(0.6))
+            ForEach(["The people and places you wrote about", "Your photos and songs of the year",
+                     "Your hashtags and milestones", "The line that sums up your year"], id: \.self) { line in
+                HStack(spacing: 10) {
+                    appIcon("slab-lock")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 15, height: 15)
+                        .foregroundStyle(Color(red: 0x5C / 255, green: 0x66 / 255, blue: 0x54 / 255))
+                    Text(line)
+                        .font(.callout)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var unlock: some View {
+        if opensPlan {
+            Button { showingPlan = true } label: {
+                Text("Unlock Your Full Rewind")
+                    .frame(maxWidth: .infinity)
+            }
+            .filledButtonStyle()
+            .buttonBorderShape(.capsule)
+            .accessibilityHint("Opens your plan, to upgrade.")
+        } else {
+            Text("Your full Rewind comes with Dabble Me PRO.")
+                .font(.callout)
+                .foregroundStyle(tone.text.opacity(0.7))
+        }
+    }
+
+    private func load() async {
+        guard rewind == nil else { return }
+        do {
+            let summaries = try await model.entries(year: year)
+            let year = year
+            let ownName = model.me?.firstName
+            rewind = await Task.detached(priority: .userInitiated) {
+                Rewind.build(year: year, summaries: summaries, ownName: ownName, tagDates: [])
+            }.value
+        } catch is CancellationError {
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 }

@@ -1,9 +1,10 @@
-Rewind on Today (December 10 to January 10, PRO)
-- Open Today. A green card now sits above today's date: the rewind icon and "2026 Rewind" at the size of the Dabble me wordmark, "Tap to see how you journaled this year.", and the year's writing days as a strip of dots (solid where you wrote, faint where you didn't, fainter for days still to come). The top-right corner keeps its five dots.
+Rewind on Today (December 10 to January 10)
+- Open Today. A green card now sits above today's date: the rewind icon and "2026 Rewind", "Tap to see how you journaled this year." and, with 20+ entries this year, the year's writing days as a strip of dots (solid where you wrote, faint where you didn't, fainter for days still to come). The top-right corner keeps its five dots.
 - Tap the card to open your Rewind. Close it and the card is gone for the year.
 - Or swipe the card left or right. A short drag springs back; a longer one or a flick slides it off, and it stays gone after relaunching.
 - With VoiceOver, the card has a Dismiss action.
-- The card needs at least 20 entries in the year (free accounts get no card). Stats' Rewind link, below, opens from 5.
+- The card shows once the year has 5 entries.
+- Free accounts get the card too. Tapping it shows the year's entries, words, biggest month and favorite day to write, what the full Rewind holds, and Unlock Your Full Rewind (opens your plan).
 
 Rewind loading
 - While your Rewind gets ready, the line under the title says "Rewinding the tape…" and then, with Apple Intelligence on, "Picking out the good parts…". It no longer explains what Apple Intelligence is doing.

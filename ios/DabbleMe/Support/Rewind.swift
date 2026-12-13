@@ -6,16 +6,8 @@ import NaturalLanguage
 /// and the free plan's page name around the new year.
 enum RewindSeason {
     static let minimumEntries = 5
-    /// Today's card wants a fuller year than the Rewind itself (its strip of a few dots would
-    /// look thin); Stats' year row opens a Rewind from `minimumEntries`.
-    static var todayCardMinimumEntries: Int {
-        #if DEBUG
-        // UI tests force the year (-DabbleDebugRewindYear) on a demo account with fewer entries
-        // than that: the card then needs only what the Rewind itself does.
-        if UserDefaults.standard.integer(forKey: "DabbleDebugRewindYear") > 0 { return minimumEntries }
-        #endif
-        return 20
-    }
+    /// Today's card shows the year's writing days as dots from here (a few dots look thin).
+    static let stripMinimumEntries = 20
 
     /// The year to look back on as of `day`, or nil outside the season.
     static func year(on day: JournalDay) -> Int? {
