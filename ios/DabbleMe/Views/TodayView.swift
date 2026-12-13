@@ -68,7 +68,7 @@ struct TodayView: View {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }
                             .plainRow()
-                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
+                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 12, trailing: 20))
                             .transition(.opacity)
                         }
                         // Today's date titles the day's section. No year: it's always today.

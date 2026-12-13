@@ -1,16 +1,3 @@
-Rewind on Today (December 10 to January 10)
-- Open Today. A green card now sits above today's date: the rewind icon and "2026 Rewind", "Tap to see how you journaled this year." and, with 20+ entries this year, the year's writing days as a strip of dots (solid where you wrote, faint where you didn't, fainter for days still to come). The top-right corner keeps its five dots.
-- Tap the card to open your Rewind. Close it and the card is gone for the year.
-- Or swipe the card left or right. A short drag springs back; a longer one or a flick slides it off, and it stays gone after relaunching.
-- With VoiceOver, the card has a Dismiss action.
-- The card shows once the year has 5 entries.
-- Free accounts get the card too. Tapping it shows the year's entries, words, biggest month and favorite day to write, what the full Rewind holds, and Unlock Your Full Rewind (opens your plan).
-
-Rewind loading
-- While your Rewind gets ready, the line under the title says "Rewinding the tape…" and then, with Apple Intelligence on, "Picking out the good parts…". It no longer explains what Apple Intelligence is doing.
-
-Stats: Rewind any year, any time
-- The big Rewind card at the top of Stats is gone.
-- The year row now has a small green "Rewind" link on the right, next to new − and + zoom buttons. Tap Rewind to open that year's Rewind. Pick another year from the year menu, and Rewind opens that year instead. It shows for any year with at least 5 entries, at any time of year.
-- + zooms the day grid in a step at a time (month and weekday names, then bigger dots, then photos); − steps back out to the whole year. Pinching still works, and the buttons fade at either end.
-- The "61 entries • 18% of days" line now sits centered under the grid.
+Rewind card spacing on Today
+- Open Today (December 10 to January 10). Inside the green 2026 Rewind card, the space under the dot strip (or under "Tap to see how you journaled this year.") is now a little larger than the space above the title, so the card sits slightly heavier at the bottom.
+- There's more room between the card and today's date below it.

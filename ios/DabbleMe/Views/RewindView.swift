@@ -805,7 +805,10 @@ struct RewindBanner: View {
             // dark on the dark theme's pale sage.
             .foregroundStyle(Color("OnAccent"))
             .padding(.horizontal, 18)
-            .padding(.vertical, 14)
+            // The serif title carries extra room above its letters, so the top pad is the
+            // smaller one: to the eye the card then sits a touch heavier at the bottom.
+            .padding(.top, 10)
+            .padding(.bottom, 17)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color("AccentColor"), in: .rect(cornerRadius: 16))
             .contentShape(.rect(cornerRadius: 16))
