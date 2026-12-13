@@ -22,8 +22,6 @@ struct StatsView: View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
-                        // In its season (November to January): the year's Rewind, or what it takes.
-                        RewindCard(stats: stats, today: model.today?.day ?? JournalDay(localDate: .now))
                         tiles(stats) { anchor in
                             withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(anchor, anchor: .top) }
                         }
@@ -233,6 +231,11 @@ private struct YearSection: View {
     /// The years loaded: their days, and their hashtags.
     @State private var loaded: [Int: YearDays] = [:]
     @State private var failed: Int?
+    /// The grid's size, shared with its pinch (0 is the whole year across the width), and the
+    /// size that fits it (the grid measures it).
+    @AppStorage("stats.heatmapZoom") private var zoom: Double = 0
+    @State private var fitCell: CGFloat = 0
+    @State private var showingRewind = false
 
     private var thisYear: Int { Int(today.year) ?? 0 }
     private var year: Int { picked ?? thisYear }
@@ -263,16 +266,21 @@ private struct YearSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center) {
+                // The year, then (at the right) its Rewind and the grid's zoom.
+                HStack(alignment: .center, spacing: 10) {
                     title
-                    Spacer(minLength: 8)
-                    summary
+                    Spacer(minLength: 0)
+                    if showsRewind {
+                        rewindButton
+                    }
+                    zoomButtons
                 }
                 // A written day opens its entry in full, over Stats (Back comes back here).
                 WritingHeatmap(year: year, days: days ?? [], photos: loaded[year]?.photos ?? [:], today: today, onSelect: { day in
                     model.openDay(day, over: .stats)
-                }, onWrite: write)
+                }, onWrite: write, onFit: { fitCell = $0 })
                 .id(year) // each year opens at its newest weeks
+                summary
                 if failed == year {
                     Text("Couldn't load \(String(year)).")
                         .font(.footnote)
@@ -301,6 +309,97 @@ private struct YearSection: View {
             }
         }
         .task(id: "\(year)|\(stats.totalEntries)") { await load(year) }
+        .fullScreenCover(isPresented: $showingRewind) { RewindView(year: year) }
+    }
+
+    /// The year's entries, as its summary counts them (nil while its days load).
+    private var entryCount: Int? {
+        guard let days else { return nil }
+        return year == thisYear ? max(stats.entriesThisYear, days.count) : days.count
+    }
+
+    /// Any year's Rewind, any time (PRO), once it has enough entries for one.
+    private var showsRewind: Bool {
+        model.me?.isPro == true && (entryCount ?? 0) >= RewindSeason.minimumEntries
+    }
+
+    /// "⏪ Rewind", small and olive: opens the year's Rewind.
+    private var rewindButton: some View {
+        Button { showingRewind = true } label: {
+            HStack(spacing: 5) {
+                appIcon("slab-backward")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 15, height: 15)
+                Text("Rewind")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.tint)
+            .lineLimit(1)
+            .padding(.vertical, 8)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(String(year)) Rewind")
+        .accessibilityHint("Opens a look back on the year")
+        .accessibilityIdentifier("StatsRewind")
+    }
+
+    // MARK: - Zoom
+
+    /// The size the grid shows now (as `WritingHeatmap.cell` works it out).
+    private var currentCell: CGFloat {
+        zoom > 0 ? min(max(CGFloat(zoom), fitCell), WritingHeatmap.largest) : fitCell
+    }
+    /// The sizes − and + step through above the whole year: the month and weekday names (9),
+    /// two in between, and photos (28) up to the largest.
+    private var zoomStops: [CGFloat] {
+        [WritingHeatmap.detailedCell, 14, 20, WritingHeatmap.photoCell, WritingHeatmap.largest].filter { $0 > fitCell + 0.25 }
+    }
+    private var canZoomIn: Bool { fitCell > 0 && currentCell < WritingHeatmap.largest - 0.25 }
+    private var canZoomOut: Bool { fitCell > 0 && zoom > 0 && currentCell > fitCell + 0.25 }
+
+    private func zoomIn() {
+        guard let next = zoomStops.first(where: { $0 > currentCell + 0.25 }) else { return }
+        withAnimation(.snappy(duration: 0.3)) { zoom = Double(next) }
+    }
+
+    private func zoomOut() {
+        // Down to the next stop, or back to the whole year (kept as "fit", so it follows the width).
+        let next = zoomStops.last(where: { $0 < currentCell - 0.25 })
+        withAnimation(.snappy(duration: 0.3)) { zoom = next.map(Double.init) ?? 0 }
+    }
+
+    /// − | + in one capsule, as the year's pill: the pinch, for a tap. Hidden where the whole
+    /// year already shows at the largest size (a wide iPad).
+    @ViewBuilder
+    private var zoomButtons: some View {
+        if fitCell > 0 && fitCell < WritingHeatmap.largest - 0.25 {
+            HStack(spacing: 0) {
+                zoomButton("slab-minus", label: "Zoom Out", enabled: canZoomOut, action: zoomOut)
+                Rectangle()
+                    .fill(.quaternary)
+                    .frame(width: 1, height: 16)
+                zoomButton("slab-plus", label: "Zoom In", enabled: canZoomIn, action: zoomIn)
+            }
+            .background(Color.secondary.opacity(0.1), in: .capsule)
+        }
+    }
+
+    private func zoomButton(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            appIcon(icon)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 13, height: 13)
+                .foregroundStyle(.primary)
+                .frame(width: 40, height: 34)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(label)
     }
 
     private func menuTitle(_ year: Int) -> String {
@@ -346,12 +445,11 @@ private struct YearSection: View {
         }
     }
 
-    /// "37 entries • 11% of days": the year's entries, and the share of its days with one (for
-    /// this year, of the days so far, today included).
+    /// "37 entries • 11% of days", centered under the grid: the year's entries, and the share of
+    /// its days with one (for this year, of the days so far, today included).
     @ViewBuilder
     private var summary: some View {
-        if let days {
-            let entries = year == thisYear ? max(stats.entriesThisYear, days.count) : days.count
+        if let days, let entries = entryCount {
             Text("\(entries == 1 ? "1 entry" : "\(entries.formatted()) entries") • \(Self.percent(days.count, of: dayCount))% of days")
                 .font(.subheadline)
                 .monospacedDigit()
@@ -359,8 +457,10 @@ private struct YearSection: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("StatsYearSummary")
+                .frame(maxWidth: .infinity)
         } else if failed != year {
             TypingDots(size: .small)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -471,6 +571,8 @@ private struct WritingHeatmap: View {
     let onSelect: (JournalDay) -> Void
     /// Writes an entry for a day without one, tapped or held down (nil: not offered).
     var onWrite: ((JournalDay) -> Void)?
+    /// The size that shows the whole year across the width, as it's measured (for the zoom buttons).
+    var onFit: (CGFloat) -> Void = { _ in }
 
     /// The size pinched to; 0 is the whole year across the width (a new key, so everyone starts
     /// there rather than at a size pinched to before it fit).
@@ -480,7 +582,7 @@ private struct WritingHeatmap: View {
     @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .caption2) private var weekdayWidth: CGFloat = 24
     @Environment(AppModel.self) private var model
-    private static let largest = 32.0
+    static let largest: CGFloat = 32
     private let labelRow: CGFloat = 16
     private let labelSpacing: CGFloat = 6
 
@@ -645,12 +747,13 @@ private struct WritingHeatmap: View {
             }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .onChange(of: width > 0 ? fitCell : 0, initial: true) { _, fit in onFit(fit) }
         .simultaneousGesture(
             MagnifyGesture()
                 .onChanged { value in
                     let start = pinchStart ?? Double(cell)
                     pinchStart = start
-                    let size = min(start * value.magnification, Self.largest)
+                    let size = min(start * value.magnification, Double(Self.largest))
                     // Back down to the whole year: kept as "fit", so it follows the width.
                     zoom = size <= Double(fitCell) + 0.25 ? 0 : size
                 }

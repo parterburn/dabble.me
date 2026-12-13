@@ -1,10 +1,13 @@
 import Foundation
 import NaturalLanguage
 
-/// When the year's Rewind is offered (Stats, PRO): November and December for the year so far, and
-/// January for the year just ended, once that year has a few entries.
+/// The Rewind's season: November and December look back on the year so far, January on the year
+/// just ended. Stats offers any year's Rewind at any time (the year row); this is the year Today
+/// and the free plan's page name around the new year.
 enum RewindSeason {
     static let minimumEntries = 5
+    /// Today's card shows the year's writing days as dots from here (a few dots look thin).
+    static let stripMinimumEntries = 20
 
     /// The year to look back on as of `day`, or nil outside the season.
     static func year(on day: JournalDay) -> Int? {
@@ -22,15 +25,15 @@ enum RewindSeason {
         }
     }
 
-    /// The weeks around the new year (December 15 to January 15) when Today's corner names the
-    /// Rewind in place of the entry count.
+    /// The weeks around the new year (December 10 to January 10) when Today shows the Rewind's
+    /// card above the day, until it's opened or swiped away.
     static func isHeadline(on day: JournalDay) -> Bool {
         let parts = day.iso.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return false }
         #if DEBUG
         if UserDefaults.standard.integer(forKey: "DabbleDebugRewindYear") > 0 { return true }
         #endif
-        return (parts[1] == 12 && parts[2] >= 15) || (parts[1] == 1 && parts[2] <= 15)
+        return (parts[1] == 12 && parts[2] >= 10) || (parts[1] == 1 && parts[2] <= 10)
     }
 }
 

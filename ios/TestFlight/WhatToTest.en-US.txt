@@ -1,27 +1,16 @@
-Songs player sits at the bottom
-- Journal > Songs: play a song, then scroll down so the pills and tab bar hide. The player drops to the bottom of the screen, with no empty band under it. Scroll up and it rises again above the pills.
+Rewind on Today (December 10 to January 10)
+- Open Today. A green card now sits above today's date: the rewind icon and "2026 Rewind", "Tap to see how you journaled this year." and, with 20+ entries this year, the year's writing days as a strip of dots (solid where you wrote, faint where you didn't, fainter for days still to come). The top-right corner keeps its five dots.
+- Tap the card to open your Rewind. Close it and the card is gone for the year.
+- Or swipe the card left or right. A short drag springs back; a longer one or a flick slides it off, and it stays gone after relaunching.
+- With VoiceOver, the card has a Dismiss action.
+- The card shows once the year has 5 entries.
+- Free accounts get the card too. Tapping it shows the year's entries, words, biggest month and favorite day to write, what the full Rewind holds, and Unlock Your Full Rewind (opens your plan).
 
-Hold a song to open it in Spotify
-- On the Songs list, touch and hold a song: it opens straight in the Spotify app (no menu first). Without the Spotify app, it opens Spotify's web page.
-- Holding a song no longer brings up the entry's preview; holding anywhere else on the row still does.
-- The same works on the songs under an open entry.
-- A plain tap still plays or stops the song.
-- The player's swipe-left Open in Spotify button now opens the app too.
+Rewind loading
+- While your Rewind gets ready, the line under the title says "Rewinding the tape…" and then, with Apple Intelligence on, "Picking out the good parts…". It no longer explains what Apple Intelligence is doing.
 
-Entry songs: play and stop
-- Open an entry with a song. The song shows the same play button as the Songs list instead of a music note.
-- Tap it: the player comes up and plays, and the button turns to stop. Tap stop: the player goes away.
-- Swipe the player away and the button goes back to play.
-
-New Entry: steadier keyboard when the date switches to a day's entry
-- In a blank New Entry, tap the date and pick a day that already has an entry. The keyboard now stays down while the app checks that day, then comes up once, in that day's entry. Before, it jumped up, down and up again.
-- Pick a day without an entry: the keyboard comes back up once, in the same blank New Entry.
-- From a day's entry opened this way (nothing typed), pick another date: same thing, one smooth switch to that day's entry or a blank New Entry for it.
-- With something typed, picking a day that has an entry still keeps your words and shows the "already has an entry" note.
-
-Writing ideas panel
-- Open a new entry and tap the lightbulb. The prompt at the top is now regular weight, like the calendar events under it, so it no longer looks like a second heading under WRITING IDEAS.
-- The last row (iPhone only) is now "Journaling Suggestions" in bold, with a phone icon and a small grey line under it: "Photos, places, workouts, music". Tap it: Apple's suggestions sheet opens as before, and a picked moment goes into the entry as before.
-- On a busy calendar day, scroll the events: the Journaling Suggestions row stays in view at the bottom, and the events above it are not cut off by the taller row.
-- Check it in dark mode: the phone icon is olive and the grey line is readable.
-- Hold the lightbulb: it still opens the suggestions sheet straight away. With VoiceOver, the lightbulb's actions now say "Journaling Suggestions".
+Stats: Rewind any year, any time
+- The big Rewind card at the top of Stats is gone.
+- The year row now has a small green "Rewind" link on the right, next to new − and + zoom buttons. Tap Rewind to open that year's Rewind. Pick another year from the year menu, and Rewind opens that year instead. It shows for any year with at least 5 entries, at any time of year.
+- + zooms the day grid in a step at a time (month and weekday names, then bigger dots, then photos); − steps back out to the whole year. Pinching still works, and the buttons fade at either end.
+- The "61 entries • 18% of days" line now sits centered under the grid.
