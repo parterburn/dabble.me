@@ -873,8 +873,19 @@ struct RewindTeaser: View {
     private var tone: Tone { .paper }
 
     var body: some View {
+        // PlanView is pushed here, not a sheet over this cover: a sheet on a cover closed itself
+        // as it opened (Mac sim, 3 of 3).
+        NavigationStack {
+            page
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $showingPlan) { PlanView() }
+        }
+    }
+
+    private var page: some View {
         ZStack {
             tone.background.ignoresSafeArea()
+            GeometryReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     Text("\(String(year)) Rewind")
@@ -894,10 +905,11 @@ struct RewindTeaser: View {
                 }
                 .foregroundStyle(tone.text)
                 .padding(.horizontal, 28)
-                .padding(.top, 72)
-                .padding(.bottom, 40)
+                .padding(.vertical, 56)
                 .frame(maxWidth: 560, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                // Centred up and down when it's shorter than the screen.
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -919,16 +931,6 @@ struct RewindTeaser: View {
         .environment(\.colorScheme, .light)
         .statusBarHidden()
         .task { await load() }
-        .sheet(isPresented: $showingPlan) {
-            NavigationStack {
-                PlanView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingPlan = false }
-                        }
-                    }
-            }
-        }
     }
 
     /// Entries, words, the biggest month and the favorite day: two by two.
