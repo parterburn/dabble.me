@@ -824,18 +824,19 @@ struct RewindBanner: View {
                     offset = value.translation.width
                 }
                 .onEnded { value in
+                    // The button hears the same lift (before or after this): it stays shut a
+                    // moment longer, so letting go of a drag doesn't open the Rewind. (Every
+                    // ending, a drag back to where it started included.)
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        dragging = false
+                    }
                     guard offset != 0 else { return }
                     let flung = abs(value.predictedEndTranslation.width) > max(width, 1) * 0.7
                     if abs(offset) > max(width, 1) / 3 || flung {
                         swipeAway(to: (flung ? value.predictedEndTranslation.width : offset) < 0 ? -1 : 1)
                     } else {
                         withAnimation(.snappy(duration: 0.25)) { offset = 0 }
-                    }
-                    // The button hears the same lift (before or after this): it stays shut a
-                    // moment longer, so letting go of a drag doesn't open the Rewind.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(350))
-                        dragging = false
                     }
                 }
         )
