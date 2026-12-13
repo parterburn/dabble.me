@@ -73,6 +73,14 @@ struct ComposeView: View {
     @State private var dayTakenNotice: String?
     /// The day `followDay` last looked at (nil until it first has): a notice is only for a change.
     @State private var followedDay: String?
+    /// `followDay` is still finding out whether the day picked has an entry.
+    @State private var isLookingUpDay = false
+    /// The date calendar closed during that: the keyboard comes up once it's known whether this
+    /// composer stays (rather than up, down as it gives way to the day's entry, and up again).
+    @State private var focusAfterLookup = false
+    /// Swapped in for another composer (`NewEntryComposer`), in a sheet that's already up: the
+    /// keyboard comes straight up, with no wait for the sheet to settle.
+    private let opensSettled: Bool
     /// An unsaved draft from an earlier session was put back in the editor.
     @State private var restoredDraft: DraftStore.Draft?
     @State private var draftSave: Task<Void, Never>?
@@ -151,10 +159,11 @@ struct ComposeView: View {
     /// `day`: a new entry for that day (Stats' grid), not today. `withTemplate`: a new entry
     /// that starts from the writer's template (a held Write button).
     init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in },
-         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil) {
+         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil, opensSettled: Bool = false) {
         self.mode = mode
         self.onSaved = onSaved
         self.dayChanged = dayChanged
+        self.opensSettled = opensSettled
         startsOnDay = day != nil
         let entry: EntryDetail? = if case .edit(let entry) = mode { entry } else { nil }
         let original = entry?.document ?? []
@@ -450,8 +459,9 @@ struct ComposeView: View {
 
     /// The keyboard up once the sheet's settled, then the speech model loaded.
     private func focusThenPrewarm() async {
-        // Give the sheet a moment to settle so the keyboard animates in with it.
-        try? await Task.sleep(for: .milliseconds(350))
+        // Give the sheet a moment to settle so the keyboard animates in with it (unless it's
+        // already up: this composer took another's place in it).
+        if !opensSettled { try? await Task.sleep(for: .milliseconds(350)) }
         editor.focus()
         // Then, once the keyboard's up, the speech model loads, so the mic records at its
         // tap. Nothing that slows the composer: no microphone, and the loading is iOS's.
@@ -614,7 +624,11 @@ struct ComposeView: View {
         .accessibilityLabel("Entry date")
         .accessibilityValue(date.formatted(date: .complete, time: .omitted))
         .popover(isPresented: $choosingDate) { EntryDatePopover(date: $date) }
-        .onChange(of: choosingDate) { _, open in if !open { editor.focus() } }
+        .onChange(of: choosingDate) { _, open in
+            guard !open else { return }
+            // A day still being looked up may hand over to its entry: the keyboard waits for that.
+            if isLookingUpDay { focusAfterLookup = true } else { editor.focus() }
+        }
     }
 
     /// The entry's photos: its current one (editing) and those being added.
@@ -945,7 +959,7 @@ struct ComposeView: View {
             .accessibilityHint("Shows what was on your calendar that day and a question to write about")
             .accessibilityAddTraits(showsAskRow ? .isSelected : [])
             .accessibilityActions {
-                if Moment.isAvailable { Button("Add a Moment from Your iPhone") { pickingMoment = true } }
+                if Moment.isAvailable { Button("Journaling Suggestions") { pickingMoment = true } }
             }
             if Dictation.isSupported, DictationSettings.isEnabled { dictationButton }
         }
@@ -1239,37 +1253,50 @@ struct ComposeView: View {
         showsAskRow = false
     }
 
-    /// "Add a moment from your iPhone": Apple's Journaling Suggestions sheet (photos, places,
+    /// "Journaling Suggestions": Apple's sheet of moments from the phone (photos, places,
     /// workouts, music, people), which hands over only the one moment picked. Its words go in on
-    /// every plan; its photos with PRO. A row like the prompt's and the events', with an icon, so
-    /// it reads as something to tap and not as a heading.
+    /// every plan; its photos with PRO. Bold, with a phone (not a sparkle, which would read as the AI features) and a quiet line saying what's in it,
+    /// so it reads as a way in rather than one more idea. (Apple's own name for it; no Apple
+    /// logo, which App Review doesn't allow in an app's UI.)
     private var momentsLine: some View {
         Button {
             pickingMoment = true
         } label: {
             HStack(spacing: 12) {
-                ideaIcon("photo.stack")
-                Text("Add a moment from your iPhone")
-                    .font(.system(.subheadline, design: .serif))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                ideaIcon("slab-mobile")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Journaling Suggestions")
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Photos, places, workouts, music")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                appIcon("slab-angle-right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 12, height: 12)
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal)
             .padding(.vertical, 11)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Add a Moment from Your iPhone")
+        .accessibilityLabel("Journaling Suggestions")
         .accessibilityHint("Opens your iPhone's suggestions: photos, places, workouts and music to write about")
     }
 
-    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own.
+    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own: one of
+    /// the app's Slab icons, like the rest of the panel's.
     private func ideaIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.subheadline)
+        appIcon(name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
             .foregroundStyle(.tint)
             .frame(width: 22)
             .accessibilityHidden(true)
@@ -1429,8 +1456,9 @@ struct ComposeView: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 } else if let question {
+                    // Regular weight, like the events under it: bold read as a second heading.
                     Text(question)
-                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .font(.system(.subheadline, design: .serif))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("AskMeQuestion")
@@ -1460,7 +1488,9 @@ struct ComposeView: View {
         .padding(.horizontal)
         // A little room under the heading.
         .padding(.top, 6)
-        .padding(.bottom, hasAgenda ? 6 : 0)
+        // Under it: the events, or straight away the Journaling Suggestions row's line, which
+        // needs room to clear the prompt's descenders.
+        .padding(.bottom, hasAgenda ? 6 : (Moment.isAvailable ? 11 : 0))
         .animation(.easeOut(duration: 0.2), value: question)
     }
 
@@ -1816,12 +1846,23 @@ struct ComposeView: View {
         let day = JournalDay(localDate: date)
         let isChange = followedDay != nil && followedDay != day.iso
         followedDay = day.iso
+        isLookingUpDay = true
+        var handsOver = false
+        defer {
+            // (A newer lookup, for a date picked since, takes over the waiting.)
+            if !Task.isCancelled {
+                isLookingUpDay = false
+                if focusAfterLookup, !handsOver { editor.focus() }
+                focusAfterLookup = false
+            }
+        }
         guard let page = try? await model.day(day), !Task.isCancelled, JournalDay(localDate: date).iso == day.iso else { return }
         let found = page.entry
         switch mode {
         case .new:
             guard let found else { return }
             if isUntouched, found.document != nil {
+                handsOver = true
                 dayChanged(day, found)
             } else if isChange, !isUntouched {
                 dayTakenNotice = "\(day.localDate.formatted(date: .long, time: .omitted)) already has an entry"
@@ -1831,8 +1872,10 @@ struct ComposeView: View {
             guard isUntouched else { return }
             if let found {
                 guard found.id != entry.id || found.updatedAt != entry.updatedAt, found.document != nil else { return }
+                handsOver = true
                 dayChanged(day, found)
             } else {
+                handsOver = true
                 dayChanged(day, nil)
             }
         }
