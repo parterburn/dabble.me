@@ -939,7 +939,12 @@ struct RewindTeaser: View {
             (rewind.entries.count.formatted(), rewind.entries.count == 1 ? "entry" : "entries"),
             (rewind.wordCount.formatted(), rewind.wordCount == 1 ? "word" : "words"),
         ]
-        if let month = rewind.biggestMonth { items.append((Calendar.current.monthSymbols[month.month - 1], "your biggest month")) }
+        if let month = rewind.biggestMonth {
+            // The month counted is the entries' (Gregorian) month, named in the reader's language.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.locale = .current
+            items.append((gregorian.monthSymbols[month.month - 1], "your biggest month"))
+        }
         if let weekday = rewind.busiestWeekday { items.append((weekday.name, "your favorite day to write")) }
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 16, alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 20) {
             ForEach(items.indices, id: \.self) { index in
