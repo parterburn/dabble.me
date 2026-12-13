@@ -615,18 +615,16 @@ private extension View {
     }
 }
 
-/// A row's background with a hairline along its bottom, edge to edge, in the list's separator
+/// A row's background with a line along its bottom, edge to edge, in the list's separator
 /// color: the line between On This Day's memories.
 private struct MemoryDivider: View {
     let shown: Bool
-    @Environment(\.displayScale) private var displayScale
-
     var body: some View {
         Color.clear.overlay(alignment: .bottom) {
             if shown {
                 Rectangle()
                     .fill(Color(uiColor: .separator))
-                    .frame(height: 1 / max(displayScale, 1))
+                    .frame(height: 1) // as thick as the Journal's separators
             }
         }
     }
