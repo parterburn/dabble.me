@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// Every New Entry button's composer. A day holds one entry, so a new one is never started on a
+/// day that has one: that entry opens to edit instead (for those who can edit; others write on,
+/// and saving adds to the day's entry, as it always has). It decides right away for today, from
+/// Today's own copy of its entry, and the composer checks the server for any day (a stale copy,
+/// another day), and again whenever its date is changed before anything's written.
+struct NewEntryComposer: View {
+    /// What's showing: a day's entry to edit, or a new entry (for `day`, or today if nil).
+    enum Page {
+        case edit(EntryDetail)
+        case new(JournalDay?)
+    }
+
+    let withTemplate: Bool
+    let onSaved: (EntryDetail) -> Void
+    @State private var page: Page
+    /// Still the composer it opened as (a template only starts the page it was asked for).
+    @State private var isFirstPage = true
+
+    init(model: AppModel, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in }) {
+        self.withTemplate = withTemplate
+        self.onSaved = onSaved
+        _page = State(initialValue: Self.opening(model: model, day: day))
+    }
+
+    /// Today's entry, if that's the day and the app can edit it; otherwise a new entry. An
+    /// unsaved new-entry draft comes first, as ever (whatever its day): the new composer puts it
+    /// back, and saving it adds to the day's entry.
+    private static func opening(model: AppModel, day: JournalDay?) -> Page {
+        guard DraftStore.load(DraftStore.key(forEntry: nil)) == nil, model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
+              (day ?? JournalDay(localDate: .now)).iso == today.date else { return .new(day) }
+        return .edit(entry)
+    }
+
+    var body: some View {
+        switch page {
+        case .edit(let entry):
+            ComposeView(mode: .edit(entry), onSaved: onSaved, dayChanged: switchTo)
+                .id("edit|\(entry.id)|\(entry.updatedAt)")
+        case .new(let day):
+            ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, onSaved: onSaved, dayChanged: switchTo)
+                .id("new|\(day?.iso ?? "")")
+        }
+    }
+
+    private func switchTo(_ day: JournalDay, _ entry: EntryDetail?) {
+        isFirstPage = false
+        page = entry.map(Page.edit) ?? .new(day)
+    }
+}

@@ -122,7 +122,7 @@ struct JournalView: View {
                 }
                 // Once written, the new entry opens in full under the closing composer.
                 .sheet(isPresented: $composing, onDismiss: { composingTemplate = false }) {
-                    ComposeView(mode: .new, withTemplate: composingTemplate) { open(EntryRoute(id: $0.id)) }
+                    NewEntryComposer(model: model, withTemplate: composingTemplate) { open(EntryRoute(id: $0.id)) }
                 }
                 .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
                 // "Open" from the shake-for-a-memory sheet, or the widget's entry. Also on first

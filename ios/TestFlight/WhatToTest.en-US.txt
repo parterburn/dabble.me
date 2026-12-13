@@ -1,3 +1,10 @@
+One entry a day: New Entry opens the day's entry
+- With today already written, tap the Journal's +, the widget's or Home Screen's New Entry, or a writing reminder. The composer opens on today's entry, titled Edit Entry, ready to add to it, instead of a blank New Entry.
+- In a blank New Entry, tap the date and pick a day that has an entry: that entry opens to edit in its place. Pick a day without one from there (before typing anything) and you're back to a blank New Entry for that day.
+- Type something first, then pick a day that has an entry: your words stay, and a note says saving adds them to the end of that day's entry. Add to It keeps going; Pick Another Day opens the calendar again.
+- Opening the day's entry this way and changing its date without typing doesn't move it; it just switches days. Once you've typed in it, a date change works as before (it asks before merging into a day that has an entry).
+- Free accounts, which can't edit, still get a blank New Entry; saving adds to the day's entry as before.
+
 Journal pills
 - The pills now sit at the left and the + at the right, so their ends line up with the tab bar below.
 - Slide along the pills like the tab bar: put a finger on Entries and slide to Stats. The grey highlight follows your finger with a tick for each pill, and the view under your finger opens when you lift. A plain tap still works; sliding past either end picks the pill at that end.
@@ -16,3 +23,9 @@ Journal +
 
 Today
 - On This Day with two or more memories: a thin line between each one, as between entries in the Journal, and no line under the last.
+
+Past Entry Filters
+- Settings > Reminders > Past Entry Filters: type a word and tap Return. It becomes a chip and the keyboard stays up, so you can type the next word straight away (before, Return closed the keyboard). A comma still adds the word too.
+
+Stats in dark mode
+- The 2026 Rewind card at the top of Stats now has dark text on its pale green, like the Write Today's Entry button. Before, its white text was hard to read in dark mode.

@@ -127,15 +127,21 @@ struct PastEntriesView: View {
                             .disabled(!schedule.canChooseDays)
                         }
                         HStack {
-                            TextField(words.isEmpty ? "Add a word, like work" : "Add another word", text: $newWord)
+                            // Return adds the word and leaves the keyboard up for the next, as
+                            // Custom Vocabulary does. (A one-line field's Return ends editing;
+                            // this one takes the line break itself.)
+                            TextField(words.isEmpty ? "Add a word, like work" : "Add another word", text: $newWord, axis: .vertical)
+                                .lineLimit(1)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .submitLabel(.done)
                                 .focused($filterFocused)
                                 .onSubmit(addWord)
                                 // A comma ends a word, as it always did in this field.
                                 .onChange(of: newWord) { _, typed in
-                                    if typed.contains(",") { addWord() }
+                                    if typed.contains(where: { $0 == "," || $0.isNewline }) {
+                                        addWord()
+                                        filterFocused = true
+                                    }
                                 }
                             if !newWord.trimmingCharacters(in: .whitespaces).isEmpty {
                                 Button("Add", action: addWord)
@@ -188,7 +194,7 @@ struct PastEntriesView: View {
     /// Adds what's typed (each part, when it holds commas), leaving out a word already there.
     private func addWord() {
         guard let schedule = store.schedule, schedule.canChooseDays else { return }
-        let typed = Self.words(in: newWord)
+        let typed = Self.words(in: newWord.replacingOccurrences(of: "\n", with: ","))
         newWord = ""
         var words = Self.words(in: schedule.pastFilter)
         for word in typed where !words.contains(where: { $0.caseInsensitiveCompare(word) == .orderedSame }) {
