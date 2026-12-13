@@ -1282,7 +1282,7 @@ struct ComposeView: View {
         appIcon(name)
             .resizable()
             .scaledToFit()
-            .frame(width: 16, height: 16)
+            .frame(width: 18, height: 18)
             .foregroundStyle(.tint)
             .frame(width: 22)
             .accessibilityHidden(true)
