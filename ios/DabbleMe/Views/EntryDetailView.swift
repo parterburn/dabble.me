@@ -347,8 +347,13 @@ struct EntryDetailView: View {
     }
 
     /// A tap on one of the entry's songs: it takes the player (one song at a time) and starts.
+    /// The one already in the player (its stop button) stops, and the player goes.
     private func play(_ tapped: Song) {
-        guard tapped.trackID != nil else { openURL(tapped.spotifyUrl); return }
+        guard tapped.trackID != nil else { tapped.openInSpotify(); return }
+        if tapped == song, !playerHidden {
+            playerHidden = true
+            return
+        }
         song = tapped
         songPlays += 1
         playerHidden = false
