@@ -36,10 +36,11 @@ struct NewEntryComposer: View {
     var body: some View {
         switch page {
         case .edit(let entry):
-            ComposeView(mode: .edit(entry), onSaved: onSaved, dayChanged: switchTo)
+            ComposeView(mode: .edit(entry), onSaved: onSaved, dayChanged: switchTo, opensSettled: !isFirstPage)
                 .id("edit|\(entry.id)|\(entry.updatedAt)")
         case .new(let day):
-            ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, onSaved: onSaved, dayChanged: switchTo)
+            ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, onSaved: onSaved, dayChanged: switchTo,
+                        opensSettled: !isFirstPage)
                 .id("new|\(day?.iso ?? "")")
         }
     }

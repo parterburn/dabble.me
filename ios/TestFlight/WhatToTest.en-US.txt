@@ -1,3 +1,9 @@
+New Entry: steadier keyboard when the date switches to a day's entry
+- In a blank New Entry, tap the date and pick a day that already has an entry. The keyboard now stays down while the app checks that day, then comes up once, in that day's entry. Before, it jumped up, down and up again.
+- Pick a day without an entry: the keyboard comes back up once, in the same blank New Entry.
+- From a day's entry opened this way (nothing typed), pick another date: same thing, one smooth switch to that day's entry or a blank New Entry for it.
+- With something typed, picking a day that has an entry still keeps your words and shows the "already has an entry" note.
+
 Writing ideas panel
 - Open a new entry and tap the lightbulb. The prompt at the top is now regular weight, like the calendar events under it, so it no longer looks like a second heading under WRITING IDEAS.
 - The last row (iPhone only) is now "Journaling Suggestions" in bold, with a phone icon and a small grey line under it: "Photos, places, workouts, music". Tap it: Apple's suggestions sheet opens as before, and a picked moment goes into the entry as before.
