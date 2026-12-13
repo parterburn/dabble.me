@@ -1,6 +1,6 @@
 Writing ideas panel
 - Open a new entry and tap the lightbulb. The prompt at the top is now regular weight, like the calendar events under it, so it no longer looks like a second heading under WRITING IDEAS.
-- The last row (iPhone only) is now "Journaling Suggestions" in bold, with the app's sparkle icon and a small grey line under it: "Photos, places, workouts, music". Tap it: Apple's suggestions sheet opens as before, and a picked moment goes into the entry as before.
+- The last row (iPhone only) is now "Journaling Suggestions" in bold, with a phone icon and a small grey line under it: "Photos, places, workouts, music". Tap it: Apple's suggestions sheet opens as before, and a picked moment goes into the entry as before.
 - On a busy calendar day, scroll the events: the Journaling Suggestions row stays in view at the bottom, and the events above it are not cut off by the taller row.
-- Check it in dark mode: the sparkle is olive and the grey line is readable.
+- Check it in dark mode: the phone icon is olive and the grey line is readable.
 - Hold the lightbulb: it still opens the suggestions sheet straight away. With VoiceOver, the lightbulb's actions now say "Journaling Suggestions".
