@@ -267,7 +267,7 @@ struct EntryDetailView: View {
             }
         }
         .sheet(item: $writingDay) { writing in
-            ComposeView(mode: .new, day: writing.day) { saved in
+            NewEntryComposer(model: model, day: writing.day) { saved in
                 // The day's On This Day is the new entry's too (unless its date was changed).
                 if saved.date == writing.day.iso, sameDay != nil {
                     sameDayLoadedFor = onThisDayKey(for: saved)
