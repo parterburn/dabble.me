@@ -181,8 +181,9 @@ struct JournalView: View {
     /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are, with
     /// + (New Entry) floating at the right; both step aside while reading down. Pills at the left
     /// and + at the right, inset like the tab bar so their ends line up with it.
-    /// How far in from the screen's sides the floating tab bar sits on iPhone (iOS 26).
-    private static let tabBarInset: CGFloat = 20
+    /// How far in from the screen's sides the floating tab bar sits on iPhone (iOS 26): 20.3pt in
+    /// the simulator; 21 puts the glass edges of the pills and + on it.
+    private static let tabBarInset: CGFloat = 21
 
     private var bottomRow: some View {
         let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
