@@ -1553,6 +1553,19 @@ struct MomentTextTests {
         #expect(unsure.songs.allSatisfy { $0.link == nil } && unsure.media.allSatisfy { $0.link == nil })
     }
 
+    @Test func aLookupThatHangsDoesNotHoldUpTheMoment() async throws {
+        var moment = Moment(title: "Drive")
+        moment.songs = [.init(title: "One", by: "A")]
+        let started = ContinuousClock.now
+        // A lookup that never answers, even when cancelled (a token refresh stuck on a slow
+        // connection): the deadline still lets the moment in, unlinked.
+        let asked = await MomentLinks.adding(to: moment, spotify: { _ in
+            await withUnsafeContinuation { (_: UnsafeContinuation<[URL?], Never>) in }
+        }, deadline: .milliseconds(200))
+        #expect(asked.songs.map(\.link) == [nil])
+        #expect(ContinuousClock.now - started < .seconds(3))
+    }
+
     @Test func podcastEpisodesMatchByNameAndShow() throws {
         let answer = Data(#"""
         {"resultCount": 3, "results": [
