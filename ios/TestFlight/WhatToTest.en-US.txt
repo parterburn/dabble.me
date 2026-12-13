@@ -1,3 +1,11 @@
+Rewind: a better story
+- Open your Rewind (Today's green card, or Journal > Stats > Rewind). The loading page now shows the rewind icon beside "2026 Rewind".
+- With Apple Intelligence on, the Rewind is written again the first time you open it (it takes a little longer than before, then it's kept). It now reads the year a quarter at a time, from entries spread evenly across each quarter, so no month crowds out another.
+- New card, "How 2026 went": one line for each quarter of the year you wrote in (it shows when at least two quarters have a line).
+- The last card's "2026, in a few words" is now built from those quarter lines, so it should speak for the whole year and not just one busy month. Does it?
+- "Every photo from 2026" now comes before the last card. A tap on a photo goes on like a tap anywhere else. Hold a photo to peek at that day; tap the peek to open the entry.
+- Every Rewind now ends on the same card, with a See All Stats button (opens Journal > Stats). A tap anywhere else closes the Rewind.
+- Apple Intelligence off: every other card still shows, and the last card says what turning it on adds and where. To see it, turn off Apple Intelligence in Dabble Me's Settings and open the Rewind. On a device that can't run Apple Intelligence, the note doesn't show.
+
 Rewind card spacing on Today
-- Open Today (December 10 to January 10). Inside the green 2026 Rewind card, the space under the dot strip (or under "Tap to see how you journaled this year.") is now a little larger than the space above the title, so the card sits slightly heavier at the bottom.
-- There's more room between the card and today's date below it.
+- Inside the green 2026 Rewind card, the space under the dots is now a little larger than the space above the title, and there's more room between the card and today's date.

@@ -2565,7 +2565,7 @@ final class JournalViewsTests: XCTestCase {
         let cover = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Here’s what you wrote down.")).firstMatch
         XCTAssertTrue(cover.waitForExistence(timeout: 300), "The cover comes up")
         snap("rewind-1")
-        // Near the top, clear of the last card's photos (which open their days).
+        // Near the top, clear of the last card's See All Stats.
         let forward = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.14))
         forward.tap()
         XCTAssertTrue(app.staticTexts["You showed up"].waitForExistence(timeout: 5))
@@ -2578,13 +2578,18 @@ final class JournalViewsTests: XCTestCase {
         // On through the rest; a tap on the last card closes it, back to Stats.
         var cards = 2
         let close = app.buttons["Close"] // the Rewind's X: there while it's open
+        let stats = app.buttons["See All Stats"] // on the last card
+        var endedOnStats = false
         while close.exists, cards < 16 {
+            // (A tap on a photo of "Every photo" goes on too: only a hold previews its day.)
+            endedOnStats = stats.exists
             forward.tap()
             cards += 1
             sleep(2) // photos come in
             if close.exists { snap("rewind-\(cards)") }
         }
         XCTAssertFalse(close.exists, "Tapping on from the last card closes the Rewind")
+        XCTAssertTrue(endedOnStats, "The last card offers Stats")
         XCTAssertTrue(card.isHittable)
         XCTAssertGreaterThan(cards, 5)
         XCTAssertFalse(app.buttons["Start Over"].exists)

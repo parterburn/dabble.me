@@ -114,6 +114,38 @@ struct Rewind: Equatable, Sendable {
         return (0..<limit).map { photos[Int((Double($0) * Double(photos.count - 1) / Double(limit - 1)).rounded())] }
     }
 
+    /// Up to `limit` of `items`, spread evenly from the first to the last: what Apple Intelligence
+    /// reads of a long run of entries, so the start of a month (or a year) doesn't crowd out its end.
+    static func spread<Item>(_ items: [Item], limit: Int) -> [Item] {
+        guard items.count > limit, limit > 1 else { return Array(items.prefix(max(limit, 0))) }
+        return (0..<limit).map { items[Int((Double($0) * Double(items.count - 1) / Double(limit - 1)).rounded())] }
+    }
+
+    /// A quarter of the year that has entries.
+    struct Chapter: Equatable, Sendable, Identifiable {
+        /// 1–4.
+        let quarter: Int
+        let entries: [Entry]
+
+        var id: Int { quarter }
+        /// "January to March".
+        var name: String { "\(Rewind.monthName(quarter * 3 - 2)) to \(Rewind.monthName(quarter * 3))" }
+        /// "JAN–MAR".
+        var shortName: String {
+            let months = Calendar.current.shortMonthSymbols
+            return "\(months[quarter * 3 - 3])–\(months[quarter * 3 - 1])".uppercased()
+        }
+    }
+
+    /// The year in quarters, leaving out any without an entry. Apple Intelligence reads each on
+    /// its own, so every stretch of the year gets the same say in how the year is summed up.
+    var chapters: [Chapter] {
+        (1...4).compactMap { quarter in
+            let entries = entries.filter { ((Int($0.day.iso.dropFirst(5).prefix(2)) ?? 1) - 1) / 3 + 1 == quarter }
+            return entries.isEmpty ? nil : Chapter(quarter: quarter, entries: entries)
+        }
+    }
+
     func entry(on day: JournalDay) -> Entry? {
         entries.first { $0.day == day }
     }
@@ -323,6 +355,12 @@ struct RewindStory: Codable, Equatable, Sendable {
     var lineDay: String?
     /// The year in a few words (six are asked for).
     var sixWords: String?
+    /// What each quarter of the year held, in a sentence, by quarter ("1"…"4"). Optional so a
+    /// story kept by an earlier build still reads.
+    var chapters: [String: String]?
+
+    /// Whether Apple Intelligence wrote anything at all.
+    var isEmpty: Bool { self == RewindStory() }
 
     private static func storageKey(_ year: Int) -> String { "rewind.story.\(year)" }
 
@@ -344,7 +382,7 @@ struct RewindStory: Codable, Equatable, Sendable {
     }
 
     private static func key(for rewind: Rewind) -> String {
-        "4|\(rewind.entries.count)|\(fingerprint(of: rewind.entries))|\(rewind.people.prefix(3).map(\.id).joined(separator: ","))"
+        "5|\(rewind.entries.count)|\(fingerprint(of: rewind.entries))|\(rewind.people.prefix(3).map(\.id).joined(separator: ","))"
     }
 
     /// The entries' words in a number that's the same from one launch to the next (`Hasher`'s

@@ -4,9 +4,11 @@ import SwiftUI
 /// through like a story (the right of the screen goes on, the left edge goes back, and on from
 /// the last card closes it). Counts, the
 /// people and places named, songs, hashtags and photos are worked out on the device; with Apple
-/// Intelligence on, a few lines are written there too (what the biggest month held, a phrase for
-/// each person, the line of the year, the year in a few words) and kept for next time. PRO:
-/// opened from Stats' year row (any year, any time) and, around the new year, Today's card.
+/// Intelligence on, a few lines are written there too (what each quarter and the biggest month
+/// held, a phrase for each person, the line of the year, the year in a few words) and kept for
+/// next time; without it every other card still shows, and the last says how to turn it on where
+/// the device has it. The last card always offers Stats. PRO: opened from Stats' year row (any
+/// year, any time) and, around the new year, Today's card.
 struct RewindView: View {
     let year: Int
     @Environment(AppModel.self) private var model
@@ -18,6 +20,8 @@ struct RewindView: View {
     @State private var progress = 0.0
     @State private var isWriting = false
     @State private var index = 0
+    /// The year's entries as the Journal lists them, by id: what a held photo previews.
+    @State private var summaries: [Int: EntrySummary] = [:]
 
     var body: some View {
         ZStack {
@@ -37,9 +41,19 @@ struct RewindView: View {
         ZStack {
             Tone.paper.background.ignoresSafeArea()
             VStack(spacing: 18) {
-                Text("\(String(year)) Rewind")
-                    .font(.custom("InstrumentSerif-Regular", size: 54))
-                    .foregroundStyle(Tone.paper.text)
+                // The tape deck's rewind before the title, as on Today's card.
+                HStack(alignment: .center, spacing: 12) {
+                    appIcon("slab-backward")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                        .accessibilityHidden(true)
+                    Text("\(String(year)) Rewind")
+                        .font(.custom("InstrumentSerif-Regular", size: 54))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(Tone.paper.text)
                 if let error {
                     Text(error)
                         .multilineTextAlignment(.center)
@@ -86,6 +100,7 @@ struct RewindView: View {
                 }
             }
             #endif
+            self.summaries = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             progress = 0.25
             let tagDates = (try? await model.tagDates())?.hashtags ?? []
             let ownName = model.me?.firstName
@@ -119,7 +134,7 @@ struct RewindView: View {
     // MARK: - Cards
 
     private enum Card: Hashable {
-        case cover, showedUp, month, gap, people, places, soundtrack, hashtags, line, closing, photos
+        case cover, showedUp, month, gap, people, places, soundtrack, hashtags, chapters, line, photos, closing
     }
 
     /// The cards this year has something for, in order.
@@ -131,9 +146,11 @@ struct RewindView: View {
         if rewind.places.count >= 2 { deck.append(.places) }
         if !rewind.songs.isEmpty { deck.append(.soundtrack) }
         if !rewind.hashtags.isEmpty { deck.append(.hashtags) }
+        if (story.chapters?.count ?? 0) >= 2 { deck.append(.chapters) }
         if story.line != nil { deck.append(.line) }
-        deck.append(.closing)
         if !rewind.photos.isEmpty { deck.append(.photos) }
+        // Last: the year summed up, and the way on to Stats.
+        deck.append(.closing)
         return deck
     }
 
@@ -147,9 +164,10 @@ struct RewindView: View {
         case .places: .sky
         case .soundtrack: .ink
         case .hashtags: .paper
+        case .chapters: .sage
         case .line: .olive
-        case .closing: .marigold
         case .photos: .paper
+        case .closing: .marigold
         }
     }
 
@@ -232,9 +250,10 @@ struct RewindView: View {
         case .places: places(rewind)
         case .soundtrack: soundtrack(rewind)
         case .hashtags: hashtags(rewind)
+        case .chapters: chapters(rewind)
         case .line: line(rewind)
-        case .closing: closing(rewind)
         case .photos: photos(rewind)
+        case .closing: closing(rewind)
         }
     }
 
@@ -510,6 +529,69 @@ struct RewindView: View {
         }
     }
 
+    /// The year a quarter at a time, in a line each (Apple Intelligence's).
+    private func chapters(_ rewind: Rewind) -> some View {
+        let chapters = rewind.chapters.filter { story.chapters?[String($0.quarter)] != nil }
+        return VStack(alignment: .leading, spacing: 14) {
+            Kicker("How \(String(year)) went")
+            ForEach(chapters) { chapter in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(chapter.shortName)
+                        .font(.caption.weight(.semibold))
+                        .opacity(0.7)
+                    Text(story.chapters?[String(chapter.quarter)] ?? "")
+                        .font(.system(.title3, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Spacer(minLength: 8)
+            // One from each stretch.
+            PhotoSpread(entries: chapters.compactMap { Rewind.photos(from: $0.entries, limit: 1).first })
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func photos(_ rewind: Rewind) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Kicker("Every photo from \(String(year))")
+            Text("Hold a photo to peek at that day. Tap to go on.")
+                .font(.footnote)
+                .opacity(0.7)
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 4)], spacing: 4) {
+                    ForEach(rewind.photos.reversed()) { entry in
+                        // Not a button: a tap here goes on like one anywhere else (landing in an
+                        // entry mid-story was a jolt). Held, the day previews, and a tap on the
+                        // preview opens it.
+                        Color.black.opacity(0.08)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                AsyncImage(url: entry.thumbnail) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                            }
+                            .clipShape(.rect(cornerRadius: 6))
+                            .contentShape(.rect)
+                            .held(previewing: summaries[entry.id]) { open(entry) }
+                            .accessibilityElement()
+                            .accessibilityLabel("Photo from \(entry.day.long)")
+                            .accessibilityAction(named: "Open Entry") { open(entry) }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    /// The Journal opens the entry, once this has closed, over its Photos: going back from it
+    /// lands among the pictures, not in the list.
+    private func open(_ entry: Rewind.Entry) {
+        dismiss()
+        model.selectedTab = .journal
+        model.openEntryOver = .photos
+        model.openEntryRequest = entry.id
+    }
+
+    /// The last card: the year in a few words (Apple Intelligence's) or its counts, and Stats.
     private func closing(_ rewind: Rewind) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if let words = story.sixWords {
@@ -524,46 +606,53 @@ struct RewindView: View {
                 Text("\(rewind.days.count == 1 ? "One day" : "\(rewind.days.count.formatted()) days") you’ll be able to look back on. Keep writing them down.")
                     .font(.system(.title3, design: .serif))
             }
+            // Where the device has Apple Intelligence and it's off: what turning it on adds.
+            if story.isEmpty, let off = JournalIntelligence.turnedOff(for: model.me) {
+                Label {
+                    Text("There’s more to this Rewind with Apple Intelligence: how each part of the year went, your line of the year, and \(String(year)) in a few words. It’s all written on this device. Turn it on in \(off == .inSystemSettings ? "the Settings app, under Apple Intelligence & Siri" : "Dabble Me’s Settings, under Apple Intelligence"), then open your Rewind again.")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    appIcon("slab-sparkles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.35), in: .rect(cornerRadius: 12))
+                .accessibilityIdentifier("RewindAppleIntelligenceHint")
+            }
             Spacer(minLength: 8)
             // A last few, from between the ones the cover showed.
             PhotoSpread(entries: Rewind.photos(from: Array(rewind.photos.dropFirst().dropLast()), limit: 3))
-            Spacer(minLength: 0)
-            Text(rewind.photos.isEmpty ? "Tap to close." : "Tap for every photo.")
-                .font(.footnote)
-                .opacity(0.7)
-        }
-    }
-
-    private func photos(_ rewind: Rewind) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Kicker("Every photo from \(String(year))")
-            Text("Tap one to open that day, or anywhere else to close.")
-                .font(.footnote)
-                .opacity(0.7)
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 4)], spacing: 4) {
-                    ForEach(rewind.photos.reversed()) { entry in
-                        Button {
-                            // The Journal opens it, once this has closed, over its Photos: going
-                            // back from the entry lands among the pictures, not in the list.
-                            dismiss()
-                            model.selectedTab = .journal
-                            model.openEntryOver = .photos
-                            model.openEntryRequest = entry.id
-                        } label: {
-                            Color.black.opacity(0.08)
-                                .aspectRatio(1, contentMode: .fit)
-                                .overlay {
-                                    AsyncImage(url: entry.thumbnail) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                                }
-                                .clipShape(.rect(cornerRadius: 6))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Photo from \(entry.day.long)")
-                    }
+            Spacer(minLength: 8)
+            // Every Rewind ends here: the numbers behind it, for this year and the others.
+            Button {
+                dismiss()
+                model.selectedTab = .journal
+                model.statsRequest += 1
+            } label: {
+                HStack(spacing: 8) {
+                    Text("See All Stats")
+                    appIcon("slab-angle-right")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
                 }
+                .font(.headline)
+                .foregroundStyle(Tone.ink.text)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(Tone.ink.background, in: .capsule)
+                .contentShape(.capsule)
             }
-            .scrollIndicators(.hidden)
+            .buttonStyle(.plain)
+            Text("Or tap anywhere else to close.")
+                .font(.footnote)
+                .opacity(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 6)
         }
     }
 
@@ -575,6 +664,14 @@ struct RewindView: View {
     private func rounded(_ words: Int) -> String {
         let step = words >= 10_000 ? 1_000 : words >= 1_000 ? 100 : 10
         return (Int((Double(words) / Double(step)).rounded()) * step).formatted()
+    }
+}
+
+private extension View {
+    /// Held, the entry previews (a tap on the preview opens it); nothing where it isn't to hand.
+    @ViewBuilder
+    func held(previewing summary: EntrySummary?, open: @escaping () -> Void) -> some View {
+        if let summary { entryPreview(summary, open: open) } else { self }
     }
 }
 

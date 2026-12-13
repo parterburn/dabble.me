@@ -1091,6 +1091,19 @@ struct RewindTests {
         #expect(Rewind.capitalizedNames(in: "The list so far:\nThe puzzle\nCards with Sam") == ["Sam"], "A new line starts a sentence")
     }
 
+    /// What Apple Intelligence reads of a long run is spread from its first entry to its last, and
+    /// the year is read a quarter at a time: no stretch of it crowds out another.
+    @Test func readsTheYearEvenly() {
+        #expect(Rewind.spread(Array(1...12), limit: 4) == [1, 5, 8, 12])
+        #expect(Rewind.spread([1, 2, 3], limit: 4) == [1, 2, 3])
+        #expect(Rewind.spread(Array(1...9), limit: 1) == [1])
+        // (All of the sample year falls in January to March.)
+        #expect(year.chapters.map(\.quarter) == [1])
+        #expect(year.chapters.first?.entries.count == 5)
+        #expect(year.chapters.first?.name == "January to March")
+        #expect(RewindStory().isEmpty && !RewindStory(chapters: ["1": "A fort and a flight."]).isEmpty)
+    }
+
     @Test func offersTheWritersOwnSentencesForLineOfTheYear() {
         let lines = year.lineCandidates().map(\.text)
         #expect(lines == ["I felt lucky to be there with her."])
