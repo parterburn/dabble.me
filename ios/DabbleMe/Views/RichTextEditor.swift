@@ -255,15 +255,21 @@ final class RichTextEditorModel {
     }
 
     /// A moment from Journaling Suggestions: its title in bold, as a question is, then a plain line
-    /// for each place, workout, song and so on, on lines of their own with the cursor after them.
-    func addMoment(heading: String?, lines: [String]) {
+    /// for each place, workout, song and so on (linked where it has somewhere to go), on lines of
+    /// their own with the cursor after them.
+    func addMoment(heading: String?, lines: [Moment.Line]) {
         guard heading != nil || !lines.isEmpty else { return }
         let style = RichText.Style.journal
         var bold = style.baseAttributes
         bold[.font] = style.baseFont.with(bold: true, italic: false)
         let added = NSMutableAttributedString()
         if let heading { added.append(NSAttributedString(string: heading + "\n", attributes: bold)) }
-        for line in lines { added.append(NSAttributedString(string: line + "\n", attributes: style.baseAttributes)) }
+        for line in lines {
+            var attributes = style.baseAttributes
+            if let link = line.link { attributes[.link] = link }
+            added.append(NSAttributedString(string: line.text, attributes: attributes))
+            added.append(NSAttributedString(string: "\n", attributes: style.baseAttributes))
+        }
         addLines(added)
     }
 

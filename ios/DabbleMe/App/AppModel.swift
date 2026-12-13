@@ -822,6 +822,22 @@ final class AppModel {
         return list?.prompts ?? []
     }
 
+    /// Each song (artist and title, all Journaling Suggestions gives) as a Spotify song's link, or
+    /// nil where Spotify has no sure match. All nil when dabble.me can't be reached: the songs
+    /// then go in as plain text.
+    func spotifyLinks(for songs: [Moment.Track]) async -> [URL?] {
+        struct Asked: Encodable, Sendable { let tracks: [Track]; struct Track: Encodable, Sendable { let artist: String; let title: String } }
+        struct Matches: Decodable, Sendable { let matches: [Match?]; struct Match: Decodable, Sendable { let url: URL } }
+        let none = [URL?](repeating: nil, count: songs.count)
+        // (The server looks up at most 8 at a time; the rest stay plain.)
+        let wanted = Array(songs.prefix(8))
+        guard !wanted.isEmpty else { return none }
+        let asked = Asked(tracks: wanted.map { .init(artist: $0.by ?? "", title: $0.title ?? "") })
+        let found: Matches? = try? await api.post("api/v1/song_matches", asked)
+        guard let found, found.matches.count == wanted.count else { return none }
+        return found.matches.map { $0?.url } + none.dropFirst(wanted.count)
+    }
+
     /// From the background refresh: Today again (is today written?), then the reminders.
     func refreshRemindersInBackground() async {
         BackgroundRefresh.schedule()

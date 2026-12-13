@@ -1498,6 +1498,106 @@ struct MomentTextTests {
         #expect(moment.lines(locale: us) == ["📍 Home, Denver", "📍 Denver", "🏃 Workout"])
     }
 
+    @Test func placesLinkToAppleMaps() throws {
+        // Apple's Place ID when there is one; otherwise the spot, under the entry's name for it.
+        var moment = Moment(title: "Out")
+        moment.places = [
+            .init(place: "The Met", city: "New York", latitude: 40.779, longitude: -73.963, placeID: "I521E602783BA9605"),
+            .init(place: "Tom & Jerry's +1", city: "Denver", latitude: 39.7392358, longitude: -104.990251),
+            .init(place: "Somewhere", city: nil),
+            .init(place: "Null Island", city: nil, latitude: 0, longitude: 0)
+        ]
+        let lines = moment.linkedLines(locale: us)
+        #expect(lines.map(\.text) == ["📍 The Met, New York", "📍 Tom & Jerry's +1, Denver", "📍 Somewhere", "📍 Null Island"])
+        #expect(lines[0].link?.absoluteString == "https://maps.apple.com/place?place-id=I521E602783BA9605")
+        let spot = try #require(lines[1].link)
+        let parts = try #require(URLComponents(url: spot, resolvingAgainstBaseURL: false))
+        #expect(parts.host == "maps.apple.com" && parts.path == "/place")
+        #expect(parts.queryItems?.first { $0.name == "coordinate" }?.value == "39.739236,-104.990251")
+        #expect(parts.queryItems?.first { $0.name == "name" }?.value == "Tom & Jerry's +1, Denver")
+        // (A "+" goes as %2B: left bare it would read as a space.)
+        #expect(parts.percentEncodedQuery?.contains("+") == false)
+        #expect(lines[2].link == nil)
+        #expect(lines[3].link == nil)
+        // The plain lines are the same words.
+        #expect(moment.lines(locale: us) == lines.map(\.text))
+    }
+
+    @Test func listeningLinksWhereItWasFound() throws {
+        let song = try #require(URL(string: "https://open.spotify.com/track/abc123"))
+        var moment = Moment(title: "Drive")
+        // The same song offered twice, once without its link: it goes in once, linked.
+        moment.songs = [.init(title: "Bloom", by: "The Paper Kites"), .init(title: "Bloom", by: "The Paper Kites", link: song),
+                        .init(title: "Unknown", by: "Nobody")]
+        moment.events = ["Concert"]
+        let lines = moment.linkedLines(locale: us)
+        #expect(lines.map(\.text) == ["🎟️ Concert", "🎶 The Paper Kites – Bloom", "🎶 Nobody – Unknown"])
+        #expect(lines.map(\.link) == [nil, song, nil])
+    }
+
+    @Test func songsAndOtherMusicGetSpotifyLinksInOrder() async throws {
+        let first = try #require(URL(string: "https://open.spotify.com/track/one"))
+        let third = try #require(URL(string: "https://open.spotify.com/track/three"))
+        var moment = Moment(title: "Drive")
+        moment.songs = [.init(title: "One", by: "A"), .init(title: "Two", by: "B")]
+        moment.media = [.init(title: "Three", by: "C")]
+        let asked = await MomentLinks.adding(to: moment, spotify: { tracks in
+            #expect(tracks.map(\.title) == ["One", "Two", "Three"])
+            return [first, nil, third]
+        })
+        #expect(asked.songs.map(\.link) == [first, nil])
+        #expect(asked.media.map(\.link) == [third])
+
+        // A wrong-sized answer links nothing.
+        let unsure = await MomentLinks.adding(to: moment, spotify: { _ in [first] })
+        #expect(unsure.songs.allSatisfy { $0.link == nil } && unsure.media.allSatisfy { $0.link == nil })
+    }
+
+    @Test func aLookupThatHangsDoesNotHoldUpTheMoment() async throws {
+        var moment = Moment(title: "Drive")
+        moment.songs = [.init(title: "One", by: "A")]
+        let started = ContinuousClock.now
+        // A lookup that never answers, even when cancelled (a token refresh stuck on a slow
+        // connection): the deadline still lets the moment in, unlinked.
+        let asked = await MomentLinks.adding(to: moment, spotify: { _ in
+            await withUnsafeContinuation { (_: UnsafeContinuation<[URL?], Never>) in }
+        }, deadline: .milliseconds(200))
+        #expect(asked.songs.map(\.link) == [nil])
+        #expect(ContinuousClock.now - started < .seconds(3))
+    }
+
+    @Test func episodesFoundInTimeKeepTheirLinks() async throws {
+        let found = try #require(URL(string: "https://podcasts.apple.com/us/podcast/x/id1?i=9"))
+        var moment = Moment(title: "Commute")
+        moment.podcasts = [.init(title: "Quick", by: "Show"), .init(title: "Slow", by: "Show")]
+        // The first episode is found at once; the second never answers.
+        let asked = await MomentLinks.adding(to: moment, spotify: { _ in [] }, podcast: { episode in
+            if episode.title == "Quick" { return found }
+            return await withUnsafeContinuation { (_: UnsafeContinuation<URL?, Never>) in }
+        }, deadline: .milliseconds(200))
+        #expect(asked.podcasts.map(\.link) == [found, nil])
+    }
+
+    @Test func podcastEpisodesMatchByNameAndShow() throws {
+        let answer = Data(#"""
+        {"resultCount": 3, "results": [
+          {"trackName": "Episode 12: Bloom", "collectionName": "Another Show", "trackViewUrl": "https://podcasts.apple.com/us/podcast/x/id1?i=9"},
+          {"trackName": "Episode 12 – Bloom", "collectionName": "The Daily Café", "trackViewUrl": "https://podcasts.apple.com/us/podcast/the-daily/id2?i=10"},
+          {"trackName": "Episode 13", "collectionName": "The Daily Café", "trackViewUrl": "https://podcasts.apple.com/us/podcast/the-daily/id2?i=11"}
+        ]}
+        """#.utf8)
+        #expect(MomentLinks.podcastEpisode(in: answer, show: "The Daily Cafe", episode: "Episode 12: Bloom")?.absoluteString
+                == "https://podcasts.apple.com/us/podcast/the-daily/id2?i=10")
+        // Without the show, the first with the episode's name.
+        #expect(MomentLinks.podcastEpisode(in: answer, show: nil, episode: "episode 12 bloom")?.absoluteString
+                == "https://podcasts.apple.com/us/podcast/x/id1?i=9")
+        #expect(MomentLinks.podcastEpisode(in: answer, show: "The Daily Café", episode: "Episode 14") == nil)
+        // Only Apple's own pages.
+        let elsewhere = Data(#"{"results": [{"trackName": "Ep", "trackViewUrl": "https://example.com/ep"}]}"#.utf8)
+        #expect(MomentLinks.podcastEpisode(in: elsewhere, show: nil, episode: "Ep") == nil)
+        #expect(MomentLinks.podcastEpisode(in: Data("nope".utf8), show: nil, episode: "Ep") == nil)
+    }
+
     @Test func aReflectionGoesInWithoutItsKind() {
         var moment = Moment(title: "Creativity Reflection")
         moment.reflections = ["What did you make this week that you're proud of?"]

@@ -35,6 +35,8 @@ Rails.application.config.filter_parameters += [
   :gift_code, # a gift link's code (Gift) works for anyone who has it
   :first_name,
   :last_name,
+  # Songs from a Journaling Suggestions moment (/api/v1/song_matches): listening history.
+  :tracks,
   # Apple-signed transactions and notifications (they carry the account's appAccountToken).
   :signed_transaction,
   :signedPayload,

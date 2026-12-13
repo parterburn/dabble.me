@@ -1312,8 +1312,15 @@ struct ComposeView: View {
         // Save waits for the moment's photos, from the first read to the last attached.
         isLoadingPhotos = true
         defer { isLoadingPhotos = false }
-        let moment = await Moment.from(suggestion, photoLimit: room)
+        var moment = await Moment.from(suggestion, photoLimit: room)
         guard !isDiscarded else { return }
+        // Links (PRO): places link to Apple Maps as they are; songs and podcast episodes are
+        // looked up first.
+        if model.me?.mayAddLinks == true {
+            let model = model
+            moment = await MomentLinks.adding(to: moment, spotify: { await model.spotifyLinks(for: $0) })
+            guard !isDiscarded else { return }
+        }
         showsAskRow = false
         // From another day than the entry's: asked which day it goes on. (Same day: no question.)
         if let day = moment.day(otherThan: date) {
@@ -1338,7 +1345,9 @@ struct ComposeView: View {
     /// The moment's words where the cursor is, its photos with the others (PRO).
     private func insertMoment(_ moment: Moment) {
         let canAddPhotos = model.me?.canAddPhotos == true
-        editor.addMoment(heading: moment.heading, lines: moment.lines())
+        // (Links are PRO: a free account's lines go in plain.)
+        let lines = model.me?.mayAddLinks == true ? moment.linkedLines() : moment.lines().map { Moment.Line(text: $0) }
+        editor.addMoment(heading: moment.heading, lines: lines)
         for reflection in moment.reflections { editor.addQuestion(reflection) }
         var added = 0
         for photo in moment.photos where photoItems.count < photoLimit {
