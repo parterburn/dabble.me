@@ -1,3 +1,18 @@
+Songs player sits at the bottom
+- Journal > Songs: play a song, then scroll down so the pills and tab bar hide. The player drops to the bottom of the screen, with no empty band under it. Scroll up and it rises again above the pills.
+
+Hold a song to open it in Spotify
+- On the Songs list, touch and hold a song: it opens straight in the Spotify app (no menu first). Without the Spotify app, it opens Spotify's web page.
+- Holding a song no longer brings up the entry's preview; holding anywhere else on the row still does.
+- The same works on the songs under an open entry.
+- A plain tap still plays or stops the song.
+- The player's swipe-left Open in Spotify button now opens the app too.
+
+Entry songs: play and stop
+- Open an entry with a song. The song shows the same play button as the Songs list instead of a music note.
+- Tap it: the player comes up and plays, and the button turns to stop. Tap stop: the player goes away.
+- Swipe the player away and the button goes back to play.
+
 New Entry: steadier keyboard when the date switches to a day's entry
 - In a blank New Entry, tap the date and pick a day that already has an entry. The keyboard now stays down while the app checks that day, then comes up once, in that day's entry. Before, it jumped up, down and up again.
 - Pick a day without an entry: the keyboard comes back up once, in the same blank New Entry.
