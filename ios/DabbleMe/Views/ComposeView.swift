@@ -129,16 +129,22 @@ struct ComposeView: View {
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
-    /// The writer's templates (Settings → Entry Templates), as they were when this opened.
-    private let templates: [SavedTemplate]
+    /// The writer's templates (Settings → Entry Templates), as they were when this opened (and
+    /// again after Entry Templates is opened from the empty page's hint).
+    @State private var templates: [SavedTemplate]
     /// The one the empty page shows and a swipe puts in: the one used last.
-    private let preferredTemplate: SavedTemplate?
+    @State private var preferredTemplate: SavedTemplate?
     private var template: [DocumentRun] { preferredTemplate?.runs ?? [] }
     /// A new entry started from the template (a held Write button).
     private let startsWithTemplate: Bool
     /// The editor holds the template and nothing else yet (a new entry started from it):
     /// there's nothing to save until something's written.
     @State private var isUntouchedTemplate: Bool
+    /// No templates yet: the empty page's row says they can add one, until it's closed (then
+    /// never again) or opened (not again in this entry).
+    @AppStorage("tips.templateHint.dismissed") private var templateHintDismissed = false
+    @State private var openedTemplateHint = false
+    @State private var showingTemplates = false
     /// The lightbulb button was held (so the tap that ends the hold doesn't also open its row).
     @State private var heldAskIcon = false
 
@@ -163,10 +169,9 @@ struct ComposeView: View {
         draftKey = key
         // A new entry started from the template (a held Write button) has it from the outset,
         // and again after Start Over. A draft, as ever, comes first.
-        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
-        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
-        self.templates = templates
-        preferredTemplate = preferred
+        let (templates, preferred) = Self.currentTemplates()
+        _templates = State(initialValue: templates)
+        _preferredTemplate = State(initialValue: preferred)
         let template = preferred?.runs ?? []
         let startsWithTemplate = entry == nil && !template.isEmpty && withTemplate
         self.startsWithTemplate = startsWithTemplate
@@ -346,6 +351,17 @@ struct ComposeView: View {
             }
             // Photos are PRO: what PRO adds, with the plans to subscribe right there.
             .sheet(isPresented: $explainingProPhotos) { ProInfoView(feature: .photos) }
+            // Settings → Entry Templates, from the empty page's "Start from a template" row.
+            .sheet(isPresented: $showingTemplates, onDismiss: reloadTemplates) {
+                NavigationStack {
+                    EntryTemplatesView()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showingTemplates = false }
+                            }
+                        }
+                }
+            }
             #if canImport(JournalingSuggestions)
             .momentPicker { view in
                 AnyView(view.journalingSuggestionsPicker(isPresented: $pickingMoment) { suggestion in
@@ -393,18 +409,36 @@ struct ComposeView: View {
             .task { await focusThenPrewarm() }
     }
 
+    /// The writer's templates with something in them, and the one to offer: the one used last.
+    private static func currentTemplates() -> ([SavedTemplate], SavedTemplate?) {
+        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
+        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
+        return (templates, preferred)
+    }
+
+    /// A swipe right across the empty page puts the template in.
+    private func installTemplateSwipe() {
+        guard let preferredTemplate else { return }
+        editor.onSwipeRightWhenEmpty = { [editor] in
+            HoldHaptic.play()
+            EntryTemplate.markUsed(preferredTemplate)
+            editor.addTemplate(preferredTemplate.runs)
+            editor.focus()
+        }
+    }
+
+    /// Back from Entry Templates (the hint): what was added there is offered on this page now.
+    private func reloadTemplates() {
+        let (current, preferred) = Self.currentTemplates()
+        templates = current
+        preferredTemplate = preferred
+        installTemplateSwipe()
+    }
+
     /// On opening: links allowed or not, the swipe that adds the template, and the day to write.
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
-        // A swipe right across the empty page puts the template in.
-        if let preferredTemplate {
-            editor.onSwipeRightWhenEmpty = { [editor] in
-                HoldHaptic.play()
-                EntryTemplate.markUsed(preferredTemplate)
-                editor.addTemplate(preferredTemplate.runs)
-                editor.focus()
-            }
-        }
+        installTemplateSwipe()
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
@@ -444,19 +478,15 @@ struct ComposeView: View {
         // The bar's icons are olive, not black: there are a lot of them, next to the writing.
         RichTextEditor(model: editor, leading: barLeading, trailing: barTrailing, trailingEnd: barTrailingEnd,
                        barKey: barKey,
-                       row: openRow)
-            // The empty page's template, in a tray just over the bar: its name, its headings, and
-            // Use (a swipe right across the page does the same). Gone once anything's written.
+                       row: openRow ?? (trayInBar ? trayRow : nil))
+            // With the keyboard down on an iPhone the bar's gone with it: the tray waits at the
+            // page's foot instead (nothing to measure, nothing covering it).
             .overlay(alignment: .bottom) {
-                if editor.isEmpty, !template.isEmpty, openRow == nil, autoTagNotice == nil, dictation.problem == nil {
-                    templateTray
-                        // Just over the bar (the notices float higher, clear of the writing).
-                        .padding(.bottom, editor.barCover + 8)
-                        .padding(.horizontal, 12)
-                        .transition(.opacity)
+                if !trayInBar, openRow == nil, let trayRow {
+                    trayRow.background(Color("Paper")).transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: editor.isEmpty)
+            .animation(.easeOut(duration: 0.2), value: trayInBar)
             // Low in the page, over the bar: clear of the entry's first lines.
             .overlay(alignment: .bottom) {
                 if let autoTagNotice {
@@ -610,6 +640,61 @@ struct ComposeView: View {
         }
         // A little space between the row and the buttons under it.
         return row.map { row in AnyView(VStack(spacing: 0) { Divider(); row }.padding(.bottom, 8)) }
+    }
+
+    /// The empty page's template, a row over the bar's buttons set like the Writing ideas rows:
+    /// its name and headings, a + to put it in (a tap on the row, or a swipe right across the
+    /// page, does the same), and a quiet chevron to pick another. It rides in the bar like the
+    /// rows, so it moves with the keyboard and is in place from the first frame. Gone once
+    /// anything's written, and while a row or a notice is open.
+    private var trayInBar: Bool { editor.isFocused || EditorHost.barIsInPage }
+
+    private var trayRow: AnyView? {
+        guard editor.isEmpty, autoTagNotice == nil, dictation.problem == nil else { return nil }
+        if !template.isEmpty {
+            return AnyView(VStack(spacing: 0) { Divider(); templateTray }.padding(.bottom, 4))
+        }
+        guard templates.isEmpty, !templateHintDismissed, !openedTemplateHint else { return nil }
+        return AnyView(VStack(spacing: 0) { Divider(); templateHint }.padding(.bottom, 4))
+    }
+
+    /// No templates yet: a row like the tray's that opens Entry Templates (and its Library),
+    /// with an × that puts it away for good.
+    private var templateHint: some View {
+        HStack(spacing: 4) {
+            Button {
+                openedTemplateHint = true
+                showingTemplates = true
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Start from a template")
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Pick one from the Library, or write your own.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Entry Templates.")
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { templateHintDismissed = true }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Don't Show Templates Tip Again")
+        }
+        .padding(.leading)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
     }
 
     /// The photo picker's selection: the library photos only. Camera photos keep their places (and
@@ -1247,27 +1332,31 @@ struct ComposeView: View {
     /// last, by name, its headings on one line, and Use. With two or more, Change picks another
     /// (and puts it in). A swipe right across the empty page puts in the one shown.
     private var templateTray: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.body)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(preferredTemplate?.name ?? EntryTemplate.defaultName)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Text(EntryTemplate.headings(template))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        let name = preferredTemplate?.name ?? EntryTemplate.defaultName
+        return HStack(spacing: 4) {
+            Button {
+                if let preferredTemplate { use(preferredTemplate) }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text(EntryTemplate.headings(template))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Use \(name)")
+            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
             if templates.count > 1 {
                 Menu {
                     ForEach(templates) { item in
                         Button { use(item) } label: {
-                            // The one the tray shows is checked.
+                            // The one the row shows is checked.
                             if item.id == preferredTemplate?.id {
                                 Label(item.name, systemImage: "checkmark")
                             } else {
@@ -1276,41 +1365,31 @@ struct ComposeView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 3) {
-                        Text("Change")
-                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color("AccentColor").opacity(0.12), in: .capsule)
-                    .overlay(Capsule().strokeBorder(Color("AccentColor").opacity(0.4)))
-                    .contentShape(.capsule)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(.rect)
                 }
                 .accessibilityLabel("Change Template")
             }
             Button {
                 if let preferredTemplate { use(preferredTemplate) }
             } label: {
-                HStack(spacing: 3) {
-                    Text("Use")
-                    Image(systemName: "arrow.right")
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color("OnAccent"))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Color("AccentColor"), in: .capsule)
-                .contentShape(.capsule)
+                appIcon("slab-plus")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .foregroundStyle(.tint)
+                    .frame(width: 36, height: 36)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Use \(preferredTemplate?.name ?? "Template")")
-            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
+            .accessibilityHidden(true) // the row's own button says it
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.leading)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
     }
 
     /// Puts a template in the empty page, and remembers it as the one to show next time.
