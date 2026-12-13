@@ -126,8 +126,6 @@ struct ComposeView: View {
     /// The one the empty page shows and a swipe puts in: the one used last.
     private let preferredTemplate: SavedTemplate?
     private var template: [DocumentRun] { preferredTemplate?.runs ?? [] }
-    /// The template as the empty page shows it: its words, without the blank lines left for writing.
-    private let templatePreview: AttributedString
     /// A new entry started from the template (a held Write button).
     private let startsWithTemplate: Bool
     /// The editor holds the template and nothing else yet (a new entry started from it):
@@ -160,7 +158,6 @@ struct ComposeView: View {
         self.templates = templates
         preferredTemplate = preferred
         let template = preferred?.runs ?? []
-        templatePreview = EntryTemplate.preview(template)
         let startsWithTemplate = entry == nil && !template.isEmpty && withTemplate
         self.startsWithTemplate = startsWithTemplate
         originalBlocks = original
@@ -413,6 +410,18 @@ struct ComposeView: View {
         RichTextEditor(model: editor, leading: barLeading, trailing: barTrailing, trailingEnd: barTrailingEnd,
                        barKey: barKey,
                        row: openRow)
+            // The empty page's template, in a tray just over the bar: its name, its headings, and
+            // Use (a swipe right across the page does the same). Gone once anything's written.
+            .overlay(alignment: .bottom) {
+                if editor.isEmpty, !template.isEmpty, openRow == nil, autoTagNotice == nil, dictation.problem == nil {
+                    templateTray
+                        // Just over the bar (the notices float higher, clear of the writing).
+                        .padding(.bottom, editor.barCover + 8)
+                        .padding(.horizontal, 12)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: editor.isEmpty)
             // Low in the page, over the bar: clear of the entry's first lines.
             .overlay(alignment: .bottom) {
                 if let autoTagNotice {
@@ -444,18 +453,13 @@ struct ComposeView: View {
             .overlay(alignment: .topLeading) {
                 if editor.isEmpty {
                     Group {
-                        // With a template, the empty page is the template itself, under a
-                        // line that says how to use it. Without, a question about the day
-                        // being written: today, yesterday, or another by name.
-                        if !template.isEmpty {
-                            templatePlaceholder
-                        } else {
-                            Text(JournalDay(localDate: date).writingQuestion(today: model.today?.day ?? JournalDay(localDate: .now)))
-                                .font(Font(RichText.Style.journal.baseFont))
-                                .foregroundStyle(.tertiary)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
+                        // A question about the day being written: today, yesterday, or another by
+                        // name. (A template waits in the tray over the bar, not on the page.)
+                        Text(JournalDay(localDate: date).writingQuestion(today: model.today?.day ?? JournalDay(localDate: .now)))
+                            .font(Font(RichText.Style.journal.baseFont))
+                            .foregroundStyle(.tertiary)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                     .padding(.top, 16)
                     .padding(.leading, 17)
@@ -1204,86 +1208,74 @@ struct ComposeView: View {
         }
     }
 
-    /// The empty page, with a template (Settings → Entry Templates): "Start writing or [Swipe →] to
-    /// use template:", the templates' names when there are two or more, and the one used last
-    /// under it, faint, the way a placeholder is. A swipe right
-    /// across the page puts it in, as does a tap on the Swipe badge; a tap anywhere else is just
-    /// a tap into the page. A long template shows its first lines and fades out. Gone once
-    /// anything's written.
-    private var templatePlaceholder: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // On one line, or (large text) the badge on a line of its own.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    Text("Start writing or").allowsHitTesting(false)
-                    templateBadge
-                    Text("to use template:").allowsHitTesting(false)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Start writing or").allowsHitTesting(false)
-                    HStack(spacing: 6) {
-                        templateBadge
-                        Text("to use template:").allowsHitTesting(false)
-                    }
-                }
+    /// The template tray over the bar on an empty page (Settings → Entry Templates): the one used
+    /// last, by name, its headings on one line, and Use. With two or more, Change picks another
+    /// (and puts it in). A swipe right across the empty page puts in the one shown.
+    private var templateTray: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "list.bullet.rectangle")
+                .font(.body)
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(preferredTemplate?.name ?? EntryTemplate.defaultName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(EntryTemplate.headings(template))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            // Two or more: their names, the one shown below lit. A tap puts that one in.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             if templates.count > 1 {
-                templateChips
-            }
-            // (A template of only empty list items has no words to show: just the line above.)
-            if !templatePreview.characters.isEmpty {
-                Text(templatePreview)
-                    .font(Font(RichText.Style.journal.baseFont))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mask {
-                        // A long one fades out at the foot, so it reads as more to come.
-                        LinearGradient(stops: [.init(color: .black, location: templateIsLong ? 0.6 : 1),
-                                               .init(color: .black.opacity(templateIsLong ? 0.15 : 1), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
+                Menu {
+                    ForEach(templates) { item in
+                        Button { use(item) } label: {
+                            // The one the tray shows is checked.
+                            if item.id == preferredTemplate?.id {
+                                Label(item.name, systemImage: "checkmark")
+                            } else {
+                                Text(item.name)
+                            }
+                        }
                     }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    /// The writer's templates by name, in their order, when there are two or more: a tap puts
-    /// that one in. The one the page shows (and a swipe puts in) is lit.
-    private var templateChips: some View {
-        // On one line when they fit; scrolled sideways when they don't.
-        ViewThatFits(in: .horizontal) {
-            chipRow
-            ScrollView(.horizontal, showsIndicators: false) { chipRow.padding(.vertical, 1) }
-                .scrollClipDisabled()
-        }
-    }
-
-    private var chipRow: some View {
-        HStack(spacing: 6) {
-            ForEach(templates) { item in
-                let isShown = item.id == preferredTemplate?.id
-                Button {
-                    use(item)
                 } label: {
-                    Text(item.name)
-                        .font(.footnote.weight(isShown ? .semibold : .regular))
-                        .lineLimit(1)
-                        .foregroundStyle(isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(isShown ? Color("AccentColor").opacity(0.1) : .clear, in: .capsule)
-                        .overlay(Capsule().strokeBorder(isShown ? Color("AccentColor").opacity(0.35) : Color(.separator)))
-                        .contentShape(.capsule)
+                    HStack(spacing: 3) {
+                        Text("Change")
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color("AccentColor").opacity(0.12), in: .capsule)
+                    .overlay(Capsule().strokeBorder(Color("AccentColor").opacity(0.4)))
+                    .contentShape(.capsule)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Use \(item.name)")
+                .accessibilityLabel("Change Template")
             }
+            Button {
+                if let preferredTemplate { use(preferredTemplate) }
+            } label: {
+                HStack(spacing: 3) {
+                    Text("Use")
+                    Image(systemName: "arrow.right")
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color("OnAccent"))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Color("AccentColor"), in: .capsule)
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Use \(preferredTemplate?.name ?? "Template")")
+            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
     }
 
     /// Puts a template in the empty page, and remembers it as the one to show next time.
@@ -1291,34 +1283,6 @@ struct ComposeView: View {
         EntryTemplate.markUsed(item)
         editor.addTemplate(item.runs)
         editor.focus()
-    }
-
-    /// "Swipe →", the way the swipe is learned: a tap on it puts the template in too.
-    private var templateBadge: some View {
-        Button {
-            if let preferredTemplate { use(preferredTemplate) }
-        } label: {
-            HStack(spacing: 3) {
-                Text("Swipe")
-                Image(systemName: "arrow.right")
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Color("AccentColor").opacity(0.1), in: .rect(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color("AccentColor").opacity(0.35)))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Use Template")
-        .accessibilityHint(templates.count > 1 ? "Adds the template shown. You can also swipe right on the empty page." : "Adds your entry template. You can also swipe right on the empty page.")
-    }
-
-    /// More than the placeholder's eight lines, or near enough once long lines wrap.
-    private var templateIsLong: Bool {
-        let text = String(templatePreview.characters)
-        return text.split(separator: "\n", omittingEmptySubsequences: false).count > 8 || text.count > 320
     }
 
     /// A small filled button at the right of a row over the keyboard ("Auto Tag").

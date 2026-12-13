@@ -194,6 +194,25 @@ enum EntryTemplate {
         String(preview(runs).characters).split(separator: "\n").joined(separator: " · ")
     }
 
+    /// Its headings (the lines that are all bold) on one line, "One win · One point of tension";
+    /// a template without any is summed up by all its words, as `summary`.
+    static func headings(_ runs: [DocumentRun]) -> String {
+        var lines: [(text: String, bold: Bool)] = [("", true)]
+        for run in runs {
+            let parts = run.text.split(separator: "\n", omittingEmptySubsequences: false)
+            for (index, part) in parts.enumerated() {
+                if index > 0 { lines.append(("", true)) }
+                if !part.trimmingCharacters(in: .whitespaces).isEmpty {
+                    lines[lines.count - 1].text += part
+                    if run.bold != true { lines[lines.count - 1].bold = false }
+                }
+            }
+        }
+        let headings = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty && $0.bold }
+            .map { $0.text.trimmingCharacters(in: .whitespaces) }
+        return headings.isEmpty ? summary(runs) : headings.joined(separator: " · ")
+    }
+
     /// A line with nothing of its own: blank, or only a list's marker ("•", "-", "*", "1.", "2)").
     /// A line of other figures or symbols ("1-10", "2025") is words.
     private static func isRoomToWrite(_ line: String) -> Bool {

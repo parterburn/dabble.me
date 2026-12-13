@@ -1,8 +1,13 @@
 Journal pills
+- The pills now sit at the left and the + at the right, so their ends line up with the tab bar below.
+- Slide along the pills like the tab bar: put a finger on Entries and slide to Stats. The grey highlight follows your finger with a tick for each pill, and the view under your finger opens when you lift. A plain tap still works; sliding past either end picks the pill at that end.
+- Tap Stats while it loads: the pills and + stay at the bottom of the screen, not jumping up under the loading spinner. The same goes for Entries while your journal first loads.
+- Scrolling down still hides the pills, + and tab bar; scrolling up brings them back.
 
-- The pills now sit at the left and the + at the right, so their ends line up with the tab bar below. Check both edges line up on your phone.
-- Slide along the pills like the tab bar: put a finger on Entries and slide to Stats. The grey highlight follows your finger with a tick for each pill, and the view under your finger opens when you lift. A plain tap still works.
-- Sliding past either end picks the pill at that end.
-- Tap Stats while it loads: the pills and the + should stay at the bottom of the screen the whole time, not jump up to sit under the loading spinner in the middle of the page. The same goes for Entries while your journal first loads.
-- Once Stats has loaded, scrolling down still hides the pills, + and tab bar, and scrolling up brings them back.
-- VoiceOver: each pill is still a button, and the open one reads as selected.
+New entry with a template
+- The empty page is back to its plain question. Your template waits in a tray just above the format buttons: its name, its headings on one line, and Use →. Tap Use (or swipe right on the page) to put it in.
+- With two or more templates, Change ▾ lists them; pick one to put it in.
+- The tray goes once you type, and steps aside while the lightbulb, dictation or a hashtag row is open.
+
+Today
+- Scroll to the bottom of On This Day (or a Rewind): no stray line under the last entry. Between several memories the line above each date stays, as in the Journal.
