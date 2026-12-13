@@ -752,7 +752,7 @@ private struct YearDots: View {
 }
 
 /// Today's card for the year's Rewind around the new year (`RewindSeason.isHeadline`): olive,
-/// with the tape deck's rewind where another card would have an arrow, and the year's writing
+/// the tape deck's rewind before its title, and the year's writing
 /// days as a strip of dots under it. Tapped, it opens the Rewind; swiped off either side, it's
 /// dismissed. Either way it's gone until next season.
 struct RewindBanner: View {
@@ -771,20 +771,21 @@ struct RewindBanner: View {
     var body: some View {
         Button { showing = true } label: {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
+                    // The tape deck's rewind leading the title.
+                    HStack(alignment: .center, spacing: 10) {
+                        appIcon("slab-backward")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 26, height: 26)
                         Text("\(String(year)) Rewind")
                             .font(.custom("InstrumentSerif-Regular", size: 40))
-                        Text("Your year, \(days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries") of it.")
-                            .font(.subheadline)
-                            .opacity(0.9)
                     }
-                    Spacer(minLength: 8)
-                    appIcon("slab-backward")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 26, height: 26)
+                    Text("Your year, \(days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries") of it.")
+                        .font(.subheadline)
+                        .opacity(0.9)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 YearStrip(year: year, days: days, through: today)
             }
             // The color the filled buttons use on the accent: white on the light theme's olive,
