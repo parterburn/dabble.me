@@ -14,6 +14,10 @@ struct ComposeView: View {
 
     let mode: Mode
     var onSaved: (EntryDetail) -> Void = { _ in }
+    /// Opened as a new entry (`NewEntryComposer`), which keeps to one entry a day: while nothing's
+    /// been written, a date that has an entry opens that entry to edit instead, and from there a
+    /// date without one opens a new entry for it again (the day, and its entry or nil).
+    private var dayChanged: ((JournalDay, EntryDetail?) -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -65,6 +69,10 @@ struct ComposeView: View {
     @State private var error: String?
     /// Moving the entry onto a day that has one: the server's words for it, while asking to merge.
     @State private var mergeQuestion: String?
+    /// A new entry with something in it, moved to a day that has an entry: saving adds to it.
+    @State private var dayTakenNotice: String?
+    /// The day `followDay` last looked at (nil until it first has): a notice is only for a change.
+    @State private var followedDay: String?
     /// An unsaved draft from an earlier session was put back in the editor.
     @State private var restoredDraft: DraftStore.Draft?
     @State private var draftSave: Task<Void, Never>?
@@ -136,9 +144,11 @@ struct ComposeView: View {
 
     /// `day`: a new entry for that day (Stats' grid), not today. `withTemplate`: a new entry
     /// that starts from the writer's template (a held Write button).
-    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in }) {
+    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in },
+         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil) {
         self.mode = mode
         self.onSaved = onSaved
+        self.dayChanged = dayChanged
         startsOnDay = day != nil
         let entry: EntryDetail? = if case .edit(let entry) = mode { entry } else { nil }
         let original = entry?.document ?? []
@@ -181,6 +191,13 @@ struct ComposeView: View {
         let picked = JournalDay(localDate: date)
         return picked.iso == entry.date ? nil : picked
     }
+    /// Nothing written, added or taken away yet (a date change aside): the composer can give way
+    /// to the day's own entry, or (editing) to a new one, without losing anything.
+    private var isUntouched: Bool {
+        guard !dictation.isActive, photoItems.isEmpty, restoredDraft == nil, !keptDraft else { return false }
+        return isNew ? (editor.isEmpty || isUntouchedTemplate) : (!editor.isDirty && !removesExistingPhoto)
+    }
+
     /// (Speech still being recorded or written counts: closing would drop it.)
     private var hasChanges: Bool { dictation.isActive || editor.isDirty || !photoItems.isEmpty || restoredDraft != nil || removesExistingPhoto || movedTo != nil }
     private var canSave: Bool {
@@ -351,6 +368,21 @@ struct ComposeView: View {
                 scheduleDraftSave()
             }
             .onChange(of: date) { scheduleDraftSave() }
+            // One entry a day: the day picked (or opened on) may have one already.
+            .task(id: JournalDay(localDate: date).iso) { await followDay() }
+            .alert(dayTakenNotice ?? "", isPresented: .present($dayTakenNotice)) {
+                Button("Add to It", role: .cancel) {}
+                Button("Pick Another Day") {
+                    // Once the alert has gone: the calendar can't open over it.
+                    editor.unfocus()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        choosingDate = true
+                    }
+                }
+            } message: {
+                Text("Saving adds what you've written to the end of that day's entry.")
+            }
             .onChange(of: removesExistingPhoto) { scheduleDraftSave() }
             .task { await restoreDraftPhotos() }
             .onChange(of: scenePhase) { _, phase in scenePhaseChanged(to: phase) }
@@ -1690,6 +1722,38 @@ struct ComposeView: View {
         guard !items.isEmpty else { return }
         cameraItems.append(contentsOf: items)
         photoItems = items + photoItems
+    }
+
+    /// One entry a day (`dayChanged`, from `NewEntryComposer`): when the composer's day has an
+    /// entry and nothing's been written here, that entry opens to edit in its place. Editing one
+    /// that way, a day without an entry opens a new one for it (rather than moving this one
+    /// there), and a fresher copy of the same entry (edited elsewhere) replaces the one shown.
+    /// Something written in a new entry stays, with a word that saving adds it to the day's entry.
+    private func followDay() async {
+        guard let dayChanged, model.me?.canEdit == true else { return }
+        let day = JournalDay(localDate: date)
+        let isChange = followedDay != nil && followedDay != day.iso
+        followedDay = day.iso
+        guard let page = try? await model.day(day), !Task.isCancelled, JournalDay(localDate: date).iso == day.iso else { return }
+        let found = page.entry
+        switch mode {
+        case .new:
+            guard let found else { return }
+            if isUntouched, found.document != nil {
+                dayChanged(day, found)
+            } else if isChange, !isUntouched {
+                dayTakenNotice = "\(day.localDate.formatted(date: .long, time: .omitted)) already has an entry"
+            }
+            // (Untouched, but one the app can't edit: saving still adds to it.)
+        case .edit(let entry):
+            guard isUntouched else { return }
+            if let found {
+                guard found.id != entry.id || found.updatedAt != entry.updatedAt, found.document != nil else { return }
+                dayChanged(day, found)
+            } else {
+                dayChanged(day, nil)
+            }
+        }
     }
 
     private func save(merging: Bool = false) async {

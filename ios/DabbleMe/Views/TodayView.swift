@@ -179,7 +179,7 @@ struct TodayView: View {
                     }
                 }
                 // Once written, the new entry opens in full under the closing composer.
-                .sheet(isPresented: $composing) { ComposeView(mode: .new) { path.append(EntryRoute(id: $0.id)) } }
+                .sheet(isPresented: $composing) { NewEntryComposer(model: model) { path.append(EntryRoute(id: $0.id)) } }
                 // Now and then (every tenth tap on the Today tab), not every time.
                 .onChange(of: model.todayTabTaps) {
                     tabTaps += 1

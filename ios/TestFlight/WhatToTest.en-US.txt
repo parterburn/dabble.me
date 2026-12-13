@@ -1,13 +1,6 @@
-Journal pills
-- The pills now sit at the left and the + at the right, so their ends line up with the tab bar below.
-- Slide along the pills like the tab bar: put a finger on Entries and slide to Stats. The grey highlight follows your finger with a tick for each pill, and the view under your finger opens when you lift. A plain tap still works; sliding past either end picks the pill at that end.
-- Tap Stats while it loads: the pills and + stay at the bottom of the screen, not jumping up under the loading spinner. The same goes for Entries while your journal first loads.
-- Scrolling down still hides the pills, + and tab bar; scrolling up brings them back.
-
-New entry with a template
-- The empty page is back to its plain question. Your template waits in a tray just above the format buttons: its name, its headings on one line, and Use →. Tap Use (or swipe right on the page) to put it in.
-- With two or more templates, Change ▾ lists them; pick one to put it in.
-- The tray goes once you type, and steps aside while the lightbulb, dictation or a hashtag row is open.
-
-Today
-- On This Day with two or more memories: a thin line between each one, as between entries in the Journal, and no line under the last.
+One entry a day: New Entry opens the day's entry
+- With today already written, tap the Journal's +, the widget's or Home Screen's New Entry, or a writing reminder. The composer opens on today's entry, titled Edit Entry, ready to add to it, instead of a blank New Entry.
+- In a blank New Entry, tap the date and pick a day that has an entry: that entry opens to edit in its place. Pick a day without one from there (before typing anything) and you're back to a blank New Entry for that day.
+- Type something first, then pick a day that has an entry: your words stay, and a note says saving adds them to the end of that day's entry. Add to It keeps going; Pick Another Day opens the calendar again.
+- Opening the day's entry this way and changing its date without typing doesn't move it; it just switches days. Once you've typed in it, a date change works as before (it asks before merging into a day that has an entry).
+- Free accounts, which can't edit, still get a blank New Entry; saving adds to the day's entry as before.
