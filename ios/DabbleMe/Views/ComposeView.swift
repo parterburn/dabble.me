@@ -1474,7 +1474,9 @@ struct ComposeView: View {
         .padding(.horizontal)
         // A little room under the heading.
         .padding(.top, 6)
-        .padding(.bottom, hasAgenda ? 6 : 0)
+        // Under it: the events, or straight away the Journaling Suggestions row's line, which
+        // needs room to clear the prompt's descenders.
+        .padding(.bottom, hasAgenda ? 6 : (Moment.isAvailable ? 11 : 0))
         .animation(.easeOut(duration: 0.2), value: question)
     }
 
