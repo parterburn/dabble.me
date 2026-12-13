@@ -1,3 +1,6 @@
+Past Entry Filters
+- Settings > Reminders > Past Entry Filters: type a word and tap Return. It becomes a chip and the keyboard stays up, so you can type the next word straight away (before, Return closed the keyboard). A comma still adds the word too.
+
 Today
 - Scroll to the bottom of On This Day (or a Rewind): no stray line under the last entry. Between several memories the line above each date stays, as in the Journal.
 
