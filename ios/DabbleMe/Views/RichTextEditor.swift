@@ -277,6 +277,9 @@ final class RichTextEditorModel {
             if start >= 0, textView.textStorage.length > before {
                 textView.selectedRange = NSRange(location: start + blank, length: 0)
                 textView.scrollRangeToVisible(textView.selectedRange)
+                // The writer's own words under a bold heading are plain, not the heading's bold.
+                textView.typingAttributes = RichText.Style.journal.baseAttributes
+                updateFormatState()
             }
         }
     }
