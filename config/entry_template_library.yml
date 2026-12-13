@@ -20,23 +20,19 @@
 - key: quad-check
   name: Quadrinity Check-In
   credit: The Hoffman Process
-  # Hoffman's own labels and phrasing, made shorter (Paul's call, 2026-12-13).
+  # Hoffman's own labels, each with a few words on the same line (Paul's call, 2026-12-13:
+  # prompts under the headings were too noisy).
   blurb: Call forth each part of you, one by one, and ask what it needs and wants. A good way to start the day.
   body: |
-    **Body**
-    Notice your posture, any sensations, pains or tensions, and your energy level. What does your Body need and want?
+    **Body: sensations, energy, what it needs**
 
-    **Emotional Self**
-    How old is it today? What is it feeling in this moment? What does it need and want?
+    **Emotional Self: how old, what it feels and needs**
 
-    **Intellect**
-    Notice its expression and demeanor. What is it thinking in this moment? What does it need and want?
+    **Intellect: what it's thinking and needs**
 
-    **Spiritual Self**
-    Call to mind its beautiful qualities. What message does it have for you?
+    **Spiritual Self: its qualities and message**
 
-    **Spirit Guide**
-    Feel its support and encouragement. What message does it have for you in this moment?
+    **Spirit Guide: its support and message**
 
 - key: three-good-things
   name: Three Good Things
