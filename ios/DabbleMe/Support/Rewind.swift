@@ -8,6 +8,19 @@ enum RewindSeason {
     static let minimumEntries = 5
     /// Today's card shows the year's writing days as dots from here (a few dots look thin).
     static let stripMinimumEntries = 20
+    /// Opened from Today's card, the card stays this many days more (the day it's opened is day
+    /// one), then goes for the season. Swiped off, it goes at once.
+    static let cardDaysAfterOpening = 5
+
+    /// Whether Today's card for `year`, first opened as `opened` says ("2026|2026-12-13", or ""
+    /// for never), has had its days by `day`.
+    static func cardHasRun(year: Int, opened: String, on day: JournalDay) -> Bool {
+        let parts = opened.split(separator: "|")
+        guard parts.count == 2, Int(parts[0]) == year, let first = JournalDay(String(parts[1])) else { return false }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        return (utc.dateComponents([.day], from: first.date, to: day.date).day ?? 0) >= cardDaysAfterOpening
+    }
 
     /// The year to look back on as of `day`, or nil outside the season.
     static func year(on day: JournalDay) -> Int? {

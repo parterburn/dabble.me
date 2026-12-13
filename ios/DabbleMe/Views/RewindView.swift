@@ -852,7 +852,7 @@ private struct YearDots: View {
 /// year has `RewindSeason.minimumEntries`: olive, the tape deck's rewind before its title, and
 /// (from `RewindSeason.stripMinimumEntries`) the year's writing days as a strip of dots. Tapped,
 /// it opens the Rewind (a free account gets `RewindTeaser`: a few counts and the way to PRO);
-/// swiped off either side, it's dismissed. Either way it's gone until next season.
+/// swiped off either side, it's gone until next season. Opened, it stays for five days more.
 struct RewindBanner: View {
     let year: Int
     /// The year's days with an entry (YYYY-MM-DD).
@@ -860,7 +860,9 @@ struct RewindBanner: View {
     let today: JournalDay
     /// PRO opens the Rewind; free, the teaser.
     let isPro: Bool
-    /// Opened (on letting the Rewind go) or swiped away.
+    /// The Rewind (or the teaser) was opened and has closed: the card stays.
+    let opened: () -> Void
+    /// Swiped away.
     let dismiss: () -> Void
     @State private var showing = false
     @State private var offset: CGFloat = 0
@@ -941,7 +943,7 @@ struct RewindBanner: View {
                 }
         )
         .sensoryFeedback(.impact(weight: .light), trigger: swiped)
-        .fullScreenCover(isPresented: $showing, onDismiss: dismiss) {
+        .fullScreenCover(isPresented: $showing, onDismiss: opened) {
             if isPro { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
         .accessibilityLabel("\(String(year)) Rewind")

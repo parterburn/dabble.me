@@ -7,5 +7,6 @@ Rewind: a better story
 - Every Rewind now ends on the same card, with a See All Stats button (opens Journal > Stats). A tap anywhere else closes the Rewind.
 - Apple Intelligence off: every other card still shows, and the last card says what turning it on adds and where. To see it, turn off Apple Intelligence in Dabble Me's Settings and open the Rewind. On a device that can't run Apple Intelligence, the note doesn't show.
 
-Rewind card spacing on Today
+Rewind card on Today
+- Tap the card, look through your Rewind and close it: the card is still there. It stays for five days from the first time you open it. Swipe it left or right and it's gone for good, as before.
 - Inside the green 2026 Rewind card, the space under the dots is now a little larger than the space above the title, and there's more room between the card and today's date.

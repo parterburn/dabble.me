@@ -1104,6 +1104,20 @@ struct RewindTests {
         #expect(RewindStory().isEmpty && !RewindStory(chapters: ["1": "A fort and a flight."]).isEmpty)
     }
 
+    /// Opened from Today, the card stays five days (that day is the first), then goes; another
+    /// year's opening doesn't count.
+    @Test func todaysRewindCardStaysFiveDaysAfterOpening() {
+        func hasRun(_ opened: String, on day: String) -> Bool {
+            RewindSeason.cardHasRun(year: 2026, opened: opened, on: JournalDay(day)!)
+        }
+        #expect(!hasRun("", on: "2026-12-20"))
+        #expect(!hasRun("2026|2026-12-13", on: "2026-12-13"))
+        #expect(!hasRun("2026|2026-12-13", on: "2026-12-17"))
+        #expect(hasRun("2026|2026-12-13", on: "2026-12-18"))
+        #expect(hasRun("2026|2026-12-30", on: "2027-01-04"))
+        #expect(!hasRun("2025|2025-12-13", on: "2026-12-20"))
+    }
+
     @Test func offersTheWritersOwnSentencesForLineOfTheYear() {
         let lines = year.lineCandidates().map(\.text)
         #expect(lines == ["I felt lucky to be there with her."])

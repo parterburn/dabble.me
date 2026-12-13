@@ -15,7 +15,11 @@ struct TodayView: View {
     /// Taps on the Today tab, over the app's life: the wordmark types itself out on every tenth.
     @AppStorage("today.tabTaps") private var tabTaps = 0
     /// The year whose Rewind card has been opened or swiped away on Today (it's shown until then).
+    /// The year whose Rewind card was swiped away.
     @AppStorage("today.rewindTapped") private var rewindTapped = 0
+    /// The year whose card was opened and the day it first was ("2026|2026-12-13"): the card
+    /// stays a few days more (`RewindSeason.cardDaysAfterOpening`).
+    @AppStorage("today.rewindOpened") private var rewindOpened = ""
     /// The Rewind year's writing days, looked up for its card (drawn on it, and it needs a few
     /// to have a Rewind).
     @State private var rewindDays: [Int: Set<String>] = [:]
@@ -65,6 +69,9 @@ struct TodayView: View {
                         if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
                             RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),
                                          isPro: model.me?.isPro == true) {
+                                // Opened: it stays (going at once was a jolt), for a few days.
+                                if !rewindOpened.hasPrefix("\(year)|"), let day = today.day { rewindOpened = "\(year)|\(day.iso)" }
+                            } dismiss: {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }
                             .plainRow()
@@ -461,12 +468,13 @@ struct TodayView: View {
     }
 
     /// Around the new year (December 10 to January 10) Today shows the year's Rewind as a card
-    /// above the day, until it's been opened or swiped away (a free account's opens a teaser
-    /// with the way to PRO). Its year, or nil the rest of the time. (Stats' year row opens any
+    /// above the day, until it's swiped away, or five days on from first being opened (a free
+    /// account's opens a teaser with the way to PRO). Its year, or nil the rest of the time. (Stats' year row opens any
     /// year's Rewind, any time, PRO.)
     private var rewindYear: Int? {
         guard let day = model.today?.day, RewindSeason.isHeadline(on: day),
-              let year = RewindSeason.year(on: day), year != rewindTapped else { return nil }
+              let year = RewindSeason.year(on: day), year != rewindTapped,
+              !RewindSeason.cardHasRun(year: year, opened: rewindOpened, on: day) else { return nil }
         return year
     }
 
