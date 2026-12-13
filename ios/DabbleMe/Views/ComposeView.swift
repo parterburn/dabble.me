@@ -415,8 +415,8 @@ struct ComposeView: View {
             .overlay(alignment: .bottom) {
                 if editor.isEmpty, !template.isEmpty, openRow == nil, autoTagNotice == nil, dictation.problem == nil {
                     templateTray
-                        // Right on the bar (the notices float higher, clear of the writing).
-                        .padding(.bottom, editor.barCover)
+                        // Just over the bar (the notices float higher, clear of the writing).
+                        .padding(.bottom, editor.barCover + 8)
                         .padding(.horizontal, 12)
                         .transition(.opacity)
                 }
