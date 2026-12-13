@@ -1,16 +1,15 @@
-Rewind on Today (December 10 to January 10)
-- Open Today. A green card now sits above today's date: the rewind icon and "2026 Rewind", "Tap to see how you journaled this year." and, with 20+ entries this year, the year's writing days as a strip of dots (solid where you wrote, faint where you didn't, fainter for days still to come). The top-right corner keeps its five dots.
-- Tap the card to open your Rewind. Close it and the card is gone for the year.
-- Or swipe the card left or right. A short drag springs back; a longer one or a flick slides it off, and it stays gone after relaunching.
-- With VoiceOver, the card has a Dismiss action.
-- The card shows once the year has 5 entries.
-- Free accounts get the card too. Tapping it shows the year's entries, words, biggest month and favorite day to write, what the full Rewind holds, and Unlock Your Full Rewind (opens your plan).
+Rewind: a better story
+- Open your Rewind (Today's green card, or Journal > Stats > Rewind). The loading page now shows the rewind icon beside "2026 Rewind".
+- With Apple Intelligence on, the Rewind is written again the first time you open it (it takes a little longer than before, then it's kept). It now reads the year a quarter at a time, from entries spread evenly across each quarter, so no month crowds out another.
+- New card, "How 2026 went": one line for each quarter of the year you wrote in (it shows when at least two quarters have a line).
+- The last card's "2026, in a few words" is now built from those quarter lines, so it should speak for the whole year and not just one busy month. Does it?
+- "Every photo from 2026" now comes before the last card. A tap on a photo goes on like a tap anywhere else. Hold a photo to peek at that day; tap the peek to open the entry.
+- Every Rewind now ends on the same card, with a See All Stats button (opens Journal > Stats). A tap anywhere else closes the Rewind.
+- Apple Intelligence off: every other card still shows, and the last card says what turning it on adds and where. To see it, turn off Apple Intelligence in Dabble Me's Settings and open the Rewind. On a device that can't run Apple Intelligence, the note doesn't show.
 
-Rewind loading
-- While your Rewind gets ready, the line under the title says "Rewinding the tape…" and then, with Apple Intelligence on, "Picking out the good parts…". It no longer explains what Apple Intelligence is doing.
+Rewind card on Today
+- Tap the card, look through your Rewind and close it: the card is still there. It stays for five days from the first time you open it. Swipe it left or right and it's gone for good, as before.
+- Inside the green 2026 Rewind card, the space under the dots is now a little larger than the space above the title, and there's more room between the card and today's date.
 
-Stats: Rewind any year, any time
-- The big Rewind card at the top of Stats is gone.
-- The year row now has a small green "Rewind" link on the right, next to new − and + zoom buttons. Tap Rewind to open that year's Rewind. Pick another year from the year menu, and Rewind opens that year instead. It shows for any year with at least 5 entries, at any time of year.
-- + zooms the day grid in a step at a time (month and weekday names, then bigger dots, then photos); − steps back out to the whole year. Pinching still works, and the buttons fade at either end.
-- The "61 entries • 18% of days" line now sits centered under the grid.
+Photos and Songs: the drag scroller
+- Journal > Photos and Journal > Songs now have the same scroller on the right edge as Entries. Scroll and the tab appears; drag it to jump to a month, or tap it for Jump to a Day. It shows once what's loaded spans three months or more.

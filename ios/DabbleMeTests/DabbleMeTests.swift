@@ -1091,6 +1091,43 @@ struct RewindTests {
         #expect(Rewind.capitalizedNames(in: "The list so far:\nThe puzzle\nCards with Sam") == ["Sam"], "A new line starts a sentence")
     }
 
+    /// What Apple Intelligence reads of a long run is spread from its first entry to its last, and
+    /// the year is read a quarter at a time: no stretch of it crowds out another.
+    @Test func readsTheYearEvenly() {
+        #expect(Rewind.spread(Array(1...12), limit: 4) == [1, 5, 8, 12])
+        #expect(Rewind.spread([1, 2, 3], limit: 4) == [1, 2, 3])
+        #expect(Rewind.spread(Array(1...9), limit: 1) == [1])
+        // (All of the sample year falls in January to March.)
+        #expect(year.chapters.map(\.quarter) == [1])
+        #expect(year.chapters.first?.entries.count == 5)
+        #expect(year.chapters.first?.name == "January to March")
+        #expect(RewindStory().isEmpty && !RewindStory(chapters: ["1": "A fort and a flight."]).isEmpty)
+    }
+
+    /// Opened from Today, the card stays five days (that day is the first), then goes; another
+    /// year's opening doesn't count.
+    @Test func todaysRewindCardStaysFiveDaysAfterOpening() {
+        func hasRun(_ opened: String, on day: String) -> Bool {
+            RewindSeason.cardHasRun(year: 2026, opened: opened, on: JournalDay(day)!)
+        }
+        #expect(!hasRun("", on: "2026-12-20"))
+        #expect(!hasRun("2026|2026-12-13", on: "2026-12-13"))
+        #expect(!hasRun("2026|2026-12-13", on: "2026-12-17"))
+        #expect(hasRun("2026|2026-12-13", on: "2026-12-18"))
+        #expect(hasRun("2026|2026-12-30", on: "2027-01-04"))
+        #expect(!hasRun("2025|2025-12-13", on: "2026-12-20"))
+    }
+
+    /// The model's few words come a phrase a line, quoted or listed as often as not.
+    @MainActor @Test func readsTheFewWordsAsOneLine() {
+        #expect(JournalIntelligence.fewWords("New job.\nPorch evenings.\nGrateful, mostly.") == "New job. Porch evenings. Grateful, mostly.")
+        #expect(JournalIntelligence.fewWords("\"Gate open. Boys outside.\"") == "Gate open. Boys outside.")
+        // Six phrases where three were asked for: the first, one from the middle and the last.
+        #expect(JournalIntelligence.fewWords("Quiet hours. Repeated attempts. Strength found. Porch evenings. Shared moments. Simple rituals.")
+            == "Quiet hours. Porch evenings. Simple rituals.")
+        #expect(JournalIntelligence.fewWords("Here are six words:\n- New job\n- Quiet weeks, shared treats") == "New job. Quiet weeks, shared treats.")
+    }
+
     @Test func offersTheWritersOwnSentencesForLineOfTheYear() {
         let lines = year.lineCandidates().map(\.text)
         #expect(lines == ["I felt lucky to be there with her."])

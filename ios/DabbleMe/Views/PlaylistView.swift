@@ -59,6 +59,7 @@ struct PlaylistView: View {
                     }
                 }
             } else {
+                ScrollViewReader { proxy in
                 List {
                     ForEach(months, id: \.key) { month in
                         Section {
@@ -84,6 +85,9 @@ struct PlaylistView: View {
                 // The month heading as tall as its line, no taller: the list's own minimum left
                 // more room under it than under the row's last song.
                 .environment(\.defaultMinListHeaderHeight, 0)
+                // The Journal's scrubber: drag to a month, tap for the calendar.
+                .entriesScrubber(entries, proxy: proxy)
+                }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -2493,7 +2493,7 @@ final class JournalViewsTests: XCTestCase {
 
     /// Today's corner: the last five days as dots for someone who's written in them, opening
     /// Stats at its top. Around the new year a Rewind card sits above the day (the corner keeps
-    /// its dots): a swipe either way puts it away, and tapped it opens the Rewind and goes too.
+    /// its dots): a swipe either way puts it away for good; tapped, it opens the Rewind and stays (for five days).
     func testTodayShowsTheRewindCardAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
         var app = launch()
@@ -2537,7 +2537,7 @@ final class JournalViewsTests: XCTestCase {
         card.swipeRight()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped right puts it away too")
         app.terminate()
-        // Tapped: the Rewind opens, and once it's closed the card's gone.
+        // Tapped: the Rewind opens, and once it's closed the card's still there.
         app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"])
         card = app.buttons["\(year) Rewind"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
@@ -2546,7 +2546,9 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 30), "The Rewind opens")
         snap("today-rewind-loading")
         close.tap()
-        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Opened once: the card's gone")
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Opened: the card stays")
+        sleep(1)
+        XCTAssertTrue(card.exists, "And doesn't slip away a moment later")
     }
 
     /// Stats' year row offers the year's Rewind: it opens full screen and is tapped through like a
@@ -2565,7 +2567,7 @@ final class JournalViewsTests: XCTestCase {
         let cover = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Here’s what you wrote down.")).firstMatch
         XCTAssertTrue(cover.waitForExistence(timeout: 300), "The cover comes up")
         snap("rewind-1")
-        // Near the top, clear of the last card's photos (which open their days).
+        // Near the top, clear of the last card's See All Stats.
         let forward = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.14))
         forward.tap()
         XCTAssertTrue(app.staticTexts["You showed up"].waitForExistence(timeout: 5))
@@ -2578,13 +2580,18 @@ final class JournalViewsTests: XCTestCase {
         // On through the rest; a tap on the last card closes it, back to Stats.
         var cards = 2
         let close = app.buttons["Close"] // the Rewind's X: there while it's open
+        let stats = app.buttons["See All Stats"] // on the last card
+        var endedOnStats = false
         while close.exists, cards < 16 {
+            // (A tap on a photo of "Every photo" goes on too: only a hold previews its day.)
+            endedOnStats = stats.exists
             forward.tap()
             cards += 1
             sleep(2) // photos come in
             if close.exists { snap("rewind-\(cards)") }
         }
         XCTAssertFalse(close.exists, "Tapping on from the last card closes the Rewind")
+        XCTAssertTrue(endedOnStats, "The last card offers Stats")
         XCTAssertTrue(card.isHittable)
         XCTAssertGreaterThan(cards, 5)
         XCTAssertFalse(app.buttons["Start Over"].exists)
