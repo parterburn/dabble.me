@@ -1,23 +1,16 @@
-The Journal's views move to Liquid Glass pills at the bottom, the tab bar is icons only, and the Journal and entries hide every button, tab bar included, while you read down.
+Follow-up to the Journal's new bottom pills, from TestFlight feedback.
 
-Journal
-- There's no title bar and no "me" mark. Entries, Photos, Songs and Stats are pills at the bottom, just above the tab bar, with + (New Entry) floating to their right.
-- Touch and hold +: a menu of your templates (Settings > Entry Templates). Pick one and the new entry starts with it. A tap is still a blank new entry.
-- Songs shows only if an entry has a Spotify song. Tap each pill: the olive thumb slides to it.
-- Scroll down in Entries, Photos, Songs or Stats: the pills, + and tab bar slide away, leaving only the content. Scroll up a little and they come back. Back at the top, they're always there.
-- Tap the Journal tab again: back to Entries, then to the top. Jump to a Day: tap the timeline scrubber on the right edge.
-- At the largest text sizes on iPhone, the pills switch to icons.
+Journal pills
+- The selected pill is quieter: olive text on a soft grey capsule, like the selected tab in the tab bar, instead of a solid olive pill.
+- The pills always show their names (Entries, Photos, Songs, Stats), never icons, at any text size. On a narrow phone or with large text they shrink slightly to fit beside the +.
+- Scroll down: the pills and + now disappear as quickly as the tab bar, sliding down with it rather than fading out after it. Scroll up: they come back together.
+- Tap Stats, including right after a flick in Entries or Photos: the pills should stay put while Stats loads, not drop away and pop back.
+
+Dictation's Custom Vocabulary
+- Settings > Dictation: your words now show as chips with an ×, like Past Entry Filters. Add one in the field below them (Return adds it and keeps the keyboard up); tap × to remove one.
+- From Your Hashtags: the same chips in grey, with no ×, since they come from your journal.
+
+Still worth a look from the last build
+- Hold +: a menu of your templates.
 - Songs: the space above each entry and below its last song should look even.
-
-Tab bar
-- On iPhone the tabs are icons only. With VoiceOver on, each still says Today, Journal, Search or Settings.
-- On iPad and Mac the tabs keep their names.
-
-Entry
-- Scroll down through an entry: the back and edit buttons, the ← Calendar → pills and the tab bar slide away together (on iPad, the tab bar stays while an entry is open beside the list). Scroll up and they come back. They should no longer pop in and out as the end of the entry passes.
-- Scroll all the way to the bottom and stop: the pills come back, so you can step to the next day.
-- On This Day: each entry keeps its "Month Year • N years ago" heading, but nothing pins under the bar any more. Scroll a long On This Day quickly: it should be smooth.
-- The bar still says On This Day once you've scrolled into it and scroll back up.
-
-Past Entry Filters
-- Settings > Reminders > Past Entry Filters: each word you leave out is now a chip with its own ×. Type a word and tap Add, press Return or type a comma to add it. Your existing words should show as chips.
+- Settings > Reminders > Past Entry Filters: words as chips with an ×.

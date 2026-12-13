@@ -121,7 +121,7 @@ struct PastEntriesView: View {
                         let words = Self.words(in: schedule.pastFilter)
                         if !words.isEmpty {
                             FlowLayout(spacing: 8) {
-                                ForEach(words, id: \.self) { word in wordChip(word) }
+                                ForEach(words, id: \.self) { word in WordChip(word: word) { remove(word) } }
                             }
                             .padding(.vertical, 6)
                             .disabled(!schedule.canChooseDays)
@@ -183,31 +183,6 @@ struct PastEntriesView: View {
     /// The words in the account's comma-separated filter, as typed (empty ones dropped).
     static func words(in filter: String) -> [String] {
         filter.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
-
-    private func wordChip(_ word: String) -> some View {
-        HStack(spacing: 6) {
-            Text(word)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.tint)
-                .lineLimit(1)
-            Button { remove(word) } label: {
-                appIcon("slab-close")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 10, height: 10)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Remove \(word)")
-        }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color.accentColor.opacity(0.12)))
-        .accessibilityElement(children: .contain)
     }
 
     /// Adds what's typed (each part, when it holds commas), leaving out a word already there.

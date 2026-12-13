@@ -144,7 +144,7 @@ describe EmailProcessor do
         to: [{ token: user.user_key, host: ENV['SMTP_DOMAIN'], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
         body: "Second email"
       )
-      raced = FactoryBot.create(:entry, user: user, date: Time.zone.today, body: "<p>First email</p>")
+      raced = FactoryBot.create(:entry, user: user, date: Time.now.in_time_zone(user.send_timezone).to_date, body: "<p>First email</p>")
       # Both saves passed the validation's look; only the index stops the second.
       allow_any_instance_of(User).to receive(:existing_entry).and_return(nil)
       allow_any_instance_of(Entry).to receive(:one_entry_per_day)
