@@ -773,15 +773,18 @@ struct RewindBanner: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     // The tape deck's rewind leading the title.
-                    HStack(alignment: .center, spacing: 10) {
+                    // The title as big as Today's wordmark above it (Paul).
+                    HStack(alignment: .center, spacing: 8) {
                         appIcon("slab-backward")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 26, height: 26)
+                            .frame(width: 20, height: 20)
                         Text("\(String(year)) Rewind")
-                            .font(.custom("InstrumentSerif-Regular", size: 40))
+                            .font(.custom("InstrumentSerif-Regular", size: 28))
                     }
-                    Text("Your year, \(days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries") of it.")
+                    // What a tap does (the Rewind itself has the counts). In January the year is
+                    // last year.
+                    Text(String(year) == today.year ? "Tap to see how you journaled this year." : "Tap to see how you journaled in \(String(year)).")
                         .font(.subheadline)
                         .opacity(0.9)
                 }
