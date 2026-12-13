@@ -801,7 +801,9 @@ struct RewindCard: View {
                     .scaledToFit()
                     .frame(width: 26, height: 26)
             }
-            .foregroundStyle(.white)
+            // The color the filled buttons use on the accent: white on the light theme's olive,
+            // dark on the dark theme's pale sage (white there was hard to read).
+            .foregroundStyle(Color("OnAccent"))
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)

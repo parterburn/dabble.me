@@ -1,6 +1,9 @@
 Past Entry Filters
 - Settings > Reminders > Past Entry Filters: type a word and tap Return. It becomes a chip and the keyboard stays up, so you can type the next word straight away (before, Return closed the keyboard). A comma still adds the word too.
 
+Stats in dark mode
+- The 2026 Rewind card at the top of Stats now has dark text on its pale green, like the Write Today's Entry button. Before, its white text was hard to read in dark mode.
+
 Today
 - Scroll to the bottom of On This Day (or a Rewind): no stray line under the last entry. Between several memories the line above each date stays, as in the Journal.
 
