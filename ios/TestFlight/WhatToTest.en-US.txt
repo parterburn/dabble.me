@@ -1,3 +1,6 @@
+Today
+- Scroll to the bottom of On This Day (or a Rewind): no stray line under the last entry. Between several memories the line above each date stays, as in the Journal.
+
 Follow-up to the Journal's new bottom pills, from TestFlight feedback.
 
 Journal pills
