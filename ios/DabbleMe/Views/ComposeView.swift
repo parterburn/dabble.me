@@ -409,23 +409,14 @@ struct ComposeView: View {
         // The bar's icons are olive, not black: there are a lot of them, next to the writing.
         RichTextEditor(model: editor, leading: barLeading, trailing: barTrailing, trailingEnd: barTrailingEnd,
                        barKey: barKey,
-                       row: openRow)
-            // The empty page's template, in a tray just over the bar: its name, its headings, and
-            // Use (a swipe right across the page does the same). Gone once anything's written.
+                       row: openRow ?? (trayInBar ? trayRow : nil),
+                       rowBackdrop: openRow != nil)
+            // With the keyboard down on an iPhone the bar's gone with it: the tray waits at the
+            // page's foot instead (nothing to measure, nothing covering it).
             .overlay(alignment: .bottom) {
-                // Not until the bar's spot is measured for good: on open the keyboard is still
-                // arriving, and the tray would show too high, then slide down.
-                if editor.isEmpty, editor.barSettled, !template.isEmpty, openRow == nil,
-                   autoTagNotice == nil, dictation.problem == nil {
-                    templateTray
-                        // Just over the bar (the notices float higher, clear of the writing).
-                        .padding(.bottom, editor.barCover + 8)
-                        .padding(.horizontal, 12)
-                        .transition(.opacity)
-                }
+                if !trayInBar, openRow == nil, let trayRow { trayRow.transition(.opacity) }
             }
-            .animation(.easeOut(duration: 0.2), value: editor.isEmpty)
-            .animation(.easeOut(duration: 0.2), value: editor.barSettled)
+            .animation(.easeOut(duration: 0.2), value: trayInBar)
             // Low in the page, over the bar: clear of the entry's first lines.
             .overlay(alignment: .bottom) {
                 if let autoTagNotice {
@@ -579,6 +570,17 @@ struct ComposeView: View {
         }
         // A little space between the row and the buttons under it.
         return row.map { row in AnyView(VStack(spacing: 0) { Divider(); row }.padding(.bottom, 8)) }
+    }
+
+    /// The empty page's template, in a tray just over the bar's buttons: its name, its headings,
+    /// and Use (a swipe right across the page does the same). It rides in the bar like the rows,
+    /// so it moves with the keyboard and is in place from the first frame. Gone once anything's
+    /// written, and while a row or a notice is open.
+    private var trayInBar: Bool { editor.isFocused || EditorHost.barIsInPage }
+
+    private var trayRow: AnyView? {
+        guard editor.isEmpty, !template.isEmpty, autoTagNotice == nil, dictation.problem == nil else { return nil }
+        return AnyView(templateTray.padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8))
     }
 
     /// The photo picker's selection: the library photos only. Camera photos keep their places (and

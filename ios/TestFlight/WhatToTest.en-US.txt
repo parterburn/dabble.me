@@ -7,7 +7,7 @@ Journal pills
 New entry with a template
 - The empty page is back to its plain question. Your template waits in a tray just above the format buttons: its name, its headings on one line, and Use →. Tap Use (or swipe right on the page) to put it in.
 - With two or more templates, Change ▾ lists them; pick one to put it in.
-- Opening a new entry: the tray fades in already in place once the keyboard is up, with no slide down from too high.
+- Opening a new entry: the tray rides up with the keyboard, attached to the format buttons, and never starts too high and slides down. With the keyboard down it waits at the bottom of the page.
 - The tray goes once you type, and steps aside while the lightbulb, dictation or a hashtag row is open.
 
 Today
