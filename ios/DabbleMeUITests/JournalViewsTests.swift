@@ -1664,10 +1664,10 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", year)).firstMatch.exists, "The list is in the year the scrubber says")
     }
 
-    /// Around the new year Today's corner names the Rewind for everyone: with no entries yet it
-    /// leads to what a Rewind takes, and on a free account to the page that says it's part of
-    /// PRO. TEST_RUNNER_DABBLE_EMPTY_TOKEN and _FREE_TOKEN.
-    func testRewindIsNamedForEmptyAndFreeAccounts() throws {
+    /// Around the new year Today's Rewind card is PRO and needs a few entries in the year: an
+    /// empty account and a free one don't get it (the free plan's Stats page still names it).
+    /// TEST_RUNNER_DABBLE_EMPTY_TOKEN and _FREE_TOKEN.
+    func testRewindCardIsNotShownToEmptyAndFreeAccounts() throws {
         let env = ProcessInfo.processInfo.environment
         guard let empty = env["DABBLE_EMPTY_TOKEN"], let free = env["DABBLE_FREE_TOKEN"] else { throw XCTSkip("Needs the empty and free tokens") }
         let year = Calendar.current.component(.year, from: .now)
@@ -1676,15 +1676,15 @@ final class JournalViewsTests: XCTestCase {
             app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
                                    "-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"]
             app.launch()
-            let rewind = app.buttons["\(year) Rewind"]
-            XCTAssertTrue(rewind.waitForExistence(timeout: 20), "Named in Today's corner (\(name))")
-            rewind.tap()
-            let said = name == "free"
-                ? app.staticTexts["\(year) Rewind and Stats are PRO features"]
-                : app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Your Rewind will be ready with")).firstMatch
-            XCTAssertTrue(said.waitForExistence(timeout: 15), "Stats says what it takes (\(name))")
-            sleep(1)
-            snap("rewind-stats-\(name)")
+            XCTAssertTrue(tab(app, "Today").waitForExistence(timeout: 20))
+            sleep(6) // Today loads and the year's entries are counted
+            XCTAssertFalse(app.buttons["\(year) Rewind"].exists, "No Rewind card on Today (\(name))")
+            snap("rewind-today-\(name)")
+            if name == "free" {
+                tab(app, "Journal").tap()
+                switchJournal(app, from: "Journal", to: "Stats")
+                XCTAssertTrue(app.staticTexts["\(year) Rewind and Stats are PRO features"].waitForExistence(timeout: 15), "Stats says it's PRO")
+            }
             app.terminate()
         }
     }
@@ -2487,10 +2487,10 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(write.waitForExistence(timeout: 15), "Today is unwritten again")
     }
 
-    /// Today's corner: the last five days as dots for someone who's written in them, and the
-    /// year's Rewind by name around the new year, until it's been tapped. Either way it opens
-    /// Stats, at its top.
-    func testTodayCornerNamesTheRewindAroundTheNewYear() throws {
+    /// Today's corner: the last five days as dots for someone who's written in them, opening
+    /// Stats at its top. Around the new year a Rewind card sits above the day (the corner keeps
+    /// its dots): a swipe either way puts it away, and tapped it opens the Rewind and goes too.
+    func testTodayShowsTheRewindCardAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
         var app = launch()
         // (Its label is the journal's count; the dots are what's drawn.)
@@ -2511,31 +2511,51 @@ final class JournalViewsTests: XCTestCase {
         snap("stats-from-today-corner")
         app.terminate()
 
-        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES", "-stats.heatmapZoom", "13"])
-        let rewind = app.buttons["\(year) Rewind"]
-        XCTAssertTrue(rewind.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists)
-        snap("today-corner-rewind")
-        rewind.tap()
-        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
-        XCTAssertTrue(app.buttons["\(year) Rewind"].waitForExistence(timeout: 15), "With the Rewind at its top")
-        // Tapped once: back on Today the corner's its usual self.
-        tab(app, "Today").tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["\(year) Rewind"].exists)
+        // Around the new year: the card above the day, and the corner as it was.
+        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"])
+        var card = app.buttons["\(year) Rewind"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists, "The corner keeps its dots")
+        snap("today-rewind-card")
+        // Swiped away (either way): gone, and still gone next launch.
+        card.swipeLeft()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped away")
+        app.terminate()
+        app = launch(["-DabbleDebugRewindYear", String(year)])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.waitForExistence(timeout: 15))
+        sleep(3)
+        XCTAssertFalse(app.buttons["\(year) Rewind"].exists, "Still dismissed")
+        app.terminate()
+        // The other way puts it away too.
+        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"])
+        card = app.buttons["\(year) Rewind"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.swipeRight()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped right puts it away too")
+        app.terminate()
+        // Tapped: the Rewind opens, and once it's closed the card's gone.
+        app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"])
+        card = app.buttons["\(year) Rewind"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.tap()
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30), "The Rewind opens")
+        snap("today-rewind-loading")
+        close.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Opened once: the card's gone")
     }
 
-    /// Stats offers the year's Rewind in its season: it opens full screen and is tapped through
-    /// like a story, back a card and on to the end, where one more tap closes it.
+    /// Stats' year row offers the year's Rewind: it opens full screen and is tapped through like a
+    /// story, back a card and on to the end, where one more tap closes it.
     func testRewindOpensFromStatsAndPagesThrough() throws {
         let year = Calendar.current.component(.year, from: .now)
         // (Stand-in photos: the demo's own need storage the test server may not have.)
         let app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugRewindPhotos", "YES"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
-        let card = app.buttons["\(year) Rewind"]
+        let card = app.buttons["StatsRewind"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
-        snap("rewind-card")
+        snap("rewind-stats-row")
         card.tap()
         // The year is read (and, with Apple Intelligence, a few lines written) before the cover.
         let cover = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Here’s what you wrote down.")).firstMatch

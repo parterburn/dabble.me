@@ -5,8 +5,8 @@ import SwiftUI
 /// the last card closes it). Counts, the
 /// people and places named, songs, hashtags and photos are worked out on the device; with Apple
 /// Intelligence on, a few lines are written there too (what the biggest month held, a phrase for
-/// each person, the line of the year, the year in a few words) and kept for next time. Offered
-/// from Stats in its season (`RewindSeason`), PRO.
+/// each person, the line of the year, the year in a few words) and kept for next time. PRO:
+/// opened from Stats' year row (any year, any time) and, around the new year, Today's card.
 struct RewindView: View {
     let year: Int
     @Environment(AppModel.self) private var model
@@ -51,7 +51,7 @@ struct RewindView: View {
                     ProgressView(value: progress)
                         .tint(Color("AccentColor"))
                         .frame(width: 180)
-                    Text(isWriting ? "Apple Intelligence is writing a few lines on your device…" : "Reading your year…")
+                    Text(isWriting ? "Picking out the good parts…" : "Rewinding the tape…")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Tone.paper.text.opacity(0.7))
@@ -751,58 +751,44 @@ private struct YearDots: View {
     }
 }
 
-/// Stats' way in, in the Rewind's season (PRO): the year's Rewind once it has enough entries,
-/// and before that, how many more it takes.
-struct RewindCard: View {
-    let stats: JournalStats
+/// Today's card for the year's Rewind around the new year (`RewindSeason.isHeadline`): olive,
+/// with the tape deck's rewind where another card would have an arrow, and the year's writing
+/// days as a strip of dots under it. Tapped, it opens the Rewind; swiped off either side, it's
+/// dismissed. Either way it's gone until next season.
+struct RewindBanner: View {
+    let year: Int
+    /// The year's days with an entry (YYYY-MM-DD).
+    let days: Set<String>
     let today: JournalDay
-    @Environment(AppModel.self) private var model
-    /// The Rewind year's entries (this year's from the stats; last year's, in January, looked up).
-    @State private var lastYearCount: Int?
+    /// Opened (on letting the Rewind go) or swiped away.
+    let dismiss: () -> Void
     @State private var showing = false
-
-    private var year: Int? { RewindSeason.year(on: today) }
-    private var count: Int? {
-        guard let year else { return nil }
-        return String(year) == today.year ? stats.entriesThisYear : lastYearCount
-    }
+    @State private var offset: CGFloat = 0
+    @State private var width: CGFloat = 0
+    @State private var swiped = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // (PRO: a free account's Stats is the page that says what PRO has, the Rewind included.)
-        if let year, model.me?.isPro == true {
-            Group {
-                if let count {
-                    if count >= RewindSeason.minimumEntries { ready(year) } else { soon(year, needs: RewindSeason.minimumEntries - count) }
-                }
-            }
-            // (Counted again when the journal's total moves: an entry written for last year.)
-            .task(id: "\(year)|\(stats.totalEntries)") {
-                guard String(year) != today.year else { return }
-                if let count = (try? await model.writingDays(year: year))?.count { lastYearCount = count }
-            }
-            .fullScreenCover(isPresented: $showing) { RewindView(year: year) }
-        }
-    }
-
-    private func ready(_ year: Int) -> some View {
         Button { showing = true } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(String(year)) Rewind")
-                        .font(.custom("InstrumentSerif-Regular", size: 40))
-                    Text("Look back on the year you wrote down.")
-                        .font(.subheadline)
-                        .opacity(0.9)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(String(year)) Rewind")
+                            .font(.custom("InstrumentSerif-Regular", size: 40))
+                        Text("Your year, \(days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries") of it.")
+                            .font(.subheadline)
+                            .opacity(0.9)
+                    }
+                    Spacer(minLength: 8)
+                    appIcon("slab-backward")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 26, height: 26)
                 }
-                Spacer(minLength: 8)
-                // Rewind, as on a tape deck, where another card would have an arrow.
-                appIcon("slab-backward")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 26, height: 26)
+                YearStrip(year: year, days: days, through: today)
             }
             // The color the filled buttons use on the accent: white on the light theme's olive,
-            // dark on the dark theme's pale sage (white there was hard to read).
+            // dark on the dark theme's pale sage.
             .foregroundStyle(Color("OnAccent"))
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -811,28 +797,78 @@ struct RewindCard: View {
             .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .offset(x: offset)
+        .opacity(width > 0 ? 1 - min(abs(offset) / width, 1) * 0.6 : 1)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        // Sideways only (a drag that's mostly up or down is the list scrolling): past a third
+        // of the way, or flicked, it slides off that side; otherwise it springs back.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 14)
+                .onChanged { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) || offset != 0 else { return }
+                    offset = value.translation.width
+                }
+                .onEnded { value in
+                    guard offset != 0 else { return }
+                    let flung = abs(value.predictedEndTranslation.width) > max(width, 1) * 0.7
+                    if abs(offset) > max(width, 1) / 3 || flung {
+                        swipeAway(to: (flung ? value.predictedEndTranslation.width : offset) < 0 ? -1 : 1)
+                    } else {
+                        withAnimation(.snappy(duration: 0.25)) { offset = 0 }
+                    }
+                }
+        )
+        .sensoryFeedback(.impact(weight: .light), trigger: swiped)
+        .fullScreenCover(isPresented: $showing, onDismiss: dismiss) { RewindView(year: year) }
         .accessibilityLabel("\(String(year)) Rewind")
         .accessibilityHint("Opens a look back on your year")
+        .accessibilityAction(named: "Dismiss") { dismiss() }
     }
 
-    private func soon(_ year: Int, needs: Int) -> some View {
-        note(year, "Your Rewind will be ready with \(needs == 1 ? "1 more entry" : "\(needs) more entries").")
-    }
-
-    /// The Rewind's card when there isn't one to open: its name and why not yet.
-    private func note(_ year: Int, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(String(year)) Rewind")
-                .font(.custom("InstrumentSerif-Regular", size: 32))
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+    private func swipeAway(to side: CGFloat) {
+        swiped = true
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
+            offset = side * (width + 40)
+        } completion: {
+            dismiss()
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color("Paper"), in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
-        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A year as dots, a week to a column (Sunday at the top), in the color around it: a written day
+/// solid, one gone by unwritten faint, and days still to come fainter still. Drawn in one canvas
+/// (366 views would be a lot for a card), as wide as it's given.
+private struct YearStrip: View {
+    let year: Int
+    let days: Set<String>
+    let through: JournalDay
+
+    /// Day of the week of January 1 (0 is Sunday), and the year's length.
+    private var lead: Int {
+        let y = year - 1
+        return ((y + y / 4 - y / 100 + y / 400 + 1) % 7 + 7) % 7
+    }
+    private var length: Int { (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 366 : 365 }
+    private var columns: Int { (lead + length + 6) / 7 }
+
+    var body: some View {
+        Canvas { context, size in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return }
+            let pitch = size.width / CGFloat(columns)
+            let dot = pitch * 0.78
+            for index in 0..<length {
+                guard let date = calendar.date(byAdding: .day, value: index, to: start) else { continue }
+                let day = JournalDay(localDate: date, calendar: calendar)
+                let slot = index + lead
+                let rect = CGRect(x: CGFloat(slot / 7) * pitch + (pitch - dot) / 2,
+                                  y: CGFloat(slot % 7) * pitch + (pitch - dot) / 2, width: dot, height: dot)
+                let opacity = days.contains(day.iso) ? 1 : day > through ? 0.08 : 0.22
+                context.fill(Path(ellipseIn: rect), with: .color(Color("OnAccent").opacity(opacity)))
+            }
+        }
+        .aspectRatio(CGFloat(columns) / 7, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 }

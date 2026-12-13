@@ -14,8 +14,11 @@ struct TodayView: View {
     @State private var retypes = 0
     /// Taps on the Today tab, over the app's life: the wordmark types itself out on every tenth.
     @AppStorage("today.tabTaps") private var tabTaps = 0
-    /// The year whose Rewind has been opened from Today's corner (it's named there until then).
+    /// The year whose Rewind card has been opened or swiped away on Today (it's shown until then).
     @AppStorage("today.rewindTapped") private var rewindTapped = 0
+    /// The Rewind year's writing days, looked up for its card (drawn on it, and it needs a few
+    /// to have a Rewind).
+    @State private var rewindDays: [Int: Set<String>] = [:]
     private static let tapsBetweenTyping = 10
     @State private var isRetyping = false
     @AppStorage(ShakeSetting.storageKey) private var shakeForRandomEntry = true
@@ -51,13 +54,22 @@ struct TodayView: View {
                                 .onTapGesture { retypeWordmark() }
                                 .sensoryFeedback(.impact(weight: .light), trigger: retypes)
                             Spacer(minLength: 8)
-                            // Nothing to count yet: no "0 entries" (but the Rewind's named all the same).
-                            if let count = model.me?.entryCount, count > 0 || rewindYear != nil {
+                            // Nothing to count yet: no "0 entries".
+                            if let count = model.me?.entryCount, count > 0 {
                                 entryCountButton(count)
                             }
                         }
                         .id(TodayFocus.top.anchor)
                         .plainRow()
+                        // Around the new year: the year's Rewind, above the day.
+                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
+                            RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now)) {
+                                withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
+                            }
+                            .plainRow()
+                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
+                            .transition(.opacity)
+                        }
                         // Today's date titles the day's section. No year: it's always today.
                         // Once today's written, a pencil at the far right edits it (PRO).
                         HStack(spacing: 8) {
@@ -105,6 +117,11 @@ struct TodayView: View {
                     _ = await pause
                 }
                 .timelinePinsDates()
+                // (Counted again when the journal's total moves: an entry written for that year.)
+                .task(id: "\(rewindYear ?? 0)|\(model.me?.entryCount ?? 0)") {
+                    guard let year = rewindYear, let days = try? await model.writingDays(year: year) else { return }
+                    rewindDays[year] = Set(days)
+                }
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
                 .entryActionSheets(actions) { path.append(EntryRoute(id: $0)) }
@@ -437,12 +454,11 @@ struct TodayView: View {
         .accessibilityLabel("Edit Today's Entry")
     }
 
-    /// Around the new year (December 15 to January 15) the corner names the year's Rewind, for
-    /// everyone: Stats opens with it at its top, or (a free account, a year with too few
-    /// entries) with what it takes to have one. Once it's been tapped here, the corner's its
-    /// usual self again. Its year, or nil the rest of the time.
+    /// Around the new year (December 10 to January 10) Today shows the year's Rewind as a card
+    /// above the day (PRO), until it's been opened or swiped away. Its year, or nil the rest of
+    /// the time. (Stats' year row opens any year's Rewind, any time.)
     private var rewindYear: Int? {
-        guard let day = model.today?.day, RewindSeason.isHeadline(on: day),
+        guard model.me?.isPro == true, let day = model.today?.day, RewindSeason.isHeadline(on: day),
               let year = RewindSeason.year(on: day), year != rewindTapped else { return nil }
         return year
     }
@@ -450,23 +466,15 @@ struct TodayView: View {
     /// Today's corner, which opens Stats: the last five days as marks (filled where written, an
     /// open ring where not) for someone who's written in them; otherwise how many entries the
     /// journal holds ("1,204 entries"), which is also what shows until the days are known.
-    /// Around the new year, "⏪ 2026 Rewind" until it's been tapped.
     private func entryCountButton(_ count: Int) -> some View {
         let days = model.lastFiveDays
         let showsDots = days?.contains(true) == true
         return Button {
-            if let rewindYear { rewindTapped = rewindYear }
             model.selectedTab = .journal
             model.statsRequest += 1
         } label: {
             HStack(spacing: 5) {
-                if let rewindYear {
-                    appIcon("slab-backward")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 17, height: 17)
-                    Text(verbatim: "\(rewindYear) Rewind")
-                } else if showsDots, let days {
+                if showsDots, let days {
                     LastFiveDays(days: days, size: 9)
                         .padding(.vertical, 5)
                 } else {
@@ -483,9 +491,9 @@ struct TodayView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: rewindYear.map { "\($0) Rewind" } ?? (count == 1 ? "1 entry" : "\(count) entries")))
-        .accessibilityValue(rewindYear == nil ? days.map(LastFiveDays.sentence) ?? "" : "")
-        .accessibilityHint(rewindYear == nil ? "Shows your stats" : "Shows your stats and your Rewind")
+        .accessibilityLabel(Text(verbatim: count == 1 ? "1 entry" : "\(count) entries"))
+        .accessibilityValue(days.map(LastFiveDays.sentence) ?? "")
+        .accessibilityHint("Shows your stats")
     }
 
     /// On This Day when there's something from this exact date in past years; otherwise a Rewind
