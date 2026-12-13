@@ -25,7 +25,7 @@ class SpotifyCatalog
   def self.find(artist:, title:)
     artist = artist.to_s.squish
     title = title.to_s.squish
-    return if artist.blank? || title.blank? || !configured?
+    return if normalized(artist).blank? || normalized(title).blank? || !configured?
 
     Rails.cache.fetch(["spotify_catalog/find", normalized(artist), normalized(title)], expires_in: 1.day, skip_nil: true) do
       search(artist, title)
@@ -36,12 +36,13 @@ class SpotifyCatalog
   # credits or punctuation: "Beyoncé" and "Beyonce", "Hey Jude - Remastered 2015" and
   # "Hey Jude" read the same.
   def self.normalized(text)
-    text = I18n.transliterate(text.to_s.unicode_normalize(:nfkc)).downcase
+    # (Accents come off; other scripts stay: "봄날" and "불타오르네" are different songs.)
+    text = text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").unicode_normalize(:nfkc).downcase
     text = text.gsub(/\s*[(\[][^)\]]*[)\]]/, " ")
     text = text.sub(/\s+-\s+.*\z/, "")
     text = text.sub(/\s+(?:feat\.?|ft\.?|featuring)\s+.*\z/, "")
     text = text.gsub("&", " and ")
-    text.gsub(/[^a-z0-9]+/, " ").squish
+    text.gsub(/[^\p{L}\p{N}]+/, " ").squish
   end
 
   # Every artist Apple names is on Spotify's track ("Artist A & Artist B" against [A, B]), or

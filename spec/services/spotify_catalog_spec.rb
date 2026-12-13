@@ -49,6 +49,16 @@ RSpec.describe SpotifyCatalog do
       expect(described_class.find(artist: "Beyonce & JAY-Z", title: "Crazy in Love")&.spotify_id).to eq("cl")
     end
 
+    it "keeps names in other scripts apart" do
+      expect(described_class.normalized("봄날")).to eq("봄날")
+      expect(described_class.normalized("불타오르네 (FIRE)")).to eq("불타오르네")
+      expect(described_class.normalized("Beyoncé")).to eq("beyonce")
+      stub_search(item("fire", "불타오르네", "BTS"), item("spring", "봄날", "BTS"))
+      expect(described_class.find(artist: "방탄소년단 BTS", title: "봄날")).to be_nil
+      expect(described_class.find(artist: "BTS", title: "봄날")&.spotify_id).to eq("spring")
+      expect(described_class.find(artist: "BTS", title: "불타오르네")&.spotify_id).to eq("fire")
+    end
+
     it "gives no link for a near miss" do
       stub_search(item("cover", "Bloom", "Some Cover Band"), item("other", "Bloom Again", "The Paper Kites"))
       expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
