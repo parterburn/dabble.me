@@ -10,7 +10,9 @@ struct EntryTemplatesView: View {
     @State private var library: [LibraryTemplate] = []
 
     var body: some View {
-        List {
+        // A Form with a plain swipe to delete, as Dictation's Custom Vocabulary. Edit (with two
+        // or more) is only for reordering.
+        Form {
             Section {
                 ForEach(templates) { template in
                     PaneLink {

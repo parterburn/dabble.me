@@ -24,11 +24,13 @@ class EntryTemplateLibrary
     all.find { |item| item.key == key }
   end
 
-  # "**Heading**" lines are bold, other lines plain, an empty line is room to write. The runs
+  # "**Heading**" lines are bold, other lines plain, an empty line is room to write: two empty
+  # lines in the template, so what's written there doesn't run into the next heading. The runs
   # are what the app's editor types: one text run per stretch of formatting, newlines included.
   def self.runs_from_body(body)
-    # Ending in an empty line, so the last heading has room to write under it too.
-    lines = body.to_s.sub(/\n+\z/, "").split("\n", -1) + ["", ""]
+    lines = body.to_s.sub(/\n+\z/, "").split("\n", -1).flat_map { |line| line.empty? ? ["", ""] : [line] }
+    # Ending in that room too, so the last heading has it as well.
+    lines += ["", "", ""]
     last = lines.size - 1
     runs = lines.each_with_index.flat_map { |line, index| line_runs(line, index < last ? "\n" : "") }
     join_plain(runs.reject { |run| run["text"].empty? })
