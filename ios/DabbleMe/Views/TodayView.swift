@@ -568,13 +568,16 @@ struct TodayView: View {
         }
         // One section per memory, so its date sticks at the top while you scroll through it.
         ForEach(today.onThisDay) { memory in
+            let isLast = memory.id == today.onThisDay.last?.id
             Section {
                 row(memory)
                     .id(TodayFocus.entry(memory.id).anchor)
                     .timelineRowLayout()
-                    // The last one ends Today: no line under it with nothing after. (Between
-                    // memories the line stays, above the next one's date, as in the Journal.)
-                    .listRowSeparator(memory.id == today.onThisDay.last?.id ? .hidden : .automatic, edges: .bottom)
+                    // A line between memories, as between the Journal's entries, and none under the
+                    // last. Drawn here: a plain list leaves out the line under a section's last row,
+                    // and each memory is a section of its own.
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(MemoryDivider(shown: !isLast))
             } header: {
                 MonthHeader(title: Self.memoryTitle(memory), isDay: true)
             }
@@ -609,6 +612,21 @@ private extension View {
     func plainRow() -> some View {
         listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+    }
+}
+
+/// A row's background with a line along its bottom, edge to edge, in the list's separator
+/// color: the line between On This Day's memories.
+private struct MemoryDivider: View {
+    let shown: Bool
+    var body: some View {
+        Color.clear.overlay(alignment: .bottom) {
+            if shown {
+                Rectangle()
+                    .fill(Color(uiColor: .separator))
+                    .frame(height: 1) // as thick as the Journal's separators
+            }
+        }
     }
 }
 

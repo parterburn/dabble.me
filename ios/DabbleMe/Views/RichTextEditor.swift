@@ -345,6 +345,8 @@ final class RichTextEditorModel {
         let text = (textView?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         isEmpty = text.isEmpty
         characterCount = text.count
+        // B, I and U show what's typed next, not what the old text ended in.
+        updateFormatState()
     }
 
     /// Replaces everything in the editor (e.g. "Start Over" on a restored draft).
@@ -354,6 +356,7 @@ final class RichTextEditorModel {
         isEmpty = blocks.isEmpty
         // Keep the count in step too (Prompt shows once there's a couple of sentences).
         characterCount = (textView?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count
+        updateFormatState()
     }
 
     fileprivate func textDidChange() {
@@ -935,6 +938,24 @@ struct RichTextEditor: UIViewRepresentable {
                 // After this pass: the text's own frame may still be settling around the keyboard.
                 DispatchQueue.main.async { self?.padBottomForBar() }
             }
+            // And once the keyboard has finished arriving, leaving or changing size: on first
+            // open the bar is laid out before the text view settles, which left `barCover`
+            // stale (something floating on the bar sat too high) until the next change.
+            guard keyboardObservers.isEmpty else { return }
+            for name in [UIResponder.keyboardDidShowNotification, UIResponder.keyboardDidHideNotification,
+                         UIResponder.keyboardDidChangeFrameNotification] {
+                keyboardObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.padBottomForBar() }
+                })
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.padBottomForBar() }
+        }
+
+        // Written once on the main actor; read only in deinit, when nothing else can touch it.
+        nonisolated(unsafe) private var keyboardObservers: [NSObjectProtocol] = []
+
+        deinit {
+            for observer in keyboardObservers { NotificationCenter.default.removeObserver(observer) }
         }
 
         private func padBottomForBar() {
