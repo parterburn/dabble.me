@@ -129,10 +129,11 @@ struct ComposeView: View {
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
-    /// The writer's templates (Settings → Entry Templates), as they were when this opened.
-    private let templates: [SavedTemplate]
+    /// The writer's templates (Settings → Entry Templates), as they were when this opened (and
+    /// again after Entry Templates is opened from the empty page's hint).
+    @State private var templates: [SavedTemplate]
     /// The one the empty page shows and a swipe puts in: the one used last.
-    private let preferredTemplate: SavedTemplate?
+    @State private var preferredTemplate: SavedTemplate?
     private var template: [DocumentRun] { preferredTemplate?.runs ?? [] }
     /// A new entry started from the template (a held Write button).
     private let startsWithTemplate: Bool
@@ -168,10 +169,9 @@ struct ComposeView: View {
         draftKey = key
         // A new entry started from the template (a held Write button) has it from the outset,
         // and again after Start Over. A draft, as ever, comes first.
-        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
-        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
-        self.templates = templates
-        preferredTemplate = preferred
+        let (templates, preferred) = Self.currentTemplates()
+        _templates = State(initialValue: templates)
+        _preferredTemplate = State(initialValue: preferred)
         let template = preferred?.runs ?? []
         let startsWithTemplate = entry == nil && !template.isEmpty && withTemplate
         self.startsWithTemplate = startsWithTemplate
@@ -352,7 +352,7 @@ struct ComposeView: View {
             // Photos are PRO: what PRO adds, with the plans to subscribe right there.
             .sheet(isPresented: $explainingProPhotos) { ProInfoView(feature: .photos) }
             // Settings → Entry Templates, from the empty page's "Start from a template" row.
-            .sheet(isPresented: $showingTemplates) {
+            .sheet(isPresented: $showingTemplates, onDismiss: reloadTemplates) {
                 NavigationStack {
                     EntryTemplatesView()
                         .toolbar {
@@ -409,18 +409,36 @@ struct ComposeView: View {
             .task { await focusThenPrewarm() }
     }
 
+    /// The writer's templates with something in them, and the one to offer: the one used last.
+    private static func currentTemplates() -> ([SavedTemplate], SavedTemplate?) {
+        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
+        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
+        return (templates, preferred)
+    }
+
+    /// A swipe right across the empty page puts the template in.
+    private func installTemplateSwipe() {
+        guard let preferredTemplate else { return }
+        editor.onSwipeRightWhenEmpty = { [editor] in
+            HoldHaptic.play()
+            EntryTemplate.markUsed(preferredTemplate)
+            editor.addTemplate(preferredTemplate.runs)
+            editor.focus()
+        }
+    }
+
+    /// Back from Entry Templates (the hint): what was added there is offered on this page now.
+    private func reloadTemplates() {
+        let (current, preferred) = Self.currentTemplates()
+        templates = current
+        preferredTemplate = preferred
+        installTemplateSwipe()
+    }
+
     /// On opening: links allowed or not, the swipe that adds the template, and the day to write.
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
-        // A swipe right across the empty page puts the template in.
-        if let preferredTemplate {
-            editor.onSwipeRightWhenEmpty = { [editor] in
-                HoldHaptic.play()
-                EntryTemplate.markUsed(preferredTemplate)
-                editor.addTemplate(preferredTemplate.runs)
-                editor.focus()
-            }
-        }
+        installTemplateSwipe()
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
