@@ -25,7 +25,10 @@ struct SongButton: View {
     let isPlaying: Bool
     let action: () -> Void
     /// When a hold last opened Spotify: the lift that ends that hold isn't a tap on Play too.
+    /// Cleared on coming back to the app: Spotify opening over it cancels that lift, so the next
+    /// tap is a real one.
     @State private var heldAt: Date?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Button {
@@ -53,6 +56,7 @@ struct SongButton: View {
             song.openInSpotify()
         })
         .sensoryFeedback(.impact(weight: .medium), trigger: heldAt) { _, new in new != nil }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { heldAt = nil } }
         // The row's own hold (the entry's preview) leaves the song to its hold.
         .background(OwnsHold())
         .accessibilityLabel(song.label)
