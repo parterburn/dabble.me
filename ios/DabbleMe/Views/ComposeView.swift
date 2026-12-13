@@ -959,7 +959,7 @@ struct ComposeView: View {
             .accessibilityHint("Shows what was on your calendar that day and a question to write about")
             .accessibilityAddTraits(showsAskRow ? .isSelected : [])
             .accessibilityActions {
-                if Moment.isAvailable { Button("Add a Moment from Your iPhone") { pickingMoment = true } }
+                if Moment.isAvailable { Button("Journaling Suggestions") { pickingMoment = true } }
             }
             if Dictation.isSupported, DictationSettings.isEnabled { dictationButton }
         }
@@ -1253,37 +1253,50 @@ struct ComposeView: View {
         showsAskRow = false
     }
 
-    /// "Add a moment from your iPhone": Apple's Journaling Suggestions sheet (photos, places,
+    /// "Journaling Suggestions": Apple's sheet of moments from the phone (photos, places,
     /// workouts, music, people), which hands over only the one moment picked. Its words go in on
-    /// every plan; its photos with PRO. A row like the prompt's and the events', with an icon, so
-    /// it reads as something to tap and not as a heading.
+    /// every plan; its photos with PRO. Bold, with a phone (not a sparkle, which would read as the AI features) and a quiet line saying what's in it,
+    /// so it reads as a way in rather than one more idea. (Apple's own name for it; no Apple
+    /// logo, which App Review doesn't allow in an app's UI.)
     private var momentsLine: some View {
         Button {
             pickingMoment = true
         } label: {
             HStack(spacing: 12) {
-                ideaIcon("photo.stack")
-                Text("Add a moment from your iPhone")
-                    .font(.system(.subheadline, design: .serif))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                ideaIcon("slab-mobile")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Journaling Suggestions")
+                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Photos, places, workouts, music")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                appIcon("slab-angle-right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 12, height: 12)
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal)
             .padding(.vertical, 11)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Add a Moment from Your iPhone")
+        .accessibilityLabel("Journaling Suggestions")
         .accessibilityHint("Opens your iPhone's suggestions: photos, places, workouts and music to write about")
     }
 
-    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own.
+    /// The icon at the start of a row in Writing ideas (a moment), in a column of its own: one of
+    /// the app's Slab icons, like the rest of the panel's.
     private func ideaIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.subheadline)
+        appIcon(name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
             .foregroundStyle(.tint)
             .frame(width: 22)
             .accessibilityHidden(true)
@@ -1443,8 +1456,9 @@ struct ComposeView: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 } else if let question {
+                    // Regular weight, like the events under it: bold read as a second heading.
                     Text(question)
-                        .font(.system(.subheadline, design: .serif, weight: .semibold))
+                        .font(.system(.subheadline, design: .serif))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("AskMeQuestion")
@@ -1474,7 +1488,9 @@ struct ComposeView: View {
         .padding(.horizontal)
         // A little room under the heading.
         .padding(.top, 6)
-        .padding(.bottom, hasAgenda ? 6 : 0)
+        // Under it: the events, or straight away the Journaling Suggestions row's line, which
+        // needs room to clear the prompt's descenders.
+        .padding(.bottom, hasAgenda ? 6 : (Moment.isAvailable ? 11 : 0))
         .animation(.easeOut(duration: 0.2), value: question)
     }
 
