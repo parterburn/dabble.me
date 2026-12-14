@@ -59,9 +59,9 @@ extension Moment {
         if #available(iOS 26.0, *) {
             moment.events = await suggestion.content(forType: JournalingSuggestion.EventPoster.self).map { String($0.title.characters) }
         }
-        moment.songs = await suggestion.content(forType: JournalingSuggestion.Song.self).map { Track(title: $0.song, by: $0.artist) }
+        moment.songs = await suggestion.content(forType: JournalingSuggestion.Song.self).map { Track(title: $0.song, by: $0.artist, album: $0.album) }
         moment.podcasts = await suggestion.content(forType: JournalingSuggestion.Podcast.self).map { Track(title: $0.episode, by: $0.show) }
-        moment.media = await suggestion.content(forType: JournalingSuggestion.GenericMedia.self).map { Track(title: $0.title, by: $0.artist) }
+        moment.media = await suggestion.content(forType: JournalingSuggestion.GenericMedia.self).map { Track(title: $0.title, by: $0.artist, album: $0.album) }
         moment.feelings = await suggestion.content(forType: JournalingSuggestion.StateOfMind.self).compactMap { feeling(of: $0.state) }
         moment.reflections = await suggestion.content(forType: JournalingSuggestion.Reflection.self).map(\.prompt)
 
