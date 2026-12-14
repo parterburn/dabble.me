@@ -276,8 +276,10 @@ struct DayBadge: View {
                 .monospacedDigit()
         }
         .padding(.top, 6)
-        // Taller with very large text, rather than the number spilling out of the badge.
-        .frame(width: width, minHeight: height, alignment: .top)
+        // Taller with very large text, rather than the number spilling out of the badge. (A fixed
+        // width and a minimum height can't go in one frame call.)
+        .frame(width: width)
+        .frame(minHeight: height, alignment: .top)
         .background(Color("Paper"), in: .rect(cornerRadius: 11))
     }
 }
