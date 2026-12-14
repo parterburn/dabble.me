@@ -21,16 +21,19 @@ class SpotifyCatalog
     ENV["SPOTIFY_API_CLIENT"].present? && ENV["SPOTIFY_API_SECRET"].present?
   end
 
-  # The best match for `title` by `artist`, or nil: none, a near miss, or Spotify unreachable.
-  def self.find(artist:, title:)
-    artist = artist.to_s.squish
-    title = title.to_s.squish
-    return if normalized(artist).blank? || normalized(title).blank? || !configured?
+  # The best match for `title` by `artist` (on `album`), or nil: none, a near miss, or Spotify
+  # unreachable. Music played in another app (Spotify's own) often comes with only a title, or a
+  # title and album: then the title must match (and the album, when there is one), and of those
+  # the first, most played on Spotify, is taken.
+  def self.find(artist:, title:, album: nil)
+    wanted = Wanted.new(artist: artist.to_s.squish, title: title.to_s.squish, album: album.to_s.squish)
+    return if normalized(wanted.title).blank? || !configured?
 
-    Rails.cache.fetch(["spotify_catalog/find", normalized(artist), normalized(title)], expires_in: 1.day, skip_nil: true) do
-      search(artist, title)
-    end
+    key = ["spotify_catalog/find", normalized(wanted.artist), normalized(wanted.title), normalized(wanted.album)]
+    Rails.cache.fetch(key, expires_in: 1.day, skip_nil: true) { search(wanted) }
   end
+
+  Wanted = Struct.new(:artist, :title, :album, keyword_init: true)
 
   # Words that join one credited artist to the next ("A feat. B").
   CREDIT_WORDS = %w[and x with feat ft featuring].freeze
@@ -88,9 +91,9 @@ class SpotifyCatalog
     end.compact_blank
   end
 
-  def self.search(artist, title)
+  def self.search(wanted)
     token = access_token or return
-    best_match(search_results(token, artist, title), artist, title)
+    best_match(search_results(token, wanted), wanted)
   rescue RestClient::Unauthorized
     Rails.cache.delete(TOKEN_KEY)
     nil
@@ -100,8 +103,9 @@ class SpotifyCatalog
   end
   private_class_method :search
 
-  def self.search_results(token, artist, title)
-    query = %(track:"#{title.delete('"')}" artist:"#{artist.delete('"')}")
+  def self.search_results(token, wanted)
+    query = { track: wanted.title, artist: wanted.artist, album: wanted.album }
+            .filter_map { |field, value| %(#{field}:"#{value.delete('"')}") if normalized(value).present? }.join(" ")
     response = RestClient::Request.execute(method: :get, url: "https://api.spotify.com/v1/search",
                                            headers: { Authorization: "Bearer #{token}",
                                                       params: { q: query, type: "track", limit: RESULTS } },
@@ -110,13 +114,22 @@ class SpotifyCatalog
   end
   private_class_method :search_results
 
-  # The first result with the same title and artists, as a Track.
-  def self.best_match(items, artist, title)
-    wanted = normalized(title)
-    match = items.find do |item|
-      normalized(item["name"]) == wanted && same_artists?(artist, Array(item["artists"]).map { |a| a["name"].to_s })
-    end
+  # The first result with the same title, and the same artists (or, with no artist, the same
+  # album when there is one), as a Track.
+  def self.best_match(items, wanted)
+    title = normalized(wanted.title)
+    match = items.find { |item| normalized(item["name"]) == title && same_source?(item, wanted) }
     match && Track.new(spotify_id: match["id"], artists: match["artists"].map { |a| a["name"] }, title: match["name"])
+  end
+
+  def self.same_source?(item, wanted)
+    if normalized(wanted.artist).present?
+      same_artists?(wanted.artist, Array(item["artists"]).map { |a| a["name"].to_s })
+    elsif normalized(wanted.album).present?
+      normalized(item.dig("album", "name")) == normalized(wanted.album)
+    else
+      true
+    end
   end
 
   # An app token (client credentials), kept until shortly before Spotify's hour is up.

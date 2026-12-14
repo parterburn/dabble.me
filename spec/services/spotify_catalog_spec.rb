@@ -9,8 +9,8 @@ RSpec.describe SpotifyCatalog do
     instance_double(RestClient::Response, body: { tracks: { items: items } }.to_json)
   end
 
-  def item(id, name, *artists)
-    { id: id, name: name, artists: artists.map { |artist| { name: artist } } }
+  def item(id, name, *artists, album: "An Album")
+    { id: id, name: name, artists: artists.map { |artist| { name: artist } }, album: { name: album } }
   end
 
   def with_env(values)
@@ -68,14 +68,36 @@ RSpec.describe SpotifyCatalog do
       expect(described_class.normalized("#{' ' * 5000}(#{'(' * 5000}")).to eq("")
     end
 
+    it "matches music with only a title (another app's) by title, and album when there is one" do
+      stub_search(item("cover", "Heart of the Matter", "Someone", album: "Covers"),
+                  item("henley", "Heart of the Matter", "Don Henley", album: "The End of the Innocence"))
+      expect(described_class.find(artist: nil, title: "Heart of the Matter", album: "The End of the Innocence")&.spotify_id)
+        .to eq("henley")
+      # No album either: the first with that title (Spotify lists the most played first).
+      expect(described_class.find(artist: "", title: "Heart of the Matter")&.spotify_id).to eq("cover")
+      expect(described_class.find(artist: nil, title: "Heart of the Matter", album: "Elsewhere")).to be_nil
+      expect(described_class.find(artist: nil, title: "Another Song")).to be_nil
+    end
+
+    it "asks Spotify by every field it has" do
+      queries = []
+      allow(RestClient::Request).to receive(:execute) do |args|
+        queries << args.dig(:headers, :params, :q) if args[:method] == :get
+        args[:method] == :post ? token_response : search_response
+      end
+      described_class.find(artist: nil, title: %(Radio's "Talkin'"), album: "Live")
+      described_class.find(artist: "Big Thief", title: "Vampire Empire")
+      expect(queries).to eq([%(track:"Radio's Talkin'" album:"Live"), %(track:"Vampire Empire" artist:"Big Thief")])
+    end
+
     it "gives no link for a near miss" do
       stub_search(item("cover", "Bloom", "Some Cover Band"), item("other", "Bloom Again", "The Paper Kites"))
       expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
     end
 
-    it "gives no link without both an artist and a title, or without Spotify keys" do
+    it "gives no link without a title, or without Spotify keys" do
       expect(RestClient::Request).not_to receive(:execute)
-      expect(described_class.find(artist: " ", title: "Bloom")).to be_nil
+      expect(described_class.find(artist: "The Paper Kites", title: " ")).to be_nil
       with_env("SPOTIFY_API_CLIENT" => nil) do
         expect(described_class.find(artist: "The Paper Kites", title: "Bloom")).to be_nil
       end

@@ -1,9 +1,6 @@
-Journaling Suggestions: links (PRO)
-Open a new entry, hold the lightbulb (or Writing ideas > Journaling Suggestions) and pick moments with places, music and podcasts. This needs an iPhone: the picker isn't on iPad, Mac or the simulator.
-- Places: each 📍 line is now a link to the place in Apple Maps. Tap it in the saved entry. On iOS 26 it should open the place's own card (the restaurant, the park). For somewhere without one (Home, a street), it should drop a pin with the entry's name for it. Is it the right place?
-- Songs: each 🎶 line is now a Spotify link when Spotify has that exact song (same title and artist). The song also shows up under the entry's songs and in Journal > Songs, like a Spotify link you paste yourself. If Spotify isn't sure, the line goes in as plain text, as before. Try a well-known song and an obscure one, and tell me about any wrong matches.
-- Music from other apps (🎵, for example something played in Spotify) gets the same Spotify lookup.
-- Podcasts: each 🎧 line links to the episode in Apple Podcasts when Apple's podcast directory has it under the same name.
-- The lookups wait at most about 5 seconds. With no connection, everything goes in as plain text.
-- Free accounts: the lines go in plain, with no links (links are PRO).
-- Workouts, steps, people, events and feelings have nothing to link to, so they're unchanged.
+Journaling Suggestions: Spotify links for music from other apps (PRO)
+Open a new entry, hold the lightbulb (or Writing ideas > Journaling Suggestions) and pick a moment with music, like "Media on Repeat". This needs an iPhone.
+- Music played in another app (🎵, often Spotify) usually comes with only a song title and no artist, so the last build couldn't look it up. Now those lines get a Spotify link too: by title and album when Apple gives the album, otherwise the most-played Spotify song with that exact title. Tap the link in the saved entry. Is it the right song? Titles shared by many songs ("Heart of the Matter") are where a wrong match is most likely, so tell me about any.
+- A matched song also shows up under the entry's songs and in Journal > Songs.
+- 🎶 songs from Apple Music (with an artist) still need the same title and artist to get a link.
+- 📍 places (Apple Maps) and 🎧 podcasts (Apple Podcasts) are unchanged from the last build.

@@ -47,6 +47,9 @@ struct Moment: Equatable, Sendable {
     struct Track: Equatable, Sendable {
         var title: String?
         var by: String?
+        /// The album, when Apple gives one: not shown, but it helps find a song with no artist
+        /// (music played in another app often comes with only a title).
+        var album: String? = nil
         /// Where it can be played: a song's Spotify link, a podcast episode's Apple Podcasts one.
         /// (Apple gives neither: each is looked up, `MomentLinks`.)
         var link: URL?
