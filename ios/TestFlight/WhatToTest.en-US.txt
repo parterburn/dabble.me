@@ -1,4 +1,5 @@
-Journaling Suggestions: links on the words, not the emoji (PRO)
-- Moments you add from Journaling Suggestions now link only their words. The 🎶, 🎵, 📍 or 🎧 in front stays plain. Add "Media on Repeat", a workout with music, or a place, and check that only the text is underlined and opens Spotify, Maps or Podcasts.
-- Save an entry that ends with song lines: they should still disappear from the text and show as the entry's songs, with no stray 🎶 or 🎵 left behind. Entries ending with up to eight songs now hide them all.
-- Entries saved before this build keep their old fully linked lines.
+Links in the entry composer: the bar comes back with the keyboard
+- In the composer, link some words (select them, tap Link, add an address). Swipe down to hide the keyboard, then touch and hold the link. The keyboard should come back with the bar over it (photos, format, tags), and you should be able to swipe the keyboard away again afterwards. No link preview or Open/Share menu should appear.
+- With the keyboard hidden, tap the link: the keyboard comes back with the link row open above the bar (address, Update, remove). Before this build the row opened out of sight.
+- With the keyboard up, tapping a link still opens its row, and holding a link still brings up no preview.
+- Holding an ordinary word, with the keyboard up or down, works as before.
