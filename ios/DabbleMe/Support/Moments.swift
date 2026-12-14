@@ -71,11 +71,18 @@ struct Moment: Equatable, Sendable {
         }
     }
 
-    /// A line of the moment in the entry, linked as a whole when there's somewhere to go: the
+    /// A line of the moment in the entry, its words linked when there's somewhere to go: the
     /// place in Apple Maps, the song on Spotify, the episode in Apple Podcasts.
     struct Line: Equatable, Sendable {
         var text: String
         var link: URL?
+
+        /// How much of `text` (UTF-16) is its mark and the space after it ("🎶 "), which stays
+        /// out of the link: only the words are.
+        var markLength: Int {
+            guard let space = text.firstIndex(of: " "), text[..<space].unicodeScalars.contains(where: \.properties.isEmojiPresentation) else { return 0 }
+            return text[...space].utf16.count
+        }
     }
 
     /// Journaling Suggestions is iPhone-only, and the simulator has no framework for it. Neither

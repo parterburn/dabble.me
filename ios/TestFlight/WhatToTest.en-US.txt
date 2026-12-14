@@ -1,5 +1,4 @@
-Journaling Suggestions: Spotify links, take three (PRO)
-- Music played in Spotify arrives as "Song · Artist" with no separate artist, so it never matched. Now the artist is split off, the line reads "🎵 Steve Moakler – How Have We Never" like other songs, and it's looked up on Spotify by song and artist. Pick "Media on Repeat" or a workout with music, save, and tap a 🎵 line: is it the right song? Matched songs also show under the entry's songs and in Journal > Songs.
-- The server part is already live, so even older builds now link "Song · Artist" lines.
-- Writing ideas: the Journaling Suggestions row now has the sparkles icon (as in Apple's Journal app) instead of the phone.
-- 📍 places (Apple Maps) and 🎧 podcasts (Apple Podcasts) are unchanged.
+Journaling Suggestions: links on the words, not the emoji (PRO)
+- Moments you add from Journaling Suggestions now link only their words. The 🎶, 🎵, 📍 or 🎧 in front stays plain. Add "Media on Repeat", a workout with music, or a place, and check that only the text is underlined and opens Spotify, Maps or Podcasts.
+- Save an entry that ends with song lines: they should still disappear from the text and show as the entry's songs, with no stray 🎶 or 🎵 left behind. Entries ending with up to eight songs now hide them all.
+- Entries saved before this build keep their old fully linked lines.

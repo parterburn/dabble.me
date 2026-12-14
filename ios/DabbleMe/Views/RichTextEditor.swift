@@ -265,9 +265,13 @@ final class RichTextEditorModel {
         let added = NSMutableAttributedString()
         if let heading { added.append(NSAttributedString(string: heading + "\n", attributes: bold)) }
         for line in lines {
-            var attributes = style.baseAttributes
-            if let link = line.link { attributes[.link] = link }
-            added.append(NSAttributedString(string: line.text, attributes: attributes))
+            let words = NSMutableAttributedString(string: line.text, attributes: style.baseAttributes)
+            // The words are the link; the mark before them ("🎶 ") isn't.
+            if let link = line.link {
+                let mark = min(line.markLength, words.length)
+                words.addAttribute(.link, value: link, range: NSRange(location: mark, length: words.length - mark))
+            }
+            added.append(words)
             added.append(NSAttributedString(string: "\n", attributes: style.baseAttributes))
         }
         addLines(added)
