@@ -971,7 +971,12 @@ struct RichTextEditor: UIViewRepresentable {
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link = textItem.content else { return defaultAction }
             let range = textItem.range
-            return UIAction { [model] _ in model.linkTapped(in: range) }
+            return UIAction { [model, weak textView] _ in
+                // With the keyboard down, the tap brings it back: the link row is in the bar over
+                // it, and without the keyboard the row opened out of sight.
+                if let textView, !textView.isFirstResponder { textView.becomeFirstResponder() }
+                model.linkTapped(in: range)
+            }
         }
 
         /// A link held in the editor has no menu of iOS's (its web preview, Open Link, Share…).
@@ -979,7 +984,15 @@ struct RichTextEditor: UIViewRepresentable {
         /// entry couldn't be written in again. Here a link is something to edit, which a tap
         /// does; holding it selects, as with any other word.
         func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
-            if case .link = textItem.content { return nil }
+            if case .link = textItem.content {
+                // Held with the keyboard down, the text takes the keyboard now, as the hold is
+                // recognized. Left to iOS, the link's hold kept the text's own (loupe) gesture
+                // waiting until the finger lifted, and it took the keyboard only then, as that
+                // gesture ended: the keyboard came up, but the bar over it was left below the
+                // screen (and the keyboard couldn't be swiped away again).
+                if !textView.isFirstResponder { textView.becomeFirstResponder() }
+                return nil
+            }
             return .init(menu: defaultMenu)
         }
 
