@@ -150,10 +150,13 @@ class PaymentsController < ApplicationController
         client_reference_id: current_user.id,
         mode: 'subscription',
         subscription_data: { metadata: { dabble_id: current_user.id } },
+        # Stripe Tax (registered in Colorado only; prices are tax-inclusive, so totals don't change).
+        automatic_tax: { enabled: true },
+        billing_address_collection: 'auto',
         success_url: "#{url}/success?session_id={CHECKOUT_SESSION_ID}",
         cancel_url: request.referrer
       }
-      stripe_params = current_user.stripe_id? ? stripe_params.merge(customer: current_user.stripe_id) : stripe_params.merge(customer_email: current_user.email)
+      stripe_params = current_user.stripe_id? ? stripe_params.merge(customer: current_user.stripe_id, customer_update: { address: 'auto' }) : stripe_params.merge(customer_email: current_user.email)
       session = Stripe::Checkout::Session.create(stripe_params)
       redirect_to session.url, allow_other_host: true
     end
