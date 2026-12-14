@@ -77,6 +77,23 @@ RSpec.describe SafeZipExtractor do
     expect(File.exist?(File.join(dest_dir, "b.txt"))).to eq(false)
   end
 
+  it "scales the default total limit with the upload size" do
+    zip = build_zip("a.txt" => "a")
+    stub_const("SafeZipExtractor::MIN_TOTAL_BYTES", 10)
+
+    expect(described_class.total_limit_for(zip)).to eq(File.size(zip) * described_class::TOTAL_BYTES_PER_UPLOAD_BYTE)
+
+    stub_const("SafeZipExtractor::MIN_TOTAL_BYTES", 1.gigabyte)
+    expect(described_class.total_limit_for(zip)).to eq(1.gigabyte)
+  end
+
+  it "uses the scaled limit when no total limit is given" do
+    zip = build_zip("big.txt" => "0" * 10_000)
+    stub_const("SafeZipExtractor::MIN_TOTAL_BYTES", 1_000)
+
+    expect { extract(zip) }.to raise_error(described_class::LimitExceeded, /ZIP is larger than/)
+  end
+
   it "counts the bytes it writes, not the size the ZIP header claims" do
     zip = build_zip("big.json" => "0" * 10_000)
     allow_any_instance_of(Zip::Entry).to receive(:size).and_return(1)

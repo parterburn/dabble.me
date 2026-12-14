@@ -11,18 +11,28 @@ require "zip"
 #     File.join(dir, File.basename(entry.name)) # or nil to skip the entry
 #   end
 class SafeZipExtractor
-  MAX_ENTRIES = 20_000
+  # Counts every entry in the archive, including ones the caller skips, so it
+  # sits well above the file count of a large photo journal export.
+  MAX_ENTRIES = 100_000
   MAX_ENTRY_BYTES = 200.megabytes
-  MAX_TOTAL_BYTES = 1.gigabyte
+  # The total limit grows with the upload: photos barely compress, so a real
+  # export inflates to about its own size, while a zip bomb inflates hundreds
+  # of times. Small uploads still get MIN_TOTAL_BYTES.
+  MIN_TOTAL_BYTES = 1.gigabyte
+  TOTAL_BYTES_PER_UPLOAD_BYTE = 3
   CHUNK_BYTES = 64.kilobytes
 
   class LimitExceeded < StandardError; end
 
-  def initialize(zip_path, max_entries: MAX_ENTRIES, max_entry_bytes: MAX_ENTRY_BYTES, max_total_bytes: MAX_TOTAL_BYTES)
+  def self.total_limit_for(zip_path)
+    [MIN_TOTAL_BYTES, File.size(zip_path) * TOTAL_BYTES_PER_UPLOAD_BYTE].max
+  end
+
+  def initialize(zip_path, max_entries: MAX_ENTRIES, max_entry_bytes: MAX_ENTRY_BYTES, max_total_bytes: nil)
     @zip_path = zip_path
     @max_entries = max_entries
     @max_entry_bytes = max_entry_bytes
-    @max_total_bytes = max_total_bytes
+    @max_total_bytes = max_total_bytes || self.class.total_limit_for(zip_path)
   end
 
   # Yields each file entry (directories and entries with ".." in the name are
