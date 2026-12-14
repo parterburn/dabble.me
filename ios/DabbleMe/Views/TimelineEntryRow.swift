@@ -461,8 +461,8 @@ private struct EntryActionSheets: ViewModifier {
 }
 
 /// An entry's Spotify songs: in previews, drawers and expanded rows, each a link to it. On the
-/// entry itself (given `select`), a tap puts the song in the player under it, and the one that's
-/// there is in bold.
+/// entry itself (given `select`), each has the Songs list's play button: a tap puts the song in
+/// the player under it (stop, and in bold, while it's there), and another tap stops it.
 struct SongList: View {
     let songs: [Song]
     var selected: Song?
@@ -472,14 +472,9 @@ struct SongList: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(songs, id: \.self) { song in
                 if let select {
-                    Button { select(song) } label: { row(song, isSelected: song == selected) }
-                        .buttonStyle(.borderless)
-                        .contextMenu {
-                            Link(destination: song.spotifyUrl) { Label("Open in Spotify", icon: "slab-external-link") }
-                        }
-                        .accessibilityLabel(song.label)
-                        .accessibilityHint("Plays it")
-                        .accessibilityAddTraits(song == selected ? .isSelected : [])
+                    // Play and stop, as on the Songs list (tapping plays it here, so no music
+                    // note); touch and hold opens it in Spotify.
+                    SongButton(song: song, isPlaying: song == selected) { select(song) }
                 } else {
                     Link(destination: song.spotifyUrl) { row(song, isSelected: false) }
                         .accessibilityLabel(song.label)

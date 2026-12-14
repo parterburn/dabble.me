@@ -32,6 +32,10 @@ struct Moment: Equatable, Sendable {
     struct Place: Equatable, Sendable {
         var place: String?
         var city: String?
+        var latitude: Double?
+        var longitude: Double?
+        /// Apple Maps' Place ID for it ("I521E602783BA9605"), from iOS 26.
+        var placeID: String?
     }
 
     struct Workout: Equatable, Sendable {
@@ -43,6 +47,42 @@ struct Moment: Equatable, Sendable {
     struct Track: Equatable, Sendable {
         var title: String?
         var by: String?
+        /// The album, when Apple gives one: not shown, but it helps find a song with no artist
+        /// (music played in another app often comes with only a title).
+        var album: String? = nil
+        /// Where it can be played: a song's Spotify link, a podcast episode's Apple Podcasts one.
+        /// (Apple gives neither: each is looked up, `MomentLinks`.)
+        var link: URL?
+
+        /// Music played in another app (Spotify) can come with no artist and the artist in the
+        /// title instead: "How Have We Never · Steve Moakler". Split there, at the last dot, so
+        /// it reads (and is looked up) like any other song.
+        func withCreditSplit() -> Track {
+            guard by.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) ?? true, let title else { return self }
+            let marks = [" · ", " • "]
+            guard let cut = marks.compactMap({ title.range(of: $0, options: .backwards) }).max(by: { $0.lowerBound < $1.lowerBound }) else { return self }
+            let song = title[..<cut.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            let artist = title[cut.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !song.isEmpty, !artist.isEmpty else { return self }
+            var split = self
+            split.title = song
+            split.by = artist
+            return split
+        }
+    }
+
+    /// A line of the moment in the entry, its words linked when there's somewhere to go: the
+    /// place in Apple Maps, the song on Spotify, the episode in Apple Podcasts.
+    struct Line: Equatable, Sendable {
+        var text: String
+        var link: URL?
+
+        /// How much of `text` (UTF-16) is its mark and the space after it ("🎶 "), which stays
+        /// out of the link: only the words are.
+        var markLength: Int {
+            guard let space = text.firstIndex(of: " "), text[..<space].unicodeScalars.contains(where: \.properties.isEmojiPresentation) else { return 0 }
+            return text[...space].utf16.count
+        }
     }
 
     /// Journaling Suggestions is iPhone-only, and the simulator has no framework for it. Neither
@@ -78,12 +118,18 @@ struct Moment: Equatable, Sendable {
     /// One line per thing, in the order a day is remembered: where, what was done, who with,
     /// what was playing, how it felt. Repeats (an item offered two ways) go in once.
     func lines(locale: Locale = .current) -> [String] {
-        var lines: [String] = []
+        linkedLines(locale: locale).map(\.text)
+    }
+
+    /// `lines`, each with its link where it has one.
+    func linkedLines(locale: Locale = .current) -> [Line] {
+        var linked: [Line] = []
         for place in places {
             let parts = [place.place, place.city].compactMap(\.self).map(Self.trimmed).filter { !$0.isEmpty }
             let named = parts.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-            if !named.isEmpty { lines.append("📍 " + named.joined(separator: ", ")) }
+            if !named.isEmpty { linked.append(Line(text: "📍 " + named.joined(separator: ", "), link: Self.mapsLink(for: place, named: named.joined(separator: ", ")))) }
         }
+        var lines: [String] = []
         for workout in workouts {
             var parts = [workout.name.map(Self.trimmed).flatMap { $0.isEmpty ? nil : $0 } ?? "Workout"]
             if let meters = workout.meters, meters > 0 {
@@ -105,13 +151,47 @@ struct Moment: Equatable, Sendable {
         for event in events.map(Self.trimmed) where !event.isEmpty {
             lines.append("🎟️ " + event)
         }
-        for song in songs { if let line = Self.line("🎶", by: song.by, title: song.title) { lines.append(line) } }
-        for podcast in podcasts { if let line = Self.line("🎧", by: podcast.by, title: podcast.title) { lines.append(line) } }
-        for item in media { if let line = Self.line("🎵", by: item.by, title: item.title) { lines.append(line) } }
-        for feeling in feelings.map(Self.trimmed) where !feeling.isEmpty {
-            lines.append("💭 Felt " + feeling.lowercased())
+        linked += lines.map { Line(text: $0) }
+        for (mark, tracks) in [("🎶", songs), ("🎧", podcasts), ("🎵", media)] {
+            for track in tracks {
+                if let line = Self.line(mark, by: track.by, title: track.title) { linked.append(Line(text: line, link: track.link)) }
+            }
         }
-        return lines.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        for feeling in feelings.map(Self.trimmed) where !feeling.isEmpty {
+            linked.append(Line(text: "💭 Felt " + feeling.lowercased()))
+        }
+        // A repeat goes in once, with the link if either has one.
+        var kept: [Line] = []
+        for line in linked {
+            if let index = kept.firstIndex(where: { $0.text == line.text }) {
+                if kept[index].link == nil { kept[index].link = line.link }
+            } else {
+                kept.append(line)
+            }
+        }
+        return kept
+    }
+
+    /// The place's card in Apple Maps (which opens the web map where there's no Maps app): by
+    /// Apple's Place ID when there is one, otherwise its spot on the map under the name it has
+    /// in the entry. A place without either has no link.
+    static func mapsLink(for place: Place, named name: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "maps.apple.com"
+        components.path = "/place"
+        if let id = place.placeID.map(trimmed), !id.isEmpty {
+            components.queryItems = [URLQueryItem(name: "place-id", value: id)]
+        } else if let latitude = place.latitude, let longitude = place.longitude,
+                  (-90...90).contains(latitude), (-180...180).contains(longitude), latitude != 0 || longitude != 0 {
+            components.queryItems = [URLQueryItem(name: "coordinate", value: String(format: "%.6f,%.6f", latitude, longitude)),
+                                     URLQueryItem(name: "name", value: name)]
+        } else {
+            return nil
+        }
+        // (A "+" left as it is would read as a space.)
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return components.url
     }
 
     /// "Artist – Title", or whichever of the two there is.

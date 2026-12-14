@@ -9,3 +9,8 @@ Entry Templates
 New entry with a template
 - Recheck: the quiet template row over the format buttons, the olive + to put it in, and the grey up/down chevron to pick another when you have two or more.
 - Swiping right on an empty page no longer puts the template in; use the row's + instead. (Swipes on entry titles and Journal rows are unchanged.)
+
+Journaling Suggestions: links on the words, not the emoji (PRO)
+- Moments you add from Journaling Suggestions now link only their words. The 🎶, 🎵, 📍 or 🎧 in front stays plain. Add "Media on Repeat", a workout with music, or a place, and check that only the text is underlined and opens Spotify, Maps or Podcasts.
+- Save an entry that ends with song lines: they should still disappear from the text and show as the entry's songs, with no stray 🎶 or 🎵 left behind. Entries ending with up to eight songs now hide them all.
+- Entries saved before this build keep their old fully linked lines.

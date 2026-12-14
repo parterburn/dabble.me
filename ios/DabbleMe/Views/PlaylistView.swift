@@ -5,7 +5,8 @@ import WebKit
 /// Journal > Playlist: every entry with a song, newest first, by month. Each row is the day, a
 /// few lines of the entry in smaller type (no photo), and its songs, always shown. Tap a song to
 /// play it in Spotify's own player, docked at the bottom (a preview, or the whole song for someone
-/// signed in to Spotify there; swipe it left to put it away); tap the row to open the entry.
+/// signed in to Spotify there; swipe it left to put it away); touch and hold a song to open it in
+/// Spotify; tap the row to open the entry.
 struct PlaylistView: View {
     var open: (EntryRoute) -> Void = { _ in }
     @Environment(AppModel.self) private var model
@@ -20,6 +21,8 @@ struct PlaylistView: View {
     @State private var playing: Song?
     /// Counts the taps on Play: each starts the player's song.
     @State private var plays = 0
+    /// The room the Journal's pills leave while hidden: the player drops into it.
+    @Environment(\.journalHiddenRowHeight) private var hiddenRowHeight
 
     /// The loaded entries by month, newest first.
     private var months: [(key: String, title: String, entries: [EntrySummary])] {
@@ -56,6 +59,7 @@ struct PlaylistView: View {
                     }
                 }
             } else {
+                ScrollViewReader { proxy in
                 List {
                     ForEach(months, id: \.key) { month in
                         Section {
@@ -81,10 +85,19 @@ struct PlaylistView: View {
                 // The month heading as tall as its line, no taller: the list's own minimum left
                 // more room under it than under the row's last song.
                 .environment(\.defaultMinListHeaderHeight, 0)
+                // The Journal's scrubber: drag to a month, tap for the calendar.
+                .entriesScrubber(entries, proxy: proxy)
+                }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let playing { SongPlayerBar(song: playing, plays: plays) { self.playing = nil } }
+            if let playing {
+                SongPlayerBar(song: playing, plays: plays) { self.playing = nil }
+                    // Reading down, the pills and tab bar go but the pills' room stays: the player
+                    // drops into it, so it sits at the bottom with no empty band under it.
+                    .offset(y: hiddenRowHeight)
+                    .animation(.easeOut(duration: 0.15), value: hiddenRowHeight)
+            }
         }
         .animation(.snappy(duration: 0.25), value: playing)
         .refreshDots { await load(reset: true) }
@@ -194,37 +207,6 @@ private struct PlaylistRow: View {
     }
 }
 
-/// A song with its play button (stop, while it's the one playing). Touch and hold for Spotify.
-private struct SongButton: View {
-    let song: Song
-    let isPlaying: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: 8) {
-                Image(systemName: isPlaying ? "stop.circle.fill" : "play.circle.fill")
-                    .font(.title2)
-                    .contentTransition(.symbolEffect(.replace))
-                Text(song.label)
-                    .font(.subheadline.weight(isPlaying ? .semibold : .regular))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .foregroundStyle(Color("AccentColor"))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.borderless)
-        .contextMenu {
-            Link(destination: song.spotifyUrl) { Label("Open in Spotify", icon: "slab-external-link") }
-        }
-        .accessibilityLabel(song.label)
-        .accessibilityValue(isPlaying ? "Playing" : "")
-        .accessibilityHint(isPlaying ? "Stops it" : "Plays it")
-        .accessibilityAddTraits(isPlaying ? .isSelected : [])
-    }
-}
-
 /// Spotify's player for a song, docked above the tab bar: on the Playlist, and under an entry that
 /// has a song. It swipes like a row of a list: to the left, Open in Spotify and an X that puts
 /// the player away (keep swiping and it goes); to the right, under an entry, the Playlist (keep
@@ -237,7 +219,6 @@ struct SongPlayerBar: View {
     /// A swipe to the right offers the Playlist (nil on the Playlist itself).
     var openPlaylist: (() -> Void)?
     let close: () -> Void
-    @Environment(\.openURL) private var openURL
     /// Where the player rests (0, or moved aside to show its actions), and the swipe under way.
     @State private var rest: CGFloat = 0
     @State private var drag: CGFloat = 0
@@ -268,7 +249,7 @@ struct SongPlayerBar: View {
                 Spacer(minLength: 0)
                 Group {
                     action("slab-external-link", "Open in Spotify", prominent: false) {
-                        openURL(song.spotifyUrl)
+                        song.openInSpotify()
                         settle(at: 0)
                     }
                     action("slab-close", "Hide Player", prominent: x < -Self.commit, action: putAway)
@@ -292,7 +273,7 @@ struct SongPlayerBar: View {
         })
         .sensoryFeedback(.impact(weight: .light), trigger: isArmed) { _, armed in armed }
         .accessibilityAction(named: "Hide Player", putAway)
-        .accessibilityAction(named: "Open in Spotify") { openURL(song.spotifyUrl) }
+        .accessibilityAction(named: "Open in Spotify") { song.openInSpotify() }
         .accessibilityActions {
             if let openPlaylist { Button("Open Songs", action: openPlaylist) }
         }

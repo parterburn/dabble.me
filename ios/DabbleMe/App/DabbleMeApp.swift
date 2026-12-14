@@ -16,8 +16,10 @@ struct DabbleMeApp: App {
         if let token = UserDefaults.standard.string(forKey: "DabbleDebugAccessToken"), !token.isEmpty {
             KeychainStore.save(OAuthTokens(accessToken: token, refreshToken: nil, expiresAt: nil))
         }
-        // -DabbleDebugForgetRewindTap YES: Today's corner names the Rewind again (UI tests).
-        if UserDefaults.standard.bool(forKey: "DabbleDebugForgetRewindTap") { UserDefaults.standard.removeObject(forKey: "today.rewindTapped") }
+        // -DabbleDebugForgetRewindTap YES: Today's Rewind card shows again (UI tests).
+        if UserDefaults.standard.bool(forKey: "DabbleDebugForgetRewindTap") {
+            for key in ["today.rewindTapped", "today.rewindOpened"] { UserDefaults.standard.removeObject(forKey: key) }
+        }
         // -DabbleDebugSignedOut YES starts signed out (the welcome screens).
         if UserDefaults.standard.bool(forKey: "DabbleDebugSignedOut") { KeychainStore.delete() }
         #endif

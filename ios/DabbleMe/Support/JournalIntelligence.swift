@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import NaturalLanguage
+import OSLog
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -25,6 +26,28 @@ enum JournalIntelligence {
     /// not turned off in Settings.
     static func isEnabled(for me: Me?) -> Bool {
         me != nil && isSupported && (UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true)
+    }
+
+    /// Why this device, which can run Apple Intelligence, isn't using it here: it's off in the
+    /// Settings app, or off in Dabble Me's own Settings. Nil when it's on, still getting ready, or
+    /// the device can't run it at all.
+    enum TurnedOff { case inSystemSettings, inAppSettings }
+
+    static func turnedOff(for me: Me?) -> TurnedOff? {
+        guard me != nil else { return nil }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                return (UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true) ? nil : .inAppSettings
+            case .unavailable(.appleIntelligenceNotEnabled):
+                return .inSystemSettings
+            default:
+                return nil
+            }
+        }
+        #endif
+        return nil
     }
 
     static func canSuggestHashtags(for me: Me?) -> Bool { isEnabled(for: me) }
@@ -832,22 +855,51 @@ enum JournalIntelligence {
 
     // MARK: - The year's Rewind
 
-    /// The lines Apple Intelligence adds to a year's Rewind: what its biggest month held, a phrase
-    /// for each person named most, the line of the year (picked from the writer's own sentences,
-    /// never written), and the year in six words. Each is checked against the entries it came
-    /// from and left out if it doesn't hold up or the model won't answer. `progress` goes 0…1.
+    /// The lines Apple Intelligence adds to a year's Rewind: what each quarter and its biggest month
+    /// held, a phrase for each person named most, the line of the year (picked from the writer's
+    /// own sentences, never written), and the year in six words. Each is checked against the
+    /// entries it came from and left out if it doesn't hold up or the model won't answer.
+    /// `progress` goes 0…1.
+    ///
+    /// The on-device model reads about 4,000 tokens at a time, far less than a year of entries, so
+    /// the year is summed up in two passes: each quarter on its own, from entries spread evenly
+    /// across it, and then the six words from those quarter lines. Every stretch of the year gets
+    /// the same say; no month's entries crowd out another's.
     static func rewindStory(for rewind: Rewind, progress: @MainActor (Double) -> Void) async -> RewindStory {
         var story = RewindStory()
         let people = Array(rewind.people.prefix(3))
-        let steps = Double(3 + people.count)
+        let chapters = rewind.chapters
+        let steps = Double(3 + people.count + chapters.count)
         var done = 0.0
         func step() { done += 1; progress(done / steps) }
 
+        /// The entries as dated lines within `limit` characters: when they don't all fit at a
+        /// readable length, a selection spread evenly from the first to the last, not the first few.
         func dated(_ entries: [Rewind.Entry], limit: Int) -> String {
-            let each = max(180, limit / max(entries.count, 1))
-            return clipped(entries.map { "\($0.day.formatted(.dateTime.month(.abbreviated).day())): \(clipped($0.text, limit: each))" }
-                .joined(separator: "\n"), limit: limit)
+            let shown = Rewind.spread(entries, limit: max(2, limit / 240))
+            let each = max(180, limit / max(shown.count, 1) - 10)
+            return shown.map { "\($0.day.formatted(.dateTime.month(.abbreviated).day())): \(clipped($0.text, limit: each))" }
+                .joined(separator: "\n")
         }
+
+        var chapterLines: [String: String] = [:]
+        for chapter in chapters {
+            let source = dated(chapter.entries, limit: 2600)
+            let reply = try? await respond(
+                instructions: """
+                You write one line for a year in review of someone's private journal. From their entries for a \
+                few months, write a single sentence of at most 18 words, speaking to the writer as "you", that \
+                names the two or three things that mattered most across those months: draw on the early entries \
+                as much as the late ones. Use only what the entries say: never add a person, place or event that \
+                isn't in them. Plain and warm, no exclamation marks, no preamble, no quotation marks.
+                """,
+                journalText: true, prompt: "Entries from \(chapter.name):\n\(source)", temperature: 0.5)
+            if let line = reply.map(oneLine), line.count <= 190, namesAreGrounded(line, in: source) {
+                chapterLines[String(chapter.quarter)] = capitalizingFirst(".!?".contains(line.last ?? ".") ? line : line + ".")
+            }
+            step()
+        }
+        if !chapterLines.isEmpty { story.chapters = chapterLines }
 
         if let month = rewind.biggestMonth {
             let source = dated(rewind.entries(inMonth: month.month), limit: 2600)
@@ -861,7 +913,7 @@ enum JournalIntelligence {
                 """,
                 journalText: true, prompt: "Entries from \(Rewind.monthName(month.month)):\n\(source)", temperature: 0.5)
             if let line = reply.map(oneLine), line.count <= 220, namesAreGrounded(line, in: source) {
-                story.monthCaption = line.prefix(1).uppercased() + line.dropFirst()
+                story.monthCaption = capitalizingFirst(line)
             }
         }
         step()
@@ -901,8 +953,12 @@ enum JournalIntelligence {
         }
         step()
 
-        var notes: [String] = []
-        if let caption = story.monthCaption, let month = rewind.biggestMonth { notes.append("\(Rewind.monthName(month.month)): \(caption)") }
+        // The year in order, a line a quarter, then who and where. (Where a quarter's line didn't
+        // hold up, the biggest month's stands in if there's nothing else to go on.)
+        var notes: [String] = chapters.compactMap { chapter in chapterLines[String(chapter.quarter)].map { "\(chapter.name): \($0)" } }
+        if notes.isEmpty, let caption = story.monthCaption, let month = rewind.biggestMonth {
+            notes.append("\(Rewind.monthName(month.month)): \(caption)")
+        }
         for person in people { notes.append("\(person.name): \(story.peopleCaptions[person.id] ?? "in \(person.count) entries")") }
         if !rewind.places.isEmpty { notes.append("Places: \(rewind.places.prefix(5).map(\.name).joined(separator: ", "))") }
         if !rewind.hashtags.isEmpty { notes.append("Hashtags: \(rewind.hashtags.prefix(5).map(\.tag).joined(separator: ", "))") }
@@ -913,23 +969,47 @@ enum JournalIntelligence {
             for _ in 0..<3 where story.sixWords == nil {
                 let reply = try? await respond(
                     instructions: """
-                    From notes about someone's year in their journal, write exactly six words that sum the year up, \
-                    as two or three very short phrases each ending in a period, like "Gate open. Boys outside. \
-                    Grateful, mostly." Count the words: there must be six. Use only things in the notes. Reply with \
-                    the six words and nothing else.
+                    From notes about someone's year in their journal, sum the whole year up in three phrases of \
+                    two words each, every phrase ending in a period, like "Gate open. Boys outside. Grateful, \
+                    mostly." Three phrases, six words in all, no more. Weigh every part of the year the same: the \
+                    first months count as much as the last. Use only things in the notes. Reply with the three \
+                    phrases and nothing else.
                     """,
                     journalText: true, prompt: source, temperature: 0.8)
                 // Each short phrase starts with a capital, so they're checked one at a time: a name
                 // inside one still has to be in the notes.
                 // Asked for six; it counts loosely, so four to eight are taken (the card says "a few").
-                if let line = reply.map(oneLine), (4...8).contains(Rewind.wordCount(in: line)),
-                   line.split(separator: ".").allSatisfy({ namesAreGrounded($0.trimmingCharacters(in: .whitespaces), in: source) }) {
-                    story.sixWords = line
-                }
+                // (It often puts each phrase on a line of its own: they're read as one.)
+                let line = reply.map { fewWords($0) } ?? ""
+                let counted = (4...8).contains(Rewind.wordCount(in: line))
+                let grounded = line.split(separator: ".").allSatisfy { namesAreGrounded($0.trimmingCharacters(in: .whitespaces), in: source) }
+                rewindLog.debug("Few words: \(reply ?? "no reply", privacy: .private) counted \(counted) grounded \(grounded)")
+                if counted, grounded { story.sixWords = line }
             }
         }
         step()
         return story
+    }
+
+    /// What went wrong with a Rewind's lines, for Console (the text itself stays private).
+    private static let rewindLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "me.dabble.ios", category: "Rewind")
+
+    /// The reply for "in a few words" as one line: its lines joined (the model likes a phrase a
+    /// line), without wrapping quotes, list marks or a "Here are…:" lead-in, each phrase ending in
+    /// a period.
+    ///
+    /// Asked for three phrases, the model often writes six (a phrase for everything in the notes):
+    /// past `phrases`, the ones kept are spread from the first to the last, so the start, the
+    /// middle and the end of the year each keep one.
+    static func fewWords(_ reply: String, phrases: Int = 3) -> String {
+        let quotes = CharacterSet(charactersIn: "\"“”'*-•").union(.whitespaces)
+        let lines = reply.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: quotes) }
+            .filter { !$0.isEmpty && !$0.hasSuffix(":") }
+            .map { ".!?".contains($0.last ?? ".") ? $0 : $0 + "." }
+        let all = lines.joined(separator: " ").split(separator: ".").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard all.count > phrases else { return lines.joined(separator: " ") }
+        return Rewind.spread(all, limit: phrases).map { $0 + "." }.joined(separator: " ")
     }
 
     /// A reply as one clean line: no wrapping quotes, no line breaks.

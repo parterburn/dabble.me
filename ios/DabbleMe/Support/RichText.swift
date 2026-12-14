@@ -334,7 +334,7 @@ enum RichText {
     static func droppingTrailing(hashtags: [String], songLinks: Bool, from text: String) -> String {
         var result = text
         // In either order ("…link #tag", "…#tag link"): until neither is at the end.
-        for _ in 0..<4 {
+        for _ in 0..<maxTrailingPasses {
             var next = result
             if let cut = trailingHashtagCut(hashtags, in: next) { next = cut.kept.isEmpty ? cut.lead : cut.lead + cut.kept }
             if songLinks, let range = next.range(of: trailingSongLinks, options: .regularExpression) { next.removeSubrange(range) }
@@ -347,13 +347,25 @@ enum RichText {
     /// The same for an entry's blocks: what its last block ends with.
     static func droppingTrailing(hashtags: [String], songLinks: Bool, from blocks: [DocumentBlock]) -> [DocumentBlock] {
         var result = blocks
-        for _ in 0..<4 {
+        // One block a pass: a moment can end with a song on each of its last lines.
+        for _ in 0..<maxTrailingPasses {
             guard let index = result.lastIndex(where: { $0.type != .rule && $0.runs?.isEmpty == false }),
                   var runs = result[index].runs else { break }
             let before = runs
             if songLinks {
                 // Runs linked to a song (whatever they say), and the spaces around them.
-                while let last = runs.last, last.link.map(isSongLink) == true || last.text.allSatisfy(\.isWhitespace) { runs.removeLast() }
+                var droppedSong = false
+                while let last = runs.last, last.link.map(isSongLink) == true || last.text.allSatisfy(\.isWhitespace) {
+                    droppedSong = droppedSong || last.link != nil
+                    runs.removeLast()
+                }
+                // A moment's song line keeps its mark out of the link ("🎶 [Artist – Title]"): the mark goes with it.
+                if droppedSong {
+                    let text = runs.map(\.text).joined()
+                    if let range = text.range(of: trailingSongMark, options: .regularExpression) {
+                        runs = truncating(runs, to: text[..<range.lowerBound].count)
+                    }
+                }
                 // And a song's address written out, unlinked.
                 let text = runs.map(\.text).joined()
                 if let range = text.range(of: trailingSongLinks, options: .regularExpression) {
@@ -378,7 +390,14 @@ enum RichText {
 
     /// One or more links to Spotify songs at the end of a text: the address alone, or a Markdown
     /// link to it.
-    private static let trailingSongLinks = #"(?:\s*(?:\[[^\]]*\]\(https?://open\.spotify\.com/track/[^)\s]+\)|<?https?://open\.spotify\.com/track/[^\s>]+>?))+\s*$"#
+    /// A moment's song line puts a mark before the link ("🎶 [Artist – Title](…)"), which goes too.
+    private static let trailingSongLinks = #"(?:\s*(?:[🎶🎵]\s*)?(?:\[[^\]]*\]\(https?://open\.spotify\.com/track/[^)\s]+\)|<?https?://open\.spotify\.com/track/[^\s>]+>?))+\s*$"#
+
+    /// The mark left at the end of a line once its song link is gone.
+    private static let trailingSongMark = #"(?:^|(?<=\n))[🎶🎵]\s*$"#
+
+    /// Each pass drops one thing from the end; an entry can end with a moment's eight songs and tags.
+    private static let maxTrailingPasses = 16
 
     private static func isSongLink(_ link: String) -> Bool {
         link.range(of: #"^https?://open\.spotify\.com/track/"#, options: .regularExpression) != nil

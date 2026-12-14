@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require Rails.root.join("lib/sentry_sensitive_scrubber")
 
 RSpec.describe "iOS app API (/api/v1)", type: :request do
   include ActiveSupport::Testing::TimeHelpers
@@ -258,6 +259,25 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
 
       get "/api/v1/prompts", params: { count: 1 }, headers: auth(pro_user)
       expect(json["prompts"].size).to eq(1)
+    end
+
+    it "matches Journaling Suggestions songs on Spotify, null where there's no match" do
+      bloom = SpotifyCatalog::Track.new(spotify_id: "abc123", artists: ["The Paper Kites"], title: "Bloom")
+      allow(SpotifyCatalog).to receive(:find).and_return(nil)
+      allow(SpotifyCatalog).to receive(:find).with(artist: "The Paper Kites", title: "Bloom", album: "").and_return(bloom)
+      tracks = [{ artist: "The Paper Kites", title: "Bloom" }, { artist: "Nobody", title: "Nothing" }] +
+               Array.new(10) { { artist: "A", title: "B" } }
+      post "/api/v1/song_matches", params: { tracks: tracks }, headers: auth(free_user), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json["matches"].size).to eq(Api::V1::SongMatchesController::MAX)
+      expect(json["matches"].first).to eq("spotify_id" => "abc123", "artists" => ["The Paper Kites"], "title" => "Bloom",
+                                          "url" => "https://open.spotify.com/track/abc123")
+      expect(json["matches"].second).to be_nil
+
+      # Listening history stays out of logs and error reports.
+      filtered = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters).filter("tracks" => tracks)
+      expect(filtered["tracks"]).to eq("[FILTERED]")
+      expect(SentrySensitiveScrubber::PRIVATE_CONTENT_KEYS).to include("tracks")
     end
 
     it "lists an entry's calendar day in other years, newest first" do

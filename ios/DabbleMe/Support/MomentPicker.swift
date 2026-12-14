@@ -2,6 +2,7 @@
 import Foundation
 import HealthKit
 import JournalingSuggestions
+import MapKit
 import SwiftUI
 
 extension View {
@@ -33,10 +34,10 @@ extension Moment {
         moment.when = suggestion.date
 
         for location in await suggestion.content(forType: JournalingSuggestion.Location.self) {
-            moment.places.append(Place(place: location.place, city: location.city))
+            moment.places.append(place(location))
         }
         for group in await suggestion.content(forType: JournalingSuggestion.LocationGroup.self) {
-            moment.places += group.locations.map { Place(place: $0.place, city: $0.city) }
+            moment.places += group.locations.map(place)
         }
 
         var workouts = await suggestion.content(forType: JournalingSuggestion.Workout.self)
@@ -58,9 +59,9 @@ extension Moment {
         if #available(iOS 26.0, *) {
             moment.events = await suggestion.content(forType: JournalingSuggestion.EventPoster.self).map { String($0.title.characters) }
         }
-        moment.songs = await suggestion.content(forType: JournalingSuggestion.Song.self).map { Track(title: $0.song, by: $0.artist) }
+        moment.songs = await suggestion.content(forType: JournalingSuggestion.Song.self).map { Track(title: $0.song, by: $0.artist, album: $0.album).withCreditSplit() }
         moment.podcasts = await suggestion.content(forType: JournalingSuggestion.Podcast.self).map { Track(title: $0.episode, by: $0.show) }
-        moment.media = await suggestion.content(forType: JournalingSuggestion.GenericMedia.self).map { Track(title: $0.title, by: $0.artist) }
+        moment.media = await suggestion.content(forType: JournalingSuggestion.GenericMedia.self).map { Track(title: $0.title, by: $0.artist, album: $0.album).withCreditSplit() }
         moment.feelings = await suggestion.content(forType: JournalingSuggestion.StateOfMind.self).compactMap { feeling(of: $0.state) }
         moment.reflections = await suggestion.content(forType: JournalingSuggestion.Reflection.self).map(\.prompt)
 
@@ -79,6 +80,15 @@ extension Moment {
             }.value
         }
         return moment
+    }
+
+    /// A place, with where it is for its Apple Maps link: Apple's Place ID (iOS 26) or its spot.
+    private static func place(_ location: JournalingSuggestion.Location) -> Place {
+        var place = Place(place: location.place, city: location.city,
+                          latitude: location.location?.coordinate.latitude,
+                          longitude: location.location?.coordinate.longitude)
+        if #available(iOS 26.0, *) { place.placeID = location.mapKitItemIdentifier?.rawValue }
+        return place
     }
 
     private static func feeling(of state: HKStateOfMind) -> String? {
