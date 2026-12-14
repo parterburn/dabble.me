@@ -53,6 +53,22 @@ struct Moment: Equatable, Sendable {
         /// Where it can be played: a song's Spotify link, a podcast episode's Apple Podcasts one.
         /// (Apple gives neither: each is looked up, `MomentLinks`.)
         var link: URL?
+
+        /// Music played in another app (Spotify) can come with no artist and the artist in the
+        /// title instead: "How Have We Never · Steve Moakler". Split there, at the last dot, so
+        /// it reads (and is looked up) like any other song.
+        func withCreditSplit() -> Track {
+            guard by.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) ?? true, let title else { return self }
+            let marks = [" · ", " • "]
+            guard let cut = marks.compactMap({ title.range(of: $0, options: .backwards) }).max(by: { $0.lowerBound < $1.lowerBound }) else { return self }
+            let song = title[..<cut.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            let artist = title[cut.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !song.isEmpty, !artist.isEmpty else { return self }
+            var split = self
+            split.title = song
+            split.by = artist
+            return split
+        }
     }
 
     /// A line of the moment in the entry, linked as a whole when there's somewhere to go: the

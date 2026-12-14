@@ -1255,7 +1255,7 @@ struct ComposeView: View {
 
     /// "Journaling Suggestions": Apple's sheet of moments from the phone (photos, places,
     /// workouts, music, people), which hands over only the one moment picked. Its words go in on
-    /// every plan; its photos with PRO. Bold, with a phone (not a sparkle, which would read as the AI features) and a quiet line saying what's in it,
+    /// every plan; its photos with PRO. Bold, with sparkles (Paul's pick, 2026-12-14) and a quiet line saying what's in it,
     /// so it reads as a way in rather than one more idea. (Apple's own name for it; no Apple
     /// logo, which App Review doesn't allow in an app's UI.)
     private var momentsLine: some View {
@@ -1263,7 +1263,7 @@ struct ComposeView: View {
             pickingMoment = true
         } label: {
             HStack(spacing: 12) {
-                ideaIcon("slab-mobile")
+                ideaIcon("slab-sparkles")
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Journaling Suggestions")
                         .font(.system(.subheadline, design: .serif, weight: .semibold))
