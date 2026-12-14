@@ -1,6 +1,7 @@
 Date badges beside entries
-- The weekday and day at the left of each entry now sit on a soft paper-colored rounded badge, like an avatar at the head of a post, so each entry's start is easier to spot as you scroll.
+- The weekday and day at the left of each entry now sit on a soft paper-colored rounded badge, like an avatar at the head of a post.
 - Check it everywhere the date shows on the left: Journal > Entries, Journal > Songs, Search results, Today's On This Day, and On This Day under an open entry.
-- Check light and dark mode. The badge should be subtle but visible on white, on black, and on the paper background under an open entry.
+- Check light and dark mode. On the paper background under an open entry the badge blends in by design.
 - Expand a long entry and scroll: the badge should still float down beside it and stop under the month header, as the date did before.
+- Turn text size way up (Settings > Accessibility > Larger Text): the badge should grow taller rather than the day number spilling out of it.
 - The text beside the badge should not have moved.
