@@ -121,6 +121,33 @@ RSpec.describe DayOneImporter do
       expect(entry.image_error).to be_blank
     end
 
+    it "skips videos and other media, so they do not count toward the extraction limits" do
+      stub_const("SafeZipExtractor::MAX_ENTRY_BYTES", 5_000)
+      allow_any_instance_of(ImageUploader).to receive(:cache!)
+      allow_any_instance_of(ImageUploader).to receive(:store!)
+      md5 = "fedcba9876543210fedcba9876543210"
+      zip = build_zip(
+        entries: [
+          {
+            "creationDate" => "2021-05-06T10:00:00Z",
+            "timeZone" => "UTC",
+            "text" => "With a long video",
+            "photos" => [{ "md5" => md5, "type" => "jpeg", "orderInEntry" => 0 }]
+          }
+        ],
+        photos: { "#{md5}.jpeg" => tiny_jpeg }
+      )
+      Zip::File.open(zip) do |archive|
+        archive.get_output_stream("videos/long.mov") { |f| f.write("0" * 50_000) }
+        archive.get_output_stream("audios/memo.m4a") { |f| f.write("0" * 50_000) }
+      end
+
+      result = described_class.new(user: paid_user, zip_path: zip).import!
+
+      expect(result.imported).to eq(1)
+      expect(paid_user.existing_entry("2021-05-06").body).to include("With a long video")
+    end
+
     it "rejects ZIPs without a journal JSON file" do
       path = Rails.root.join("tmp", "day_one_spec_empty_#{SecureRandom.hex}.zip")
       Zip::File.open(path, create: true) do |zip|

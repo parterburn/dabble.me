@@ -15,15 +15,13 @@ class ImportJob < ActiveJob::Base
     file_path = File.join(upload_dir, "unzipped")
     FileUtils.mkdir_p(file_path)
 
-    Zip::File.open(zip_file) do |zipfile|
-      zipfile.each do |entry|
+    begin
+      SafeZipExtractor.new(zip_file).extract(to: file_path) do |entry|
         basename = File.basename(entry.name)
-        next unless basename.match?(IMAGE_FILENAME)
-        next if entry.name.include?("..") || entry.directory?
-
-        dest = File.join(file_path, basename)
-        entry.extract(dest) { true }
+        File.join(file_path, basename) if basename.match?(IMAGE_FILENAME)
       end
+    rescue SafeZipExtractor::LimitExceeded => e
+      messages << "Import stopped: #{e.message}. Photos extracted before the limit were still imported."
     end
 
     Dir.foreach(file_path) do |file|

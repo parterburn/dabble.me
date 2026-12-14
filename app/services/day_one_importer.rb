@@ -25,6 +25,10 @@ class DayOneImporter
     "webp" => %w[.webp]
   }.freeze
 
+  # The importer reads only the JSON and photos. Videos, audio and PDFs in the
+  # export are never extracted, so they cannot hit the extraction limits.
+  EXTRACT_EXTENSIONS = (PHOTO_TYPES.values.flatten + %w[.json]).uniq.freeze
+
   Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
 
   def initialize(user:, zip_path:)
@@ -50,21 +54,15 @@ class DayOneImporter
   private
 
   def extract_zip!(tmpdir)
-    Zip::File.open(@zip_path) do |zipfile|
-      zipfile.each do |entry|
-        next if entry.directory?
-        next if entry.name.include?("..")
-        next if entry.name.include?("__MACOSX/")
-
-        dest = File.expand_path(File.join(tmpdir, entry.name))
-        next unless dest.start_with?(File.expand_path(tmpdir) + File::SEPARATOR) || dest == File.expand_path(tmpdir)
-
-        FileUtils.mkdir_p(File.dirname(dest))
-        File.open(dest, "wb") do |f|
-          f.write(entry.get_input_stream.read)
-        end
-      end
+    SafeZipExtractor.new(@zip_path).extract(to: tmpdir) do |entry|
+      File.join(tmpdir, entry.name) if extract_entry?(entry.name)
     end
+  end
+
+  def extract_entry?(name)
+    return false if name.include?("__MACOSX/")
+
+    EXTRACT_EXTENSIONS.include?(File.extname(name).downcase) || name.split("/")[0..-2].include?("photos")
   end
 
   def import_json_file(path, tmpdir)
