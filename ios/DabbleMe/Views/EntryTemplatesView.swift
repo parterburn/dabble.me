@@ -8,6 +8,8 @@ struct EntryTemplatesView: View {
     @State private var templates = EntryTemplate.templates
     @State private var reminderID = EntryTemplate.reminderID ?? ""
     @State private var library: [LibraryTemplate] = []
+    /// Opened on its own (a sheet from the composer, with its own Done): no back arrow.
+    var showsBack = true
 
     var body: some View {
         // A Form with a plain swipe to delete, as Dictation's Custom Vocabulary. Edit (with two
@@ -59,9 +61,9 @@ struct EntryTemplatesView: View {
                     Text("Too long to save to your account: a template can have up to 10,000 characters, and all of them 50,000. They're kept on this iPhone until one's shorter.")
                         .foregroundStyle(.red)
                 } else if templates.count > 1 {
-                    Text("An empty entry offers the one you used last at the bottom. Change picks another.")
+                    Text("An empty entry offers the one you used last at the bottom. Tap + to start from it; the arrows pick another.")
                 } else {
-                    Text("An empty entry offers your template at the bottom. Tap Use or swipe right to start from it.")
+                    Text("An empty entry offers your template at the bottom. Tap + to start from it.")
                 }
             }
 
@@ -114,7 +116,7 @@ struct EntryTemplatesView: View {
         .toolbar {
             if templates.count > 1 { EditButton() }
         }
-        .slabBackButton()
+        .slabBackButton(shown: showsBack)
         .navigationTitle("Entry Templates")
         .navigationBarTitleDisplayMode(.inline)
         // Back from a template: its changes, or a new one.
