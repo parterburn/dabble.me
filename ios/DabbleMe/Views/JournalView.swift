@@ -459,15 +459,31 @@ struct JournalView: View {
     }
 
     private static let plusSide: CGFloat = 46
+    /// The + was held (one template: the entry starts from it), so the tap that ends the hold
+    /// does nothing more.
+    @State private var heldPlus = false
 
     /// + : a tap writes a new entry; held, a menu of the writer's templates (Settings → Entry
-    /// Templates), and the entry starts from the one picked. Without templates (or without
-    /// writing in the app) a hold is just a tap.
+    /// Templates), and the entry starts from the one picked. With just one there's nothing to
+    /// pick: a hold starts from it. Without templates (or without writing in the app) a hold is
+    /// just a tap.
     private var newEntryButton: some View {
         let templates = model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
         return Group {
             if templates.isEmpty {
                 Button { startWriting() } label: { plusLabel }
+            } else if templates.count == 1, let only = templates.first {
+                Button {
+                    // (The tap that ends a hold isn't a second, blank entry.)
+                    if heldPlus { heldPlus = false } else { startWriting() }
+                } label: { plusLabel }
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                        heldPlus = true
+                        HoldHaptic.play()
+                        write(with: only)
+                    })
+                    .accessibilityHint("Touch and hold to start from \(only.name).")
+                    .accessibilityAction(named: "Start from \(only.name)") { write(with: only) }
             } else {
                 Menu {
                     ForEach(templates) { template in
@@ -483,6 +499,8 @@ struct JournalView: View {
             }
         }
         .buttonStyle(.plain)
+        // A hold whose lift slid off the + never got its tap: start afresh once the entry closes.
+        .onChange(of: composing) { _, open in if !open { heldPlus = false } }
         // Olive, so the one thing to tap stands out from the pills beside it. A capsule as wide
         // as it's tall: a circle.
         .modifier(GlassCapsule(tint: Color("AccentColor")))

@@ -363,7 +363,7 @@ struct ComposeView: View {
             // Settings → Entry Templates, from the empty page's "Start from a template" row.
             .sheet(isPresented: $showingTemplates, onDismiss: reloadTemplates) {
                 NavigationStack {
-                    EntryTemplatesView()
+                    EntryTemplatesView(showsBack: false)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { showingTemplates = false }
@@ -425,29 +425,16 @@ struct ComposeView: View {
         return (templates, preferred)
     }
 
-    /// A swipe right across the empty page puts the template in.
-    private func installTemplateSwipe() {
-        guard let preferredTemplate else { return }
-        editor.onSwipeRightWhenEmpty = { [editor] in
-            HoldHaptic.play()
-            EntryTemplate.markUsed(preferredTemplate)
-            editor.addTemplate(preferredTemplate.runs)
-            editor.focus()
-        }
-    }
-
     /// Back from Entry Templates (the hint): what was added there is offered on this page now.
     private func reloadTemplates() {
         let (current, preferred) = Self.currentTemplates()
         templates = current
         preferredTemplate = preferred
-        installTemplateSwipe()
     }
 
-    /// On opening: links allowed or not, the swipe that adds the template, and the day to write.
+    /// On opening: links allowed or not, and the day to write.
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
-        installTemplateSwipe()
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
@@ -657,8 +644,7 @@ struct ComposeView: View {
     }
 
     /// The empty page's template, a row over the bar's buttons set like the Writing ideas rows:
-    /// its name and headings, a + to put it in (a tap on the row, or a swipe right across the
-    /// page, does the same), and a quiet chevron to pick another. It rides in the bar like the
+    /// its name and headings, a + to put it in (a tap on the row does the same), and a quiet chevron to pick another. It rides in the bar like the
     /// rows, so it moves with the keyboard and is in place from the first frame. Gone once
     /// anything's written, and while a row or a notice is open.
     private var trayInBar: Bool { editor.isFocused || EditorHost.barIsInPage }
@@ -1366,7 +1352,7 @@ struct ComposeView: View {
 
     /// The template tray over the bar on an empty page (Settings → Entry Templates): the one used
     /// last, by name, its headings on one line, and Use. With two or more, Change picks another
-    /// (and puts it in). A swipe right across the empty page puts in the one shown.
+    /// (and puts it in).
     private var templateTray: some View {
         let name = preferredTemplate?.name ?? EntryTemplate.defaultName
         return HStack(spacing: 4) {
@@ -1387,7 +1373,7 @@ struct ComposeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Use \(name)")
-            .accessibilityHint("Adds it to the entry. You can also swipe right on the empty page.")
+            .accessibilityHint("Adds it to the entry.")
             if templates.count > 1 {
                 Menu {
                     ForEach(templates) { item in
