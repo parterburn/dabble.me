@@ -981,6 +981,16 @@ struct TrailingSongLinkTests {
         #expect(RichText.droppingTrailing(hashtags: [], songLinks: true, from: [bare]) == [text])
         #expect(RichText.droppingTrailing(hashtags: [], songLinks: true, from: [own]) == [own])
     }
+
+    @Test func aMomentsSongLinesGoWithTheirMarks() {
+        #expect(RichText.droppingTrailing(hashtags: [], songLinks: true, from: "Love it.\n\n🎶 [A – B](\(link))\n\n🎵 [C – D](\(link))") == "Love it.")
+        let text = DocumentBlock.paragraph(DocumentRun("Love it."))
+        let songs = (1...8).map { DocumentBlock.paragraph(DocumentRun($0.isMultiple(of: 2) ? "🎵 " : "🎶 "), DocumentRun("Artist – Song \($0)", link: link)) }
+        #expect(RichText.droppingTrailing(hashtags: [], songLinks: true, from: [text] + songs) == [text])
+        // A mark that isn't a song's stays.
+        let place = DocumentBlock.paragraph(DocumentRun("📍 "), DocumentRun("Erie", link: "https://maps.apple.com/place?place-id=I1"))
+        #expect(RichText.droppingTrailing(hashtags: [], songLinks: true, from: [text, place]) == [text, place])
+    }
 }
 
 @MainActor
@@ -1533,6 +1543,13 @@ struct MomentTextTests {
         let lines = moment.linkedLines(locale: us)
         #expect(lines.map(\.text) == ["🎟️ Concert", "🎶 The Paper Kites – Bloom", "🎶 Nobody – Unknown"])
         #expect(lines.map(\.link) == [nil, song, nil])
+    }
+
+    @Test func onlyALinesWordsAreLinkedNotItsMark() {
+        #expect(Moment.Line(text: "🎶 Steve Moakler – How Have We Never").markLength == 3)
+        #expect(Moment.Line(text: "📍 Erie, CO").markLength == 3)
+        #expect(Moment.Line(text: "Erie, CO").markLength == 0)
+        #expect(Moment.Line(text: "🎧").markLength == 0)
     }
 
     @Test func musicFromAnotherAppHasItsArtistSplitOffTheTitle() {
