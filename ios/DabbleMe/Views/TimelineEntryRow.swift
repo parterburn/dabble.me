@@ -278,7 +278,7 @@ struct DayBadge: View {
         .padding(.top, 6)
         // Taller with very large text, rather than the number spilling out of the badge.
         .frame(width: width, minHeight: height, alignment: .top)
-        .background(Color("DateBadge"), in: .rect(cornerRadius: 11))
+        .background(Color("Paper"), in: .rect(cornerRadius: 11))
     }
 }
 
