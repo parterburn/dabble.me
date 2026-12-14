@@ -1026,15 +1026,7 @@ private struct MemoryRow: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 0) {
-                Text(entry.day?.weekdayShort.uppercased() ?? "")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(entry.day?.dayNumber ?? "")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
-            }
-            .frame(width: 42)
+            DayBadge(day: entry.day, numberFont: .title3.weight(.semibold), height: 48)
             Text(preview)
                 .font(.system(size: textSize * readingSize.scale, design: fontStyle.design))
                 .foregroundStyle(.primary.opacity(0.82))

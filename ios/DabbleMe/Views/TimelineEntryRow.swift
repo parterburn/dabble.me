@@ -241,29 +241,44 @@ struct TimelineEntryRow: View {
         }
     }
 
-    /// "THU / 7" in the left column. In a row taller than the screen it stays just below the
-    /// sticky month header while the row scrolls by, then leaves with it.
+    /// "THU / 7" on a paper badge in the left column. In a row taller than the screen it stays just
+    /// below the sticky month header while the row scrolls by, then leaves with it.
     private var floatingDate: some View {
         let pin = pinTop
         let height: CGFloat = 52
-        return VStack(spacing: 0) {
-            Text(entry.day?.weekdayShort.uppercased() ?? "")
+        return DayBadge(day: entry.day, width: Self.avatarColumn, height: height)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .visualEffect { content, proxy in
+                let frame = proxy.frame(in: .scrollView)
+                let travel = max(frame.height - height - 8, 0)
+                // Pinned a little below the month header, clear of its border.
+                return content.offset(y: min(max(pin + 10 - frame.minY, 0), travel))
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// A day's weekday over its number ("THU / 7") on a rounded paper badge, like an avatar at the
+/// head of a post: the left column of the Journal, Search, On This Day and Songs rows.
+struct DayBadge: View {
+    let day: JournalDay?
+    var numberFont: Font = .title2.weight(.semibold)
+    var width: CGFloat = 42
+    var height: CGFloat = 52
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(day?.weekdayShort.uppercased() ?? "")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(entry.day?.dayNumber ?? "")
-                .font(.title2.weight(.semibold))
+            Text(day?.dayNumber ?? "")
+                .font(numberFont)
                 .monospacedDigit()
         }
-        .frame(width: Self.avatarColumn, height: height, alignment: .top)
-        .padding(.top, 2)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .visualEffect { content, proxy in
-            let frame = proxy.frame(in: .scrollView)
-            let travel = max(frame.height - height - 8, 0)
-            // Pinned a little below the month header, clear of its border.
-            return content.offset(y: min(max(pin + 10 - frame.minY, 0), travel))
-        }
-        .accessibilityHidden(true)
+        .padding(.top, 6)
+        // Taller with very large text, rather than the number spilling out of the badge.
+        .frame(width: width, minHeight: height, alignment: .top)
+        .background(Color("Paper"), in: .rect(cornerRadius: 11))
     }
 }
 

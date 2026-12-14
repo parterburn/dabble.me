@@ -1,17 +1,6 @@
-Journal + with one template
-- With exactly one template, touch and hold the Journal's +: the new entry opens with your template already in it, no menu to pick from. A plain tap still opens a blank entry.
-- With two or more templates, holding + still shows the menu to pick one.
-
-Entry Templates
-- From an empty entry's "Start from a template" row, the Entry Templates sheet now has just Done at the top (no back arrow too).
-- The note under Your Templates now says to tap + (not Use) to start from a template.
-
-New entry with a template
-- Recheck: the quiet template row over the format buttons, the olive + to put it in, and the grey up/down chevron to pick another when you have two or more.
-- Swiping right on an empty page no longer puts the template in; use the row's + instead. (Swipes on entry titles and Journal rows are unchanged.)
-
-Links in the entry composer: the bar comes back with the keyboard
-- In the composer, link some words (select them, tap Link, add an address). Swipe down to hide the keyboard, then touch and hold the link. The keyboard should come back with the bar over it (photos, format, tags), and you should be able to swipe the keyboard away again afterwards. No link preview or Open/Share menu should appear.
-- With the keyboard hidden, tap the link: the keyboard comes back with the link row open above the bar (address, Update, remove). Before this build the row opened out of sight.
-- With the keyboard up, tapping a link still opens its row, and holding a link still brings up no preview.
-- Holding an ordinary word, with the keyboard up or down, works as before.
+Date badges beside entries
+- The weekday and day at the left of each entry now sit on a soft paper-colored rounded badge, like an avatar at the head of a post, so each entry's start is easier to spot as you scroll.
+- Check it everywhere the date shows on the left: Journal > Entries, Journal > Songs, Search results, Today's On This Day, and On This Day under an open entry.
+- Check light and dark mode. The badge should be subtle but visible on white, on black, and on the paper background under an open entry.
+- Expand a long entry and scroll: the badge should still float down beside it and stop under the month header, as the date did before.
+- The text beside the badge should not have moved.

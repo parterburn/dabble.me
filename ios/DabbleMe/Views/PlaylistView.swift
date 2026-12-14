@@ -166,18 +166,9 @@ private struct PlaylistRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 0) {
-                Text(entry.day?.weekdayShort.uppercased() ?? "")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(entry.day?.dayNumber ?? "")
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
-            }
-            .frame(width: 42)
-            .padding(.top, 2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(entry.day?.long ?? entry.date)
+            DayBadge(day: entry.day)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(entry.day?.long ?? entry.date)
             VStack(alignment: .leading, spacing: 10) {
                 if !preview.isEmpty {
                     Text(preview)
