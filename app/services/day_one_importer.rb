@@ -50,20 +50,8 @@ class DayOneImporter
   private
 
   def extract_zip!(tmpdir)
-    Zip::File.open(@zip_path) do |zipfile|
-      zipfile.each do |entry|
-        next if entry.directory?
-        next if entry.name.include?("..")
-        next if entry.name.include?("__MACOSX/")
-
-        dest = File.expand_path(File.join(tmpdir, entry.name))
-        next unless dest.start_with?(File.expand_path(tmpdir) + File::SEPARATOR) || dest == File.expand_path(tmpdir)
-
-        FileUtils.mkdir_p(File.dirname(dest))
-        File.open(dest, "wb") do |f|
-          f.write(entry.get_input_stream.read)
-        end
-      end
+    SafeZipExtractor.new(@zip_path).extract(to: tmpdir) do |entry|
+      File.join(tmpdir, entry.name) unless entry.name.include?("__MACOSX/")
     end
   end
 
