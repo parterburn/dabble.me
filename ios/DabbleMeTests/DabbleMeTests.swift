@@ -1535,6 +1535,21 @@ struct MomentTextTests {
         #expect(lines.map(\.link) == [nil, song, nil])
     }
 
+    @Test func musicFromAnotherAppHasItsArtistSplitOffTheTitle() {
+        let spotify = Moment.Track(title: "How Have We Never · Steve Moakler").withCreditSplit()
+        #expect(spotify.title == "How Have We Never" && spotify.by == "Steve Moakler")
+        let dotted = Moment.Track(title: "Life With You (Acoustic Mix) • Kelsey Hart", by: " ").withCreditSplit()
+        #expect(dotted.title == "Life With You (Acoustic Mix)" && dotted.by == "Kelsey Hart")
+        // An artist already given, or nothing to split: as it was.
+        let credited = Moment.Track(title: "A · B", by: "Someone")
+        #expect(credited.withCreditSplit() == credited)
+        #expect(Moment.Track(title: "Radio's Talkin'").withCreditSplit() == Moment.Track(title: "Radio's Talkin'"))
+        #expect(Moment.Track(title: " · Steve").withCreditSplit() == Moment.Track(title: " · Steve"))
+        var moment = Moment(title: "Media on Repeat")
+        moment.media = [spotify]
+        #expect(moment.lines() == ["🎵 Steve Moakler – How Have We Never"])
+    }
+
     @Test func songsAndOtherMusicGetSpotifyLinksInOrder() async throws {
         let first = try #require(URL(string: "https://open.spotify.com/track/one"))
         let third = try #require(URL(string: "https://open.spotify.com/track/three"))

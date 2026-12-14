@@ -75,7 +75,8 @@ RSpec.describe SpotifyCatalog do
         .to eq("henley")
       # No album either: the first with that title (Spotify lists the most played first).
       expect(described_class.find(artist: "", title: "Heart of the Matter")&.spotify_id).to eq("cover")
-      expect(described_class.find(artist: nil, title: "Heart of the Matter", album: "Elsewhere")).to be_nil
+      # An album Spotify names differently: still the first with that title.
+      expect(described_class.find(artist: nil, title: "Heart of the Matter", album: "Elsewhere")&.spotify_id).to eq("cover")
       expect(described_class.find(artist: nil, title: "Another Song")).to be_nil
     end
 
@@ -87,7 +88,21 @@ RSpec.describe SpotifyCatalog do
       end
       described_class.find(artist: nil, title: %(Radio's "Talkin'"), album: "Live")
       described_class.find(artist: "Big Thief", title: "Vampire Empire")
-      expect(queries).to eq([%(track:"Radio's Talkin'" album:"Live"), %(track:"Vampire Empire" artist:"Big Thief")])
+      expect(queries).to eq([%(track:"Radio's Talkin'"), %(track:"Vampire Empire" artist:"Big Thief")])
+    end
+
+    it "splits an artist off a title when there's no artist (Spotify plays)" do
+      queries = []
+      allow(RestClient::Request).to receive(:execute) do |args|
+        queries << args.dig(:headers, :params, :q) if args[:method] == :get
+        args[:method] == :post ? token_response : search_response(item("moak", "How Have We Never", "Steve Moakler"))
+      end
+      expect(described_class.find(artist: nil, title: "How Have We Never · Steve Moakler")&.spotify_id).to eq("moak")
+      expect(queries).to eq([%(track:"How Have We Never" artist:"Steve Moakler")])
+      split = described_class.credit_split(SpotifyCatalog::Wanted.new(artist: "", title: "Life With You (Acoustic Mix) • Kelsey Hart", album: ""))
+      expect(split.to_h).to eq(artist: "Kelsey Hart", title: "Life With You (Acoustic Mix)", album: "")
+      kept = SpotifyCatalog::Wanted.new(artist: "Someone", title: "A · B", album: "")
+      expect(described_class.credit_split(kept)).to eq(kept)
     end
 
     it "gives no link for a near miss" do

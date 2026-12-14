@@ -1,6 +1,5 @@
-Journaling Suggestions: Spotify links for music from other apps (PRO)
-Open a new entry, hold the lightbulb (or Writing ideas > Journaling Suggestions) and pick a moment with music, like "Media on Repeat". This needs an iPhone.
-- Music played in another app (🎵, often Spotify) usually comes with only a song title and no artist, so the last build couldn't look it up. Now those lines get a Spotify link too: by title and album when Apple gives the album, otherwise the most-played Spotify song with that exact title. Tap the link in the saved entry. Is it the right song? Titles shared by many songs ("Heart of the Matter") are where a wrong match is most likely, so tell me about any.
-- A matched song also shows up under the entry's songs and in Journal > Songs.
-- 🎶 songs from Apple Music (with an artist) still need the same title and artist to get a link.
-- 📍 places (Apple Maps) and 🎧 podcasts (Apple Podcasts) are unchanged from the last build.
+Journaling Suggestions: Spotify links, take three (PRO)
+- Music played in Spotify arrives as "Song · Artist" with no separate artist, so it never matched. Now the artist is split off, the line reads "🎵 Steve Moakler – How Have We Never" like other songs, and it's looked up on Spotify by song and artist. Pick "Media on Repeat" or a workout with music, save, and tap a 🎵 line: is it the right song? Matched songs also show under the entry's songs and in Journal > Songs.
+- The server part is already live, so even older builds now link "Song · Artist" lines.
+- Writing ideas: the Journaling Suggestions row now has the sparkles icon (as in Apple's Journal app) instead of the phone.
+- 📍 places (Apple Maps) and 🎧 podcasts (Apple Podcasts) are unchanged.
