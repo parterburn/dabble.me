@@ -7,7 +7,9 @@ StripeEvent.configure do |events|
     if session.client_reference_id.present?
       user = User.where(id: session.client_reference_id).first
       if user.present? && !StripeLifetime.lifetime_session?(session)
-        user.update(stripe_id: session.customer)
+        # Under the account lock, like Lifetime's fulfillment, so the Lifetime check below sees
+        # a Lifetime purchase that committed while this webhook ran.
+        user.with_lock { user.update(stripe_id: session.customer) }
         # A subscription checkout left open and finished after buying Lifetime: end it too.
         StripeLifetime.end_subscriptions_later(user)
       end
