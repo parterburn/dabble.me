@@ -20,14 +20,15 @@
           </p>
         <% elsif current_user.lifetime_pro? %>
           <p class="mt-2 text-sm text-muted">A one-time purchase: there's nothing to renew or cancel.</p>
-          <% if (apple = AppStore::Entitlement.subscription_to_cancel(current_user)) %>
-            <p class="mt-2 text-sm text-primary">
-              Your App Store subscription is still set to renew<%= " on #{apple.expires_at.to_date.to_fs(:long)}" if apple.expires_at %>. Cancel it on your iPhone in Settings → your name → Subscriptions.
-            </p>
-          <% end %>
         <% elsif current_user.gifted_pro? && current_user.gift_expires_on %>
           <p class="mt-2 text-sm text-muted">
             Your gift of PRO runs until <%= current_user.gift_expires_on %>. To keep PRO after that, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
+          </p>
+        <% end %>
+        <%# Lifetime, bought or gifted: an App Store subscription still renewing bills twice. %>
+        <% if (apple = AppStore::Entitlement.subscription_to_cancel(current_user)) %>
+          <p class="mt-2 text-sm text-primary">
+            Your App Store subscription is still set to renew<%= " on #{apple.expires_at.to_date.to_fs(:long)}" if apple.expires_at %>. Cancel it on your iPhone in Settings → your name → Subscriptions.
           </p>
         <% end %>
         <% if current_user.trial_pro? && current_user.pro_trial_ends_on %>
