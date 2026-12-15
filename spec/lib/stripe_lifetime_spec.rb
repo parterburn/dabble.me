@@ -41,6 +41,12 @@ RSpec.describe StripeLifetime do
       expect { described_class.fulfill!(session) }.not_to have_enqueued_mail(UserMailer, :lifetime_bought_twice)
     end
 
+    it "keeps the account's existing Stripe customer, so that customer's subscriptions are ended" do
+      user.update_column(:stripe_id, "cus_sub")
+      described_class.fulfill!(session(customer: "cus_other"))
+      expect(user.reload.stripe_id).to eq("cus_sub")
+    end
+
     it "does nothing for an unpaid session, a subscription session or another account" do
       described_class.fulfill!(session(payment_status: "unpaid"))
       described_class.fulfill!(session(mode: "subscription"))

@@ -85,10 +85,16 @@ module AppStore
     def refunded_lifetime_fallback(user)
       return nil unless apple_plan?(user) && user.lifetime_pro? && active_subscription(user).nil?
 
-      WebSubscription.paid_plan(user)
+      WebSubscription.paid_plan(user) || unexpired_gift_plan(user)
     rescue Stripe::StripeError => e
       Sentry.capture_exception(e, level: :warning, extra: { user_id: user.id, context: "AppStore::Entitlement.refunded_lifetime_fallback" })
       raise TransientError, "Stripe couldn't be asked for a subscription to fall back to (#{e.class})"
+    end
+
+    # A gifted year that Lifetime replaced and that hasn't run out: it comes back.
+    def unexpired_gift_plan(user)
+      expires_at = user.gift_redemption&.expires_at
+      Gift::PLAN if expires_at && expires_at > Time.current
     end
 
     # A Stripe plan with a Stripe customer but no active or trialing Stripe subscription. Not

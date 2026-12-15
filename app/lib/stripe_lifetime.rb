@@ -120,7 +120,9 @@ module StripeLifetime
   # Returns whether the account was Free. Call inside the account's lock.
   def grant(user, session)
     was_free = user.is_free?
-    user.stripe_id = session.customer if session.customer.present?
+    # Keep a customer the account already has (one this checkout didn't use: say, a subscription
+    # checkout opened alongside and paid first), so its subscriptions are the ones ended.
+    user.stripe_id = session.customer if user.stripe_id.blank? && session.customer.present?
     user.plan = PLAN
     # As AppStore::Entitlement.set_plan: an account with a legacy email that no longer
     # validates still gets what it paid for.

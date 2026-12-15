@@ -143,6 +143,16 @@ RSpec.describe "Apple PRO Lifetime", type: :request do
     expect(user.reload.plan).to eq("PRO Yearly PayHere")
   end
 
+  it "goes back to an unexpired gifted year when Apple refunds Lifetime" do
+    user.update!(plan: "PRO Gift")
+    GiftRedemption.create!(user: user, code: "family2026", expires_at: 1.month.from_now)
+    post_transaction(lifetime_transaction)
+    expect(user.reload.plan).to eq("PRO Forever Apple")
+
+    post_transaction(lifetime_transaction(revocationDate: ms(Time.current), signedDate: ms(1.second.from_now)))
+    expect(user.reload.plan).to eq("PRO Gift")
+  end
+
   it "keeps Apple Lifetime and asks to be retried when Stripe can't say what to fall back to" do
     user.update!(plan: "PRO Yearly PayHere", stripe_id: "cus_123")
     allow_any_instance_of(User).to receive(:has_active_stripe_subscription?).and_return(true)
