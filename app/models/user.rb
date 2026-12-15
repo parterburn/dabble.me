@@ -428,9 +428,19 @@ class User < ActiveRecord::Base
   # welcome email's copy depends on the plan, so RegistrationsController sends it after that.
   attr_accessor :welcome_email_after_gift
 
-  # On a gifted year of PRO (Gift), as opposed to a paid plan.
+  # On a gift of PRO (Gift), a year's or a lifetime's, as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
+  end
+
+  # On a gift of PRO for life (Gift::LIFETIME_PLAN): it never ends, so nothing is sold to it.
+  def lifetime_gift?
+    gifted_pro? && plan.to_s.match?(/forever/i)
+  end
+
+  # How long the gift lasts, to finish "Your gift of PRO …".
+  def gift_term
+    lifetime_gift? ? "is yours for life" : "runs until #{gift_expires_on}"
   end
 
   def gift_expires_at
