@@ -430,6 +430,12 @@
               <%= number_with_delimiter(inv[:stripe]) %> / <%= number_with_delimiter(inv[:gumroad]) %> / <%= number_with_delimiter(inv[:paypal]) %> / <%= number_with_delimiter(inv[:apple]) %>
             </td>
           </tr>
+          <tr>
+            <th>On trial / Trials that paid / Gifted</th>
+            <td>
+              <%= number_with_delimiter(inv[:trialing]) %> / <%= number_with_delimiter(inv[:trial_converted]) %> / <%= number_with_delimiter(inv[:gifted]) %>
+            </td>
+          </tr>
         </tbody>
       </table>
     <% end %>

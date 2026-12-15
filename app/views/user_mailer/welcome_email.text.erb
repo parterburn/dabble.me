@@ -20,6 +20,10 @@ Helpful tips:
 
 <%= tip += 1 %>. Turn on a daily reminder in the app's Settings → Reminders, and it'll nudge you to write.
 <% end -%>
+<% if @user.trial_pro? -%>
+
+<%= tip += 1 %>. For your first two weeks you have Dabble Me PRO, free: a journal email every day, plus photos, search, and On This Day. On <%= @user.pro_trial_ends_on %> you'll move to the Free plan unless you subscribe: https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+<% end -%>
 <% if @user.is_free? -%>
 
 <% if @user.signed_up_in_app? -%>

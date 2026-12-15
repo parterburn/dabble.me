@@ -79,15 +79,11 @@ class Gift
   end
 
   # Not for an account that already has PRO (it would end a paid plan's
-  # billing link) or one that has had a gift before. A lifetime gift may replace
-  # a year's gift, running or ended, but never another lifetime gift.
+  # billing link) or one that has had a gift before. A trial (ProTrial) gives way to any gift.
+  # A lifetime gift may replace a year's gift, running or ended, but never another lifetime gift.
   def redeemable_by?(user)
     earlier = GiftRedemption.find_by(user_id: user.id)
-    if lifetime?
-      (!user.is_pro? || (user.gifted_pro? && !user.lifetime_gift?)) && (earlier.nil? || earlier.expires_at.present?)
-    else
-      !user.is_pro? && earlier.nil?
-    end
+    lifetime? ? lifetime_redeemable_by?(user, earlier) : open_to_gift?(user) && earlier.nil?
   end
 
   def redeem!(user)
@@ -117,11 +113,23 @@ class Gift
 
   private
 
+  # Free, or on a trial (ProTrial), which gives way to any gift.
+  def open_to_gift?(user)
+    !user.is_pro? || user.trial_pro?
+  end
+
+  # Also over a year's gift, running or ended, but never over another lifetime gift.
+  def lifetime_redeemable_by?(user, earlier)
+    replaces_year = user.gifted_pro? && !user.lifetime_gift?
+    (open_to_gift?(user) || replaces_year) && (earlier.nil? || earlier.expires_at.present?)
+  end
+
   def move_to_plan(user)
     was_free = user.is_free?
     user.update!(plan: plan)
     # Same as a paid upgrade: put back the email days the Free plan cut to Sunday. (Not when a
-    # lifetime gift replaces a year's: those days are already the person's own.)
+    # lifetime gift replaces a year's, or after a trial (ProTrial): those days are already the
+    # person's own.)
     user.update!(frequency: user.previous_frequency) if was_free && Array(user.previous_frequency).any?
   end
 

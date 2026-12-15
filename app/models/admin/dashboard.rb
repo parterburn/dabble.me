@@ -302,7 +302,10 @@ module Admin
           gumroad: pro.gumroad_only.count,
           paypal: pro.paypal_only.count,
           apple: pro.apple_only.count,
-          gifted: users.gifted.pro_only.count
+          gifted: users.gifted.pro_only.count,
+          # Web sign-ups' two-week trials (ProTrial): running now, and how many later paid.
+          trialing: users.trialing.pro_only.count,
+          trial_converted: users.where.not(pro_trial_ends_at: nil).paid_pro.count
         }
       end
     end
@@ -435,7 +438,7 @@ module Admin
               WHERE first_entries.first_at IS NOT NULL
                 AND first_entries.first_at <= users.created_at + INTERVAL '72 hours'
             )::bigint AS wrote_72h,
-            COUNT(*) FILTER (WHERE users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%')::bigint AS upgraded
+            COUNT(*) FILTER (WHERE #{User::PAID_PRO_SQL})::bigint AS upgraded
           FROM users
           LEFT JOIN LATERAL (
             SELECT MIN(created_at) AS first_at
@@ -510,7 +513,7 @@ module Admin
     end
 
     def live_active_count(days, plan)
-      plan_clause = plan == :pro ? "users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%'" : "(users.plan ILIKE '%free%' OR users.plan IS NULL)"
+      plan_clause = plan == :pro ? User::PAID_PRO_SQL : "(users.plan ILIKE '%free%' OR users.plan IS NULL)"
       sql = ActiveRecord::Base.sanitize_sql_array([
         <<~SQL.squish,
           SELECT COUNT(*)::bigint

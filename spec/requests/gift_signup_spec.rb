@@ -95,13 +95,13 @@ RSpec.describe 'Gift links', type: :request do
       expect(enqueued_plan).to eq(Gift::PLAN)
     end
 
-    it 'still creates a Free account when the code stopped working before the form was sent' do
+    it 'still creates an account, on the usual trial, when the code stopped working before the form was sent' do
       sign_up('late@example.com', gift_code: 'retired')
 
       user = User.find_by(email: 'late@example.com')
-      expect(user).to be_is_free
+      expect(user).to be_trial_pro
       expect(user.gift_redemption).to be_nil
-      expect(flash[:alert]).to include('no longer valid')
+      expect(flash[:alert]).to include('no longer valid, but you have PRO free until')
     end
 
     it 'stops a capped code once it has been used up' do
@@ -115,7 +115,7 @@ RSpec.describe 'Gift links', type: :request do
 
       sign_up('three@example.com', gift_code: 'friends')
       expect(User.find_by(email: 'two@example.com')).to be_gifted_pro
-      expect(User.find_by(email: 'three@example.com')).to be_is_free
+      expect(User.find_by(email: 'three@example.com')).not_to be_gifted_pro
     end
 
     it 'rechecks the cap when redeeming, for a code used up after it was looked up' do

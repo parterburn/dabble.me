@@ -11,7 +11,7 @@
     <% if current_user.is_pro? %>
       <section class="card p-6 sm:p-8">
         <p class="text-primary">
-          <%= current_user.gifted_pro? ? "Enjoy your gift of" : "Thanks for subscribing to" %>
+          <%= if current_user.gifted_pro? then "Enjoy your gift of" elsif current_user.trial_pro? then "You're trying" else "Thanks for subscribing to" end %>
           <%= link_to "PRO", subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
         </p>
         <% if current_user.lifetime_gift? %>
@@ -21,6 +21,11 @@
         <% elsif current_user.gifted_pro? && current_user.gift_expires_on %>
           <p class="mt-2 text-sm text-muted">
             Your gift of PRO runs until <%= current_user.gift_expires_on %>. To keep PRO after that, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
+          </p>
+        <% end %>
+        <% if current_user.trial_pro? && current_user.pro_trial_ends_on %>
+          <p class="mt-2 text-sm text-muted">
+            Your free trial runs until <%= current_user.pro_trial_ends_on %>, then your account moves to Free and emails drop to every other Sunday. To keep PRO, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
           </p>
         <% end %>
         <% if current_user.plan_type_unlinked.present? %>
