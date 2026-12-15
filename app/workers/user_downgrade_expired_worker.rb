@@ -48,7 +48,12 @@ class UserDowngradeExpiredWorker
         .where(pro_trial_ends_at: Time.current..ProTrial::REMINDER_BEFORE.from_now)
         .find_each do |user|
           # Claimed first, so a retried or doubled run never sends it twice.
-          next unless User.where(id: user.id, pro_trial_reminded_at: nil).update_all(pro_trial_reminded_at: Time.current) == 1
+          # Only while it's still a trial: a subscription or gift may have replaced it since the query.
+          claimed = User.trialing.pro_only.where(id: user.id, pro_trial_reminded_at: nil)
+                        .update_all(pro_trial_reminded_at: Time.current)
+          next unless claimed == 1
+
+          user.reload
           # Bought PRO in the app meanwhile: the trial ends quietly into that subscription.
           next if AppStore::Entitlement.active_subscription(user)
 

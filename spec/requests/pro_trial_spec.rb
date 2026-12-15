@@ -197,6 +197,22 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(subjects.grep(/trial ends/).size).to eq(1)
     end
 
+    it "sends no reminder to a trial replaced after the reminders were looked up" do
+      user = trial_user(ends_at: 36.hours.from_now)
+      stale = User.find(user.id)
+      user.update!(plan: "PRO Yearly PayHere")
+      due = double(find_each: nil)
+      allow(due).to receive(:find_each).and_yield(stale)
+      query = double(pro_only: double(not_deleted: double(where: double(where: due))))
+      calls = 0
+      allow(User).to receive(:trialing).and_wrap_original { |original| (calls += 1) == 1 ? query : original.call }
+
+      UserDowngradeExpiredWorker.new.send(:remind_trials)
+
+      expect(subjects.grep(/trial ends/)).to be_empty
+      expect(user.reload.pro_trial_reminded_at).to be_nil
+    end
+
     it "doesn't overwrite a gift redeemed after the expired trials were looked up" do
       user = trial_user(ends_at: 1.hour.ago)
       stale = User.find(user.id)
