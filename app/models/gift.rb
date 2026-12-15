@@ -83,11 +83,7 @@ class Gift
   # A lifetime gift may replace a year's gift, running or ended, but never another lifetime gift.
   def redeemable_by?(user)
     earlier = GiftRedemption.find_by(user_id: user.id)
-    if lifetime?
-      (!user.is_pro? || user.trial_pro? || (user.gifted_pro? && !user.lifetime_gift?)) && (earlier.nil? || earlier.expires_at.present?)
-    else
-      (!user.is_pro? || user.trial_pro?) && earlier.nil?
-    end
+    lifetime? ? lifetime_redeemable_by?(user, earlier) : open_to_gift?(user) && earlier.nil?
   end
 
   def redeem!(user)
@@ -116,6 +112,17 @@ class Gift
   end
 
   private
+
+  # Free, or on a trial (ProTrial), which gives way to any gift.
+  def open_to_gift?(user)
+    !user.is_pro? || user.trial_pro?
+  end
+
+  # Also over a year's gift, running or ended, but never over another lifetime gift.
+  def lifetime_redeemable_by?(user, earlier)
+    replaces_year = user.gifted_pro? && !user.lifetime_gift?
+    (open_to_gift?(user) || replaces_year) && (earlier.nil? || earlier.expires_at.present?)
+  end
 
   def move_to_plan(user)
     was_free = user.is_free?
