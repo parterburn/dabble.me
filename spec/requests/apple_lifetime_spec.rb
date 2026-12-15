@@ -118,6 +118,16 @@ RSpec.describe "Apple PRO Lifetime", type: :request do
     perform_enqueued_jobs(only: EndStripeSubscriptionsJob)
   end
 
+  it "queues the Stripe cancellation again on later syncs, in case the first one was lost" do
+    user.update!(plan: "PRO Monthly PayHere", stripe_id: "cus_123")
+    allow_any_instance_of(User).to receive(:has_active_stripe_subscription?).and_return(true)
+    post_transaction(lifetime_transaction)
+    clear_enqueued_jobs
+
+    AppStore::Entitlement.sync!(user.reload)
+    expect(EndStripeSubscriptionsJob).to have_been_enqueued.with(user.id)
+  end
+
   it "goes back to the Stripe plan, not Free, when Apple refunds Lifetime while that subscription is still paid" do
     user.update!(plan: "PRO Yearly PayHere", stripe_id: "cus_123")
     allow_any_instance_of(User).to receive(:has_active_stripe_subscription?).and_return(true)

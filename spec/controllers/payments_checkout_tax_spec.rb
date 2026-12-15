@@ -75,6 +75,19 @@ RSpec.describe PaymentsController, type: :controller do
     expect(user.reload.plan).to eq("PRO Forever PayHere")
   end
 
+  it "tells a Gumroad subscriber to cancel Gumroad after buying Lifetime" do
+    user.update!(plan: "PRO Yearly Gumroad", stripe_id: nil)
+    allow(Stripe::Subscription).to receive(:list).and_return(double(data: []))
+    session = Stripe::Checkout::Session.construct_from(
+      id: "cs_life", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
+      customer: "cus_life", invoice: "in_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
+    )
+    allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_life").and_return(session)
+    get :success, params: { session_id: "cs_life" }
+    expect(user.reload.plan).to eq("PRO Forever PayHere")
+    expect(flash[:notice]).to include("Gumroad subscription keeps renewing").and include("gumroad.com/login")
+  end
+
   it "grants Lifetime on the success page and asks for an App Store subscription to be cancelled" do
     user.update!(plan: "Free", stripe_id: nil)
     AppleSubscription.create!(user: user, original_transaction_id: "9", environment: "Sandbox",

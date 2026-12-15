@@ -232,7 +232,14 @@ class PaymentsController < ApplicationController
     end
   end
 
+  # Gumroad and PayPal bill on their own; Lifetime replaces the plan that pointed at them.
+  LEGACY_BILLING = {
+    "Gumroad" => "https://gumroad.com/login",
+    "PayPal" => "https://www.paypal.com/myaccount/autopay/"
+  }.freeze
+
   def lifetime_success(session)
+    legacy = current_user.plan_type_unlinked if current_user.is_pro?
     user = StripeLifetime.fulfill!(session)
     unless user&.lifetime_pro?
       # Not paid yet (a slower payment method): the webhook grants it once Stripe has the money.
@@ -243,6 +250,9 @@ class PaymentsController < ApplicationController
     if (apple = AppStore::Entitlement.subscription_to_cancel(user))
       before = apple.expires_at && " before #{apple.expires_at.to_date.to_fs(:long)}"
       notice += " Your App Store subscription is still set to renew: cancel it on your iPhone in Settings → your name → Subscriptions#{before}."
+    end
+    if LEGACY_BILLING.key?(legacy)
+      notice += " Your #{legacy} subscription keeps renewing until you cancel it at #{LEGACY_BILLING[legacy]}."
     end
     redirect_to settings_path, notice: notice
   end

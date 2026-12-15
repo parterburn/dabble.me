@@ -38,6 +38,12 @@
               Switch to PRO Lifetime: <%= StripeLifetime.display_price %> once, and no more renewals.
               <% if current_user.plan_type_unlinked == "Stripe" %>Your current subscription won't renew after its paid period.<% elsif current_user.plan_type_unlinked == "Apple" %>You'll need to cancel your App Store subscription on your iPhone.<% end %>
             </p>
+            <% if current_user.plan_type_unlinked.in?(%w[Gumroad PayPal]) %>
+              <p class="mt-2 text-sm text-primary">
+                Your <%= current_user.plan_type_unlinked %> subscription keeps renewing until you cancel it yourself:
+                <%= link_to "cancel it on #{current_user.plan_type_unlinked}", (current_user.plan_type_unlinked == "Gumroad" ? "https://gumroad.com/login" : "https://www.paypal.com/myaccount/autopay/"), target: :_blank, rel: "noopener", class: "text-link" %> after you buy Lifetime.
+              </p>
+            <% end %>
             <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", class: "button-secondary mt-3" %>
           </div>
         <% end %>

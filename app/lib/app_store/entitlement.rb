@@ -53,27 +53,29 @@ module AppStore
         change = next_plan(user, active_subscription(user), lapsed: lapsed, fallback: fallback)
         set_plan(user, change[:plan]) if change
       end
+      # Whenever Apple Lifetime holds, not only when it first took over: a cancellation that
+      # couldn't be queued then is queued again by the next purchase report, notification or
+      # nightly check. (The job leaves subscriptions already set to end alone.)
+      StripeLifetime.end_subscriptions_later(user) if apple_plan?(user) && active_subscription(user)&.lifetime?
       return unless change
 
       # As a Stripe upgrade does: the email days a Free plan cut come back, and a thank-you.
       user.send_upgrade_email! if change[:upgraded]
       UserMailer.downgraded(user).deliver_later if change[:plan] == "Free"
-      StripeLifetime.end_subscriptions_later(user) if change[:took_over_stripe]
     end
 
-    # The plan the account should move to ({plan:, upgraded:, took_over_stripe:}), or nil to
+    # The plan the account should move to ({plan:, upgraded:}), or nil to
     # leave it. Call inside the account's lock.
     def next_plan(user, active, lapsed:, fallback:)
-      if active&.lifetime? && !user.lifetime_pro?
-        # Lifetime replaces whatever subscription plan there was, web or Apple.
-        { plan: active.plan_name, upgraded: user.is_free?, took_over_stripe: user.plan_type_unlinked == "Stripe" }
-      elsif user.lifetime_pro? && !apple_plan?(user)
-        nil # Lifetime from the web (or set by hand) stays, whatever Apple says.
-      elsif active && (apple_plan?(user) || user.is_free? || (lapsed && user.plan_type_unlinked == "Stripe"))
-        { plan: active.plan_name, upgraded: user.is_free? }
-      elsif active.nil? && apple_plan?(user)
-        { plan: fallback || "Free" }
-      end
+      # Lifetime from the web (or set by hand) stays, whatever Apple says.
+      return nil if user.lifetime_pro? && !apple_plan?(user)
+      return { plan: fallback || "Free" } if active.nil? && apple_plan?(user)
+      return nil unless active
+
+      # Apple Lifetime replaces whatever subscription plan there was, web or Apple.
+      takes_over = active.lifetime? || apple_plan?(user) || user.is_free? ||
+                   (lapsed && user.plan_type_unlinked == "Stripe")
+      { plan: active.plan_name, upgraded: user.is_free? } if takes_over
     end
 
     # Apple Lifetime refunded: a Stripe subscription it took over may still be paid for, and
