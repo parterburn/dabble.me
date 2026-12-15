@@ -566,7 +566,26 @@ struct DecodingTests {
 
     /// The server only accepts these (AppStore::PRODUCT_IDS); App Store Connect must use them too.
     @Test func sellsTheProductsTheServerAccepts() {
-        #expect(SubscriptionStore.productIDs == ["me.dabble.ios.pro.monthly", "me.dabble.ios.pro.yearly"])
+        #expect(SubscriptionStore.productIDs == ["me.dabble.ios.pro.monthly", "me.dabble.ios.pro.yearly", "me.dabble.ios.pro.lifetime"])
+    }
+
+    /// A Lifetime account that still has an App Store subscription renewing (status_json).
+    @Test func decodesLifetimeWithSubscriptionToCancel() throws {
+        let json = """
+        {"id":1,"email":"a@b.c","first_name":null,"plan":"pro","is_pro":true,"timezone":null,
+        "today":"2026-12-15","entry_count":3,"can_write":true,"can_add_photos":true,"can_edit":true,"can_search":true,
+        "settings_url":"https://dabble.me/settings","security_url":"https://dabble.me/security","ai_connectors":null,
+        "apple_account_token":"6f1c0c5e-3d5b-4b7a-9a43-2f0d1c3e9b11","lifetime":true,"pro_source":"apple",
+        "apple_subscription":{"product_id":"me.dabble.ios.pro.lifetime","expires_at":null,
+        "will_renew":false,"in_grace_period":false,"sandbox":true},
+        "apple_subscription_to_cancel":{"product_id":"me.dabble.ios.pro.monthly","expires_at":"2027-01-07T20:00:00Z"}}
+        """
+        let me = try APIClient.decoder.decode(Me.self, from: Data(json.utf8))
+        #expect(me.isLifetime)
+        #expect(me.appleSubscription?.productId == SubscriptionStore.lifetimeID)
+        #expect(me.appleSubscriptionToCancel?.productId == SubscriptionStore.monthlyID)
+        #expect(SubscribeOptions.renewalTerms(hasFreeTrial: false, hasLifetime: true).contains("never renews"))
+        #expect(!SubscribeOptions.renewalTerms(hasFreeTrial: false).contains("Lifetime"))
     }
 }
 

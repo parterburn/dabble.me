@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Dabble Me PRO bought in the iOS app with StoreKit 2.
+# Dabble Me PRO bought in the iOS app with StoreKit 2: a monthly or yearly subscription, or
+# Lifetime, a one-time purchase (non-consumable).
 #
 # The app buys with appAccountToken set to the account's `apple_account_token`, then posts the
 # signed transaction to /api/v1/apple_subscriptions. App Store Server Notifications V2 arrive at
@@ -21,7 +22,11 @@ module AppStore
   BUNDLE_ID = MobileApp::APP_ID.split(".", 2).last # me.dabble.ios
   MONTHLY_PRODUCT_ID = "#{BUNDLE_ID}.pro.monthly"
   YEARLY_PRODUCT_ID = "#{BUNDLE_ID}.pro.yearly"
-  PRODUCT_IDS = [MONTHLY_PRODUCT_ID, YEARLY_PRODUCT_ID].freeze
+  # PRO for good, bought once (a non-consumable). Kept in AppleSubscription like the others,
+  # with no expiry: it gives PRO until Apple refunds or revokes it.
+  LIFETIME_PRODUCT_ID = "#{BUNDLE_ID}.pro.lifetime"
+  SUBSCRIPTION_PRODUCT_IDS = [MONTHLY_PRODUCT_ID, YEARLY_PRODUCT_ID].freeze
+  PRODUCT_IDS = (SUBSCRIPTION_PRODUCT_IDS + [LIFETIME_PRODUCT_ID]).freeze
 
   PRODUCTION = "Production"
   SANDBOX = "Sandbox"

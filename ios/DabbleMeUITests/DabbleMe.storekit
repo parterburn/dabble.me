@@ -1,7 +1,23 @@
 {
   "identifier" : "6B3E2C1A",
   "nonRenewingSubscriptions" : [ ],
-  "products" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "99.00",
+      "familyShareable" : false,
+      "internalID" : "6700000003",
+      "localizations" : [
+        {
+          "description" : "PRO for life: one purchase, no subscription.",
+          "displayName" : "PRO Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "me.dabble.ios.pro.lifetime",
+      "referenceName" : "PRO Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
   "settings" : {
     "_applicationInternalID" : "1234567890",
     "_developerTeamID" : "",

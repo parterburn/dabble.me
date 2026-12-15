@@ -428,6 +428,13 @@ class User < ActiveRecord::Base
   # welcome email's copy depends on the plan, so RegistrationsController sends it after that.
   attr_accessor :welcome_email_after_gift
 
+  # PRO for good: Lifetime bought on the web ("PRO Forever PayHere") or in the app ("PRO Forever
+  # Apple"), or "PRO Forever" set by hand. Never downgraded by an expiry check, and no
+  # subscription webhook changes it.
+  def lifetime_pro?
+    is_pro? && plan.to_s.match?(/forever/i)
+  end
+
   # On a gifted year of PRO (Gift), as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
@@ -453,7 +460,9 @@ class User < ActiveRecord::Base
   # PRO Monthly PayHere
   # PRO Yearly PayHere
   def plan_frequency
-    if plan && plan.match(/monthly/i)
+    if plan && plan.match(/forever/i)
+      'Lifetime'
+    elsif plan && plan.match(/monthly/i)
       'Monthly'
     elsif plan && plan.match(/yearly/i)
       'Yearly'
@@ -496,7 +505,7 @@ class User < ActiveRecord::Base
   def separate_billing_to_cancel
     # An App Store subscription keeps billing until it's cancelled in iOS Settings, whatever
     # the plan says (it may be a second subscription alongside a web one).
-    if apple_subscriptions.any? { |s| s.entitles_pro? && s.auto_renew != false }
+    if apple_subscriptions.any? { |s| s.entitles_pro? && s.renewing? }
       return { provider: "Apple", certain: true }
     end
 

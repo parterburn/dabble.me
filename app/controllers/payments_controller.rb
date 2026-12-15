@@ -131,8 +131,12 @@ class PaymentsController < ApplicationController
 
   def checkout
     Stripe.api_key = ENV['STRIPE_API_KEY']
+    return checkout_lifetime if params[:plan] == "lifetime"
+
     apple = AppStore::Entitlement.active_subscription(current_user)
-    if apple && apple.auto_renew != false
+    if current_user.lifetime_pro?
+      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+    elsif apple&.renewing?
       # Already paying through the App Store: a second subscription here would bill twice.
       # (Once it's cancelled there, with time left, switching to the web is allowed.)
       redirect_to settings_path, notice: "You subscribe to PRO through the App Store. Manage it on your iPhone in Settings → your name → Subscriptions."
@@ -169,7 +173,10 @@ class PaymentsController < ApplicationController
       paid = session.present? &&
              session.status == 'complete' &&
              session.payment_status == 'paid'
-      if paid && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
+      mine = session.present? && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
+      if mine && StripeLifetime.lifetime_session?(session)
+        return lifetime_success(session)
+      elsif paid && mine && session.try(:mode) != 'payment'
         plan = session.amount_total.to_i > 1000 ? 'PRO Yearly PayHere' : 'PRO Monthly PayHere'
         current_user.update(stripe_id: session.customer, plan: plan)
       end
@@ -205,6 +212,40 @@ class PaymentsController < ApplicationController
   end
 
   private
+
+  # A one-time payment for Lifetime (StripeLifetime). Allowed alongside a subscription: a
+  # Stripe one is ended after the payment, and an App Store one the person cancels on their
+  # iPhone (the success page says so).
+  def checkout_lifetime
+    if current_user.lifetime_pro?
+      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+    elsif !StripeLifetime.available?
+      redirect_to subscribe_path, alert: "Lifetime isn't available right now. Please try again later."
+    elsif current_user.email !~ User::VALID_EMAIL_REGEX
+      redirect_to root_path, alert: "Your email address is not valid. Please update your email address in your account settings."
+    else
+      url = Rails.env.development? ? "http://localhost:3000" : "https://#{ENV['MAIN_DOMAIN']}"
+      session = Stripe::Checkout::Session.create(
+        StripeLifetime.checkout_params(current_user, base_url: url, cancel_url: request.referrer.presence || "#{url}/subscribe")
+      )
+      redirect_to session.url, allow_other_host: true
+    end
+  end
+
+  def lifetime_success(session)
+    user = StripeLifetime.fulfill!(session)
+    unless user&.lifetime_pro?
+      # Not paid yet (a slower payment method): the webhook grants it once Stripe has the money.
+      return redirect_to(settings_path, notice: "Thanks! PRO Lifetime turns on as soon as your payment clears.")
+    end
+
+    notice = "Welcome to Dabble Me PRO Lifetime. No renewals, ever."
+    if (apple = AppStore::Entitlement.subscription_to_cancel(user))
+      before = apple.expires_at && " before #{apple.expires_at.to_date.to_fs(:long)}"
+      notice += " Your App Store subscription is still set to renew: cancel it on your iPhone in Settings → your name → Subscriptions#{before}."
+    end
+    redirect_to settings_path, notice: notice
+  end
 
   # Short product id of the Dabble Me subscription. Gumroad's other products
   # on this seller account are not journal payments.

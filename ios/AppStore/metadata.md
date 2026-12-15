@@ -73,7 +73,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > • Sign in with a passkey, password, or two-factor code
 > • Export everything, any time
 >
-> Free: read, write and delete entries, Apple Intelligence reflections, prompts and hashtag suggestions, and a daily reminder. Dabble Me PRO adds photos, links, editing, search, stats, On This Day, the year in review and AI connections. PRO is a monthly or yearly auto-renewing subscription, with a free trial for new subscribers; cancel any time in Settings. Subscribed on dabble.me? Just sign in.
+> Free: read, write and delete entries, Apple Intelligence reflections, prompts and hashtag suggestions, and a daily reminder. Dabble Me PRO adds photos, links, editing, search, stats, On This Day, the year in review and AI connections. PRO is a monthly or yearly auto-renewing subscription, with a free trial for new subscribers (cancel any time in Settings), or a one-time Lifetime purchase. Subscribed on dabble.me? Just sign in.
 >
 > Terms of Use: https://dabble.me/terms
 > Privacy Policy: https://dabble.me/privacy
@@ -135,6 +135,18 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 - **Review notes for each subscription:** "Unlocks Dabble Me PRO for the signed-in account: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. Buy in Settings → Plan with a Free account; the demo account is on the Free plan, so it can buy PRO in the sandbox."
 - Family Sharing: off.
 
+### PRO Lifetime (App Store Connect → In-App Purchases, not Subscriptions)
+
+| Product ID | Type | Reference name | Display name (35) | Description (55) | Price |
+|---|---|---|---|---|---|
+| `me.dabble.ios.pro.lifetime` | Non-Consumable | PRO Lifetime | PRO Lifetime | PRO for life: one purchase, no subscription | Paul to set (proposed $99; a pricing check suggested $149) |
+
+- Availability: all territories the app sells in (China mainland is off for the app).
+- Family Sharing: off (the server refuses Family-shared copies, as for the subscriptions).
+- **Review screenshot:** Settings → Plan on a Free account with PRO Lifetime's button ("<price> once, One-time purchase, never renews") and the terms under it in view.
+- **Review notes:** "A one-time purchase that unlocks Dabble Me PRO for the signed-in account for good: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. It never renews. Buy in Settings → Plan with a Free account (the demo account is Free). Restore Purchases restores it."
+- Submit it for review together with the app version whose build first sells it (older builds never show it).
+
 ## App Review information
 
 - **Sign-in required:** yes. The production demo account (`demo@dabble.ex`) is on the **Free** plan, so the reviewer can buy PRO with it in the sandbox. It has a few entries with photos and hashtags, and a password (no 2FA) so the reviewer can sign in with "Use Password Instead". It must have no real journal content, since it appears in the demo video. Put the demo email and password in App Review Information's username and password fields too; reviewers read those first.
@@ -163,7 +175,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > Account deletion: Settings > Account (the top row, showing the email) > Delete Account, at the bottom of that page. It shows what will be deleted, asks for the password (or an emailed code for accounts with no password, or a passkey), and confirms once more. The app signs out; the account is deleted an hour later unless the person signs back in.
 >
 > PAID FEATURES
-> Dabble Me PRO: PRO Monthly (me.dabble.ios.pro.monthly) and PRO Yearly (me.dabble.ios.pro.yearly), one subscription group, each with a 2-week free trial for new subscribers.
+> Dabble Me PRO: PRO Monthly (me.dabble.ios.pro.monthly) and PRO Yearly (me.dabble.ios.pro.yearly), one subscription group, each with a 2-week free trial for new subscribers; and PRO Lifetime (me.dabble.ios.pro.lifetime), a one-time non-consumable purchase that never renews.
 > The demo account is on the Free plan, so you can buy PRO with it in the sandbox:
 > - Settings > Plan, or tap Search or Journal > Stats. Both plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
 > - After the purchase, Settings > Plan shows PRO, and Search and Stats open.

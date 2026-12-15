@@ -35,7 +35,8 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
 
       <% if user_signed_in? %>
         <!-- Stripe checkout. Gumroad and PayPal are closed to new subscribers. -->
-        <div class="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+        <% lifetime = StripeLifetime.display_price %>
+        <div class="grid gap-6 mx-auto <%= lifetime ? 'md:grid-cols-3 max-w-4xl' : 'md:grid-cols-2 max-w-2xl' %>">
           <!-- Yearly Plan -->
           <div class="card p-8 border-accent ring-2 ring-accent/20 relative">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -62,6 +63,20 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
               Subscribe Monthly
             <% end %>
           </div>
+
+          <% if lifetime %>
+            <!-- Lifetime: one payment (StripeLifetime) -->
+            <div class="card p-8">
+              <p class="text-center">
+                <span class="font-serif text-5xl text-primary"><%= lifetime %></span>
+                <span class="text-muted">once</span>
+              </p>
+              <p class="text-center text-sm text-subtle mt-2">PRO for life · no renewals</p>
+              <%= button_to checkout_path(plan: "lifetime"), method: "post", class: "btn btn-secondary w-full mt-6" do %>
+                Get Lifetime
+              <% end %>
+            </div>
+          <% end %>
         </div>
 
         <p class="mt-6 text-center text-sm text-muted"><%= trust_line %></p>
@@ -75,7 +90,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
             <span class="font-serif text-5xl text-primary">$40</span>
             <span class="text-muted">/year</span>
           </p>
-          <p class="mt-1 text-sm text-muted">2 months free · or $4/month</p>
+          <p class="mt-1 text-sm text-muted">2 months free · or $4/month<%= " · or #{StripeLifetime.display_price} once for life" if StripeLifetime.available? %></p>
 
           <div class="mt-6">
             <%= link_to "Sign Up for PRO", new_user_registration_path, class: "btn btn-primary w-full" %>
@@ -102,7 +117,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
               <tr class="border-b border-subtle">
                 <th scope="col" class="p-4 font-semibold text-primary">Feature</th>
                 <th scope="col" class="p-4 font-semibold text-primary">Free <span class="font-normal text-muted">($0 forever)</span></th>
-                <th scope="col" class="p-4 font-semibold text-primary">PRO <span class="font-normal text-muted">($4/mo or $40/yr)</span></th>
+                <th scope="col" class="p-4 font-semibold text-primary">PRO <span class="font-normal text-muted">($4/mo or $40/yr<%= ", or #{StripeLifetime.display_price} once" if StripeLifetime.available? %>)</span></th>
               </tr>
             </thead>
             <tbody>

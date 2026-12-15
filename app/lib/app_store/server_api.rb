@@ -3,8 +3,10 @@
 require "net/http"
 
 module AppStore
-  # App Store Server API: Get All Subscription Statuses, the one call this needs.
+  # App Store Server API: Get All Subscription Statuses for the subscriptions, and Get
+  # Transaction Info for Lifetime (a non-consumable, which has no subscription status).
   # https://developer.apple.com/documentation/appstoreserverapi/get_all_subscription_statuses
+  # https://developer.apple.com/documentation/appstoreserverapi/get-transaction-info
   #
   # Authenticated with a short-lived ES256 token signed by the In-App Purchase key
   # (APP_STORE_CONNECT_* variables, see AppStore).
@@ -41,6 +43,22 @@ module AppStore
         renewal: entry["signedRenewalInfo"].present? ? SignedData.verify!(entry["signedRenewalInfo"]) : nil,
         status: entry["status"]
       )
+    end
+
+    # A one-time purchase's transaction as Apple has it now (with its revocation date once it's
+    # refunded), as Snapshot. Raises like subscription_status.
+    def transaction(transaction_id, environment:)
+      raise ApiError, "App Store Server API is not configured" unless configured?
+
+      host = HOSTS.fetch(environment) { raise ApiError, "unknown environment #{environment}" }
+      body = get(host, "/inApps/v1/transactions/#{ERB::Util.url_encode(transaction_id)}")
+      signed = body["signedTransactionInfo"]
+      raise ApiError.new("no transaction #{transaction_id}", status: 404) if signed.blank?
+
+      snapshot = Snapshot.new(transaction: SignedData.verify!(signed))
+      raise VerificationError, "transaction is from another environment" unless snapshot.environment == environment
+
+      snapshot
     end
 
     def get(host, path)

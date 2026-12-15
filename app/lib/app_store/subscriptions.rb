@@ -40,7 +40,7 @@ module AppStore
       # (A VerificationError from Apple's own answer is treated the same: the person paid, and
       # what they sent is Apple-signed. Refusing it would make the app finish the transaction.)
       current = begin
-        current_snapshot(snapshot.original_transaction_id, snapshot.environment)
+        current_snapshot(snapshot.original_transaction_id, snapshot.environment, product_id: snapshot.product_id)
       rescue TransientError, ApiError, VerificationError => e
         Sentry.capture_exception(e, level: :warning, extra: { original_transaction_id: snapshot.original_transaction_id })
         nil
@@ -52,10 +52,12 @@ module AppStore
     # If Apple's API can't answer (or has no credentials yet), `fallback`, the notification's own
     # signed state, is recorded instead; it can't overwrite anything Apple signed later. A
     # TransientError is raised after that, so the notification is retried and the API asked again.
-    def refresh!(original_transaction_id:, environment:, fallback: nil, payment_snapshots: [])
+    # `product_id` says which of Apple's APIs knows its state: Lifetime isn't a subscription.
+    def refresh!(original_transaction_id:, environment:, product_id: nil, fallback: nil, payment_snapshots: [])
       failure = nil
+      product_id ||= fallback&.product_id
       current = begin
-        current_snapshot(original_transaction_id, environment)
+        current_snapshot(original_transaction_id, environment, product_id: product_id)
       rescue TransientError, ApiError, VerificationError => e
         failure = e
         nil
@@ -68,10 +70,15 @@ module AppStore
       subscription
     end
 
-    def current_snapshot(original_transaction_id, environment)
+    def current_snapshot(original_transaction_id, environment, product_id: nil)
       return nil unless AppStore.api_configured?
 
-      snapshot = ServerApi.subscription_status(original_transaction_id, environment: environment).validate!
+      snapshot =
+        if product_id == LIFETIME_PRODUCT_ID
+          ServerApi.transaction(original_transaction_id, environment: environment).validate!
+        else
+          ServerApi.subscription_status(original_transaction_id, environment: environment).validate!
+        end
       # Apple's answer is found by an unsigned id: the signed transaction must agree.
       unless snapshot.original_transaction_id == original_transaction_id.to_s
         raise VerificationError, "status is for another subscription"
@@ -120,6 +127,12 @@ module AppStore
       subscription
     end
 
+    # Charged by Apple while PRO through the web too, or for a subscription renewal on an
+    # account that already has Lifetime: each such charge is a double payment.
+    def double_charge?(user, snapshot)
+      user.is_pro? && (!Entitlement.apple_plan?(user) || (user.lifetime_pro? && !snapshot.lifetime?))
+    end
+
     # A Payment per Apple transaction that charged something, once. Production only (sandbox
     # purchases are free; so is a free trial's first transaction), and
     # an amount only in US dollars, which is what the revenue numbers add up; other currencies
@@ -135,11 +148,10 @@ module AppStore
           p.user = user
           p.amount = usd ? snapshot.price : 0
           p.date = snapshot.purchased_at || Time.current
-          p.comments = "Apple #{snapshot.yearly? ? 'Yearly' : 'Monthly'}" +
+          p.comments = "Apple #{snapshot.length_name}" +
                        (usd ? "" : " (#{snapshot.currency} #{format('%.2f', snapshot.price)})")
         end
-        # Charged by Apple while PRO through the web too: each such charge is a double payment.
-        if payment.previously_new_record? && user.reload.is_pro? && !Entitlement.apple_plan?(user)
+        if payment.previously_new_record? && double_charge?(user.reload, snapshot)
           UserMailer.apple_double_billing(user, snapshot.transaction_id).deliver_later
         end
       end

@@ -21,7 +21,8 @@ class AppleSubscriptionRefreshWorker
   def refresh(subscription)
     if AppStore.api_configured?
       AppStore::Subscriptions.refresh!(original_transaction_id: subscription.original_transaction_id,
-                                       environment: subscription.environment)
+                                       environment: subscription.environment,
+                                       product_id: subscription.product_id)
     end
   rescue AppStore::Error, ActiveRecord::ActiveRecordError => e
     Sentry.capture_exception(e, level: :warning, extra: { original_transaction_id: subscription.original_transaction_id })

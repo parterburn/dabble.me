@@ -1,9 +1,9 @@
 import StoreKit
 import SwiftUI
 
-/// The in-app purchase of Dabble Me PRO: the two plans, Restore Purchases, and the terms Apple
-/// asks for (guideline 3.1.2: what it costs and how often, that it renews, and links to the
-/// Terms of Use and Privacy Policy). Shown only to a Free account the server can sell to; an
+/// The in-app purchase of Dabble Me PRO: the two plans and Lifetime, Restore Purchases, and the
+/// terms Apple asks for (guideline 3.1.2: what it costs and how often, that it renews, that
+/// Lifetime is paid once, and links to the Terms of Use and Privacy Policy). Shown only to a Free account the server can sell to; an
 /// account that's PRO already, or whose Apple Account pays for another Dabble Me account,
 /// gets no purchase buttons.
 struct SubscribeOptions: View {
@@ -28,8 +28,11 @@ struct SubscribeOptions: View {
                     }
                 } else {
                     ProFeatureList()
-                    ForEach(store.products, id: \.id) { product in
+                    ForEach(store.subscriptionProducts, id: \.id) { product in
                         planButton(product, store: store)
+                    }
+                    if let lifetime = store.lifetimeProduct {
+                        LifetimeButton(product: lifetime, prominent: false)
                     }
                 }
                 if let message = store.message {
@@ -50,7 +53,7 @@ struct SubscribeOptions: View {
                 }
                 // App Review read this cut off in a List row ("until you canc…", 1.2 (159)): it
                 // must always show in full, so it takes the height it needs.
-                Text(Self.renewalTerms(hasFreeTrial: !store.freeTrials.isEmpty))
+                Text(Self.renewalTerms(hasFreeTrial: !store.freeTrials.isEmpty, hasLifetime: store.lifetimeProduct != nil))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -78,11 +81,13 @@ struct SubscribeOptions: View {
 
     /// The auto-renewal terms under the plans (guideline 3.1.2): what's charged, when, that it
     /// renews, and how to cancel.
-    static func renewalTerms(hasFreeTrial: Bool) -> String {
+    /// With Lifetime on offer, says too that it's paid once and never renews.
+    static func renewalTerms(hasFreeTrial: Bool, hasLifetime: Bool = false) -> String {
         let charge = hasFreeTrial
             ? "Payment is charged to your Apple Account when a free trial ends, or when you buy if you're not eligible for one."
             : "Payment is charged to your Apple Account when you buy."
-        return charge + " Your subscription renews automatically at the same price for the same length (a month or a year) unless you cancel at least 24 hours before the end of the current period. Manage or cancel it any time in Settings → your name → Subscriptions."
+        let renewal = charge + " Your subscription renews automatically at the same price for the same length (a month or a year) unless you cancel at least 24 hours before the end of the current period. Manage or cancel it any time in Settings → your name → Subscriptions."
+        return hasLifetime ? renewal + " " + LifetimeButton.terms : renewal
     }
 
     private func planButton(_ product: Product, store: SubscriptionStore) -> some View {
@@ -111,6 +116,98 @@ struct SubscribeOptions: View {
         .buttonStyle(.borderedProminent)
         .tint(yearly ? Color.accentColor : Color.secondary)
         .accessibilityLabel([product.displayName, trial, product.pricePerPeriod, length.map { "\($0) subscription, renews automatically" }].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// PRO Lifetime's button: the one-time price, said plainly to be paid once (guideline 3.1.2(c)).
+struct LifetimeButton: View {
+    let product: Product
+    /// The olive style when it's the only thing on offer (a subscriber switching to Lifetime).
+    var prominent = true
+    @Environment(AppModel.self) private var model
+    @Environment(\.purchase) private var purchase
+
+    /// Lifetime's terms, under the buttons.
+    static let terms = "PRO Lifetime is a one-time purchase charged to your Apple Account when you buy. It never renews and is not a subscription."
+
+    var body: some View {
+        Button {
+            Task { await model.subscriptions.buy(product, with: purchase) }
+        } label: {
+            VStack(spacing: 2) {
+                Text(product.displayName).font(.headline)
+                Text("\(product.displayPrice) once").font(.subheadline)
+                Text("One-time purchase, never renews").font(.caption)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(prominent ? Color.accentColor : Color.secondary)
+        .accessibilityLabel("\(product.displayName), \(product.displayPrice) once, one-time purchase, never renews")
+    }
+}
+
+/// Settings → Plan for a subscriber (App Store or dabble.me): switch to PRO Lifetime. Shown once
+/// Lifetime loads from the App Store (PlanView loads it); the subscription it replaces is
+/// explained underneath.
+struct LifetimeOffer: View {
+    /// Where the current subscription is billed: "apple", or "stripe" for dabble.me's own (which
+    /// the server ends after its paid period), or nil for anything else on the web.
+    let billedBy: String?
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let store = model.subscriptions
+        Group {
+            if let me = model.me, me.isPro, !me.isLifetime, me.sellsInApp, !store.belongsToOtherAccount,
+               let lifetime = store.lifetimeProduct {
+                Section {
+                    VStack(spacing: 12) {
+                        LifetimeButton(product: lifetime)
+                        if let message = store.message {
+                            Text(message)
+                                .font(.footnote)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(LifetimeButton.terms + " " + afterwards)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 16) {
+                            Link("Terms of Use", destination: AppConfig.webURL("terms"))
+                            Link("Privacy Policy", destination: AppConfig.webURL("privacy"))
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.vertical, 8)
+                    // As in SubscribeOptions: each button and link takes only its own taps.
+                    .buttonStyle(.borderless)
+                    .disabled(store.isWorking)
+                    .overlay {
+                        if store.isWorking { ProgressView() }
+                    }
+                } header: {
+                    Text("Switch to Lifetime")
+                }
+            }
+        }
+    }
+
+    /// What happens to the subscription it replaces.
+    private var afterwards: String {
+        switch billedBy {
+        case "apple":
+            "Your App Store subscription keeps renewing until you cancel it: after buying, tap Cancel App Store Subscription here."
+        case "stripe":
+            "Your dabble.me subscription won't renew after its current paid period."
+        default:
+            "If you also pay for PRO somewhere else, cancel that subscription there."
+        }
     }
 }
 
@@ -166,7 +263,20 @@ struct PlanView: View {
     var body: some View {
         List {
             if let me = model.me {
-                if me.isProThroughApple {
+                if me.isLifetime {
+                    Section {
+                        LabeledContent("Plan", value: "PRO Lifetime")
+                    } footer: {
+                        Text("A one-time purchase: there's nothing to renew or cancel.")
+                    }
+                    if let other = me.appleSubscriptionToCancel {
+                        Section {
+                            Button("Cancel App Store Subscription") { managing = true }
+                        } footer: {
+                            Text(cancelText(other))
+                        }
+                    }
+                } else if me.isProThroughApple {
                     Section {
                         LabeledContent("Plan", value: "PRO")
                         // In a grace period the paid-to date has passed: the footer says what to do.
@@ -180,6 +290,7 @@ struct PlanView: View {
                              ? "The App Store couldn't renew your subscription. Update your payment details in Settings → your name → Subscriptions to keep PRO."
                              : "Billed by the App Store. Change or cancel it in Manage Subscription.")
                     }
+                    LifetimeOffer(billedBy: "apple")
                 } else if me.isPro {
                     Section {
                         LabeledContent("Plan", value: "PRO")
@@ -193,9 +304,10 @@ struct PlanView: View {
                     } footer: {
                         Text(me.appleSubscription != nil
                              ? "Your PRO subscription is through dabble.me. This Apple Account is also paying for PRO: cancel it in Manage App Store Subscription."
-                             : "Your PRO subscription is through dabble.me, so there's nothing to buy here.")
+                             : "Your PRO subscription is through dabble.me.")
                     }
                     .task { await loadWebSubscription() }
+                    LifetimeOffer(billedBy: webSubscription?.provider == "Stripe" ? "stripe" : nil)
                 } else if !me.sellsInApp {
                     Section {
                         LabeledContent("Plan", value: "Free")
@@ -213,6 +325,12 @@ struct PlanView: View {
             }
         }
         .navigationTitle("Plan")
+        // Lifetime's product, for LifetimeOffer (an empty view has no .task of its own to run).
+        .task {
+            guard model.me?.isPro == true, model.me?.isLifetime == false else { return }
+            await model.subscriptions.loadProducts()
+            await model.subscriptions.checkEntitlements()
+        }
         .manageSubscriptionsSheet(isPresented: $managing)
         .onChange(of: managing) { _, isShowing in
             // A change made in Apple's sheet reaches the server by notification; reload after.
@@ -224,6 +342,12 @@ struct PlanView: View {
         // An older server has no /plan: the page shows the plan without a date.
         let details: PlanDetails? = try? await model.api.get("api/v1/plan")
         webSubscription = details?.webSubscription
+    }
+
+    private func cancelText(_ other: Me.SubscriptionToCancel) -> String {
+        let date = other.expiresAt.flatMap { ISO8601DateFormatter().date(from: $0) }
+        let when = date.map { " on \($0.formatted(date: .abbreviated, time: .omitted))" } ?? ""
+        return "You have Lifetime, but your App Store subscription is still set to renew\(when). Cancel it so you aren't charged again."
     }
 
     private func renewalText(_ expiresAt: String?, willRenew: Bool?) -> (label: String, date: String)? {

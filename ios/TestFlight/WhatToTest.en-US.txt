@@ -1,7 +1,9 @@
-Date badges beside entries
-- The weekday and day at the left of each entry now sit on a soft paper-colored rounded badge, like an avatar at the head of a post.
-- Check it everywhere the date shows on the left: Journal > Entries, Journal > Songs, Search results, Today's On This Day, and On This Day under an open entry.
-- Check light and dark mode. On the paper background under an open entry the badge blends in by design.
-- Expand a long entry and scroll: the badge should still float down beside it and stop under the month header, as the date did before.
-- Turn text size way up (Settings > Accessibility > Larger Text): the badge should grow taller rather than the day number spilling out of it.
-- The text beside the badge should not have moved.
+PRO Lifetime (one-time purchase)
+- Needs PRO Lifetime (me.dabble.ios.pro.lifetime, Non-Consumable) set up in App Store Connect. Until it is, nothing below shows and the app looks as before.
+- Free account: Settings > Plan lists PRO Yearly, PRO Monthly, then PRO Lifetime ("<price> once, One-time purchase, never renews", with the price set in App Store Connect). The terms under the buttons now end with a line saying Lifetime is a one-time purchase that never renews.
+- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel." and no purchase buttons.
+- App Store subscriber: Plan shows a "Switch to Lifetime" section under your subscription. Buy it: Plan turns to PRO Lifetime and adds "Cancel App Store Subscription", because Apple won't cancel the old subscription for you. Tap it and cancel in Apple's sheet; the button should go away after the sheet closes (give it a minute if the App Store is slow to tell the server).
+- dabble.me (Stripe) subscriber: "Switch to Lifetime" says the web subscription won't renew after its paid period. After buying, the web billing page should show the subscription set to cancel.
+- Restore Purchases on a fresh install or another device should bring Lifetime back.
+- Refund a sandbox Lifetime purchase (or ask Paul to revoke it): the account should go back to Free, or to its subscription if one is still active.
+- Web: dabble.me/subscribe shows a third Lifetime card at the Stripe price, and Settings offers "Get Lifetime" to subscribers.

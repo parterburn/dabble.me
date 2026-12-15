@@ -2,7 +2,7 @@
 
 # When a PRO plan bought on dabble.me renews, or ends, for the app's Plan page
 # (GET /api/v1/plan). Only Stripe knows, so only Stripe plans have one: Gumroad and PayPal bill
-# on their own, and PRO Forever doesn't renew. Stripe's answer is cached for CACHE_FOR; a
+# on their own, and Lifetime (PRO Forever) doesn't renew. Stripe's answer is cached for CACHE_FOR; a
 # change made in Stripe's billing portal shows up once it runs out.
 module WebSubscription
   CACHE_FOR = 6.hours
@@ -14,6 +14,8 @@ module WebSubscription
   # { provider: "Stripe", expires_at:, will_renew: } or nil.
   def for(user)
     return nil unless user.is_pro? && user.plan_type_unlinked == "Stripe" && user.stripe_id.present?
+    # Lifetime doesn't renew or end; a subscription it replaced may still be winding down.
+    return nil if user.lifetime_pro?
 
     key = ["web_subscription", user.id, user.stripe_id, user.plan]
     cached = Rails.cache.read(key)

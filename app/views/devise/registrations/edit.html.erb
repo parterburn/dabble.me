@@ -11,9 +11,17 @@
     <% if current_user.is_pro? %>
       <section class="card p-6 sm:p-8">
         <p class="text-primary">
-          <%= current_user.gifted_pro? ? "Enjoy your gift of" : "Thanks for subscribing to" %>
-          <%= link_to "PRO", subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
+          <%= current_user.gifted_pro? ? "Enjoy your gift of" : (current_user.lifetime_pro? ? "Thanks for getting" : "Thanks for subscribing to") %>
+          <%= link_to (current_user.lifetime_pro? ? "PRO Lifetime" : "PRO"), subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
         </p>
+        <% if current_user.lifetime_pro? %>
+          <p class="mt-2 text-sm text-muted">A one-time purchase: there's nothing to renew or cancel.</p>
+          <% if (apple = AppStore::Entitlement.subscription_to_cancel(current_user)) %>
+            <p class="mt-2 text-sm text-primary">
+              Your App Store subscription is still set to renew<%= " on #{apple.expires_at.to_date.to_fs(:long)}" if apple.expires_at %>. Cancel it on your iPhone in Settings → your name → Subscriptions.
+            </p>
+          <% end %>
+        <% end %>
         <% if current_user.gifted_pro? && current_user.gift_expires_on %>
           <p class="mt-2 text-sm text-muted">
             Your gift of PRO runs until <%= current_user.gift_expires_on %>. To keep PRO after that, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
@@ -21,15 +29,24 @@
         <% end %>
         <% if current_user.plan_type_unlinked.present? %>
           <p class="mt-2 text-sm text-muted">
-            Manage your subscription and payment history at <%= link_to current_user.plan_type_unlinked, billing_path, target: :_blank, class: "text-link" %>.
+            <%= current_user.lifetime_pro? ? "See your receipts at" : "Manage your subscription and payment history at" %> <%= link_to current_user.plan_type_unlinked, billing_path, target: :_blank, class: "text-link" %>.
           </p>
+        <% end %>
+        <% if !current_user.lifetime_pro? && StripeLifetime.available? %>
+          <div class="mt-5 border-t border-subtle pt-5">
+            <p class="text-sm text-muted">
+              Switch to PRO Lifetime: <%= StripeLifetime.display_price %> once, and no more renewals.
+              <% if current_user.plan_type_unlinked == "Stripe" %>Your current subscription won't renew after its paid period.<% elsif current_user.plan_type_unlinked == "Apple" %>You'll need to cancel your App Store subscription on your iPhone.<% end %>
+            </p>
+            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", class: "button-secondary mt-3" %>
+          </div>
         <% end %>
       </section>
     <% else %>
       <section class="card p-6 sm:p-8">
         <h2 class="font-serif text-2xl text-primary">Dabble Me PRO</h2>
         <p class="mt-2 text-muted">
-          For $4/mo, PRO unlocks premium features like changing the frequency of emails, adding and editing entries on the web, adding photos, rich formatting, and search.
+          For $4/mo<%= " (or #{StripeLifetime.display_price} once for life)" if StripeLifetime.available? %>, PRO unlocks premium features like changing the frequency of emails, adding and editing entries on the web, adding photos, rich formatting, and search.
         </p>
         <%= link_to "Subscribe now", subscribe_path, class: "button-primary mt-5" %>
       </section>

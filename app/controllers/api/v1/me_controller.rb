@@ -63,7 +63,7 @@ module Api
           # No new subscriptions once a closing is announced, as on the web (refuse_when_closing).
           # Purchases already made are still reported and restored.
           can_buy_in_app: !SiteClosure.announced?,
-          **AppleSubscriptionsController.status_json(user).slice(:pro_source, :apple_subscription),
+          **AppleSubscriptionsController.status_json(user).slice(:lifetime, :pro_source, :apple_subscription, :apple_subscription_to_cancel),
           settings_url: "#{ApplicationHelper.site_public_base_url}/settings",
           security_url: "#{ApplicationHelper.site_public_base_url}/security",
           # The app offers to add a passkey until there is one (Api::V1::PasskeysController).

@@ -48,8 +48,21 @@ struct Me: Decodable, Sendable, Equatable {
     var sellsInApp: Bool { appleAccountToken != nil && canBuyInApp != false }
     /// Where PRO comes from: "apple" (an App Store subscription), "web" (dabble.me), or nil.
     var proSource: String? = nil
-    /// The App Store subscription that makes the account PRO, if one does.
+    /// The App Store purchase that makes the account PRO, if one does (Lifetime included).
     var appleSubscription: AppleSubscriptionInfo? = nil
+    /// PRO for good: Lifetime, bought once on dabble.me or here. Nothing is sold then.
+    /// Nil from an older server.
+    var lifetime: Bool? = nil
+    /// On a Lifetime account, an App Store subscription still set to renew: only the person can
+    /// cancel it (Manage Subscription), so the Plan page asks them to.
+    var appleSubscriptionToCancel: SubscriptionToCancel? = nil
+
+    var isLifetime: Bool { isPro && lifetime == true }
+
+    struct SubscriptionToCancel: Decodable, Sendable, Equatable {
+        let productId: String
+        let expiresAt: String?
+    }
 
     var isProThroughApple: Bool { isPro && proSource == "apple" }
     var isProThroughWeb: Bool { isPro && proSource != "apple" }

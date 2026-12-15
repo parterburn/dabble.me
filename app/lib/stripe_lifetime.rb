@@ -1,0 +1,147 @@
+# frozen_string_literal: true
+
+# Dabble Me PRO Lifetime bought on dabble.me: one Stripe Checkout payment (mode "payment") for
+# the price in STRIPE_LIFETIME_PRICE. That price is made in Stripe as a one-time price, tax
+# behavior inclusive, like the subscriptions, so Stripe Tax takes Colorado's tax out of it.
+#
+# The success page and the checkout.session.completed webhook both call fulfill!, whichever
+# comes first; the Payment is keyed by the session's invoice, so it's recorded once. The plan
+# becomes "PRO Forever PayHere": "Forever" keeps it out of every expiry check and Stripe's
+# subscription webhooks, and "PayHere" is how the rest of the app knows it's a Stripe customer
+# (receipts in the billing portal).
+#
+# A Stripe subscription the account still has is set to end with its paid period (no refund,
+# no further charge). An App Store subscription can't be cancelled from here: the success page
+# and the app's Plan page ask the person to cancel it in iOS Settings.
+module StripeLifetime
+  PLAN = "PRO Forever PayHere"
+  METADATA_PLAN = "lifetime"
+
+  module_function
+
+  def price_id
+    ENV["STRIPE_LIFETIME_PRICE"].to_s.strip.presence
+  end
+
+  # Sold on the web once the price is set and Stripe can say what it is.
+  def available?
+    display_price.present?
+  end
+
+  # "$99", "$149.50": the Stripe price's amount, so the pages follow whatever the price is set
+  # to in Stripe. Cached for an hour; nil when unset or when Stripe can't be asked.
+  def display_price
+    return nil unless price_id
+
+    cents = Rails.cache.fetch(["stripe_lifetime_price", price_id], expires_in: 1.hour, skip_nil: true) do
+      Stripe::Price.retrieve(price_id, api_key: ENV.fetch("STRIPE_API_KEY", nil)).unit_amount
+    rescue Stripe::StripeError => e
+      Sentry.capture_exception(e, level: :warning, extra: { context: "StripeLifetime.display_price" })
+      nil
+    end
+    return nil unless cents.to_i.positive?
+
+    dollars = cents.to_i / 100.0
+    (cents.to_i % 100).zero? ? "$#{dollars.to_i}" : format("$%.2f", dollars)
+  end
+
+  # Stripe Checkout Session params for a one-time Lifetime payment.
+  def checkout_params(user, base_url:, cancel_url:)
+    params = {
+      line_items: [{ price: price_id, quantity: 1 }],
+      mode: "payment",
+      client_reference_id: user.id,
+      metadata: { dabble_id: user.id, dabble_plan: METADATA_PLAN },
+      payment_intent_data: { metadata: { dabble_id: user.id, dabble_plan: METADATA_PLAN } },
+      # A receipt with the tax on it, kept in the billing portal.
+      invoice_creation: { enabled: true, invoice_data: { metadata: { dabble_id: user.id, dabble_plan: METADATA_PLAN } } },
+      # Stripe Tax, as for the subscriptions (tax-inclusive price, so the total stays the same).
+      automatic_tax: { enabled: true },
+      billing_address_collection: "auto",
+      success_url: "#{base_url}/success?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: cancel_url
+    }
+    if user.stripe_id.present?
+      params.merge(customer: user.stripe_id, customer_update: { address: "auto" })
+    else
+      # A payment-mode session only makes a Customer when asked to.
+      params.merge(customer_email: user.email, customer_creation: "always")
+    end
+  end
+
+  def lifetime_session?(session)
+    session.respond_to?(:mode) && session.mode == "payment" &&
+      session.respond_to?(:metadata) && session.metadata.respond_to?(:[]) &&
+      session.metadata["dabble_plan"].to_s == METADATA_PLAN
+  end
+
+  # Grants Lifetime for a paid Lifetime Checkout Session. Returns the account, or nil when the
+  # session isn't a paid Lifetime purchase or names no account.
+  def fulfill!(session)
+    return nil unless paid_lifetime_session?(session)
+
+    user = User.find_by(id: session.client_reference_id.to_s)
+    return nil unless user
+
+    was_free = nil # Stays nil unless this call granted Lifetime.
+    user.with_lock do
+      record_payment(user, session)
+      was_free = grant(user, session) unless user.lifetime_pro?
+    end
+    return user if was_free.nil?
+
+    # From Free, the email days a Free plan cut come back too; a subscriber's stay as they are.
+    was_free ? user.send_upgrade_email! : UserMailer.thanks_for_paying(user).deliver_later
+    end_subscriptions(user)
+    user
+  end
+
+  def paid_lifetime_session?(session)
+    lifetime_session?(session) && session.status == "complete" && session.payment_status == "paid"
+  end
+
+  # Returns whether the account was Free. Call inside the account's lock.
+  def grant(user, session)
+    was_free = user.is_free?
+    user.stripe_id = session.customer if session.customer.present?
+    user.plan = PLAN
+    # As AppStore::Entitlement.set_plan: an account with a legacy email that no longer
+    # validates still gets what it paid for.
+    user.save!(validate: false)
+    was_free
+  end
+
+  def record_payment(user, session)
+    key = session.invoice.presence || session.payment_intent.presence || session.id
+    key = key.id if key.respond_to?(:id)
+    Payment.create_or_find_by!(stripe_invoice_id: key.to_s) do |p|
+      p.user = user
+      p.amount = session.amount_total.to_i / 100.0
+      p.date = Time.current
+      p.comments = "Stripe Lifetime from #{session.customer_details&.email.presence || user.email}"
+    end
+  end
+
+  # Ends the account's Stripe subscriptions now that it has Lifetime: a paid-up one at the end of
+  # its period (no refund, no further charge), one that's behind on payment at once (so Stripe
+  # stops retrying the charge). Called for Lifetime bought on the web or in the app.
+  def end_subscriptions(user)
+    return if user.stripe_id.blank?
+
+    Stripe::Subscription.list(customer: user.stripe_id, limit: 20).data.each do |subscription|
+      case subscription.status
+      when "active", "trialing"
+        next if subscription.cancel_at_period_end
+
+        Stripe::Subscription.update(subscription.id, cancel_at_period_end: true,
+                                                     metadata: { ended_for: METADATA_PLAN })
+      when "past_due", "unpaid", "incomplete"
+        Stripe::Subscription.cancel(subscription.id)
+      end
+    end
+  rescue Stripe::StripeError => e
+    # Lifetime is granted already; a subscription left running shows up as a payment on a
+    # Lifetime account (Sentry, below, and the payments list).
+    Sentry.capture_exception(e, extra: { user_id: user.id, context: "StripeLifetime.end_subscriptions" })
+  end
+end

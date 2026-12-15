@@ -3,4 +3,8 @@ Apple charged <%= @user.email %> (user <%= @user.id %>) for Dabble Me PRO in the
 Apple transaction: <%= @transaction_id %>
 <%= admin_users_url(email: @user.email) %>
 
+<% if @user.lifetime_pro? -%>
+What to do: the account has Lifetime, so this App Store subscription charge buys nothing. Ask them to cancel it on their iPhone (Settings → their name → Subscriptions) and to request a refund at reportaproblem.apple.com. The app's Plan page also asks them to cancel it.
+<% else -%>
 What to do: ask them which one to keep. Apple refunds are requested by the customer at reportaproblem.apple.com; a web plan is cancelled from its billing page. The account keeps its web plan until that plan ends, then the Apple subscription takes over.
+<% end -%>

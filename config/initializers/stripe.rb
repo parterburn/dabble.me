@@ -6,16 +6,26 @@ StripeEvent.configure do |events|
     session = event.data.object
     if session.client_reference_id.present?
       user = User.where(id: session.client_reference_id).first
-      if user.present?
+      if user.present? && !StripeLifetime.lifetime_session?(session)
         user.update(stripe_id: session.customer)
       end
     end
+    # Lifetime: the plan and the payment (also done by the success page; whichever is first).
+    StripeLifetime.fulfill!(session)
+  end
+
+  # Lifetime paid by a method that clears after checkout.
+  events.subscribe "checkout.session.async_payment_succeeded" do |event|
+    StripeLifetime.fulfill!(event.data.object)
   end
 
   events.subscribe "invoice.payment_succeeded" do |event|
     invoice = event.data.object
     stripe_customer_id = invoice.customer
     line_item = event.data.object.lines.data.first
+    # A one-time invoice (Lifetime's receipt) has no plan: StripeLifetime records that payment.
+    next if line_item.nil? || line_item.try(:plan).nil?
+
     paid = invoice.amount_paid.to_f / 100
     frequency = line_item.plan.interval == "month" ? "Monthly" : "Yearly"
 
@@ -43,7 +53,9 @@ StripeEvent.configure do |events|
           # Concurrent duplicate webhook delivery
         end
 
-        user.update(plan: "PRO #{frequency} PayHere")
+        # A subscription invoice on a Lifetime account (one that renewed before it was ended)
+        # is recorded, but Lifetime stays.
+        user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro?
 
         if user.plan_previous_change&.first == "Free"
           begin # upgrade happened, set frequency back + send thanks
@@ -86,6 +98,8 @@ StripeEvent.configure do |events|
 
       user = User.where(stripe_id: stripe_customer_id).first
       next unless user
+      # Lifetime outlasts any subscription the customer still has (StripeLifetime.end_subscriptions).
+      next if user.lifetime_pro?
 
       Sentry.set_user(id: user.id, email: user.email)
       Sentry.set_tags(plan: user.plan)
@@ -127,7 +141,7 @@ StripeEvent.configure do |events|
     if stripe_customer_id.present?
       user = User.where(stripe_id: stripe_customer_id).first
       if user.present? && !user.has_active_stripe_subscription?
-        if subscription.cancellation_details&.reason == "payment_failed"
+        if subscription.cancellation_details&.reason == "payment_failed" && !user.lifetime_pro?
           user.update(plan: "Free")
           # An App Store subscription still paid for takes over (User#resume_apple_subscription).
           UserMailer.downgraded(user).deliver_now if user.reload.is_free?
