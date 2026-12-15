@@ -180,9 +180,13 @@ class PaymentsController < ApplicationController
       mine = session.present? && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
       if mine && StripeLifetime.lifetime_session?(session)
         return lifetime_success(session)
-      elsif paid && mine && session.try(:mode) != 'payment' && !current_user.lifetime_pro?
+      elsif paid && mine && session.try(:mode) != 'payment'
         plan = session.amount_total.to_i > 1000 ? 'PRO Yearly PayHere' : 'PRO Monthly PayHere'
-        current_user.update(stripe_id: session.customer, plan: plan)
+        # Under the account lock (it reloads the row), so a Lifetime purchase that committed
+        # while Stripe was asked isn't overwritten by this plan.
+        current_user.with_lock do
+          current_user.update(stripe_id: session.customer, plan: plan) unless current_user.lifetime_pro?
+        end
       end
     end
     redirect_to root_path
