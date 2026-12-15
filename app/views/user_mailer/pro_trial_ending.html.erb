@@ -15,10 +15,15 @@
 </ul>
 
 <p>
-  To keep PRO, <%= link_to "subscribe for $4 a month or $40 a year", subscribe_url %>.
+  To keep PRO, <%= link_to "subscribe for $40 a year (or $4 a month)", subscribe_url %>.
   Your daily emails keep coming, with nothing to set up.
   If Free suits you, you don't need to do anything.
 </p>
+<% if @lifetime_price.present? %>
+  <p>
+    Rather pay once? <%= link_to "PRO Lifetime is #{@lifetime_price}", subscribe_url %>, yours for good.
+  </p>
+<% end %>
 
 <p>
   <br>

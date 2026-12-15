@@ -210,6 +210,15 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(user.reload.plan).to eq(Gift::PLAN)
     end
 
+    it "offers Lifetime in the reminder only once it's on sale" do
+      user = trial_user(ends_at: 36.hours.from_now)
+      expect(UserMailer.pro_trial_ending(user).text_part.body.to_s).not_to include("Lifetime")
+
+      stub_const("StripeLifetime", Module.new { def self.display_price = "$99" })
+      body = UserMailer.pro_trial_ending(user).text_part.body.to_s
+      expect(body).to include("PRO Lifetime is $99")
+    end
+
     it "moves an ended trial to Free, cutting the email days to Sunday and keeping them for an upgrade" do
       user = trial_user(ends_at: 1.hour.ago, pro_trial_reminded_at: 2.days.ago)
       ActionMailer::Base.deliveries.clear

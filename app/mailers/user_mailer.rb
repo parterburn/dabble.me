@@ -37,6 +37,8 @@ class UserMailer < ActionMailer::Base
     @user = user
     @ends_on = user.pro_trial_ends_on
     @entry_count = user.entries.count
+    # PRO Lifetime (StripeLifetime) once it's on sale; the email leaves it out until then.
+    @lifetime_price = StripeLifetime.display_price if defined?(StripeLifetime)
     @user.increment!(:emails_sent)
     email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me PRO trial ends #{@ends_on}")
     email.mailgun_options = {tag: 'Trial Ending'}

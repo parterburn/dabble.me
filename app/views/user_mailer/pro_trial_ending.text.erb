@@ -7,7 +7,11 @@ After that your account moves to the Free plan:
 * No photos, search, editing on the web, or On This Day
 * AI connectors (Claude, ChatGPT) disconnect
 
-To keep PRO, subscribe for $4 a month or $40 a year: https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+To keep PRO, subscribe for $40 a year (or $4 a month): https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+<% if @lifetime_price.present? -%>
+
+Rather pay once? PRO Lifetime is <%= @lifetime_price %>, yours for good, on the same page.
+<% end -%>
 
 Your daily emails keep coming, with nothing to set up. If Free suits you, you don't need to do anything.
 
