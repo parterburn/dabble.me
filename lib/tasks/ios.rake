@@ -73,7 +73,7 @@ namespace :ios do
         <p>Started a pottery class! My first bowl looks more like an ashtray, but the instructor says that's how everyone starts. #newthings</p>
       HTML
       # A list inside a list: the app sets the inner one in under its item.
-      [today - 21, <<~HTML, nil],
+      [today - 21, <<~HTML, "1470770841072-f978cf4d019e"],
         <p>Planning the cabin weekend. The list so far:</p>
         <ol><li><div><b>Food</b></div><ol><li>Chili for Friday night</li><li>Pancake mix, and the good maple syrup from the farm stand up the road</li></ol></li><li><div><b>Games</b></div><ul><li>Cards</li><li>The puzzle nobody finished last year</li></ul></li></ol>
       HTML
@@ -95,8 +95,14 @@ namespace :ios do
       [today - 52, <<~HTML, "1601439678777-b2b3c56fa627"],
         <p>Norway, day 3. Hiked up to Preikestolen and sat at the edge for an hour. I don't think a photo can hold a view like that. #travel</p>
       HTML
-      [today - 75, <<~HTML, nil],
+      [today - 60, <<~HTML, "1507525428034-b723cf961d3e"],
+        <p>Last beach day of the trip. Swam before breakfast, read under the umbrella, and watched the sun go down with the whole family on one towel. #travel</p>
+      HTML
+      [today - 75, <<~HTML, "1504674900247-0877df9cc836"],
         <p>Summer is winding down. Grateful for long evenings on the porch and for friends who show up with tomatoes from their garden.</p>
+      HTML
+      [today - 90, <<~HTML, "1519681393784-d120267933ba"],
+        <p>Camped above the lake. No moon, so many stars it looked like someone spilled sugar across the sky. Saw two shooting stars before I fell asleep. #hiking</p>
       HTML
       [today - 120, <<~HTML, nil],
         <p>One year at the new job. I was so scared to make the leap, and it's turned out to be one of the best decisions I've made. #work</p>
@@ -139,8 +145,19 @@ namespace :ios do
     # And two on the jam-making evening, for the Playlist.
     user.entries.where(date: (today - 15).all_day).first&.update_column(:songs, [
       { "spotify_id" => "003vvx7Niy0yvhvHt4a68B", "title" => "Mr. Brightside", "artists" => ["The Killers"] },
-      { "spotify_id" => "4cOdK2wGLETKBW3PvgPWqT", "title" => "Never Gonna Give You Up", "artists" => ["Rick Astley"] }
+      { "spotify_id" => "2grjqo0Frpf2okIBiifQKs", "title" => "September", "artists" => ["Earth, Wind & Fire"] }
     ])
+
+    # One each on a few more days, so the Journal's Songs view fills a screen (App Store screenshot 9).
+    { 1 => ["6dGnYIeXmHdcikdzNNDMm2", "Here Comes The Sun", "The Beatles"],
+      9 => ["4fbvXwMTXPWaFyaMWUm9CR", "Holocene", "Bon Iver"],
+      21 => ["451GvHwY99NKV4zdKPRWmv", "Banana Pancakes", "Jack Johnson"],
+      24 => ["3JvrhDOgAt6p7K8mDyZwRd", "Riptide", "Vance Joy"],
+      52 => ["0ofHAoxe9vBkTCp2UQIavz", "Dreams", "Fleetwood Mac"] }.each do |days_ago, (id, title, artist)|
+      user.entries.where(date: (today - days_ago).all_day).first&.update_column(:songs, [
+        { "spotify_id" => id, "title" => title, "artists" => [artist] }
+      ])
+    end
 
     # A dated hashtag (like a pet's or kid's birthday): the app shows how old Biscuit was on each entry.
     user.original_hashtags.destroy_all

@@ -285,6 +285,9 @@ struct ComposeView: View {
             .composed { rowsAndDictation($0) }
             .composed { photosMomentsAndDrafts($0) }
         }
+        // On iPad a plain sheet is a small form floating over the page, too cramped to write in
+        // with the keyboard up: page-sized instead. (No change on iPhone, where a sheet is full width.)
+        .presentationSizing(.page)
     }
 
     /// The date as the title, Cancel (or Save Draft and Discard), and Save.
@@ -1653,9 +1656,13 @@ struct ComposeView: View {
         defer { isLoadingPhotos = false }
         var items: [PhotosPickerItem] = []
         for (index, string) in raw.split(separator: ",").enumerated() {
-            guard let url = URL(string: String(string)),
-                  let (data, _) = try? await URLSession.shared.data(from: url),
-                  let photo = try? PhotoPreparer.prepare(data) else { continue }
+            guard let url = URL(string: String(string)) else { continue }
+            // A few tries: the simulator's network drops one now and then, which cost a shot a photo.
+            var loaded: PreparedPhoto?
+            for _ in 0..<3 where loaded == nil {
+                if let (data, _) = try? await URLSession.shared.data(from: url) { loaded = try? PhotoPreparer.prepare(data) }
+            }
+            guard let photo = loaded else { continue }
             let item = PhotosPickerItem(itemIdentifier: "debug-\(index)")
             prepared[item] = photo
             previews[item] = UIImage(data: photo.thumbnail).map(Image.init(uiImage:))

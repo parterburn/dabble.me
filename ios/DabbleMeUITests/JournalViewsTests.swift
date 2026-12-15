@@ -1764,7 +1764,7 @@ final class JournalViewsTests: XCTestCase {
         func player(_ song: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Spotify player, \(song)")).firstMatch
         }
-        let first = app.buttons["The Killers – Mr. Brightside"], second = app.buttons["Rick Astley – Never Gonna Give You Up"]
+        let first = app.buttons["The Killers – Mr. Brightside"], second = app.buttons["Earth, Wind & Fire – September"]
         // No player until a song is tapped: opening an entry asks nothing of Spotify.
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         sleep(1)
@@ -1808,13 +1808,13 @@ final class JournalViewsTests: XCTestCase {
         nudge(130) // back
 
         second.tap()
-        XCTAssertTrue(player("Rick Astley – Never Gonna Give You Up").waitForExistence(timeout: 5), "One song at a time: the one tapped")
+        XCTAssertTrue(player("Earth, Wind & Fire – September").waitForExistence(timeout: 5), "One song at a time: the one tapped")
         XCTAssertFalse(player("The Killers – Mr. Brightside").exists)
         XCTAssertTrue(second.isSelected)
         XCTAssertFalse(first.isSelected)
 
-        player("Rick Astley – Never Gonna Give You Up").swipeLeft()
-        XCTAssertTrue(player("Rick Astley – Never Gonna Give You Up").waitForNonExistence(timeout: 5), "A swipe left puts the player away")
+        player("Earth, Wind & Fire – September").swipeLeft()
+        XCTAssertTrue(player("Earth, Wind & Fire – September").waitForNonExistence(timeout: 5), "A swipe left puts the player away")
         XCTAssertFalse(second.isSelected)
         snap("entry-song-player-hidden")
         first.tap()
@@ -1993,7 +1993,7 @@ final class JournalViewsTests: XCTestCase {
         let song = app.buttons["The Weeknd – Blinding Lights"]
         XCTAssertTrue(song.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["The Killers – Mr. Brightside"].exists)
-        XCTAssertTrue(app.buttons["Rick Astley – Never Gonna Give You Up"].exists)
+        XCTAssertTrue(app.buttons["Earth, Wind & Fire – September"].exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Biscuit has discovered")).firstMatch.exists,
                        "Only entries with songs")
         snap("playlist")
