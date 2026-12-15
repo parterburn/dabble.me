@@ -292,7 +292,7 @@ struct PlanView: View {
             Button("Manage Subscription") { managing = true }
             Button("Not Now", role: .cancel) {}
         } message: { lifetime in
-            Text("Keep PRO for good with one payment of \(lifetime.displayPrice) instead. \(LifetimeButton.terms) Your App Store subscription keeps renewing until you cancel it: after buying, tap Cancel App Store Subscription here.")
+            Text("Pay \(lifetime.displayPrice) once and keep PRO for good. It never renews. Afterwards, cancel your App Store subscription here so you aren't billed for both.")
         }
         .manageSubscriptionsSheet(isPresented: $managing)
         .onChange(of: managing) { _, isShowing in
