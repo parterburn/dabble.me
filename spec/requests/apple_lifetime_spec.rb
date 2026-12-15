@@ -156,6 +156,14 @@ RSpec.describe "Apple PRO Lifetime", type: :request do
     expect(user.reload.plan).to eq("PRO Forever Apple")
   end
 
+  it "doesn't let one account's failed Stripe lookup stop the nightly check for the rest" do
+    post_transaction(lifetime_transaction)
+    allow(AppStore::Entitlement).to receive(:sync!).and_raise(AppStore::TransientError, "Stripe down")
+    allow(Sentry).to receive(:capture_exception)
+    expect { AppleSubscriptionRefreshWorker.new.perform }.not_to raise_error
+    expect(Sentry).to have_received(:capture_exception).with(instance_of(AppStore::TransientError), anything)
+  end
+
   it "leaves web Lifetime alone when the same person also buys it in the app" do
     user.update!(plan: "PRO Forever PayHere", stripe_id: "cus_123")
     post_transaction(lifetime_transaction)

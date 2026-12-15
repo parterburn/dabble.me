@@ -140,6 +140,13 @@ RSpec.describe StripeLifetime do
         user.reload
       end
 
+      it "ends a subscription checkout finished after Lifetime was bought" do
+        clear_enqueued_jobs
+        deliver("checkout.session.completed", session(id: "cs_sub", mode: "subscription", metadata: {}).to_hash)
+        expect(EndStripeSubscriptionsJob).to have_been_enqueued.with(user.id)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+      end
+
       it "skips Lifetime's own one-time invoice" do
         invoice = { id: "in_life", customer: "cus_life", amount_paid: 9900, customer_email: user.email,
                     lines: { data: [{ plan: nil, metadata: {} }] } }

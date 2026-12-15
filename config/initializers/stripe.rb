@@ -8,6 +8,8 @@ StripeEvent.configure do |events|
       user = User.where(id: session.client_reference_id).first
       if user.present? && !StripeLifetime.lifetime_session?(session)
         user.update(stripe_id: session.customer)
+        # A subscription checkout left open and finished after buying Lifetime: end it too.
+        StripeLifetime.end_subscriptions_later(user)
       end
     end
     # Lifetime: the plan and the payment (also done by the success page; whichever is first).
