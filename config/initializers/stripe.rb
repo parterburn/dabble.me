@@ -57,7 +57,9 @@ StripeEvent.configure do |events|
 
         # A subscription invoice on a Lifetime account (one that renewed before it was ended)
         # is recorded, but Lifetime stays.
-        user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro?
+        # Checked under the account's lock (as Lifetime is granted), so a Lifetime purchase
+        # committed meanwhile is seen.
+        user.with_lock { user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro? }
 
         if user.plan_previous_change&.first == "Free"
           begin # upgrade happened, set frequency back + send thanks
@@ -130,7 +132,8 @@ StripeEvent.configure do |events|
         when "month" then "PRO Monthly PayHere"
         end
 
-      user.update(plan: desired_plan) if desired_plan && user.plan != desired_plan
+      # Under the lock, so a Lifetime purchase committed since the check above still wins.
+      user.with_lock { user.update(plan: desired_plan) if desired_plan && user.plan != desired_plan && !user.lifetime_pro? }
     rescue StandardError => e
       Sentry.capture_exception(e, extra: { event_id: event.id, subscription_id: subscription&.id })
     end
