@@ -11,7 +11,7 @@ module AppStore
   #
   # Lifetime bought in the app wins over any subscription plan, web or Apple: the plan becomes
   # "PRO Forever Apple" at once, and a Stripe subscription is set to end with its paid period
-  # (StripeLifetime.end_subscriptions). An account that already has Lifetime (bought on the web,
+  # (EndStripeSubscriptionsJob). An account that already has Lifetime (bought on the web,
   # or set by hand) keeps it. An App Store subscription can't be cancelled from here: the app
   # asks the person to (status_json's apple_subscription_to_cancel).
   module Entitlement
@@ -45,34 +45,43 @@ module AppStore
     def sync!(user)
       return unless user
 
-      upgraded = false
-      downgraded = false
-      took_over_stripe = false
       # Asked before the lock: Stripe is a network call.
       lapsed = !apple_plan?(user) && user.is_pro? && active_subscription(user) && lapsed_stripe_plan?(user)
+      fallback = refunded_lifetime_fallback(user)
+      change = nil
       user.with_lock do
-        active = active_subscription(user)
-        if active&.lifetime? && !user.lifetime_pro?
-          # Lifetime replaces whatever subscription plan there was, web or Apple.
-          upgraded = user.is_free?
-          took_over_stripe = user.plan_type_unlinked == "Stripe"
-          set_plan(user, active.plan_name)
-        elsif user.lifetime_pro? && !apple_plan?(user)
-          # Lifetime from the web (or set by hand) stays, whatever Apple says.
-        elsif active && (apple_plan?(user) || user.is_free? || (lapsed && user.plan_type_unlinked == "Stripe"))
-          upgraded = user.is_free?
-          set_plan(user, active.plan_name)
-        elsif active.nil? && apple_plan?(user)
-          set_plan(user, "Free")
-          downgraded = true
-        end
+        change = next_plan(user, active_subscription(user), lapsed: lapsed, fallback: fallback)
+        set_plan(user, change[:plan]) if change
       end
+      return unless change
 
       # As a Stripe upgrade does: the email days a Free plan cut come back, and a thank-you.
-      user.send_upgrade_email! if upgraded
-      UserMailer.downgraded(user).deliver_later if downgraded
-      # Outside the lock: Stripe is a network call.
-      StripeLifetime.end_subscriptions(user) if took_over_stripe
+      user.send_upgrade_email! if change[:upgraded]
+      UserMailer.downgraded(user).deliver_later if change[:plan] == "Free"
+      StripeLifetime.end_subscriptions_later(user) if change[:took_over_stripe]
+    end
+
+    # The plan the account should move to ({plan:, upgraded:, took_over_stripe:}), or nil to
+    # leave it. Call inside the account's lock.
+    def next_plan(user, active, lapsed:, fallback:)
+      if active&.lifetime? && !user.lifetime_pro?
+        # Lifetime replaces whatever subscription plan there was, web or Apple.
+        { plan: active.plan_name, upgraded: user.is_free?, took_over_stripe: user.plan_type_unlinked == "Stripe" }
+      elsif user.lifetime_pro? && !apple_plan?(user)
+        nil # Lifetime from the web (or set by hand) stays, whatever Apple says.
+      elsif active && (apple_plan?(user) || user.is_free? || (lapsed && user.plan_type_unlinked == "Stripe"))
+        { plan: active.plan_name, upgraded: user.is_free? }
+      elsif active.nil? && apple_plan?(user)
+        { plan: fallback || "Free" }
+      end
+    end
+
+    # Apple Lifetime refunded: a Stripe subscription it took over may still be paid for, and
+    # then that plan comes back rather than Free.
+    def refunded_lifetime_fallback(user)
+      return nil unless apple_plan?(user) && user.lifetime_pro? && active_subscription(user).nil?
+
+      WebSubscription.paid_plan(user)
     end
 
     # A Stripe plan with a Stripe customer but no active or trialing Stripe subscription. Not

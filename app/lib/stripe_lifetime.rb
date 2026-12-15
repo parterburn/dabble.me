@@ -88,12 +88,18 @@ module StripeLifetime
       record_payment(user, session)
       was_free = grant(user, session) unless user.lifetime_pro?
     end
+    # Every paid Lifetime session (the success page, each webhook delivery) queues this, before
+    # anything else can fail: a redelivery finishes what an earlier attempt didn't.
+    end_subscriptions_later(user)
     return user if was_free.nil?
 
     # From Free, the email days a Free plan cut come back too; a subscriber's stay as they are.
     was_free ? user.send_upgrade_email! : UserMailer.thanks_for_paying(user).deliver_later
-    end_subscriptions(user)
     user
+  end
+
+  def end_subscriptions_later(user)
+    EndStripeSubscriptionsJob.perform_later(user.id) if user.stripe_id.present? && user.lifetime_pro?
   end
 
   def paid_lifetime_session?(session)
@@ -124,8 +130,9 @@ module StripeLifetime
 
   # Ends the account's Stripe subscriptions now that it has Lifetime: a paid-up one at the end of
   # its period (no refund, no further charge), one that's behind on payment at once (so Stripe
-  # stops retrying the charge). Called for Lifetime bought on the web or in the app.
-  def end_subscriptions(user)
+  # stops retrying the charge). Lifetime bought on the web or in the app; run by
+  # EndStripeSubscriptionsJob, which retries when Stripe fails (this raises).
+  def end_subscriptions!(user)
     return if user.stripe_id.blank?
 
     Stripe::Subscription.list(customer: user.stripe_id, limit: 20).data.each do |subscription|
@@ -139,9 +146,5 @@ module StripeLifetime
         Stripe::Subscription.cancel(subscription.id)
       end
     end
-  rescue Stripe::StripeError => e
-    # Lifetime is granted already; a subscription left running shows up as a payment on a
-    # Lifetime account (Sentry, below, and the payments list).
-    Sentry.capture_exception(e, extra: { user_id: user.id, context: "StripeLifetime.end_subscriptions" })
   end
 end

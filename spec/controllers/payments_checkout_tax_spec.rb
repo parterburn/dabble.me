@@ -66,6 +66,15 @@ RSpec.describe PaymentsController, type: :controller do
     expect(response).to redirect_to(settings_path)
   end
 
+  it "keeps Lifetime when an old subscription checkout's success page is visited" do
+    user.update!(plan: "PRO Forever PayHere")
+    session = OpenStruct.new(id: "cs_old", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
+                             customer: "cus_123", amount_total: 3600)
+    allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_old").and_return(session)
+    get :success, params: { session_id: "cs_old" }
+    expect(user.reload.plan).to eq("PRO Forever PayHere")
+  end
+
   it "grants Lifetime on the success page and asks for an App Store subscription to be cancelled" do
     user.update!(plan: "Free", stripe_id: nil)
     AppleSubscription.create!(user: user, original_transaction_id: "9", environment: "Sandbox",

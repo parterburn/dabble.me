@@ -115,6 +115,22 @@ RSpec.describe "Apple PRO Lifetime", type: :request do
 
     expect { post_transaction(lifetime_transaction) }.not_to have_enqueued_mail(UserMailer, :thanks_for_paying)
     expect(user.reload.plan).to eq("PRO Forever Apple")
+    perform_enqueued_jobs(only: EndStripeSubscriptionsJob)
+  end
+
+  it "goes back to the Stripe plan, not Free, when Apple refunds Lifetime while that subscription is still paid" do
+    user.update!(plan: "PRO Yearly PayHere", stripe_id: "cus_123")
+    allow_any_instance_of(User).to receive(:has_active_stripe_subscription?).and_return(true)
+    item = double(price: double(recurring: double(interval: "year")))
+    subscription = double(id: "sub_1", status: "active", cancel_at_period_end: false, items: double(data: [item]))
+    allow(Stripe::Subscription).to receive(:list).with(customer: "cus_123", limit: 20).and_return(double(data: [subscription]))
+    allow(Stripe::Subscription).to receive(:update)
+
+    post_transaction(lifetime_transaction)
+    expect(user.reload.plan).to eq("PRO Forever Apple")
+
+    post_transaction(lifetime_transaction(revocationDate: ms(Time.current), signedDate: ms(1.second.from_now)))
+    expect(user.reload.plan).to eq("PRO Yearly PayHere")
   end
 
   it "leaves web Lifetime alone when the same person also buys it in the app" do

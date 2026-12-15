@@ -176,7 +176,7 @@ class PaymentsController < ApplicationController
       mine = session.present? && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
       if mine && StripeLifetime.lifetime_session?(session)
         return lifetime_success(session)
-      elsif paid && mine && session.try(:mode) != 'payment'
+      elsif paid && mine && session.try(:mode) != 'payment' && !current_user.lifetime_pro?
         plan = session.amount_total.to_i > 1000 ? 'PRO Yearly PayHere' : 'PRO Monthly PayHere'
         current_user.update(stripe_id: session.customer, plan: plan)
       end

@@ -52,15 +52,22 @@ RSpec.describe StripeLifetime do
       expect(Stripe::Subscription).to receive(:update).with("sub_a", cancel_at_period_end: true, metadata: { ended_for: "lifetime" })
       expect(Stripe::Subscription).to receive(:cancel).with("sub_b")
 
-      described_class.fulfill!(session)
+      perform_enqueued_jobs(only: EndStripeSubscriptionsJob) { described_class.fulfill!(session) }
       expect(user.reload.plan).to eq("PRO Forever PayHere")
     end
 
-    it "keeps Lifetime when Stripe can't end the old subscription" do
+    it "ends the old subscription in a job that Stripe failures retry, queued again on every delivery" do
       user.update!(plan: "PRO Monthly PayHere", stripe_id: "cus_life")
-      allow(Stripe::Subscription).to receive(:list).and_raise(Stripe::APIConnectionError.new("down"))
-      described_class.fulfill!(session)
+      allow(UserMailer).to receive(:thanks_for_paying).and_raise(StandardError, "mail down")
+      expect { described_class.fulfill!(session) }.to raise_error(StandardError, "mail down")
+      expect(EndStripeSubscriptionsJob).to have_been_enqueued.with(user.id)
       expect(user.reload.plan).to eq("PRO Forever PayHere")
+
+      described_class.fulfill!(session) # the webhook's redelivery, Lifetime already granted
+      expect(EndStripeSubscriptionsJob).to have_been_enqueued.with(user.id).twice
+
+      allow(Stripe::Subscription).to receive(:list).and_raise(Stripe::APIConnectionError.new("down"))
+      expect { EndStripeSubscriptionsJob.perform_now(user.id) }.to raise_error(Stripe::APIConnectionError)
     end
   end
 

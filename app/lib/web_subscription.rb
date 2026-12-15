@@ -41,10 +41,35 @@ module WebSubscription
     nil
   end
 
+  # "month" or "year": the subscription's billing interval (on its first item's price, or the
+  # older plan alias).
+  def interval(subscription)
+    item = subscription.try(:items)&.data&.first
+    return nil unless item
+
+    item.try(:price).try(:recurring).try(:interval) || item.try(:plan).try(:interval)
+  end
+
   # Newer Stripe API versions keep the period on the subscription's items.
   def period_end(subscription)
     item = subscription.respond_to?(:items) && subscription.items&.data&.first
     (item.respond_to?(:current_period_end) && item.current_period_end) ||
       (subscription.respond_to?(:current_period_end) && subscription.current_period_end) || nil
+  end
+
+  # When Apple Lifetime is refunded on an account whose Stripe subscription it had taken over
+  # (set to end with its paid period): that subscription's plan, while it's still paid for.
+  # Nil when there's none, or Stripe can't be asked.
+  def paid_plan(user)
+    return nil if user.stripe_id.blank?
+
+    subscription = Stripe::Subscription.list(customer: user.stripe_id, limit: 20).data
+                                       .find { |s| %w[active trialing].include?(s.status) }
+    return nil unless subscription
+
+    interval(subscription) == "month" ? "PRO Monthly PayHere" : "PRO Yearly PayHere"
+  rescue Stripe::StripeError => e
+    Sentry.capture_exception(e, extra: { user_id: user.id, context: "WebSubscription.paid_plan" })
+    nil
   end
 end
