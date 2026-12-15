@@ -143,6 +143,19 @@ RSpec.describe "Apple PRO Lifetime", type: :request do
     expect(user.reload.plan).to eq("PRO Yearly PayHere")
   end
 
+  it "keeps Apple Lifetime and asks to be retried when Stripe can't say what to fall back to" do
+    user.update!(plan: "PRO Yearly PayHere", stripe_id: "cus_123")
+    allow_any_instance_of(User).to receive(:has_active_stripe_subscription?).and_return(true)
+    allow(Stripe::Subscription).to receive(:list).and_return(double(data: []))
+    post_transaction(lifetime_transaction)
+    expect(user.reload.plan).to eq("PRO Forever Apple")
+
+    allow(AppStore::Entitlement).to receive(:active_subscription).and_return(nil) # refunded
+    allow(Stripe::Subscription).to receive(:list).and_raise(Stripe::APIConnectionError, "down")
+    expect { AppStore::Entitlement.sync!(user.reload) }.to raise_error(AppStore::TransientError)
+    expect(user.reload.plan).to eq("PRO Forever Apple")
+  end
+
   it "leaves web Lifetime alone when the same person also buys it in the app" do
     user.update!(plan: "PRO Forever PayHere", stripe_id: "cus_123")
     post_transaction(lifetime_transaction)

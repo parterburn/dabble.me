@@ -33,6 +33,14 @@ RSpec.describe StripeLifetime do
       expect(user.payments.sole).to have_attributes(amount: 99, stripe_invoice_id: "in_life")
     end
 
+    it "takes over from Apple Lifetime bought meanwhile, so an Apple refund can't end it, and flags the double purchase" do
+      user.update!(plan: "PRO Forever Apple")
+      expect { described_class.fulfill!(session) }.to have_enqueued_mail(UserMailer, :lifetime_bought_twice)
+      expect(user.reload.plan).to eq("PRO Forever PayHere")
+
+      expect { described_class.fulfill!(session) }.not_to have_enqueued_mail(UserMailer, :lifetime_bought_twice)
+    end
+
     it "does nothing for an unpaid session, a subscription session or another account" do
       described_class.fulfill!(session(payment_status: "unpaid"))
       described_class.fulfill!(session(mode: "subscription"))

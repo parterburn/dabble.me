@@ -79,11 +79,16 @@ module AppStore
     end
 
     # Apple Lifetime refunded: a Stripe subscription it took over may still be paid for, and
-    # then that plan comes back rather than Free.
+    # then that plan comes back rather than Free. When Stripe can't be asked, nothing changes and
+    # a TransientError is raised: the App Store notification is redelivered and the refresh job
+    # retried, because once the plan is Free nothing would look for that subscription again.
     def refunded_lifetime_fallback(user)
       return nil unless apple_plan?(user) && user.lifetime_pro? && active_subscription(user).nil?
 
       WebSubscription.paid_plan(user)
+    rescue Stripe::StripeError => e
+      Sentry.capture_exception(e, level: :warning, extra: { user_id: user.id, context: "AppStore::Entitlement.refunded_lifetime_fallback" })
+      raise TransientError, "Stripe couldn't be asked for a subscription to fall back to (#{e.class})"
     end
 
     # A Stripe plan with a Stripe customer but no active or trialing Stripe subscription. Not

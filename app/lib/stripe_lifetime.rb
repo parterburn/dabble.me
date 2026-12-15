@@ -83,11 +83,8 @@ module StripeLifetime
     user = User.find_by(id: session.client_reference_id.to_s)
     return nil unless user
 
-    was_free = nil # Stays nil unless this call granted Lifetime.
-    user.with_lock do
-      record_payment(user, session)
-      was_free = grant(user, session) unless user.lifetime_pro?
-    end
+    was_free, bought_twice = settle(user, session)
+    UserMailer.lifetime_bought_twice(user).deliver_later if bought_twice
     # Every paid Lifetime session (the success page, each webhook delivery) queues this, before
     # anything else can fail: a redelivery finishes what an earlier attempt didn't.
     end_subscriptions_later(user)
@@ -96,6 +93,20 @@ module StripeLifetime
     # From Free, the email days a Free plan cut come back too; a subscriber's stay as they are.
     was_free ? user.send_upgrade_email! : UserMailer.thanks_for_paying(user).deliver_later
     user
+  end
+
+  # Records the payment and grants Lifetime unless the account already has it from the web.
+  # Returns [was_free (nil when nothing was granted), whether Apple Lifetime was replaced].
+  def settle(user, session)
+    user.with_lock do
+      record_payment(user, session)
+      # Lifetime bought in the app as well (say, with this checkout left open): the web purchase
+      # takes over, since Apple can refund or revoke its own and that would end PRO.
+      bought_twice = AppStore::Entitlement.apple_plan?(user) && user.lifetime_pro?
+      next [nil, false] if user.lifetime_pro? && !bought_twice
+
+      [grant(user, session), bought_twice]
+    end
   end
 
   def end_subscriptions_later(user)

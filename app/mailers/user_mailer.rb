@@ -60,6 +60,11 @@ class UserMailer < ActionMailer::Base
     mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: '[REFUND REQUIRED] Apple charged a web subscriber')
   end
 
+  def lifetime_bought_twice(user)
+    @user = user
+    mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: '[REFUND REQUIRED] Lifetime bought in the app and on the web')
+  end
+
   def failed_entry(user, errors, date, body)
     @user = user
     @errors = errors

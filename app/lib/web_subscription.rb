@@ -59,7 +59,8 @@ module WebSubscription
 
   # When Apple Lifetime is refunded on an account whose Stripe subscription it had taken over
   # (set to end with its paid period): that subscription's plan, while it's still paid for.
-  # Nil when there's none, or Stripe can't be asked.
+  # Nil when there's none. Raises Stripe::StripeError when Stripe can't be asked, so the caller
+  # can retry rather than take "can't tell" for "none".
   def paid_plan(user)
     return nil if user.stripe_id.blank?
 
@@ -68,8 +69,5 @@ module WebSubscription
     return nil unless subscription
 
     interval(subscription) == "month" ? "PRO Monthly PayHere" : "PRO Yearly PayHere"
-  rescue Stripe::StripeError => e
-    Sentry.capture_exception(e, extra: { user_id: user.id, context: "WebSubscription.paid_plan" })
-    nil
   end
 end
