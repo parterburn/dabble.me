@@ -71,7 +71,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
             <p class="text-sm text-muted text-center sm:text-left">
               <span class="font-medium text-primary">PRO Lifetime</span> · <%= lifetime %> once, never renews
             </p>
-            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", class: "btn btn-secondary px-4 py-1.5 text-sm" %>
+            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", form_class: "self-center sm:self-auto", class: "btn btn-secondary px-4 py-1.5 text-sm" %>
           </div>
         <% end %>
 

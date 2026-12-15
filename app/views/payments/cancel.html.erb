@@ -21,12 +21,12 @@
         PRO Lifetime is a single payment that never renews: no more subscription to think about.
         Your current subscription won't renew after its paid period, and you won't be charged for it again.
       </p>
-      <%= button_to "Get PRO Lifetime for #{@lifetime}", checkout_path(plan: "lifetime"), method: "post", class: "btn btn-primary w-full mt-6" %>
+      <%= button_to "Get PRO Lifetime for #{@lifetime}", checkout_path(plan: "lifetime"), method: "post", class: "button-primary mt-6 w-full justify-center" %>
     </section>
   <% end %>
 
   <div class="mt-6 flex flex-col items-center gap-3">
-    <%= button_to "Continue to cancel", cancel_subscription_path, method: "post", class: "btn btn-secondary" %>
+    <%= button_to "Continue to cancel", cancel_subscription_path, method: "post", class: "button-secondary" %>
     <%= link_to "Keep my subscription", edit_user_registration_path, class: "text-sm text-link" %>
   </div>
 </div>
