@@ -63,9 +63,13 @@ StripeEvent.configure do |events|
         # committed meanwhile is seen.
         user.with_lock { user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro? }
 
-        if user.plan_previous_change&.first == "Free"
+        previous_plan = user.plan_previous_change&.first
+        # From Free, or from a gift or trial (Gift, ProTrial) that nobody paid for. Only Free
+        # cut the email days; after a gift or trial the schedule is the person's own (possibly
+        # paused), so it stays as it is.
+        if previous_plan == "Free" || previous_plan.to_s.match?(/gift|trial/i)
           begin # upgrade happened, set frequency back + send thanks
-            user.update(frequency: user.previous_frequency) if user.previous_frequency.any?
+            user.update(frequency: user.previous_frequency) if previous_plan == "Free" && user.previous_frequency.any?
             UserMailer.thanks_for_paying(user).deliver_later
           rescue StandardError => e
             Sentry.set_user(id: user.id, email: user.email)
@@ -111,11 +115,18 @@ StripeEvent.configure do |events|
       Sentry.set_tags(plan: user.plan)
 
       if subscription.cancel_at_period_end
-        Sentry.capture_message(
-          "Customer set subscription to cancel at period end",
-          level: :info,
-          extra: { total_payments: user.payments.sum(:amount).to_f, subscription: subscription }
-        )
+        # Only the transition is a new cancellation. Later subscription.updated
+        # events (tax, invoices) still have cancel_at_period_end set. Stripe
+        # includes the old value here only when that field changed. [] returns
+        # nil when the key is absent, so a missing previous_attributes does not raise.
+        previous = event.data["previous_attributes"]
+        if previous && previous["cancel_at_period_end"] == false
+          Sentry.capture_message(
+            "Customer set subscription to cancel at period end",
+            level: :info,
+            extra: { total_payments: user.payments.sum(:amount).to_f, subscription: subscription }
+          )
+        end
         next
       end
 

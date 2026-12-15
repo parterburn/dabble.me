@@ -126,7 +126,7 @@ module BusinessMetrics
               WHERE first_entries.first_at IS NOT NULL
                 AND first_entries.first_at <= users.created_at + INTERVAL '72 hours'
             )::bigint AS wrote_72h,
-            COUNT(*) FILTER (WHERE users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%')::bigint AS upgraded
+            COUNT(*) FILTER (WHERE #{User::PAID_PRO_SQL})::bigint AS upgraded
           FROM users
           LEFT JOIN LATERAL (
             SELECT MIN(created_at) AS first_at
@@ -232,7 +232,7 @@ module BusinessMetrics
     end
 
     def active_user_count(since:, plan:)
-      plan_clause = plan == :pro ? "users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%'" : "(users.plan ILIKE '%free%' OR users.plan IS NULL)"
+      plan_clause = plan == :pro ? User::PAID_PRO_SQL : "(users.plan ILIKE '%free%' OR users.plan IS NULL)"
       sql = ActiveRecord::Base.sanitize_sql_array([
         <<~SQL.squish,
           SELECT COUNT(*)::bigint

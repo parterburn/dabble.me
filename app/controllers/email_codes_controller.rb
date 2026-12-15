@@ -70,7 +70,11 @@ class EmailCodesController < ApplicationController
 
     result = EmailSignIn.complete!(email_code, email, referrer: request.env['affiliate.tag']) do |new_user|
       EmailSignIn.set_platform(new_user, 'web')
-      new_user.welcome_email_after_gift = true if current_gift
+      if current_gift
+        new_user.welcome_email_after_gift = true
+      else
+        ProTrial.start(new_user)
+      end
     end
     case result
     when nil then return wrong_code
@@ -112,11 +116,13 @@ class EmailCodesController < ApplicationController
     if current_gift
       if current_gift.redeem!(user)
         UserMailer.welcome_email(user).deliver_later
-        return { notice: "Welcome to Dabble Me! Your gift of PRO runs until #{user.gift_expires_on}." }
+        return { notice: "Welcome to Dabble Me! Your gift of PRO #{user.gift_term}." }
       end
       UserMailer.welcome_email(user).deliver_later
       return { alert: 'That gift code is no longer valid, so your account is on the Free plan.' }
     end
+    return { notice: "Welcome to Dabble Me! You have PRO free until #{user.pro_trial_ends_on}." } if user.trial_pro?
+
     { notice: 'Welcome to Dabble Me! Your account is ready.' }
   end
 

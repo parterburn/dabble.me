@@ -130,7 +130,8 @@ module AppStore
     # Charged by Apple while PRO through the web too, or for a subscription renewal on an
     # account that already has Lifetime: each such charge is a double payment.
     def double_charge?(user, snapshot)
-      user.is_pro? && (!Entitlement.apple_plan?(user) || (user.lifetime_pro? && !snapshot.lifetime?))
+      user.is_pro? && !user.complimentary_pro? &&
+        (!Entitlement.apple_plan?(user) || (user.lifetime_pro? && !snapshot.lifetime?))
     end
 
     # A Payment per Apple transaction that charged something, once. Production only (sandbox
@@ -151,6 +152,8 @@ module AppStore
           p.comments = "Apple #{snapshot.length_name}" +
                        (usd ? "" : " (#{snapshot.currency} #{format('%.2f', snapshot.price)})")
         end
+        # Charged by Apple while PRO through the web too: each such charge is a double payment.
+        # (Not over a gift or trial: the purchase replaces those.)
         if payment.previously_new_record? && double_charge?(user.reload, snapshot)
           UserMailer.apple_double_billing(user, snapshot.transaction_id).deliver_later
         end

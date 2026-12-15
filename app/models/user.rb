@@ -94,9 +94,13 @@ class User < ActiveRecord::Base
   scope :without_entries, -> { includes(:entries).where("entries.id IS null").references(:entries) }
   scope :free_only, -> { where("plan ILIKE '%free%' OR plan IS null") }
   scope :pro_only, -> { where("plan ILIKE '%pro%'") }
-  # PRO that someone pays for: everything but a gifted year (Gift). Business metrics count these.
+  # PRO that someone pays for: everything but a gifted year (Gift) and a web sign-up's two-week
+  # trial (ProTrial). Business metrics count these.
   scope :gifted, -> { where("plan ILIKE '%gift%'") }
-  scope :paid_pro, -> { pro_only.where("plan NOT ILIKE '%gift%'") }
+  scope :trialing, -> { where("plan ILIKE '%trial%'") }
+  # The same test in SQL, for the metrics queries that join users (Admin::Dashboard, BusinessMetrics).
+  PAID_PRO_SQL = "users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%' AND users.plan NOT ILIKE '%trial%'".freeze
+  scope :paid_pro, -> { where(PAID_PRO_SQL) }
   scope :monthly, -> { where("plan ILIKE '%monthly%'") }
   scope :yearly, -> { where("plan ILIKE '%yearly%'") }
   scope :forever, -> { where("plan ILIKE '%forever%'") }
@@ -435,9 +439,35 @@ class User < ActiveRecord::Base
     is_pro? && plan.to_s.match?(/forever/i)
   end
 
-  # On a gifted year of PRO (Gift), as opposed to a paid plan.
+  # On a gift of PRO (Gift), a year's or a lifetime's, as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
+  end
+
+  # On a gift of PRO for life (Gift::LIFETIME_PLAN): it never ends, so nothing is sold to it.
+  def lifetime_gift?
+    gifted_pro? && plan.to_s.match?(/forever/i)
+  end
+
+  # How long the gift lasts, to finish "Your gift of PRO …".
+  def gift_term
+    lifetime_gift? ? "is yours for life" : "runs until #{gift_expires_on}"
+  end
+
+  # On the two-week PRO trial a web sign-up starts with (ProTrial).
+  def trial_pro?
+    is_pro? && ProTrial.plan?(plan)
+  end
+
+  # PRO that nobody pays for and that ends (a year's gift or a trial): subscribing replaces it.
+  # A lifetime gift never ends, so it isn't one.
+  def complimentary_pro?
+    (gifted_pro? && !lifetime_gift?) || trial_pro?
+  end
+
+  # The trial's last day as the person sees it, e.g. "December 29".
+  def pro_trial_ends_on
+    pro_trial_ends_at&.in_time_zone(send_timezone.presence || "UTC")&.strftime("%B %-d") if trial_pro?
   end
 
   def gift_expires_at

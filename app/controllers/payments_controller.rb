@@ -7,6 +7,8 @@ class PaymentsController < ApplicationController
   skip_before_action :verify_authenticity_token, only: [:success, :checkout, :billing, :payment_notify]
   # No new subscriptions once a closing is announced. Billing and webhooks carry on.
   before_action :refuse_when_closing, only: [:checkout]
+  # PRO for life as a gift (Gift): there's nothing to buy.
+  before_action :refuse_lifetime_gift, only: [:checkout]
 
   def index
     payments = Payment.all
@@ -304,6 +306,12 @@ class PaymentsController < ApplicationController
       notice += " Your #{legacy} subscription keeps renewing until you cancel it at #{LEGACY_BILLING[legacy]}."
     end
     redirect_to settings_path, notice: notice
+  end
+
+  def refuse_lifetime_gift
+    return unless current_user&.lifetime_gift?
+
+    redirect_to settings_path, notice: "Your gift of Dabble Me PRO is yours for life, so there's nothing to buy."
   end
 
   # Short product id of the Dabble Me subscription. Gumroad's other products

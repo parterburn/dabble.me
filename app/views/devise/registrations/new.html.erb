@@ -1,9 +1,15 @@
 <% if current_gift %>
   <%# What a shared gift link previews as (iMessage, Slack and others read these tags). %>
   <% content_for :title, "A gift for you" %>
-  <% content_for :social_title, "You've been given a year of Dabble Me PRO" %>
-  <% content_for :social_image, "/og/dabble-og-gift-3.jpg" %>
-  <% content_for :description, "A free year of Dabble Me PRO, a #{Gift::VALUE} value. No card needed. Dabble Me is a private journal you keep by replying to an email." %>
+  <% if current_gift.lifetime? %>
+    <% content_for :social_title, "You've been given Dabble Me PRO for life" %>
+    <% content_for :social_image, "/og/dabble-og-gift-lifetime.jpg" %>
+    <% content_for :description, "Dabble Me PRO for life, free. No card needed, and it never renews. Dabble Me is a private journal you keep by replying to an email." %>
+  <% else %>
+    <% content_for :social_title, "You've been given a year of Dabble Me PRO" %>
+    <% content_for :social_image, "/og/dabble-og-gift-3.jpg" %>
+    <% content_for :description, "A free year of Dabble Me PRO, a #{Gift::VALUE} value. No card needed. Dabble Me is a private journal you keep by replying to an email." %>
+  <% end %>
 <% else %>
   <% content_for :title, "Sign up" %>
 <% end %>
@@ -18,7 +24,7 @@
     <div class="text-center mb-8">
       <h1 class="font-serif text-3xl sm:text-4xl tracking-tight text-primary">Create your free account</h1>
       <p class="mt-3 text-muted">
-        Start your journaling habit with day one.
+        Start your journaling habit with day one. Your first two weeks include PRO and a journal email every day, free. No card needed.
       </p>
     </div>
     <% end %>
@@ -26,7 +32,7 @@
     <!-- Sign up form: an email, then the emailed code (EmailCodesController) -->
     <div class="card p-6 sm:p-8">
       <%= render "devise/shared/error_messages", resource: resource %>
-      <%= render "devise/shared/email_code_form", intent: "sign_up", submit_label: current_gift ? "Claim my year of PRO" : "Create account" %>
+      <%= render "devise/shared/email_code_form", intent: "sign_up", submit_label: current_gift ? (current_gift.lifetime? ? "Claim PRO for life" : "Claim my year of PRO") : "Create account" %>
     </div>
 
     <!-- Already have an account -->

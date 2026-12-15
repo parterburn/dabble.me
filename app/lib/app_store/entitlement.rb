@@ -61,21 +61,24 @@ module AppStore
 
       # As a Stripe upgrade does: the email days a Free plan cut come back, and a thank-you.
       user.send_upgrade_email! if change[:upgraded]
+      # After a gift or trial the email days are the person's own (maybe paused): only thanks.
+      UserMailer.thanks_for_paying(user).deliver_later if change[:replaced]
       UserMailer.downgraded(user).deliver_later if change[:plan] == "Free"
     end
 
-    # The plan the account should move to ({plan:, upgraded:}), or nil to
+    # The plan the account should move to ({plan:, upgraded:, replaced:}), or nil to
     # leave it. Call inside the account's lock.
     def next_plan(user, active, lapsed:, fallback:)
-      # Lifetime from the web (or set by hand) stays, whatever Apple says.
+      # Lifetime from the web, a lifetime gift (or set by hand) stays, whatever Apple says.
       return nil if user.lifetime_pro? && !apple_plan?(user)
       return { plan: fallback || "Free" } if active.nil? && apple_plan?(user)
       return nil unless active
 
-      # Apple Lifetime replaces whatever subscription plan there was, web or Apple.
-      takes_over = active.lifetime? || apple_plan?(user) || user.is_free? ||
+      # Apple Lifetime replaces whatever subscription plan there was, web or Apple. A gift or
+      # trial (complimentary_pro?) is nobody's subscription, so any purchase replaces it.
+      takes_over = active.lifetime? || apple_plan?(user) || user.is_free? || user.complimentary_pro? ||
                    (lapsed && user.plan_type_unlinked == "Stripe")
-      { plan: active.plan_name, upgraded: user.is_free? } if takes_over
+      { plan: active.plan_name, upgraded: user.is_free?, replaced: user.complimentary_pro? } if takes_over
     end
 
     # Apple Lifetime refunded: a Stripe subscription it took over may still be paid for, and

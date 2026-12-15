@@ -1,12 +1,14 @@
 require 'rails_helper'
 
-# dabble.me/gift/<code>: a free year of PRO for a code listed in GIFT_CODES (Gift).
+# dabble.me/gift/<code>: a free year of PRO, or PRO for life, for a code listed in GIFT_CODES (Gift).
 RSpec.describe 'Gift links', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:password) { 'a long password' }
 
   around do |example|
     previous = ENV['GIFT_CODES']
-    ENV['GIFT_CODES'] = 'Family2026, friends:2'
+    ENV['GIFT_CODES'] = 'Family2026, friends:2, Forever:lifetime, crew:lifetime:1'
     example.run
   ensure
     ENV['GIFT_CODES'] = previous
@@ -93,13 +95,13 @@ RSpec.describe 'Gift links', type: :request do
       expect(enqueued_plan).to eq(Gift::PLAN)
     end
 
-    it 'still creates a Free account when the code stopped working before the form was sent' do
+    it 'still creates an account, on the usual trial, when the code stopped working before the form was sent' do
       sign_up('late@example.com', gift_code: 'retired')
 
       user = User.find_by(email: 'late@example.com')
-      expect(user).to be_is_free
+      expect(user).to be_trial_pro
       expect(user.gift_redemption).to be_nil
-      expect(flash[:alert]).to include('no longer valid')
+      expect(flash[:alert]).to include('no longer valid, but you have PRO free until')
     end
 
     it 'stops a capped code once it has been used up' do
@@ -113,7 +115,7 @@ RSpec.describe 'Gift links', type: :request do
 
       sign_up('three@example.com', gift_code: 'friends')
       expect(User.find_by(email: 'two@example.com')).to be_gifted_pro
-      expect(User.find_by(email: 'three@example.com')).to be_is_free
+      expect(User.find_by(email: 'three@example.com')).not_to be_gifted_pro
     end
 
     it 'rechecks the cap when redeeming, for a code used up after it was looked up' do
@@ -153,6 +155,15 @@ RSpec.describe 'Gift links', type: :request do
       ENV['GIFT_CODES'] = 'open, typo:, words:abc, zero:0, ok:3'
 
       expect(Gift.all.map { |g| [g.code, g.limit] }).to eq([['open', nil], ['ok', 3]])
+    end
+
+    it 'reads :lifetime, alone or with a cap in either order, and skips anything else' do
+      ENV['GIFT_CODES'] = 'year:5, life:lifetime, capped:LIFETIME:10, flipped:10:lifetime, ' \
+                          'twice:lifetime:lifetime, caps:3:4, typo:lifetim, empty:lifetime:'
+
+      expect(Gift.all.map { |g| [g.code, g.limit, g.lifetime?] }).to eq(
+        [['year', 5, false], ['life', nil, true], ['capped', 10, true], ['flipped', 10, true]]
+      )
     end
   end
 
@@ -199,6 +210,100 @@ RSpec.describe 'Gift links', type: :request do
 
       expect(flash[:alert]).to eq('This account has already used a gift of PRO.')
       expect(user.reload).to be_is_free
+    end
+  end
+
+  describe 'a lifetime code' do
+    it 'shows PRO for life on the page and in the link preview' do
+      get gift_path('forever')
+
+      expect(response.body).to include("You've been given PRO for life</h1>")
+      expect(response.body).to include('Claim PRO for life')
+      expect(response.body).to include('nothing to renew')
+      expect(response.body).not_to include('After a year')
+      expect(response.body).to include(%(<meta content="You&#39;ve been given Dabble Me PRO for life" property="og:title">))
+      expect(response.body).to include('/og/dabble-og-gift-lifetime.jpg" property="og:image"')
+    end
+
+    it 'grants PRO that never expires, and stays out of paid metrics' do
+      sign_up('life@example.com', gift_code: 'forever')
+
+      user = User.find_by(email: 'life@example.com')
+      expect(user.plan).to eq(Gift::LIFETIME_PLAN)
+      expect(user).to be_gifted_pro
+      expect(user).to be_lifetime_gift
+      expect(user.gift_redemption.expires_at).to be_nil
+      expect(flash[:notice]).to eq('Welcome to Dabble Me! Your gift of PRO is yours for life.')
+      expect(User.paid_pro).to be_empty
+      expect(RevenueMetrics.current.subscribers).to be_empty
+
+      travel_to(5.years.from_now) { UserDowngradeExpiredWorker.new.perform }
+      expect(user.reload.plan).to eq(Gift::LIFETIME_PLAN)
+    end
+
+    it 'counts toward its cap' do
+      sign_up('first@example.com', gift_code: 'crew')
+      sign_out :user
+
+      get gift_path('crew')
+      expect(response).to redirect_to(new_user_registration_path)
+    end
+
+    it 'turns a running year gift into PRO for life' do
+      user = FactoryBot.create(:user, plan: Gift::PLAN)
+      GiftRedemption.create!(user: user, code: 'family2026', expires_at: 3.months.from_now)
+      sign_in user
+
+      get gift_path('forever')
+      expect(response.body).to include('Add PRO for life')
+
+      post redeem_gift_path('forever')
+      expect(response).to redirect_to(edit_user_registration_path)
+      expect(flash[:notice]).to eq('Enjoy! Your gift of PRO is yours for life.')
+      expect(user.reload.plan).to eq(Gift::LIFETIME_PLAN)
+      expect(user.gift_redemption.reload).to have_attributes(code: 'forever', expires_at: nil)
+      expect(GiftRedemption.where(user: user).count).to eq(1)
+    end
+
+    it 'can follow a year gift that has ended' do
+      user = FactoryBot.create(:user)
+      GiftRedemption.create!(user: user, code: 'family2026', expires_at: 1.day.ago)
+      sign_in user
+
+      post redeem_gift_path('forever')
+
+      expect(user.reload).to be_lifetime_gift
+    end
+
+    it "isn't taken twice, and a year gift can't replace it" do
+      user = FactoryBot.create(:user, plan: Gift::LIFETIME_PLAN)
+      GiftRedemption.create!(user: user, code: 'forever', expires_at: nil)
+
+      expect(Gift.find('crew').redeem!(user)).to be(false)
+      expect(Gift.find('family2026').redeem!(user)).to be(false)
+      expect(user.reload.gift_redemption).to have_attributes(code: 'forever', expires_at: nil)
+    end
+
+    it "doesn't touch an account that pays for PRO" do
+      user = FactoryBot.create(:user, plan: 'PRO Yearly PayHere')
+
+      expect(Gift.find('forever').redeem!(user)).to be(false)
+      expect(user.reload.plan).to eq('PRO Yearly PayHere')
+    end
+
+    it 'shows no checkout to a lifetime gift, on the subscribe page or at checkout' do
+      user = FactoryBot.create(:user, plan: Gift::LIFETIME_PLAN)
+      GiftRedemption.create!(user: user, code: 'forever', expires_at: nil)
+      sign_in user
+
+      get subscribe_path
+      expect(response.body).not_to include(checkout_path(plan: 'yearly'))
+
+      post checkout_path(plan: 'yearly')
+      expect(response).to redirect_to(settings_path)
+
+      get edit_user_registration_path
+      expect(response.body).to include('Your gift of PRO is yours for life.')
     end
   end
 
