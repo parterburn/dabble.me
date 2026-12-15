@@ -103,8 +103,9 @@ enum DayCalendar {
 
     #if DEBUG
     /// UI tests and screenshots: -DabbleDebugCalendar YES shows a made-up day, without asking
-    /// for the simulator's calendar. A number keeps that many of its events (App Store screenshots
-    /// use 2: on a busier day Writing ideas cuts the third in half, to say there's more).
+    /// for the simulator's calendar. A number from 2 up keeps that many of its events, leaving out
+    /// the dentist (App Store screenshots use 2: on a busier day Writing ideas cuts the third in
+    /// half, to say there's more).
     private static var usesSamples: Bool {
         UserDefaults.standard.bool(forKey: "DabbleDebugCalendar") || UserDefaults.standard.integer(forKey: "DabbleDebugCalendar") > 0
     }
