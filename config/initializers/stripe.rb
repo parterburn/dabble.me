@@ -146,10 +146,12 @@ StripeEvent.configure do |events|
     if stripe_customer_id.present?
       user = User.where(stripe_id: stripe_customer_id).first
       if user.present? && !user.has_active_stripe_subscription?
-        if subscription.cancellation_details&.reason == "payment_failed" && !user.lifetime_pro?
-          user.update(plan: "Free")
+        if subscription.cancellation_details&.reason == "payment_failed"
+          # Under the account's lock (as Lifetime is granted), so a Lifetime purchase committed
+          # since this account was loaded is seen and kept.
+          downgraded = user.with_lock { !user.lifetime_pro? && user.update(plan: "Free") }
           # An App Store subscription still paid for takes over (User#resume_apple_subscription).
-          UserMailer.downgraded(user).deliver_now if user.reload.is_free?
+          UserMailer.downgraded(user).deliver_now if downgraded && user.reload.is_free?
         end
 
         Sentry.set_user(id: user.id, email: user.email)
