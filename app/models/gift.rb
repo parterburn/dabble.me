@@ -72,15 +72,23 @@ class Gift
         User.connection.execute(User.sanitize_sql(["SELECT pg_advisory_xact_lock(hashtext(?))", "gift:#{code}"]))
         raise ActiveRecord::Rollback unless available?
       end
+      was_free = user.is_free?
       GiftRedemption.create!(user: user, code: code, expires_at: LENGTH.from_now)
       user.update!(plan: PLAN)
-      # Same as a paid upgrade: put back the email days the Free plan cut to Sunday.
-      user.update!(frequency: user.previous_frequency) if Array(user.previous_frequency).any?
+      restore_email_days(user) if was_free
       redeemed = true
     end
     redeemed
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     user.reload if user.persisted?
     false
+  end
+
+  private
+
+  # Same as a paid upgrade: put back the email days the Free plan cut to Sunday. Not after a
+  # trial (ProTrial), whose schedule is the person's own and may be paused.
+  def restore_email_days(user)
+    user.update!(frequency: user.previous_frequency) if Array(user.previous_frequency).any?
   end
 end

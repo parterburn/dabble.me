@@ -61,7 +61,7 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
     end
 
     it "gives a gift sign-up its gift, not a trial" do
-      previous = ENV["GIFT_CODES"]
+      previous = ENV.fetch("GIFT_CODES", nil)
       ENV["GIFT_CODES"] = "family2026"
       post user_registration_path, params: { gift_code: "family2026",
                                              user: { email: "gifted@example.com", password: password, password_confirmation: password } }
@@ -113,6 +113,12 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       user = trial_user
       expect(Gift.new("family2026").redeem!(user)).to be(true)
       expect(user.reload.plan).to eq(Gift::PLAN)
+    end
+
+    it "keeps a schedule paused during the trial paused when a gift replaces it" do
+      user = trial_user(frequency: [], previous_frequency: User::EMAIL_DAYS)
+      expect(Gift.new("family2026").redeem!(user)).to be(true)
+      expect(user.reload.frequency).to eq([])
     end
 
     it "tells the app when it ends, and that it won't renew" do
