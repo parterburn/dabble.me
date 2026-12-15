@@ -14,7 +14,11 @@
           <%= if current_user.gifted_pro? then "Enjoy your gift of" elsif current_user.trial_pro? then "You're trying" else "Thanks for subscribing to" end %>
           <%= link_to "PRO", subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
         </p>
-        <% if current_user.gifted_pro? && current_user.gift_expires_on %>
+        <% if current_user.lifetime_gift? %>
+          <p class="mt-2 text-sm text-muted">
+            Your gift of PRO is yours for life. There's nothing to renew or cancel.
+          </p>
+        <% elsif current_user.gifted_pro? && current_user.gift_expires_on %>
           <p class="mt-2 text-sm text-muted">
             Your gift of PRO runs until <%= current_user.gift_expires_on %>. To keep PRO after that, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
           </p>

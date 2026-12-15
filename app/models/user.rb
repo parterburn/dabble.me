@@ -432,9 +432,19 @@ class User < ActiveRecord::Base
   # welcome email's copy depends on the plan, so RegistrationsController sends it after that.
   attr_accessor :welcome_email_after_gift
 
-  # On a gifted year of PRO (Gift), as opposed to a paid plan.
+  # On a gift of PRO (Gift), a year's or a lifetime's, as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
+  end
+
+  # On a gift of PRO for life (Gift::LIFETIME_PLAN): it never ends, so nothing is sold to it.
+  def lifetime_gift?
+    gifted_pro? && plan.to_s.match?(/forever/i)
+  end
+
+  # How long the gift lasts, to finish "Your gift of PRO …".
+  def gift_term
+    lifetime_gift? ? "is yours for life" : "runs until #{gift_expires_on}"
   end
 
   # On the two-week PRO trial a web sign-up starts with (ProTrial).
@@ -442,9 +452,10 @@ class User < ActiveRecord::Base
     is_pro? && ProTrial.plan?(plan)
   end
 
-  # PRO that nobody pays for (a gift or a trial): subscribing replaces it.
+  # PRO that nobody pays for and that ends (a year's gift or a trial): subscribing replaces it.
+  # A lifetime gift never ends, so it isn't one.
   def complimentary_pro?
-    gifted_pro? || trial_pro?
+    (gifted_pro? && !lifetime_gift?) || trial_pro?
   end
 
   # The trial's last day as the person sees it, e.g. "December 29".

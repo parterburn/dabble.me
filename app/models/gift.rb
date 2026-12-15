@@ -1,16 +1,22 @@
-# A gifted year of PRO, from a link like dabble.me/gift/<code>.
+# A gifted year of PRO, or PRO for life, from a link like dabble.me/gift/<code>.
 #
 # GIFT_CODES lists the codes that work, comma-separated and case-insensitive:
-# "family2026, friends:25". A ":<number>" suffix caps that code at that many
-# redemptions; without one a code works until it's removed from the list.
-# Removing a code retires the link (it then sends people to the regular
-# sign-up) but never takes PRO away from anyone who already redeemed it.
+# "family2026, friends:25, family:lifetime, team:lifetime:10". After the code,
+# ":<number>" caps it at that many redemptions (without one a code works until
+# it's removed from the list), and ":lifetime" makes it PRO for life instead of
+# a year; the two can come in either order. Removing a code retires the link
+# (it then sends people to the regular sign-up) but never takes PRO away from
+# anyone who already redeemed it.
 #
-# Redeeming puts the account on PLAN for LENGTH. UserDowngradeExpiredWorker
-# moves it back to Free once the year is up, and the person can subscribe
-# like anyone else. An account can redeem one gift, ever.
+# A year's gift puts the account on PLAN for LENGTH. UserDowngradeExpiredWorker
+# moves it back to Free once the year is up, and the person can subscribe like
+# anyone else. A lifetime gift puts it on LIFETIME_PLAN with no end date
+# (expires_at nil): "Forever" keeps it clear of every expiry check, and "Gift"
+# keeps it out of paid metrics. An account redeems one gift, except that a
+# lifetime gift can replace a year's gift (running or ended).
 class Gift
   PLAN = "PRO Gift".freeze
+  LIFETIME_PLAN = "PRO Gift Forever".freeze
   LENGTH = 1.year
   VALUE = "$40".freeze
 
@@ -25,31 +31,47 @@ class Gift
   end
 
   def self.all
-    ENV.fetch("GIFT_CODES", "").split(",").filter_map do |entry|
-      code, cap = entry.split(":", 2)
-      code = normalize(code)
-      next if code.blank?
+    ENV.fetch("GIFT_CODES", "").split(",").filter_map { |entry| parse(entry) }
+  end
 
-      limit = nil
-      unless cap.nil?
-        limit = Integer(cap.strip, exception: false)
-        # A typo in the cap must not quietly make the code unlimited: skip it.
-        if limit.nil? || limit <= 0
-          Rails.logger.warn("GIFT_CODES: skipping a code whose cap isn't a positive whole number")
-          next
-        end
-      end
-      new(code, limit)
+  # "code", "code:25", "code:lifetime", "code:lifetime:25" (either order). A typo must not
+  # quietly make a code unlimited, or turn a year's gift into a lifetime one (or the other way
+  # round), so a code with anything else after it is skipped.
+  def self.parse(entry)
+    code, *options = entry.split(":", -1)
+    code = normalize(code)
+    return if code.blank?
+
+    lifetime, limits = options.map { |option| normalize(option) }.partition { |option| option == "lifetime" }
+    unless valid_options?(lifetime, limits)
+      Rails.logger.warn("GIFT_CODES: skipping a code with an option that isn't a positive whole number or \"lifetime\"")
+      return
     end
+
+    new(code, limits.first&.to_i, lifetime: lifetime.any?)
+  end
+
+  # At most one "lifetime" and one cap, a whole number above zero.
+  def self.valid_options?(lifetime, limits)
+    lifetime.size <= 1 && limits.size <= 1 && limits.all? { |limit| limit.match?(/\A[1-9]\d*\z/) }
   end
 
   def self.normalize(raw)
     raw.to_s.strip.downcase
   end
 
-  def initialize(code, limit = nil)
+  def initialize(code, limit = nil, lifetime: false)
     @code = code
     @limit = limit
+    @lifetime = lifetime
+  end
+
+  def lifetime?
+    @lifetime
+  end
+
+  def plan
+    lifetime? ? LIFETIME_PLAN : PLAN
   end
 
   def available?
@@ -57,9 +79,15 @@ class Gift
   end
 
   # Not for an account that already has PRO (it would end a paid plan's
-  # billing link) or one that has had a gift before. A trial (ProTrial) gives way to it.
+  # billing link) or one that has had a gift before. A trial (ProTrial) gives way to any gift.
+  # A lifetime gift may replace a year's gift, running or ended, but never another lifetime gift.
   def redeemable_by?(user)
-    (!user.is_pro? || user.trial_pro?) && !GiftRedemption.exists?(user_id: user.id)
+    earlier = GiftRedemption.find_by(user_id: user.id)
+    if lifetime?
+      (!user.is_pro? || user.trial_pro? || (user.gifted_pro? && !user.lifetime_gift?)) && (earlier.nil? || earlier.expires_at.present?)
+    else
+      (!user.is_pro? || user.trial_pro?) && earlier.nil?
+    end
   end
 
   def redeem!(user)
@@ -72,10 +100,13 @@ class Gift
         User.connection.execute(User.sanitize_sql(["SELECT pg_advisory_xact_lock(hashtext(?))", "gift:#{code}"]))
         raise ActiveRecord::Rollback unless available?
       end
-      was_free = user.is_free?
-      GiftRedemption.create!(user: user, code: code, expires_at: LENGTH.from_now)
-      user.update!(plan: PLAN)
-      restore_email_days(user) if was_free
+      # Checked again under the account's lock, so two tabs (or a gift and a purchase) can't
+      # both go through.
+      user.lock!
+      raise ActiveRecord::Rollback unless redeemable_by?(user)
+
+      record_redemption(user)
+      move_to_plan(user)
       redeemed = true
     end
     redeemed
@@ -86,9 +117,24 @@ class Gift
 
   private
 
-  # Same as a paid upgrade: put back the email days the Free plan cut to Sunday. Not after a
-  # trial (ProTrial), whose schedule is the person's own and may be paused.
-  def restore_email_days(user)
-    user.update!(frequency: user.previous_frequency) if Array(user.previous_frequency).any?
+  def move_to_plan(user)
+    was_free = user.is_free?
+    user.update!(plan: plan)
+    # Same as a paid upgrade: put back the email days the Free plan cut to Sunday. (Not when a
+    # lifetime gift replaces a year's, or after a trial (ProTrial): those days are already the
+    # person's own.)
+    user.update!(frequency: user.previous_frequency) if was_free && Array(user.previous_frequency).any?
+  end
+
+  # A lifetime gift over a year's gift (redeemable_by?) takes over its row, so the year's code,
+  # if capped, gets that place back.
+  def record_redemption(user)
+    expires_at = lifetime? ? nil : LENGTH.from_now
+    earlier = GiftRedemption.find_by(user_id: user.id)
+    if earlier
+      earlier.update!(code: code, expires_at: expires_at)
+    else
+      GiftRedemption.create!(user: user, code: code, expires_at: expires_at)
+    end
   end
 end

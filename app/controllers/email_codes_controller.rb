@@ -116,7 +116,7 @@ class EmailCodesController < ApplicationController
     if current_gift
       if current_gift.redeem!(user)
         UserMailer.welcome_email(user).deliver_later
-        return { notice: "Welcome to Dabble Me! Your gift of PRO runs until #{user.gift_expires_on}." }
+        return { notice: "Welcome to Dabble Me! Your gift of PRO #{user.gift_term}." }
       end
       UserMailer.welcome_email(user).deliver_later
       return { alert: 'That gift code is no longer valid, so your account is on the Free plan.' }
