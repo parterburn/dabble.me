@@ -119,7 +119,9 @@ struct SubscribeOptions: View {
     private func planRow(_ product: Product, store: SubscriptionStore) -> some View {
         let isSelected = product.id == selected(in: store)?.id
         let trial = store.freeTrials[product.id]
-        let kind = product.renewsEvery.map { "Renews \($0)" } ?? "Pay once, never renews"
+        // The name and price already say how long ("PRO Yearly", "$39.99 a year"): this line
+        // only says whether it renews.
+        let kind = product.subscription == nil ? "Never renews" : "Auto-renews"
         let price = product.subscription == nil ? "\(product.displayPrice) once" : product.pricePerPeriod
         return Button {
             selectedID = product.id
