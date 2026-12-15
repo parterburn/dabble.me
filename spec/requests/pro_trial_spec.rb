@@ -88,6 +88,15 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(User.trialing.pro_only.count).to eq(1)
     end
 
+    it "leaves trials out of the sign-up funnel's upgrades and paid activity" do
+      user = trial_user
+      create(:entry, user: user)
+      dashboard = Admin::Dashboard.new
+
+      expect(dashboard.send(:live_funnel)).to include("signups" => 1, "upgraded" => 0)
+      expect(dashboard.send(:live_active_count, 30, :pro)).to eq(0)
+    end
+
     it "counts a trial that went on to pay as converted on Admin Stats" do
       trial_user
       create(:user, plan: "PRO Monthly PayHere", pro_trial_ends_at: 1.week.ago)

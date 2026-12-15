@@ -98,7 +98,9 @@ class User < ActiveRecord::Base
   # trial (ProTrial). Business metrics count these.
   scope :gifted, -> { where("plan ILIKE '%gift%'") }
   scope :trialing, -> { where("plan ILIKE '%trial%'") }
-  scope :paid_pro, -> { pro_only.where("plan NOT ILIKE '%gift%' AND plan NOT ILIKE '%trial%'") }
+  # The same test in SQL, for the metrics queries that join users (Admin::Dashboard, BusinessMetrics).
+  PAID_PRO_SQL = "users.plan ILIKE '%pro%' AND users.plan NOT ILIKE '%gift%' AND users.plan NOT ILIKE '%trial%'".freeze
+  scope :paid_pro, -> { where(PAID_PRO_SQL) }
   scope :monthly, -> { where("plan ILIKE '%monthly%'") }
   scope :yearly, -> { where("plan ILIKE '%yearly%'") }
   scope :forever, -> { where("plan ILIKE '%forever%'") }
