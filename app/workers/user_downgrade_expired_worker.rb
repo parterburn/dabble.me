@@ -31,9 +31,10 @@ class UserDowngradeExpiredWorker
         .each { |user| downgrade(user, skip_ids: [16094, 10763]) }
   end
 
-  # A gifted year (Gift) has no payments; it ends at the redemption's expires_at.
+  # A gifted year (Gift) has no payments; it ends at the redemption's expires_at. A lifetime
+  # gift has none (and a "Forever" plan), so it never ends.
   def downgrade_gifts
-    User.gifted.pro_only.joins(:gift_redemption)
+    User.gifted.pro_only.not_forever.joins(:gift_redemption)
         .where("gift_redemptions.expires_at < ?", Time.current)
         .find_each { |user| downgrade(user, gift: true) }
   end

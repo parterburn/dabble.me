@@ -26,7 +26,7 @@ class RegistrationsController < Devise::RegistrationsController
     return unless resource.persisted?
 
     if gift_redeemed
-      flash[:notice] = "Welcome to Dabble Me! Your gift of PRO runs until #{resource.gift_expires_on}."
+      flash[:notice] = "Welcome to Dabble Me! Your gift of PRO #{resource.gift_term}."
     elsif params[:gift_code].present?
       flash[:alert] = "That gift code is no longer valid, so your account is on the Free plan."
     end
@@ -57,7 +57,7 @@ class RegistrationsController < Devise::RegistrationsController
 
     if current_gift.redeem!(current_user)
       redirect_to edit_user_registration_path,
-                  notice: "Enjoy! Your gift of PRO runs until #{current_user.gift_expires_on}."
+                  notice: "Enjoy! Your gift of PRO #{current_user.gift_term}."
     else
       redirect_to root_path, alert: "This account can't take this gift."
     end

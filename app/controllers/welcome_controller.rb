@@ -18,7 +18,8 @@ class WelcomeController < ApplicationController
 
   def subscribe
     # A gifted year (Gift) is PRO without a subscription, so it gets the checkout buttons.
-    if user_signed_in? && current_user.is_pro? && !current_user.gifted_pro?
+    # A lifetime gift never ends, so it doesn't.
+    if user_signed_in? && current_user.is_pro? && (!current_user.gifted_pro? || current_user.lifetime_gift?)
       render "pro_subscribed", layout: 'application'
     else
       render "subscribe", layout: "marketing"
