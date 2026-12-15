@@ -29,18 +29,28 @@ module Api
       end
 
       # What /api/v1/me says about the plan, after a purchase.
+      #
+      # lifetime: the account has PRO for good (bought once, on the web or in the app); the app
+      # then sells nothing. apple_subscription_to_cancel: on a Lifetime account, an App Store
+      # subscription that's still set to renew, which only the person can cancel (iOS Settings).
       def self.status_json(user)
         subscription = AppStore::Entitlement.active_subscription(user)
+        to_cancel = AppStore::Entitlement.subscription_to_cancel(user)
         {
           plan: user.is_pro? ? 'pro' : 'free',
           is_pro: user.is_pro?,
+          lifetime: user.lifetime_pro?,
           pro_source: pro_source(user),
           apple_subscription: subscription && {
             product_id: subscription.product_id,
             expires_at: subscription.expires_at&.iso8601,
-            will_renew: subscription.auto_renew,
+            will_renew: subscription.lifetime? ? false : subscription.auto_renew,
             in_grace_period: subscription.in_grace_period?,
             sandbox: subscription.sandbox?
+          },
+          apple_subscription_to_cancel: to_cancel && {
+            product_id: to_cancel.product_id,
+            expires_at: to_cancel.expires_at&.iso8601
           }
         }
       end

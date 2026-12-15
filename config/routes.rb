@@ -261,6 +261,8 @@ Rails.application.routes.draw do
   post "checkout", to: "payments#checkout", as: "checkout"
   get "success", to: "payments#success"
   get "billing", to: "payments#billing", as: "billing"
+  get "billing/cancel", to: "payments#cancel", as: "cancel_subscription"
+  post "billing/cancel", to: "payments#confirm_cancel"
   mount StripeEvent::Engine, at: "/stripe_events"
   # App Store Server Notifications V2 (AppStore::Notification).
   post 'app_store/notifications', to: 'app_store/notifications#create', as: 'app_store_notifications'

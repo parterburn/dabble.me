@@ -61,6 +61,11 @@
 </p>
 
 
+<% if @user.lifetime_pro? %>
+<p>
+  <i>P.S. Lifetime is a one-time purchase: there's nothing to renew or cancel.</i>
+</p>
+<% else %>
 <p>
   <i>
     P.S. You can
@@ -72,3 +77,4 @@
     <% end %>
   </i>
 </p>
+<% end %>

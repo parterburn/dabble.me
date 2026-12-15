@@ -3,7 +3,7 @@ class PaymentsController < ApplicationController
   before_action :authenticate_admin!
 
   skip_before_action :authenticate_user!, only: [:payment_notify]
-  skip_before_action :authenticate_admin!, only: [:success, :checkout, :billing, :payment_notify]
+  skip_before_action :authenticate_admin!, only: [:success, :checkout, :billing, :cancel, :confirm_cancel, :payment_notify]
   skip_before_action :verify_authenticity_token, only: [:success, :checkout, :billing, :payment_notify]
   # No new subscriptions once a closing is announced. Billing and webhooks carry on.
   before_action :refuse_when_closing, only: [:checkout]
@@ -111,6 +111,10 @@ class PaymentsController < ApplicationController
       process_paypal
     end
 
+    # Lifetime outlasts a legacy subscription still renewing (or ending) alongside it: the
+    # payment is recorded above, the plan stays.
+    processed_params = processed_params.except(:plan) if processed_params && @user&.lifetime_pro?
+
     if processed_params && @user.present?
       @user.update(processed_params)
       if @user.plan_previous_change&.first == "Free"
@@ -133,8 +137,12 @@ class PaymentsController < ApplicationController
 
   def checkout
     Stripe.api_key = ENV['STRIPE_API_KEY']
+    return checkout_lifetime if params[:plan] == "lifetime"
+
     apple = AppStore::Entitlement.active_subscription(current_user)
-    if apple && apple.auto_renew != false
+    if current_user.lifetime_pro?
+      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+    elsif apple&.renewing?
       # Already paying through the App Store: a second subscription here would bill twice.
       # (Once it's cancelled there, with time left, switching to the web is allowed.)
       redirect_to settings_path, notice: "You subscribe to PRO through the App Store. Manage it on your iPhone in Settings → your name → Subscriptions."
@@ -171,12 +179,49 @@ class PaymentsController < ApplicationController
       paid = session.present? &&
              session.status == 'complete' &&
              session.payment_status == 'paid'
-      if paid && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
+      mine = session.present? && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
+      if mine && StripeLifetime.lifetime_session?(session)
+        return lifetime_success(session)
+      elsif paid && mine && session.try(:mode) != 'payment'
         plan = session.amount_total.to_i > 1000 ? 'PRO Yearly PayHere' : 'PRO Monthly PayHere'
-        current_user.update(stripe_id: session.customer, plan: plan)
+        # Under the account lock (it reloads the row), so a Lifetime purchase that committed
+        # while Stripe was asked isn't overwritten by this plan.
+        current_user.with_lock do
+          current_user.update(stripe_id: session.customer, plan: plan) unless current_user.lifetime_pro?
+        end
       end
     end
     redirect_to root_path
+  end
+
+  # Settings → Cancel subscription, for a dabble.me (Stripe) subscriber: before Stripe's cancel
+  # page, PRO Lifetime is offered once more. The subscription is cancelled on Stripe's page.
+  def cancel
+    @subscription = cancellable_subscription
+    return redirect_to(billing_path) unless @subscription
+
+    @lifetime = StripeLifetime.display_price unless site_closure
+    @paid_through = WebSubscription.period_end(@subscription)
+  end
+
+  # "Continue to cancel": Stripe's own cancel page for that subscription.
+  def confirm_cancel
+    subscription = cancellable_subscription
+    return redirect_to(billing_path) unless subscription
+
+    portal = Stripe::BillingPortal::Session.create({
+      customer: current_user.stripe_id,
+      return_url: "#{request.base_url}/settings",
+      flow_data: {
+        type: "subscription_cancel",
+        subscription_cancel: { subscription: subscription.id },
+        after_completion: { type: "redirect", redirect: { return_url: "#{request.base_url}/settings" } }
+      }
+    })
+    redirect_to portal.url, allow_other_host: true
+  rescue Stripe::StripeError => e
+    Sentry.capture_exception(e, extra: { user_id: current_user.id, context: "PaymentsController#confirm_cancel" })
+    redirect_to billing_path
   end
 
   def billing
@@ -207,6 +252,61 @@ class PaymentsController < ApplicationController
   end
 
   private
+
+  # A one-time payment for Lifetime (StripeLifetime). Allowed alongside a subscription: a
+  # Stripe one is ended after the payment, and an App Store one the person cancels on their
+  # iPhone (the success page says so).
+  # The account's renewing Stripe subscription, if any (not one already set to end).
+  def cancellable_subscription
+    return nil if current_user.stripe_id.blank? || current_user.lifetime_pro?
+
+    Stripe::Subscription.list(customer: current_user.stripe_id, limit: 20).data
+                        .find { |s| %w[active trialing].include?(s.status) && !s.cancel_at_period_end }
+  rescue Stripe::StripeError => e
+    Sentry.capture_exception(e, extra: { user_id: current_user.id, context: "PaymentsController#cancellable_subscription" })
+    nil
+  end
+
+  def checkout_lifetime
+    if current_user.lifetime_pro?
+      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+    elsif !StripeLifetime.available?
+      redirect_to subscribe_path, alert: "Lifetime isn't available right now. Please try again later."
+    elsif current_user.email !~ User::VALID_EMAIL_REGEX
+      redirect_to root_path, alert: "Your email address is not valid. Please update your email address in your account settings."
+    else
+      url = Rails.env.development? ? "http://localhost:3000" : "https://#{ENV['MAIN_DOMAIN']}"
+      session = Stripe::Checkout::Session.create(
+        StripeLifetime.checkout_params(current_user, base_url: url, cancel_url: request.referrer.presence || "#{url}/subscribe")
+      )
+      redirect_to session.url, allow_other_host: true
+    end
+  end
+
+  # Gumroad and PayPal bill on their own; Lifetime replaces the plan that pointed at them.
+  LEGACY_BILLING = {
+    "Gumroad" => "https://gumroad.com/login",
+    "PayPal" => "https://www.paypal.com/myaccount/autopay/"
+  }.freeze
+
+  def lifetime_success(session)
+    legacy = current_user.plan_type_unlinked if current_user.is_pro?
+    user = StripeLifetime.fulfill!(session)
+    unless user&.lifetime_pro?
+      # Not paid yet (a slower payment method): the webhook grants it once Stripe has the money.
+      return redirect_to(settings_path, notice: "Thanks! PRO Lifetime turns on as soon as your payment clears.")
+    end
+
+    notice = "Welcome to Dabble Me PRO Lifetime. No renewals, ever."
+    if (apple = AppStore::Entitlement.subscription_to_cancel(user))
+      before = apple.expires_at && " before #{apple.expires_at.to_date.to_fs(:long)}"
+      notice += " Your App Store subscription is still set to renew: cancel it on your iPhone in Settings → your name → Subscriptions#{before}."
+    end
+    if LEGACY_BILLING.key?(legacy)
+      notice += " Your #{legacy} subscription keeps renewing until you cancel it at #{LEGACY_BILLING[legacy]}."
+    end
+    redirect_to settings_path, notice: notice
+  end
 
   def refuse_lifetime_gift
     return unless current_user&.lifetime_gift?

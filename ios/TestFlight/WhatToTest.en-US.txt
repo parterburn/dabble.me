@@ -1,7 +1,8 @@
-Date badges beside entries
-- The weekday and day at the left of each entry now sit on a soft paper-colored rounded badge, like an avatar at the head of a post.
-- Check it everywhere the date shows on the left: Journal > Entries, Journal > Songs, Search results, Today's On This Day, and On This Day under an open entry.
-- Check light and dark mode. On the paper background under an open entry the badge blends in by design.
-- Expand a long entry and scroll: the badge should still float down beside it and stop under the month header, as the date did before.
-- Turn text size way up (Settings > Accessibility > Larger Text): the badge should grow taller rather than the day number spilling out of it.
-- The text beside the badge should not have moved.
+Simpler Plan page, and PRO Lifetime
+- Free account, Settings > Plan: a short "Dabble Me PRO includes" list, then a plan picker: PRO Yearly (picked first), PRO Monthly and PRO Lifetime, each with its price and whether it renews. Tap a plan to pick it; one button underneath buys it ("Start Free Trial", "Subscribe for <price>" or "Buy Lifetime for <price>"). Restore Purchases, Terms and Privacy sit on one line at the bottom, under the small renewal terms.
+- The same picker shows under the PRO pages (Search, Stats) on a Free account. Check it fits and nothing is cut off, on iPhone, iPad and Mac.
+- Lifetime needs me.dabble.ios.pro.lifetime set up in App Store Connect. Until it is, the picker shows just Yearly and Monthly.
+- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel."
+- App Store subscriber: tap Manage Subscription. "Thinking of cancelling?" offers PRO Lifetime first. Buy it there: once it goes through, Apple's Manage Subscriptions sheet should open by itself so you can cancel the old subscription (Apple doesn't let apps cancel it). If you close it, Plan keeps a "Cancel App Store Subscription" button until you do.
+- Restore Purchases on a fresh install or another device should bring Lifetime back.
+- Refund a sandbox Lifetime purchase: the account should go back to Free, or to its subscription if one is still active.

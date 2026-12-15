@@ -1,0 +1,5 @@
+<%= @user.email %> (user <%= @user.id %>) bought PRO Lifetime on the web after already buying it in the iOS app. The account is now on <%= @user.plan %>, so an Apple refund no longer affects it.
+
+<%= admin_users_url(email: @user.email) %>
+
+What to do: refund one of the two. The web payment can be refunded in Stripe (then set the plan back to PRO Forever Apple by hand); the Apple purchase can only be refunded by the customer at reportaproblem.apple.com.

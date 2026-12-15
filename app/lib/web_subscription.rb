@@ -2,7 +2,7 @@
 
 # When a PRO plan bought on dabble.me renews, or ends, for the app's Plan page
 # (GET /api/v1/plan). Only Stripe knows, so only Stripe plans have one: Gumroad and PayPal bill
-# on their own, and PRO Forever doesn't renew. Stripe's answer is cached for CACHE_FOR; a
+# on their own, and Lifetime (PRO Forever) doesn't renew. Stripe's answer is cached for CACHE_FOR; a
 # change made in Stripe's billing portal shows up once it runs out.
 module WebSubscription
   CACHE_FOR = 6.hours
@@ -14,6 +14,8 @@ module WebSubscription
   # { provider: "Stripe", expires_at:, will_renew: } or nil.
   def for(user)
     return nil unless user.is_pro? && user.plan_type_unlinked == "Stripe" && user.stripe_id.present?
+    # Lifetime doesn't renew or end; a subscription it replaced may still be winding down.
+    return nil if user.lifetime_pro?
 
     key = ["web_subscription", user.id, user.stripe_id, user.plan]
     cached = Rails.cache.read(key)
@@ -39,10 +41,33 @@ module WebSubscription
     nil
   end
 
+  # "month" or "year": the subscription's billing interval (on its first item's price, or the
+  # older plan alias).
+  def interval(subscription)
+    item = subscription.try(:items)&.data&.first
+    return nil unless item
+
+    item.try(:price).try(:recurring).try(:interval) || item.try(:plan).try(:interval)
+  end
+
   # Newer Stripe API versions keep the period on the subscription's items.
   def period_end(subscription)
     item = subscription.respond_to?(:items) && subscription.items&.data&.first
     (item.respond_to?(:current_period_end) && item.current_period_end) ||
       (subscription.respond_to?(:current_period_end) && subscription.current_period_end) || nil
+  end
+
+  # When Apple Lifetime is refunded on an account whose Stripe subscription it had taken over
+  # (set to end with its paid period): that subscription's plan, while it's still paid for.
+  # Nil when there's none. Raises Stripe::StripeError when Stripe can't be asked, so the caller
+  # can retry rather than take "can't tell" for "none".
+  def paid_plan(user)
+    return nil if user.stripe_id.blank?
+
+    subscription = Stripe::Subscription.list(customer: user.stripe_id, limit: 20).data
+                                       .find { |s| %w[active trialing].include?(s.status) }
+    return nil unless subscription
+
+    interval(subscription) == "month" ? "PRO Monthly PayHere" : "PRO Yearly PayHere"
   end
 end

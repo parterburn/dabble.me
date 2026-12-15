@@ -3,7 +3,8 @@ import Observation
 import StoreKit
 import SwiftUI
 
-/// Dabble Me PRO bought in the app (StoreKit 2, auto-renewable, one subscription group).
+/// Dabble Me PRO bought in the app (StoreKit 2): monthly or yearly (auto-renewable, one
+/// subscription group), or Lifetime, a one-time purchase (non-consumable).
 ///
 /// Every purchase carries the account's `appleAccountToken`, so Apple's signed transaction names
 /// the Dabble Me account it's for. The server is what turns a purchase into PRO: each verified
@@ -15,10 +16,15 @@ import SwiftUI
 final class SubscriptionStore {
     nonisolated static let monthlyID = "me.dabble.ios.pro.monthly"
     nonisolated static let yearlyID = "me.dabble.ios.pro.yearly"
-    nonisolated static let productIDs: Set<String> = [monthlyID, yearlyID]
+    nonisolated static let lifetimeID = "me.dabble.ios.pro.lifetime"
+    nonisolated static let productIDs: Set<String> = [monthlyID, yearlyID, lifetimeID]
 
-    /// Yearly first.
+    /// Yearly, then monthly, then Lifetime.
     private(set) var products: [Product] = []
+    /// The two subscriptions (yearly first).
+    var subscriptionProducts: [Product] { products.filter { $0.id != Self.lifetimeID } }
+    /// Lifetime, once it has loaded (nil until it's set up in App Store Connect).
+    var lifetimeProduct: Product? { products.first { $0.id == Self.lifetimeID } }
     private(set) var productsFailed = false
     /// "2 weeks free" for each plan with a free trial this Apple Account can still take. The
     /// trial and its length are set in App Store Connect (an introductory offer), not here.
@@ -77,7 +83,8 @@ final class SubscriptionStore {
         guard products.isEmpty else { return }
         do {
             let found = try await Product.products(for: Self.productIDs)
-            products = found.sorted { ($0.id == Self.yearlyID ? 0 : 1) < ($1.id == Self.yearlyID ? 0 : 1) }
+            let order = [Self.yearlyID, Self.monthlyID, Self.lifetimeID]
+            products = found.sorted { (order.firstIndex(of: $0.id) ?? 9) < (order.firstIndex(of: $1.id) ?? 9) }
             productsFailed = products.isEmpty
             var trials: [Product.ID: String] = [:]
             for product in products {
@@ -156,9 +163,9 @@ final class SubscriptionStore {
         case .restored, .explained, .cancelled:
             break // PRO shows on the Plan page, or report() already said why.
         case .inProgress:
-            message = "This subscription is already being checked. PRO turns on in a moment."
+            message = "This purchase is already being checked. PRO turns on in a moment."
         case .nothingFound:
-            message = "No active Dabble Me PRO subscription was found for this Apple Account."
+            message = "No Dabble Me PRO purchase was found for this Apple Account."
         }
         await checkEntitlements()
     }
@@ -251,20 +258,6 @@ extension Product.SubscriptionPeriod {
 }
 
 extension Product {
-    /// "1-year", "1-month": the subscription's length, for the plan button; nil if it isn't one.
-    var subscriptionLength: String? {
-        guard let period = subscription?.subscriptionPeriod else { return nil }
-        let unit: String
-        switch period.unit {
-        case .day: unit = "day"
-        case .week: unit = "week"
-        case .month: unit = "month"
-        case .year: unit = "year"
-        @unknown default: return nil
-        }
-        return "\(period.value)-\(unit)"
-    }
-
     /// "$39.99 a year", "$3.99 a month".
     var pricePerPeriod: String {
         guard let period = subscription?.subscriptionPeriod else { return displayPrice }

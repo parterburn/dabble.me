@@ -1,0 +1,31 @@
+<% title 'Cancel your subscription — Dabble me.' %>
+<% content_for :tailwind, true %>
+
+<div class="tw mx-auto max-w-xl pt-4 pb-16 sm:pt-8">
+  <header class="mb-8">
+    <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Before you go</h1>
+    <p class="mt-2 text-muted">
+      Your PRO subscription<%= " is paid through #{Time.at(@paid_through).to_date.to_fs(:long)}" if @paid_through %>.
+      Cancelling stops it renewing; your entries stay, and the account goes back to Free when the paid time runs out.
+    </p>
+  </header>
+
+  <% if @lifetime %>
+    <section class="card p-6 sm:p-8 border-accent ring-2 ring-accent/20">
+      <h2 class="font-serif text-2xl text-primary">Keep PRO for good instead</h2>
+      <p class="mt-3">
+        <span class="font-serif text-5xl text-primary"><%= @lifetime %></span>
+        <span class="text-muted">once</span>
+      </p>
+      <p class="mt-2 text-muted">
+        Pay once and keep PRO for good. We'll stop your subscription for you, so you won't be billed for it again.
+      </p>
+      <%= button_to "Get PRO Lifetime for #{@lifetime}", checkout_path(plan: "lifetime"), method: "post", class: "button-primary mt-6 w-full justify-center" %>
+    </section>
+  <% end %>
+
+  <div class="mt-6 flex flex-col items-center gap-3">
+    <%= button_to "Continue to cancel", cancel_subscription_path, method: "post", class: "button-secondary" %>
+    <%= link_to "Keep my subscription", edit_user_registration_path, class: "text-sm text-link" %>
+  </div>
+</div>
