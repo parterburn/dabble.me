@@ -258,8 +258,9 @@ extension Product.SubscriptionPeriod {
 }
 
 extension Product {
-    /// "1-year", "1-month": the subscription's length, for the plan button; nil if it isn't one.
-    var subscriptionLength: String? {
+    /// "yearly", "monthly", "every 3 months": how often the subscription renews, for the plan
+    /// picker (its length, guideline 3.1.2(c)); nil if it isn't one.
+    var renewsEvery: String? {
         guard let period = subscription?.subscriptionPeriod else { return nil }
         let unit: String
         switch period.unit {
@@ -269,7 +270,8 @@ extension Product {
         case .year: unit = "year"
         @unknown default: return nil
         }
-        return "\(period.value)-\(unit)"
+        if period.value == 1 { return unit == "day" ? "daily" : "\(unit)ly" }
+        return "every \(period.value) \(unit)s"
     }
 
     /// "$39.99 a year", "$3.99 a month".

@@ -42,6 +42,9 @@ struct SubscribeOptions: View {
                         } label: {
                             Text(buyTitle(product, store: store))
                                 .font(.headline)
+                                // The accent is a light sage in dark mode: white on it is ~2:1.
+                                // The page's own background color reads on it in both modes.
+                                .foregroundStyle(Color(.systemBackground))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
@@ -116,8 +119,7 @@ struct SubscribeOptions: View {
     private func planRow(_ product: Product, store: SubscriptionStore) -> some View {
         let isSelected = product.id == selected(in: store)?.id
         let trial = store.freeTrials[product.id]
-        let kind = product.subscriptionLength.map { "\($0) subscription, renews automatically" }
-            ?? "One-time purchase, never renews"
+        let kind = product.renewsEvery.map { "Renews \($0)" } ?? "Pay once, never renews"
         let price = product.subscription == nil ? "\(product.displayPrice) once" : product.pricePerPeriod
         return Button {
             selectedID = product.id

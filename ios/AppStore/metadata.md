@@ -143,7 +143,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 
 - Availability: all territories the app sells in (China mainland is off for the app).
 - Family Sharing: off (the server refuses Family-shared copies, as for the subscriptions).
-- **Review screenshot:** Settings → Plan on a Free account with PRO Lifetime picked in the plan picker ("<price> once", "One-time purchase, never renews"), the "Buy Lifetime for <price>" button and the terms under it in view.
+- **Review screenshot:** Settings → Plan on a Free account with PRO Lifetime picked in the plan picker ("<price> once", "Pay once, never renews"), the "Buy Lifetime for <price>" button and the terms under it in view.
 - **Review notes:** "A one-time purchase that unlocks Dabble Me PRO for the signed-in account for good: photos, links, editing, search, Stats, On This Day, the year in review and AI connections. It never renews. Buy in Settings → Plan with a Free account (the demo account is Free). Restore Purchases restores it."
 - Submit it for review together with the app version whose build first sells it (older builds never show it).
 
