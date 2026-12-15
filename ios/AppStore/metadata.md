@@ -139,7 +139,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 
 | Product ID | Type | Reference name | Display name (35) | Description (55) | Price |
 |---|---|---|---|---|---|
-| `me.dabble.ios.pro.lifetime` | Non-Consumable | PRO Lifetime | PRO Lifetime | PRO for life: one purchase, no subscription | Paul to set (proposed $99; a pricing check suggested $149) |
+| `me.dabble.ios.pro.lifetime` | Non-Consumable | PRO Lifetime | PRO Lifetime | PRO for life: one purchase, no subscription | $99 (US base price) |
 
 - Availability: all territories the app sells in (China mainland is off for the app).
 - Family Sharing: off (the server refuses Family-shared copies, as for the subscriptions).
