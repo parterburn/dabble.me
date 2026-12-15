@@ -36,7 +36,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
       <% if user_signed_in? %>
         <!-- Stripe checkout. Gumroad and PayPal are closed to new subscribers. -->
         <% lifetime = StripeLifetime.display_price %>
-        <div class="grid gap-6 mx-auto <%= lifetime ? 'md:grid-cols-3 max-w-4xl' : 'md:grid-cols-2 max-w-2xl' %>">
+        <div class="grid gap-6 mx-auto md:grid-cols-2 max-w-2xl">
           <!-- Yearly Plan -->
           <div class="card p-8 border-accent ring-2 ring-accent/20 relative">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -63,21 +63,17 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
               Subscribe Monthly
             <% end %>
           </div>
-
-          <% if lifetime %>
-            <!-- Lifetime: one payment (StripeLifetime) -->
-            <div class="card p-8">
-              <p class="text-center">
-                <span class="font-serif text-5xl text-primary"><%= lifetime %></span>
-                <span class="text-muted">once</span>
-              </p>
-              <p class="text-center text-sm text-subtle mt-2">PRO for life · no renewals</p>
-              <%= button_to checkout_path(plan: "lifetime"), method: "post", class: "btn btn-secondary w-full mt-6" do %>
-                Get Lifetime
-              <% end %>
-            </div>
-          <% end %>
         </div>
+
+        <% if lifetime %>
+          <!-- Lifetime: one payment (StripeLifetime). A quiet strip under the plans, not a third card. -->
+          <div class="card mx-auto mt-4 max-w-2xl px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm text-muted text-center sm:text-left">
+              <span class="font-medium text-primary">PRO Lifetime</span> · <%= lifetime %> once, never renews
+            </p>
+            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", class: "btn btn-secondary px-4 py-1.5 text-sm" %>
+          </div>
+        <% end %>
 
         <p class="mt-6 text-center text-sm text-muted"><%= trust_line %></p>
         <div id="error-message" class="mt-6 text-center text-red-600"></div>

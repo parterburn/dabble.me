@@ -1,9 +1,9 @@
 PRO Lifetime (one-time purchase)
 - Needs PRO Lifetime (me.dabble.ios.pro.lifetime, Non-Consumable) set up in App Store Connect. Until it is, nothing below shows and the app looks as before.
-- Free account: Settings > Plan lists PRO Yearly, PRO Monthly, then PRO Lifetime ("<price> once, One-time purchase, never renews", with the price set in App Store Connect). The terms under the buttons now end with a line saying Lifetime is a one-time purchase that never renews.
+- Free account: Settings > Plan lists PRO Yearly and PRO Monthly as before, then a small PRO Lifetime strip underneath ("<price> once, never renews" with a Buy button). The terms under the buttons now end with a line saying Lifetime is a one-time purchase that never renews.
 - Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel." and no purchase buttons.
-- App Store subscriber: Plan shows a "Switch to Lifetime" section under your subscription. Buy it: Plan turns to PRO Lifetime and adds "Cancel App Store Subscription", because Apple won't cancel the old subscription for you. Tap it and cancel in Apple's sheet; the button should go away after the sheet closes (give it a minute if the App Store is slow to tell the server).
-- dabble.me (Stripe) subscriber: "Switch to Lifetime" says the web subscription won't renew after its paid period. After buying, the web billing page should show the subscription set to cancel.
+- App Store subscriber: Plan shows no Lifetime offer. Tap Manage Subscription: a "Thinking of cancelling?" sheet offers PRO Lifetime first, with Manage Subscription and Not Now below. Buy it there: Plan turns to PRO Lifetime and adds "Cancel App Store Subscription", because Apple won't cancel the old subscription for you. Tap it and cancel in Apple's sheet; the button should go away after the sheet closes (give it a minute if the App Store is slow to tell the server).
+- dabble.me subscriber: Plan shows no Lifetime offer.
 - Restore Purchases on a fresh install or another device should bring Lifetime back.
 - Refund a sandbox Lifetime purchase (or ask Paul to revoke it): the account should go back to Free, or to its subscription if one is still active.
-- Web: dabble.me/subscribe shows a third Lifetime card at the Stripe price, and Settings offers "Get Lifetime" to subscribers.
+- Web: dabble.me/subscribe shows a small Lifetime strip under the Yearly and Monthly cards. Settings has a "Cancel subscription" link for dabble.me subscribers that offers Lifetime once more before Stripe's cancel page.

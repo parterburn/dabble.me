@@ -3,7 +3,7 @@ class PaymentsController < ApplicationController
   before_action :authenticate_admin!
 
   skip_before_action :authenticate_user!, only: [:payment_notify]
-  skip_before_action :authenticate_admin!, only: [:success, :checkout, :billing, :payment_notify]
+  skip_before_action :authenticate_admin!, only: [:success, :checkout, :billing, :cancel, :confirm_cancel, :payment_notify]
   skip_before_action :verify_authenticity_token, only: [:success, :checkout, :billing, :payment_notify]
   # No new subscriptions once a closing is announced. Billing and webhooks carry on.
   before_action :refuse_when_closing, only: [:checkout]
@@ -188,6 +188,36 @@ class PaymentsController < ApplicationController
     redirect_to root_path
   end
 
+  # Settings → Cancel subscription, for a dabble.me (Stripe) subscriber: before Stripe's cancel
+  # page, PRO Lifetime is offered once more. The subscription is cancelled on Stripe's page.
+  def cancel
+    @subscription = cancellable_subscription
+    return redirect_to(billing_path) unless @subscription
+
+    @lifetime = StripeLifetime.display_price unless site_closure
+    @paid_through = WebSubscription.period_end(@subscription)
+  end
+
+  # "Continue to cancel": Stripe's own cancel page for that subscription.
+  def confirm_cancel
+    subscription = cancellable_subscription
+    return redirect_to(billing_path) unless subscription
+
+    portal = Stripe::BillingPortal::Session.create({
+      customer: current_user.stripe_id,
+      return_url: "#{request.base_url}/settings",
+      flow_data: {
+        type: "subscription_cancel",
+        subscription_cancel: { subscription: subscription.id },
+        after_completion: { type: "redirect", redirect: { return_url: "#{request.base_url}/settings" } }
+      }
+    })
+    redirect_to portal.url, allow_other_host: true
+  rescue Stripe::StripeError => e
+    Sentry.capture_exception(e, extra: { user_id: current_user.id, context: "PaymentsController#confirm_cancel" })
+    redirect_to billing_path
+  end
+
   def billing
     if current_user && current_user.stripe_id.present?
       Stripe.api_key = ENV['STRIPE_API_KEY']
@@ -220,6 +250,17 @@ class PaymentsController < ApplicationController
   # A one-time payment for Lifetime (StripeLifetime). Allowed alongside a subscription: a
   # Stripe one is ended after the payment, and an App Store one the person cancels on their
   # iPhone (the success page says so).
+  # The account's renewing Stripe subscription, if any (not one already set to end).
+  def cancellable_subscription
+    return nil if current_user.stripe_id.blank? || current_user.lifetime_pro?
+
+    Stripe::Subscription.list(customer: current_user.stripe_id, limit: 20).data
+                        .find { |s| %w[active trialing].include?(s.status) && !s.cancel_at_period_end }
+  rescue Stripe::StripeError => e
+    Sentry.capture_exception(e, extra: { user_id: current_user.id, context: "PaymentsController#cancellable_subscription" })
+    nil
+  end
+
   def checkout_lifetime
     if current_user.lifetime_pro?
       redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."

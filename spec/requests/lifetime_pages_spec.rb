@@ -20,10 +20,51 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
     expect(response.body).to include("Get Lifetime").and include("$99")
   end
 
-  it "offers a subscriber the switch in Settings" do
-    user.update!(plan: "PRO Monthly PayHere")
+  it "doesn't push Lifetime on a subscriber in Settings, but links Cancel subscription" do
+    user.update!(plan: "PRO Monthly PayHere", stripe_id: "cus_1")
     get edit_user_registration_path
-    expect(response.body).to include("Switch to PRO Lifetime: $99 once")
+    expect(response.body).not_to include("Get Lifetime")
+    expect(response.body).to include("Cancel subscription")
+  end
+
+  describe "the cancel page" do
+    let(:subscription) { double(id: "sub_1", status: "active", cancel_at_period_end: false, items: double(data: [])) }
+
+    before do
+      user.update!(plan: "PRO Monthly PayHere")
+      user.update_column(:stripe_id, "cus_1")
+      allow(subscription).to receive(:current_period_end).and_return(Time.zone.parse("2027-01-10").to_i)
+      allow(Stripe::Subscription).to receive(:list).and_return(double(data: [subscription]))
+    end
+
+    it "offers Lifetime before Stripe's cancel page" do
+      get cancel_subscription_path
+      expect(response.body).to include("Get PRO Lifetime for $99").and include("Continue to cancel")
+        .and include("January 10, 2027")
+    end
+
+    it "sends Continue to Stripe's cancel flow for that subscription" do
+      allow(Stripe::BillingPortal::Session).to receive(:create).and_return(double(url: "https://billing.stripe.com/x"))
+      post cancel_subscription_path
+      expect(response).to redirect_to("https://billing.stripe.com/x")
+      expect(Stripe::BillingPortal::Session).to have_received(:create)
+        .with(hash_including(customer: "cus_1", flow_data: hash_including(type: "subscription_cancel",
+                                                                           subscription_cancel: { subscription: "sub_1" })))
+    end
+
+    it "skips the offer and goes to billing when nothing is left to cancel" do
+      allow(subscription).to receive(:cancel_at_period_end).and_return(true)
+      get cancel_subscription_path
+      expect(response).to redirect_to(billing_path)
+    end
+
+    it "makes no offer to a Lifetime account (existing PRO Forever plans too)" do
+      user.update!(plan: "PRO Forever")
+      get cancel_subscription_path
+      expect(response).to redirect_to(billing_path)
+      get edit_user_registration_path
+      expect(response.body).not_to include("Cancel subscription")
+    end
   end
 
   it "thanks a Lifetime account and offers nothing more" do

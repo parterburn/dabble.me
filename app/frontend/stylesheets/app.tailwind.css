@@ -28,6 +28,7 @@
 
 /* Restyled pages. Add a page's views here when it moves to Tailwind. */
 @source "../../views/devise/registrations/edit.html.erb";
+@source "../../views/payments/cancel.html.erb";
 @source "../../views/devise/registrations/settings.html.erb";
 @source "../../views/devise/registrations/_user_settings.html.erb";
 @source "../../views/devise/registrations/security.html.erb";
