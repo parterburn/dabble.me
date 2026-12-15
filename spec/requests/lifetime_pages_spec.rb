@@ -39,4 +39,14 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
       expect(response.body).not_to include("Get Lifetime")
     end
   end
+
+  it "records a legacy PayHere renewal on a Lifetime account but keeps Lifetime" do
+    user.update!(plan: "PRO Forever PayHere", payhere_id: "ph_1")
+    expect do
+      post "/payment_notify", params: { event: "payment.success",
+                                        customer: { id: "ph_1", email: user.email },
+                                        plan: { name: "Dabble Me PRO", price: 4, billing_interval: "month" } }
+    end.to change { user.payments.count }.by(1)
+    expect(user.reload.plan).to eq("PRO Forever PayHere")
+  end
 end

@@ -109,6 +109,10 @@ class PaymentsController < ApplicationController
       process_paypal
     end
 
+    # Lifetime outlasts a legacy subscription still renewing (or ending) alongside it: the
+    # payment is recorded above, the plan stays.
+    processed_params = processed_params.except(:plan) if processed_params && @user&.lifetime_pro?
+
     if processed_params && @user.present?
       @user.update(processed_params)
       if @user.plan_previous_change&.first == "Free"
