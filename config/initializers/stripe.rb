@@ -91,11 +91,18 @@ StripeEvent.configure do |events|
       Sentry.set_tags(plan: user.plan)
 
       if subscription.cancel_at_period_end
-        Sentry.capture_message(
-          "Customer set subscription to cancel at period end",
-          level: :info,
-          extra: { total_payments: user.payments.sum(:amount).to_f, subscription: subscription }
-        )
+        # Only the transition is a new cancellation. Later subscription.updated
+        # events (tax, invoices) still have cancel_at_period_end set. Stripe
+        # includes the old value here only when that field changed. [] returns
+        # nil when the key is absent, so a missing previous_attributes does not raise.
+        previous = event.data["previous_attributes"]
+        if previous && previous["cancel_at_period_end"] == false
+          Sentry.capture_message(
+            "Customer set subscription to cancel at period end",
+            level: :info,
+            extra: { total_payments: user.payments.sum(:amount).to_f, subscription: subscription }
+          )
+        end
         next
       end
 
