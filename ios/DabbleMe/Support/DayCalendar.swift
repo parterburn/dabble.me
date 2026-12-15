@@ -76,7 +76,7 @@ enum DayCalendar {
     /// ones declined or cancelled, and one that repeats across calendars shows once.
     static func events(on day: Date, calendar: Calendar = .current) -> [DayEvent] {
         #if DEBUG
-        if usesSamples { return samples }
+        if usesSamples { return sampleDay }
         #endif
         let start = calendar.startOfDay(for: day)
         guard access == .allowed, let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
@@ -103,8 +103,15 @@ enum DayCalendar {
 
     #if DEBUG
     /// UI tests and screenshots: -DabbleDebugCalendar YES shows a made-up day, without asking
-    /// for the simulator's calendar.
-    private static var usesSamples: Bool { UserDefaults.standard.bool(forKey: "DabbleDebugCalendar") }
+    /// for the simulator's calendar. A number keeps that many of its events (App Store screenshots
+    /// use 2: on a busier day Writing ideas cuts the third in half, to say there's more).
+    private static var usesSamples: Bool {
+        UserDefaults.standard.bool(forKey: "DabbleDebugCalendar") || UserDefaults.standard.integer(forKey: "DabbleDebugCalendar") > 0
+    }
+    private static var sampleDay: [DayEvent] {
+        let count = UserDefaults.standard.integer(forKey: "DabbleDebugCalendar")
+        return count > 1 ? samples.filter { $0.title != "Dentist" }.prefix(count).map { $0 } : samples
+    }
     private static let samples = [
         DayEvent(id: "1", title: "Leo's birthday", time: "All day"),
         DayEvent(id: "2", title: "Dentist", time: "9:00 AM"),

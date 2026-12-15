@@ -82,4 +82,41 @@ final class PurchaseSmokeTests: XCTestCase {
         sleep(1)
         snap("7-plan-pro")
     }
+
+    /// App Review's screenshot for each in-app purchase: the Plan page with that plan picked, its
+    /// price and the Buy button showing. Opt-in: TEST_RUNNER_DABBLE_PURCHASE_TOKEN (a Free
+    /// account's token, `rails ios:free_account`) and TEST_RUNNER_DABBLE_SCREENSHOT_DIR. Writes
+    /// review-yearly.png, review-monthly.png and review-lifetime.png.
+    func testAppReviewPlanScreenshots() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let token = env["DABBLE_PURCHASE_TOKEN"], let dir = env["DABBLE_SCREENSHOT_DIR"] else {
+            throw XCTSkip("Needs a Free account's token and a screenshot folder")
+        }
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "DabbleMe", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.clearTransactions()
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer]
+        app.launch()
+        let settings = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan'")).firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 10))
+        plan.tap()
+
+        for (name, plan) in [("yearly", "PRO Yearly"), ("monthly", "PRO Monthly"), ("lifetime", "PRO Lifetime")] {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", plan)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 15), "The plans load from StoreKit")
+            // The plans sit under the feature list: bring the picked one and the Buy button up.
+            for _ in 0..<4 where !(row.isHittable && row.frame.maxY < app.frame.height * 0.7) { app.swipeUp() }
+            row.tap()
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND selected == true", plan)).firstMatch
+                .waitForExistence(timeout: 5))
+            sleep(1)
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/review-\(name).png"))
+        }
+    }
 }

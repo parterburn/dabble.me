@@ -1,7 +1,7 @@
 import XCTest
 
 /// App Store screenshots from the demo account (`rails ios:demo_account`; never a real journal).
-/// Run on the 6.9" iPhone and 13" iPad simulators with TEST_RUNNER_DABBLE_TOKEN and
+/// Run on the iPhone 18 Pro (6.3") and iPad Pro 13" simulators, and the iPhone Duo open and closed, with TEST_RUNNER_DABBLE_TOKEN and
 /// TEST_RUNNER_DABBLE_SCREENSHOT_DIR set; skipped otherwise, so regular test runs don't need it.
 final class ScreenshotTests: XCTestCase {
     func testAppStoreScreenshots() throws {
@@ -12,10 +12,16 @@ final class ScreenshotTests: XCTestCase {
         let photos = ["1426604966848-d7adac402bff", "1442512595331-e89e73853f31"]
             .map { "https://images.unsplash.com/photo-\($0)?w=2400&h=1800&fit=crop&fm=jpg&q=80" }.joined(separator: ",")
 
+        // Today's Rewind card (Nov to Jan) is seasonal and the screenshots are year-round: as if
+        // it had been swiped away.
+        let now = Calendar.current.dateComponents([.year, .month], from: Date())
+        let rewindYear = now.month == 1 ? now.year! - 1 : now.year!
+
         let app = XCUIApplication()
         app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
+                               "-today.rewindTapped", "\(rewindYear)",
                                "-DabbleDebugComposePhotoURLs", photos, "-entryTextSize", "2",
-                               "-DabbleDebugCalendar", "YES", // a made-up day's events, for the lightbulb row
+                               "-DabbleDebugCalendar", "2", // two of a made-up day's events, for the lightbulb row (all of them don't fit)
                                "-DabbleDebugDictation", "YES", // the simulator has no SpeechTranscriber, so the bar's mic would hide
                                "-stats.heatmapZoom", "13"] // Stats' grid at its own size, whatever a test pinched it to
         app.launch()
@@ -88,7 +94,11 @@ final class ScreenshotTests: XCTestCase {
         if app.windows.firstMatch.frame.height < 700 {
             // A short screen (iPhone Duo's): the other years start below the photo, a swipe up.
             // (Not swipeUp(): from that low, it brings up the home indicator, which then stays.)
-            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.87, dy: 0.7))
+            // (The Duo open reports the app's frame turned on its side, so its coordinates miss:
+            // there, the scroll view's own.)
+            let window = app.windows.firstMatch.frame
+            let base: XCUIElement = app.frame.width == window.width ? app : app.scrollViews.firstMatch
+            let low = base.coordinate(withNormalizedOffset: CGVector(dx: 0.87, dy: 0.7))
             low.press(forDuration: 0.01, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -360)))
         } else {
             middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -110)), withVelocity: .slow, thenHoldForDuration: 0.2)
@@ -128,7 +138,7 @@ final class ScreenshotTests: XCTestCase {
         if wide {
             openTimelineEntry("Finally made it to Yosemite")
             shot("02-journal")
-            openTimelineEntry("Day trip to the falls")
+            openTimelineEntry("Biscuit has discovered")
             shot("03-entry")
         } else {
             shot("02-journal")
@@ -147,7 +157,7 @@ final class ScreenshotTests: XCTestCase {
         let editor = app.textViews["Entry"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Photos' AND value == '2 photos'")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Photos' AND value == '2 photos'")).firstMatch.waitForExistence(timeout: 90))
         // A fresh simulator shows the one-time "slide to type" tip over the keyboard.
         let tip = app.buttons["Continue"]
         if tip.waitForExistence(timeout: 2) { tip.tap() }
@@ -157,7 +167,8 @@ final class ScreenshotTests: XCTestCase {
         _ = app.descendants(matching: .any)["Suggesting hashtags"].waitForNonExistence(timeout: 60)
         // Open the photo drawer from the stack, so the shot shows the photos (the bar and its
         // rows sit on the keyboard, so the keyboard stays up).
-        app.buttons["Photos"].tap()
+        // (By its value: the Journal's Photos pill, under the composer, has the same label.)
+        app.buttons.matching(NSPredicate(format: "label == 'Photos' AND value == '2 photos'")).firstMatch.tap()
         sleep(1)
         shot("05-write")
         app.buttons["Cancel"].tap()
@@ -188,12 +199,18 @@ final class ScreenshotTests: XCTestCase {
         journalView("Photos", "Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
         shot("08-stats")
-        journalView("Stats", "Journal")
 
-        // 9–10. Search: the hashtag cloud, then a hashtag's entries.
+        // 9. Songs: the days that have a song, each with its player.
+        journalView("Stats", "Songs")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Blinding Lights")).firstMatch
+            .waitForExistence(timeout: 10))
+        sleep(2) // the thumbnails
+        shot("09-songs")
+        journalView("Songs", "Journal")
+
+        // 10. Search: a hashtag's entries, from the hashtag cloud.
         tab("Search").tap()
         XCTAssertTrue(app.staticTexts["Your Hashtags This Year"].waitForExistence(timeout: 10))
-        shot("09-hashtags")
         app.buttons["#hiking"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Yosemite")).firstMatch
             .waitForExistence(timeout: 10))
