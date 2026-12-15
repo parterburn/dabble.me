@@ -54,18 +54,28 @@ class UserDowngradeExpiredWorker
 
           UserMailer.pro_trial_ending(user).deliver_now
         rescue StandardError => e
+          # Not sent: free the claim so the next run tries again (and the end email still goes).
+          User.where(id: user.id).update_all(pro_trial_reminded_at: nil)
           Sentry.set_user(id: user.id, email: user.email)
           Sentry.capture_exception(e, extra: { email_type: "pro_trial_ending" })
         end
   end
 
+  # Checked again under the row lock: a gift or subscription that replaced the trial after
+  # the query ran must not be overwritten with Free.
   def downgrade_trials
     User.trialing.pro_only
         .where(pro_trial_ends_at: ...Time.current)
-        .find_each { |user| downgrade(user, trial: true) }
+        .find_each do |user|
+          ended = user.with_lock { user.trial_pro? && user.pro_trial_ends_at&.past? && user.update(plan: "Free") }
+          # An App Store subscription still paid for takes over (User#resume_apple_subscription).
+          next unless ended && user.reload.is_free?
+
+          email_downgraded(user, gift: false, trial: true)
+        end
   end
 
-  def downgrade(user, gift: false, trial: false, skip_ids: [])
+  def downgrade(user, gift: false, skip_ids: [])
     if user.has_active_stripe_subscription?
       unless user.id.in?(skip_ids)
         Sentry.set_user(id: user.id, email: user.email)
@@ -79,7 +89,7 @@ class UserDowngradeExpiredWorker
     # An App Store subscription still paid for takes over (User#resume_apple_subscription).
     return unless user.reload.is_free?
 
-    email_downgraded(user, gift: gift, trial: trial)
+    email_downgraded(user, gift: gift, trial: false)
   end
 
   def email_downgraded(user, gift:, trial:)

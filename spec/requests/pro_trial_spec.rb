@@ -138,6 +138,19 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(user.reload.plan).to eq("PRO Monthly Apple")
       expect(subjects).to include("Thanks for subscribing to Dabble Me PRO!")
     end
+
+    it "keeps a schedule paused during the trial paused when PRO is bought" do
+      user = trial_user(frequency: [], previous_frequency: User::EMAIL_DAYS)
+      AppleSubscription.create!(user: user, original_transaction_id: "tx2", environment: "Sandbox",
+                                product_id: AppStore::MONTHLY_PRODUCT_ID, status: 1, expires_at: 1.month.from_now,
+                                ownership_type: "PURCHASED", state_signed_at: 1.minute.ago)
+
+      AppStore::Entitlement.sync!(user.reload)
+
+      expect(user.reload.plan).to eq("PRO Monthly Apple")
+      expect(user.frequency).to eq([])
+      expect(subjects).to include("Thanks for subscribing to Dabble Me PRO!")
+    end
   end
 
   describe "the daily expiry check" do
@@ -154,6 +167,32 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(due.reload.pro_trial_reminded_at).to be_present
       expect(later.reload.pro_trial_reminded_at).to be_nil
       expect(due.reload).to be_trial_pro
+    end
+
+    it "tries the reminder again on the next run when it couldn't be sent" do
+      user = trial_user(ends_at: 36.hours.from_now)
+      allow(UserMailer).to receive(:pro_trial_ending).and_raise(Net::ReadTimeout)
+
+      UserDowngradeExpiredWorker.new.perform
+      expect(user.reload.pro_trial_reminded_at).to be_nil
+
+      allow(UserMailer).to receive(:pro_trial_ending).and_call_original
+      UserDowngradeExpiredWorker.new.perform
+      expect(user.reload.pro_trial_reminded_at).to be_present
+      expect(subjects.grep(/trial ends/).size).to eq(1)
+    end
+
+    it "doesn't overwrite a gift redeemed after the expired trials were looked up" do
+      user = trial_user(ends_at: 1.hour.ago)
+      stale = User.find(user.id)
+      Gift.new("family2026").redeem!(user)
+      expired = double(find_each: nil)
+      allow(expired).to receive(:find_each).and_yield(stale)
+      allow(User).to receive(:trialing).and_return(double(pro_only: double(where: expired)))
+
+      UserDowngradeExpiredWorker.new.send(:downgrade_trials)
+
+      expect(user.reload.plan).to eq(Gift::PLAN)
     end
 
     it "moves an ended trial to Free, cutting the email days to Sunday and keeping them for an upgrade" do

@@ -25,6 +25,7 @@ module AppStore
       return unless user
 
       upgraded = false
+      replaced = false
       downgraded = false
       # Asked before the lock: Stripe is a network call.
       lapsed = !apple_plan?(user) && user.is_pro? && active_subscription(user) && lapsed_stripe_plan?(user)
@@ -32,7 +33,8 @@ module AppStore
         active = active_subscription(user)
         # A gift or trial (complimentary_pro?) is nobody's subscription, so a purchase replaces it.
         if active && (apple_plan?(user) || user.is_free? || user.complimentary_pro? || (lapsed && user.plan_type_unlinked == "Stripe"))
-          upgraded = user.is_free? || user.complimentary_pro?
+          upgraded = user.is_free?
+          replaced = user.complimentary_pro?
           set_plan(user, active.plan_name)
         elsif active.nil? && apple_plan?(user)
           set_plan(user, "Free")
@@ -42,6 +44,8 @@ module AppStore
 
       # As a Stripe upgrade does: the email days a Free plan cut come back, and a thank-you.
       user.send_upgrade_email! if upgraded
+      # After a gift or trial the email days are the person's own (maybe paused): only thanks.
+      UserMailer.thanks_for_paying(user).deliver_later if replaced
       UserMailer.downgraded(user).deliver_later if downgraded
     end
 
