@@ -45,7 +45,9 @@ StripeEvent.configure do |events|
 
         user.update(plan: "PRO #{frequency} PayHere")
 
-        if user.plan_previous_change&.first == "Free"
+        previous_plan = user.plan_previous_change&.first
+        # From Free, or from a gift or trial (Gift, ProTrial) that nobody paid for.
+        if previous_plan == "Free" || previous_plan.to_s.match?(/gift|trial/i)
           begin # upgrade happened, set frequency back + send thanks
             user.update(frequency: user.previous_frequency) if user.previous_frequency.any?
             UserMailer.thanks_for_paying(user).deliver_later

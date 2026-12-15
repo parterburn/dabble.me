@@ -27,8 +27,12 @@ class RegistrationsController < Devise::RegistrationsController
 
     if gift_redeemed
       flash[:notice] = "Welcome to Dabble Me! Your gift of PRO runs until #{resource.gift_expires_on}."
+    elsif params[:gift_code].present? && resource.trial_pro?
+      flash[:alert] = "That gift code is no longer valid, but you have PRO free until #{resource.pro_trial_ends_on}."
     elsif params[:gift_code].present?
       flash[:alert] = "That gift code is no longer valid, so your account is on the Free plan."
+    elsif resource.trial_pro?
+      flash[:notice] = "Welcome to Dabble Me! You have PRO free until #{resource.pro_trial_ends_on}."
     end
   end
 
@@ -231,11 +235,16 @@ class RegistrationsController < Devise::RegistrationsController
                                                      revoked_at: nil, user_session_id: nil).exists?
   end
 
-  # A gift sign-up holds the welcome email until the gift is on the account (see create).
+  # A gift sign-up holds the welcome email until the gift is on the account (see create). Any
+  # other web sign-up starts on the two-week PRO trial (ProTrial).
   def build_resource(hash = {})
     super
     resource.signup_platform ||= 'web'
-    resource.welcome_email_after_gift = true if current_gift
+    if current_gift
+      resource.welcome_email_after_gift = true
+    else
+      ProTrial.start(resource)
+    end
   end
 
   # The gift on this page: from the link's code, or the code the gift sign-up form posts.

@@ -7,6 +7,8 @@ class UserDowngradeExpiredWorker
     downgrade_yearly
     downgrade_monthly
     downgrade_gifts
+    remind_trials
+    downgrade_trials
   end
 
   private
@@ -38,7 +40,32 @@ class UserDowngradeExpiredWorker
         .find_each { |user| downgrade(user, gift: true) }
   end
 
-  def downgrade(user, gift: false, skip_ids: [])
+  # A web sign-up's two-week PRO trial (ProTrial): one "ends in 2 days" email, then Free.
+  # The worker runs daily, so a trial ends at the first run after pro_trial_ends_at.
+  def remind_trials
+    User.trialing.pro_only.not_deleted
+        .where(pro_trial_reminded_at: nil)
+        .where(pro_trial_ends_at: Time.current..ProTrial::REMINDER_BEFORE.from_now)
+        .find_each do |user|
+          # Claimed first, so a retried or doubled run never sends it twice.
+          next unless User.where(id: user.id, pro_trial_reminded_at: nil).update_all(pro_trial_reminded_at: Time.current) == 1
+          # Bought PRO in the app meanwhile: the trial ends quietly into that subscription.
+          next if AppStore::Entitlement.active_subscription(user)
+
+          UserMailer.pro_trial_ending(user).deliver_now
+        rescue StandardError => e
+          Sentry.set_user(id: user.id, email: user.email)
+          Sentry.capture_exception(e, extra: { email_type: "pro_trial_ending" })
+        end
+  end
+
+  def downgrade_trials
+    User.trialing.pro_only
+        .where(pro_trial_ends_at: ...Time.current)
+        .find_each { |user| downgrade(user, trial: true) }
+  end
+
+  def downgrade(user, gift: false, trial: false, skip_ids: [])
     if user.has_active_stripe_subscription?
       unless user.id.in?(skip_ids)
         Sentry.set_user(id: user.id, email: user.email)
@@ -52,12 +79,17 @@ class UserDowngradeExpiredWorker
     # An App Store subscription still paid for takes over (User#resume_apple_subscription).
     return unless user.reload.is_free?
 
-    begin
-      UserMailer.downgraded(user, gift: gift).deliver_now
-    rescue StandardError => e
-      Sentry.set_user(id: user.id, email: user.email)
-      Sentry.set_tags(plan: user.plan)
-      Sentry.capture_exception(e, extra: { email_type: "downgrade_expired" })
-    end
+    email_downgraded(user, gift: gift, trial: trial)
+  end
+
+  def email_downgraded(user, gift:, trial:)
+    # A trial says when it ends two days ahead (remind_trials); that email is the only one.
+    return if trial && user.pro_trial_reminded_at.present?
+
+    UserMailer.downgraded(user, gift: gift, trial: trial).deliver_now
+  rescue StandardError => e
+    Sentry.set_user(id: user.id, email: user.email)
+    Sentry.set_tags(plan: user.plan)
+    Sentry.capture_exception(e, extra: { email_type: "downgrade_expired" })
   end
 end

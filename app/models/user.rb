@@ -94,9 +94,11 @@ class User < ActiveRecord::Base
   scope :without_entries, -> { includes(:entries).where("entries.id IS null").references(:entries) }
   scope :free_only, -> { where("plan ILIKE '%free%' OR plan IS null") }
   scope :pro_only, -> { where("plan ILIKE '%pro%'") }
-  # PRO that someone pays for: everything but a gifted year (Gift). Business metrics count these.
+  # PRO that someone pays for: everything but a gifted year (Gift) and a web sign-up's two-week
+  # trial (ProTrial). Business metrics count these.
   scope :gifted, -> { where("plan ILIKE '%gift%'") }
-  scope :paid_pro, -> { pro_only.where("plan NOT ILIKE '%gift%'") }
+  scope :trialing, -> { where("plan ILIKE '%trial%'") }
+  scope :paid_pro, -> { pro_only.where("plan NOT ILIKE '%gift%' AND plan NOT ILIKE '%trial%'") }
   scope :monthly, -> { where("plan ILIKE '%monthly%'") }
   scope :yearly, -> { where("plan ILIKE '%yearly%'") }
   scope :forever, -> { where("plan ILIKE '%forever%'") }
@@ -431,6 +433,21 @@ class User < ActiveRecord::Base
   # On a gifted year of PRO (Gift), as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
+  end
+
+  # On the two-week PRO trial a web sign-up starts with (ProTrial).
+  def trial_pro?
+    is_pro? && ProTrial.plan?(plan)
+  end
+
+  # PRO that nobody pays for (a gift or a trial): subscribing replaces it.
+  def complimentary_pro?
+    gifted_pro? || trial_pro?
+  end
+
+  # The trial's last day as the person sees it, e.g. "December 29".
+  def pro_trial_ends_on
+    pro_trial_ends_at&.in_time_zone(send_timezone.presence || "UTC")&.strftime("%B %-d") if trial_pro?
   end
 
   def gift_expires_at

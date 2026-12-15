@@ -302,7 +302,10 @@ module Admin
           gumroad: pro.gumroad_only.count,
           paypal: pro.paypal_only.count,
           apple: pro.apple_only.count,
-          gifted: users.gifted.pro_only.count
+          gifted: users.gifted.pro_only.count,
+          # Web sign-ups' two-week trials (ProTrial): running now, and how many later paid.
+          trialing: users.trialing.pro_only.count,
+          trial_converted: users.where.not(pro_trial_ends_at: nil).paid_pro.count
         }
       end
     end

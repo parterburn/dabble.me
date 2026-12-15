@@ -32,12 +32,26 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = {tag: 'Thanks'}
   end
 
-  # gift: true when the year of PRO that ended was a gift (Gift), not a subscription.
-  def downgraded(user, gift: false)
+  # Two days before a web sign-up's PRO trial (ProTrial) ends: what changes, and how to keep PRO.
+  def pro_trial_ending(user)
+    @user = user
+    @ends_on = user.pro_trial_ends_on
+    @entry_count = user.entries.count
+    @user.increment!(:emails_sent)
+    email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me PRO trial ends #{@ends_on}")
+    email.mailgun_options = {tag: 'Trial Ending'}
+  end
+
+  # gift: true when the year of PRO that ended was a gift (Gift), not a subscription; trial: true
+  # for a sign-up's two-week trial (ProTrial) that ended without its reminder going out.
+  def downgraded(user, gift: false, trial: false)
     @user = user
     @gift = gift
+    @trial = trial
     @user.increment!(:emails_sent)
-    subject = gift ? 'Your gift year of Dabble Me PRO has ended' : 'Account Downgraded'
+    subject = 'Account Downgraded'
+    subject = 'Your Dabble Me PRO trial has ended' if trial
+    subject = 'Your gift year of Dabble Me PRO has ended' if gift
     email = mail(to: user.cleaned_to_address, subject: subject)
     email.mailgun_options = {tag: 'Downgraded'}
   end

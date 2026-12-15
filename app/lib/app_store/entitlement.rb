@@ -30,8 +30,9 @@ module AppStore
       lapsed = !apple_plan?(user) && user.is_pro? && active_subscription(user) && lapsed_stripe_plan?(user)
       user.with_lock do
         active = active_subscription(user)
-        if active && (apple_plan?(user) || user.is_free? || (lapsed && user.plan_type_unlinked == "Stripe"))
-          upgraded = user.is_free?
+        # A gift or trial (complimentary_pro?) is nobody's subscription, so a purchase replaces it.
+        if active && (apple_plan?(user) || user.is_free? || user.complimentary_pro? || (lapsed && user.plan_type_unlinked == "Stripe"))
+          upgraded = user.is_free? || user.complimentary_pro?
           set_plan(user, active.plan_name)
         elsif active.nil? && apple_plan?(user)
           set_plan(user, "Free")

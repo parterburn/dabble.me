@@ -139,7 +139,7 @@ module AppStore
                        (usd ? "" : " (#{snapshot.currency} #{format('%.2f', snapshot.price)})")
         end
         # Charged by Apple while PRO through the web too: each such charge is a double payment.
-        if payment.previously_new_record? && user.reload.is_pro? && !Entitlement.apple_plan?(user)
+        if payment.previously_new_record? && user.reload.is_pro? && !Entitlement.apple_plan?(user) && !user.complimentary_pro?
           UserMailer.apple_double_billing(user, snapshot.transaction_id).deliver_later
         end
       end

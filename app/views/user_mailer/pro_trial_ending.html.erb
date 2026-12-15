@@ -1,0 +1,33 @@
+<p>Hey <%= @user.first_name_or_fallback %>,</p>
+
+<p>
+  Your two weeks of Dabble Me PRO end on <%= @ends_on %>.
+  <% if @entry_count.positive? %>
+    You've written <%= pluralize(@entry_count, "entry") %> so far, and they're yours to keep either way.
+  <% end %>
+</p>
+
+<p>After that your account moves to the Free plan:</p>
+<ul>
+  <li>Journal emails drop from every day to every other Sunday</li>
+  <li>No photos, search, editing on the web, or On This Day</li>
+  <li>AI connectors (Claude, ChatGPT) disconnect</li>
+</ul>
+
+<p>
+  To keep PRO, <%= link_to "subscribe for $4 a month or $40 a year", subscribe_url %>.
+  Your daily emails keep coming, with nothing to set up.
+  If Free suits you, you don't need to do anything.
+</p>
+
+<p>
+  <br>
+  Thanks,
+  <br>
+  <%= link_to "Paul Arterburn", "https://paularterburn.com/" %>
+  <br>
+  Creator of Dabble Me
+  <br>
+  For support, email
+  <%= mail_to("hello@#{ENV['MAIN_DOMAIN']}", "hello@#{ENV['MAIN_DOMAIN']}") %>
+</p>

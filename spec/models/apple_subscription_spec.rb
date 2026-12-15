@@ -115,7 +115,7 @@ RSpec.describe AppleSubscription do
       user.payments.create!(amount: 4, date: 3.months.ago)
       mcp = Doorkeeper::Application.create!(name: "MCP", redirect_uri: "http://127.0.0.1/cb", confidential: false, scopes: "mcp:access")
       token = Doorkeeper::AccessToken.create!(application: mcp, resource_owner_id: user.id, scopes: "mcp:access", expires_in: 2.hours)
-      expect(UserMailer).to receive(:downgraded).with(user, gift: false).and_call_original
+      expect(UserMailer).to receive(:downgraded).with(user, gift: false, trial: false).and_call_original
       UserDowngradeExpiredWorker.new.perform
       expect(user.reload.plan).to eq("Free")
       expect(user.frequency).to eq(["Sun"])

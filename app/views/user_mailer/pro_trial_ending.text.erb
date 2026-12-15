@@ -1,0 +1,18 @@
+Hey <%= @user.first_name_or_fallback %>,
+
+Your two weeks of Dabble Me PRO end on <%= @ends_on %>.<% if @entry_count.positive? %> You've written <%= pluralize(@entry_count, "entry") %> so far, and they're yours to keep either way.<% end %>
+
+After that your account moves to the Free plan:
+* Journal emails drop from every day to every other Sunday
+* No photos, search, editing on the web, or On This Day
+* AI connectors (Claude, ChatGPT) disconnect
+
+To keep PRO, subscribe for $4 a month or $40 a year: https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+
+Your daily emails keep coming, with nothing to set up. If Free suits you, you don't need to do anything.
+
+
+Thanks,
+Paul Arterburn
+Creator of Dabble Me
+For support, email <%= mail_to("hello@#{ENV['MAIN_DOMAIN']}", "hello@#{ENV['MAIN_DOMAIN']}") %>

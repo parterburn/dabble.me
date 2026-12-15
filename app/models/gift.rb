@@ -57,9 +57,9 @@ class Gift
   end
 
   # Not for an account that already has PRO (it would end a paid plan's
-  # billing link) or one that has had a gift before.
+  # billing link) or one that has had a gift before. A trial (ProTrial) gives way to it.
   def redeemable_by?(user)
-    !user.is_pro? && !GiftRedemption.exists?(user_id: user.id)
+    (!user.is_pro? || user.trial_pro?) && !GiftRedemption.exists?(user_id: user.id)
   end
 
   def redeem!(user)

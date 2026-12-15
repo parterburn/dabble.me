@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -398,6 +398,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_180000) do
     t.datetime "email_changed_at"
     t.string "session_salt"
     t.string "pending_email"
+    t.datetime "pro_trial_ends_at"
+    t.datetime "pro_trial_reminded_at"
     t.index ["apple_account_token"], name: "index_users_on_apple_account_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["image_key"], name: "index_users_on_image_key", unique: true
