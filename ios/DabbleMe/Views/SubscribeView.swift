@@ -236,6 +236,15 @@ struct PlanView: View {
                              ? "The App Store couldn't renew your subscription. Update your payment details in Settings → your name → Subscriptions to keep PRO."
                              : "Billed by the App Store. Change or cancel it in Manage Subscription.")
                     }
+                    // A Lifetime purchase from "Thinking of cancelling?": what happened to it
+                    // (failed, waiting for approval, or paid but not yet recorded).
+                    if let message = model.subscriptions.message {
+                        Section {
+                            Text(message)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 } else if me.isPro {
                     Section {
                         LabeledContent("Plan", value: "PRO")
