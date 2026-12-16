@@ -63,14 +63,15 @@ enum SiriBridge {
 
 enum SiriError: Error, CustomLocalizedStringResourceConvertible {
     case signedOut
-    case empty
     case locked
     case editing
+
+    /// What Siri says for it, as a result rather than an error.
+    var dialog: IntentDialog { IntentDialog(localizedStringResource) }
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .signedOut: "Open Dabble Me and sign in first."
-        case .empty: "There was nothing to add."
         case .locked: "Your journal is locked. Open Dabble Me to unlock it."
         case .editing: "Today's entry is open for editing in Dabble Me. Save it first, then try again."
         }
@@ -87,7 +88,7 @@ struct AddToJournalIntent: AppIntent {
     /// Someone holding a locked phone can't write in it.
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
-    @Parameter(title: "Text", description: "What to add to today's entry.",
+    @Parameter(title: "Text", description: "The words to write in today's journal entry, as the person said them: everything after \"add to my journal\". Never empty.",
                inputOptions: String.IntentInputOptions(capitalizationType: .sentences, multiline: true),
                requestValueDialog: "What would you like to add?")
     var text: String
@@ -98,17 +99,23 @@ struct AddToJournalIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let model = try SiriBridge.signedInModel()
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty else { throw SiriError.empty }
+        // Nothing came with the request (Siri AI can call this with empty words): ask for them.
+        guard !words.isEmpty else { throw $text.needsValueError("What would you like to add?") }
+        // Said, not thrown: Siri shows a thrown error with its raw error code in front.
+        guard let model = SiriBridge.model, model.isSignedIn else { return .result(dialog: SiriError.signedOut.dialog) }
         let document = RichText.blocks(from: NSAttributedString(string: words))
         // The phone's today (the server reads the same zone from X-Time-Zone).
         let today = JournalDay(localDate: .now)
         // Today's entry open in Edit would save over what's added: finish that first.
-        if model.editingEntryDay == today.iso { throw SiriError.editing }
-        let envelope = try await model.createEntry(day: today, document: document, photos: [])
-        let dialog: IntentDialog = envelope.merged == true ? "Added to today's entry." : "Saved as today's entry."
-        return .result(dialog: dialog)
+        if model.editingEntryDay == today.iso { return .result(dialog: SiriError.editing.dialog) }
+        do {
+            let envelope = try await model.createEntry(day: today, document: document, photos: [])
+            let dialog: IntentDialog = envelope.merged == true ? "Added to today's entry." : "Saved as today's entry."
+            return .result(dialog: dialog)
+        } catch {
+            return .result(dialog: IntentDialog("Couldn't save that: \(error.localizedDescription)"))
+        }
     }
 }
 
@@ -240,7 +247,7 @@ struct SearchJournalIntent: AppIntent {
     static let description = IntentDescription("Finds entries in your Dabble Me journal that mention something.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
-    @Parameter(title: "Words", description: "What to look for in your entries.",
+    @Parameter(title: "Words", description: "The word or phrase to look for in the person's journal entries, such as \"lake\" from \"what did I write about the lake\". Never empty.",
                requestValueDialog: "What should I look for?")
     var words: String
 
@@ -250,7 +257,17 @@ struct SearchJournalIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[JournalEntryEntity]> & ProvidesDialog {
-        let (found, total) = try await SiriBridge.search(words)
+        guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw $words.needsValueError("What should I look for?")
+        }
+        let found: [JournalEntryEntity], total: Int
+        do {
+            (found, total) = try await SiriBridge.search(words)
+        } catch let error as SiriError {
+            return .result(value: [], dialog: error.dialog)
+        } catch {
+            return .result(value: [], dialog: IntentDialog("Couldn't search your journal: \(error.localizedDescription)"))
+        }
         guard let first = found.first else {
             return .result(value: [], dialog: "Nothing in your journal mentions that.")
         }

@@ -1,8 +1,8 @@
-Siri: write to your journal, search it, and ask about the entry you're reading
-- "Hey Siri, add to my Dabble Me journal", then say a sentence. It lands in today's entry: new if you haven't written today, else a paragraph at the end. Also "Add to Dabble Me", "Write in Dabble Me". Locked phone: Siri asks you to unlock.
-- "Hey Siri, search Dabble Me", then a word like "lake": Siri reads the latest match and how many matched (PRO). With Face ID lock on, it says the journal is locked.
-- Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry (opens the entry with its Reflection), New Entry.
-- Siri AI (iOS 27.3, internal builds only): "Add to my journal: great day at the lake" in one breath; "What did I write about the lake?"; while reading, "reflect on this" or "share this entry". Siri AI may ignore the "...in Dabble Me" phrases; that's Apple's preview.
+Siri: fix for "There was nothing to add"
+- Siri AI (iOS 27.3, internal builds): "Add to my journal: great day at the lake" in one breath should save those words to today's entry. If Siri doesn't catch the words, it should now ask "What would you like to add?" instead of showing an error code.
+- Problems (signed out, today's entry open in Edit, Face ID lock on for search, no connection) are now said as a plain sentence, with no "LNPerformAction..." code in front.
+- Also try "What did I write about the lake?" and, while reading an entry, "reflect on this".
+- Older Siri: "Hey Siri, add to my Dabble Me journal", then say a sentence; "Hey Siri, search Dabble Me", then a word. Shortcuts app > Dabble Me lists all five actions.
 - Nothing in Spotlight: search a word from an entry on the Home Screen; no Dabble Me entries should appear.
 
 Also new: Dabble Me in the Share Sheet (open the app once first)
