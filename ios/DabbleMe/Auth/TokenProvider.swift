@@ -2,6 +2,11 @@ import Foundation
 
 /// Owns the OAuth tokens. Refreshes are coalesced so parallel requests that all see
 /// an expired token trigger a single refresh (Doorkeeper rotates refresh tokens).
+///
+/// The app and its Share extension hold the same tokens (KeychainStore's shared group), and
+/// either may refresh them. Each reads the Keychain before using or refreshing its copy, so it
+/// never sends a refresh token the other already spent: a spent one sent again is taken for a
+/// stolen copy, and the server signs the whole sign-in out (OauthRefreshReuse).
 actor TokenProvider {
     private var tokens: OAuthTokens?
     private var refreshTask: Task<OAuthTokens, Error>?
@@ -21,6 +26,7 @@ actor TokenProvider {
     }
 
     func accessToken() async throws -> String {
+        adoptStoredTokens()
         guard let tokens else { throw APIError.signedOut }
         if tokens.isNearExpiry, tokens.refreshToken != nil {
             return try await refresh().accessToken
@@ -30,6 +36,10 @@ actor TokenProvider {
 
     func refresh() async throws -> OAuthTokens {
         if let refreshTask { return try await refreshTask.value }
+        // The other process refreshed since we last looked: its tokens are the live ones.
+        let held = tokens
+        adoptStoredTokens()
+        if let tokens, tokens != held, !tokens.isNearExpiry { return tokens }
         guard let refreshToken = tokens?.refreshToken else {
             expire()
             throw APIError.signedOut
@@ -63,6 +73,14 @@ actor TokenProvider {
         tokens = nil
         KeychainStore.delete()
         return old
+    }
+
+    /// Takes the Keychain's tokens when they differ from ours (the Share extension, or the app,
+    /// refreshed them). Nothing in the Keychain changes nothing here: signing out is this
+    /// process's own doing, and a Keychain that can't be read yet mustn't sign anyone out.
+    private func adoptStoredTokens() {
+        guard let stored = KeychainStore.load(), stored != tokens else { return }
+        tokens = stored
     }
 
     private func save(_ fresh: OAuthTokens) {

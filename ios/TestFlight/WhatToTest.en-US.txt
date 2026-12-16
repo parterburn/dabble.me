@@ -1,7 +1,9 @@
-Bigger composer on iPad, and the PRO Lifetime plan
-- iPad: New Entry (from Today, the Journal's + or a day's page) and Edit now open page-sized, not as a small card floating over the screen. Check writing with the on-screen keyboard and with a hardware keyboard, the photo drawer, Writing ideas (the lightbulb) and the date picker, in portrait and landscape. iPhone should look the same as before.
-- Free account, Settings > Plan: "Dabble Me PRO includes", then a plan picker: PRO Yearly (picked first), PRO Monthly and PRO Lifetime, each with its price and whether it renews. One button underneath buys the picked plan ("Start Free Trial", "Subscribe for <price>" or "Buy Lifetime for <price>"). Restore Purchases, Terms and Privacy sit on one line under the renewal terms.
-- Lifetime needs me.dabble.ios.pro.lifetime set up in App Store Connect; until it is, the picker shows just Yearly and Monthly.
-- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel."
-- App Store subscriber: Manage Subscription > "Thinking of cancelling?" offers PRO Lifetime first. After buying it there, Apple's Manage Subscriptions sheet should open so you can cancel the old subscription; until you do, Plan keeps a "Cancel App Store Subscription" button.
-- Restore Purchases on a fresh install should bring Lifetime back.
+Dabble Me in the Share Sheet
+- Share a page from Safari: Share > Dabble Me (if it's not in the row of apps, tap More and turn it on, or drag it up). A sheet opens with "Add a few words…", the page's title and site, and "Adds to today's entry" when today has one. Type something and Save: today's entry gets your words, then a 🔗 line linked to the page. Without an entry today, it starts one.
+- Share a song from Spotify (Share > More, then Dabble Me): the sheet shows the song's name. After Save, today's entry should list it under Songs and play it like any other song. Try an album or playlist too: that goes in as a link, not a song.
+- Share photos from Photos: pick 1, then several (up to 8 go in; past 8 the sheet says how many were left out). They should join today's photo like adding photos in the app.
+- Share selected text (from Notes or a web page): it fills the sheet's text box, so you can edit it before saving.
+- Free account: links and songs go in as written-out addresses, and photos are shown faded with "Photos are part of Dabble Me PRO".
+- Open the app after sharing: Today should show what you added.
+- Signed out of the app: the sheet says to open Dabble Me and sign in first.
+- Sign-in sharing: after updating, open the app once before sharing (it moves its sign-in somewhere the Share sheet can read it). Then check you stay signed in in the app for a day or two of sharing and using the app (the app and the sheet now share it). The app should never sign you out on its own.
