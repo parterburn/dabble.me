@@ -327,6 +327,10 @@ enum SearchQuestion {
         let last = grounded(toYear)
         let oneYear: Int? = first == last || last == nil || first == nil ? first ?? last : nil
 
+        if says("yesterday"), let day = today.adding(days: -1) {
+            return SearchDateRange(from: day, to: day, label: "Yesterday")
+        }
+        if says("today") { return SearchDateRange(from: today, to: today, label: "Today") }
         // "The past 30 days", "last 2 weeks": the number is in the question, so it's counted here.
         if let match = asked.firstMatch(of: #/(?:past|last) (\d{1,3}) (day|week|month)s? /#),
            let count = Int(match.1), count > 0 {

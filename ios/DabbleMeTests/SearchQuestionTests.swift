@@ -80,6 +80,9 @@ struct SearchQuestionTests {
         #expect(range("hiking in the fall", 2026, season: "fall") == nil)
         #expect(range("work stress recently", season: "winter")?.label == "Past Month")
         #expect(range("hiking in the past 30 days")?.label == "Past Month")
+        #expect(range("hiking yesterday", days: 1)?.from?.iso == "2026-12-15")
+        #expect(range("hiking yesterday")?.to?.iso == "2026-12-15")
+        #expect(range("what happened today")?.label == "Today")
         #expect(range("dinners the last 2 weeks", days: 7)?.from?.iso == "2026-12-03")
         #expect(range("trips in the past year", 2026)?.label == "Past Year")
     }
