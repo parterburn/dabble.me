@@ -346,7 +346,8 @@ enum SearchQuestion {
         if (1...12).contains(month) {
             let name = SearchDateRange.monthNames[month - 1].lowercased()
             let thisOrLast = month == nowMonth ? says("this month") : month == (nowMonth == 1 ? 12 : nowMonth - 1) && says("last month")
-            if says(name) || thisOrLast {
+            let short = String(name.prefix(3))
+            if says(name, short) || (month == 9 && says("sept")) || thisOrLast {
                 if let year = oneYear { return .month(month, of: year) }
                 if says("last month"), month != nowMonth { return .month(month, of: nowMonth == 1 ? thisYear - 1 : thisYear) }
                 // The most recent one that has started.
