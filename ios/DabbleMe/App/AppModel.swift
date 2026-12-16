@@ -722,25 +722,7 @@ final class AppModel {
 
     /// Uploads photos straight to S3 in parallel (presigned) and returns their keys for the entry request.
     private func uploadPhotos(_ photos: [PreparedPhoto], onProgress: @escaping @MainActor (Int) -> Void) async throws -> [String] {
-        guard !photos.isEmpty else { return [] }
-        let batch: ImageUploadBatch = try await api.post(
-            "api/v1/image_uploads",
-            ImageUploadRequest(photos: photos.map { .init(filename: $0.filename, contentType: $0.contentType) })
-        )
-        guard batch.uploads.count == photos.count else { throw APIError.decoding }
-
-        let api = api
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            for (photo, target) in zip(photos, batch.uploads) {
-                group.addTask { try await api.upload(photo.data, to: target) }
-            }
-            var finished = 0
-            for try await _ in group {
-                finished += 1
-                onProgress(finished)
-            }
-        }
-        return batch.uploads.map(\.uploadedImageKey)
+        try await api.uploadPhotos(photos, onProgress: onProgress)
     }
 
     /// Counts the entries written, changed and deleted from the app: views that hold numbers

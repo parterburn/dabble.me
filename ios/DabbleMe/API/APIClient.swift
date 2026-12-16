@@ -70,6 +70,29 @@ struct APIClient: Sendable {
         }
     }
 
+    /// Uploads photos straight to S3 in parallel (presigned by /api/v1/image_uploads) and returns
+    /// their keys for the entry request. `onProgress` reports how many have finished.
+    func uploadPhotos(_ photos: [PreparedPhoto], onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async throws -> [String] {
+        guard !photos.isEmpty else { return [] }
+        let batch: ImageUploadBatch = try await post(
+            "api/v1/image_uploads",
+            ImageUploadRequest(photos: photos.map { .init(filename: $0.filename, contentType: $0.contentType) })
+        )
+        guard batch.uploads.count == photos.count else { throw APIError.decoding }
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for (photo, target) in zip(photos, batch.uploads) {
+                group.addTask { try await upload(photo.data, to: target) }
+            }
+            var finished = 0
+            for try await _ in group {
+                finished += 1
+                await onProgress(finished)
+            }
+        }
+        return batch.uploads.map(\.uploadedImageKey)
+    }
+
     // MARK: - Plumbing
 
     private func send(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data?, retrying: Bool = false) async throws -> Data {

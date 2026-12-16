@@ -29,6 +29,7 @@ targets:
       - Shared
     dependencies:
       - target: DabbleMeWidget
+      - target: DabbleMeShare
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: DabbleMe/DabbleMe.entitlements
@@ -138,6 +139,56 @@ targets:
           - InstrumentSerif-Regular.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Dabble Me in the Share Sheet (Safari pages, Photos, Spotify songs, text) -> today's entry.
+  # Signs in with the app's tokens, kept in the App Group's keychain access group (KeychainStore).
+  DabbleMeShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - DabbleMeShare
+      # The app's own API client, sign-in tokens, models and photo readying.
+      - path: DabbleMe/API/APIClient.swift
+      - path: DabbleMe/API/Models.swift
+      - path: DabbleMe/App/AppConfig.swift
+      - path: DabbleMe/Auth/KeychainStore.swift
+      - path: DabbleMe/Auth/OAuthEndpoints.swift
+      - path: DabbleMe/Auth/TokenProvider.swift
+      - path: DabbleMe/Support/PhotoPreparer.swift
+      - path: DabbleMe/Support/RichText.swift
+      - path: DabbleMe/Support/ShareDocument.swift
+    settings:
+      base:
+        PRODUCT_NAME: DabbleMeShare
+        PRODUCT_BUNDLE_IDENTIFIER: me.dabble.ios.share
+        CODE_SIGN_ENTITLEMENTS: DabbleMeShare/DabbleMeShare.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: true
+      configs:
+        Debug:
+          DABBLE_BASE_URL: http://localhost:3000
+        Release:
+          DABBLE_BASE_URL: https://dabble.me
+    info:
+      path: DabbleMeShare/Info.plist
+      properties:
+        CFBundleDisplayName: Dabble Me
+        # The build number from CURRENT_PROJECT_VERSION (the app and its extensions must match).
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        DabbleBaseURL: $(DABBLE_BASE_URL)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # A page or song link, photos (up to 8 are added; more are offered so Dabble Me
+            # doesn't vanish from the sheet), or text.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsText: true
   DabbleMeTests:
     type: bundle.unit-test
     platform: iOS
