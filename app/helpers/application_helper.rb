@@ -185,6 +185,16 @@ module ApplicationHelper
     a.join(" ")
   end
 
+  # A dated tag's age on an entry: days since (or until) the tag's date, so the day
+  # before reads "1 day since entry", never "Yesterday" (that's for an entry's own
+  # date against today, in the entry header).
+  def dated_tag_relative_date(tag_date, entry_date)
+    return "" unless entry_date.present?
+    return "1 day since entry" if tag_date == entry_date - 1.day
+
+    tag_relative_date(tag_date, entry_date)
+  end
+
   # Overrides Rails' helper for our own two-date labels ("2 years and 3 months").
   # Rails' time_ago_in_words calls this with a third options argument; send those
   # calls to the stock helper so "about 2 hours ago" keeps working.

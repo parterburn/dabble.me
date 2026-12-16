@@ -98,7 +98,7 @@ module Api
         date = dates[tag.downcase]
         next unless date
 
-        { tag: tag, date: date.iso8601, age: ApplicationController.helpers.tag_relative_date(date, entry_date) }
+        { tag: tag, date: date.iso8601, age: ApplicationController.helpers.dated_tag_relative_date(date, entry_date) }
       end
     end
 
