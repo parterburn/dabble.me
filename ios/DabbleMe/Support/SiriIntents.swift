@@ -1,6 +1,7 @@
 import AppIntents
 import CoreTransferable
 import Foundation
+import UIKit
 
 // Siri and Shortcuts: write to the journal by voice, and let Siri see the entry that's open
 // (so "reflect on this" or "share this entry" work while reading it).
@@ -14,6 +15,9 @@ import Foundation
 @MainActor
 enum SiriBridge {
     static weak var model: AppModel?
+    /// The entry open on screen (`EntryDetailView`), the one entry Siri may read with the app's
+    /// Face ID lock on, and only while the app is in front and unlocked.
+    static var onScreenEntryID: Int?
 
     /// The signed-in app, or the error Siri says.
     static func signedInModel() throws -> AppModel {
@@ -24,8 +28,15 @@ enum SiriBridge {
     /// Entries by id, from the server (the one on screen, or one Shortcuts kept).
     static func entries(ids: [Int]) async throws -> [JournalEntryEntity] {
         let model = try signedInModel()
+        var allowed = Array(ids.prefix(10))
+        // Behind Face ID, a saved shortcut can't read an entry: only the one open and unlocked.
+        if model.lock.isEnabled {
+            let inFront = UIApplication.shared.applicationState == .active && !model.lock.isLocked
+            allowed = allowed.filter { inFront && $0 == onScreenEntryID }
+            if allowed.isEmpty { throw SiriError.locked }
+        }
         var found: [JournalEntryEntity] = []
-        for id in ids.prefix(10) {
+        for id in allowed {
             if let entry = try? await model.entry(id: id) { found.append(JournalEntryEntity(entry)) }
         }
         return found
@@ -33,12 +44,13 @@ enum SiriBridge {
 
     /// The journal's own search, on the server. Not with the app's Face ID lock on: behind it,
     /// the journal isn't searched from outside the app.
-    static func search(_ words: String) async throws -> [JournalEntryEntity] {
+    static func search(_ words: String) async throws -> (entries: [JournalEntryEntity], total: Int) {
         let model = try signedInModel()
         if model.lock.isEnabled { throw SiriError.locked }
         let query = words.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return [] }
-        return try await model.search(query).entries.prefix(10).map(JournalEntryEntity.init)
+        guard !query.isEmpty else { return ([], 0) }
+        let page = try await model.search(query)
+        return (page.entries.prefix(10).map(JournalEntryEntity.init), page.totalCount)
     }
 }
 
@@ -156,7 +168,7 @@ struct JournalEntryQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [JournalEntryEntity] {
-        try await SiriBridge.search(string)
+        try await SiriBridge.search(string).entries
     }
 
     func suggestedEntities() async throws -> [JournalEntryEntity] { [] }
@@ -222,12 +234,13 @@ struct SearchJournalIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[JournalEntryEntity]> & ProvidesDialog {
-        let found = try await SiriBridge.search(words)
+        let (found, total) = try await SiriBridge.search(words)
         guard let first = found.first else {
             return .result(value: [], dialog: "Nothing in your journal mentions that.")
         }
-        // Said aloud: the newest match, briefly; the rest are in the result for Siri to go on with.
-        let more = found.count > 1 ? " It's in \(found.count) entries; that's the latest." : ""
+        // Said aloud: the newest match, briefly; the first ten are in the result for Siri to go on with.
+        let count = max(total, found.count)
+        let more = count > 1 ? " It's in \(count) entries; that's the latest." : ""
         let dialog = IntentDialog("On \(first.dateLine): \(String(first.text.prefix(240)))\(more)")
         return .result(value: found, dialog: dialog)
     }

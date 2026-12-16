@@ -322,7 +322,15 @@ struct EntryDetailView: View {
         .task(id: "\(model.reflectRequest?.entryID ?? 0)-\(entry?.id ?? 0)") {
             guard let request = model.reflectRequest, let entry, blankDay == nil, request.entryID == entry.id else { return }
             model.reflectRequest = nil
-            if request.isFresh(for: entry.id), canReflect(entry) { await reflect(on: entry) }
+            // Its own task: clearing the request changes this task's id, which cancels it.
+            if request.isFresh(for: entry.id), canReflect(entry) { Task { await reflect(on: entry) } }
+        }
+        // The entry Siri may read with the Face ID lock on (`SiriBridge.entries`).
+        .onChange(of: blankDay == nil ? entry?.id : nil, initial: true) { old, new in
+            if let new { SiriBridge.onScreenEntryID = new } else if SiriBridge.onScreenEntryID == old { SiriBridge.onScreenEntryID = nil }
+        }
+        .onDisappear {
+            if let id = entry?.id, SiriBridge.onScreenEntryID == id { SiriBridge.onScreenEntryID = nil }
         }
         .alert("Something went wrong", isPresented: .present($actionError)) {
             Button("OK", role: .cancel) {}
