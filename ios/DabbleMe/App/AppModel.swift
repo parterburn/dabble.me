@@ -669,6 +669,12 @@ final class AppModel {
         let envelope: EntryEnvelope = try await api.post("api/v1/entries",
                                                         NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys))
         upsert(envelope.entry.summary)
+        // Added to the day's entry (Siri, say): a page already showing it shows the new text, so
+        // an edit from there can't save over what was added.
+        if envelope.merged == true {
+            savedEntry = envelope.entry
+            entrySaves += 1
+        }
         entriesChanged += 1
         markMediaStale()
         if envelope.entry.imageProcessing { watchProcessing(id: envelope.entry.id) }
