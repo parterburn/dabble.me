@@ -12,3 +12,9 @@ Siri AI (iOS 27.3, this internal build only: Apple's developer preview, off in A
 - While reading an entry: "reflect on this" should open its Reflection; "open yesterday's entry" should open it.
 - With Siri AI on, Siri may ignore the "…in Dabble Me" phrases above; that's Apple's preview, not a bug. They should still work from Spotlight and the Action button.
 - Nothing should show up in Spotlight: swipe down on the Home Screen and search a word from an entry. No Dabble Me entries should appear.
+
+Also in this build: chat with your journal, and dated tag ages
+- Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
+- Search: "Jump to a Day" is just its title now, with no line under it.
+- Free account: the unfolded card also says connecting needs PRO.
+- Dated tags: a tag dated the day before its entry now reads "1day" on the pill, never "Yesterday". The day after still reads "in 1day".
