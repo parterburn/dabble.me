@@ -1321,6 +1321,16 @@ struct WhatToTestNotesTests {
         #expect(text.count <= 4000, "WhatToTest.en-US.txt is \(text.count) characters: rewrite it for this build")
         #expect(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
+
+    /// App Store Connect refuses notes with emoji ("notes contains invalid characters", Dec 2026),
+    /// and the whole What to Test step fails: plain ASCII only (... not the ellipsis character).
+    @Test func theNotesArePlainText() throws {
+        let notes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "TestFlight/WhatToTest.en-US.txt")
+        let text = try String(contentsOf: notes, encoding: .utf8)
+        let odd = text.unicodeScalars.filter { !$0.isASCII }
+        #expect(odd.isEmpty, "WhatToTest.en-US.txt has characters App Store Connect may refuse: \(String(String.UnicodeScalarView(odd)))")
+    }
 }
 
 /// The Journal list's paragraph gap matches the entry page's: a blank line set in this size,
