@@ -61,7 +61,8 @@ struct SearchQuestionTests {
         #expect(range("hikes last year", 2025, 2025) == .year(2025))
         #expect(range("what did I write last summer", 2026, 2026, month: 11, season: "summer")?.label == "Summer 2026")
         #expect(range("hard days last spring", 2026, month: 3, season: "spring")?.label == "Spring 2026")
-        #expect(range("first snow of winter", season: "winter")?.label == "Winter 2026–27")
+        #expect(range("first snow of winter", season: "winter") == nil)
+        #expect(range("this winter", season: "winter")?.label == "Winter 2026–27")
         #expect(range("skiing in the winter of 2025", 2025, 2025, season: "winter")?.to?.iso == "2026-02-28")
         #expect(range("February 2024", 2024, 2024, month: 2)?.to?.iso == "2024-02-29")
         #expect(range("Thanksgiving in November", month: 11)?.label == "November 2026")
@@ -76,7 +77,8 @@ struct SearchQuestionTests {
         #expect(range("trips in 2031", 2031, 2031) == nil)
         // "Last winter" in December is the one before the winter we're in.
         #expect(range("lonely nights last winter", 2026, month: 11, season: "winter")?.label == "Winter 2025–26")
-        #expect(range("first snow of winter", season: "winter")?.label == "Winter 2026–27")
+        #expect(range("hiking in the fall", 2026, season: "fall") == nil)
+        #expect(range("work stress recently", season: "winter")?.label == "Past Month")
     }
 
     @Test func standInsOnlyForFeelings() {
@@ -86,15 +88,15 @@ struct SearchQuestionTests {
         #expect(filters.terms.map(\.query) == ["snow", "first", "anxious OR worried OR tense"])
     }
 
-    @Test func dropsCopiedAlternatives() {
+    @Test func dropsTheExamplesStandIns() {
         let filters = SearchQuestion.filters(
-            question: "first snow, then a hard hike", words: [("snow", ["tough", "rough"]), ("hard", ["Rough", "tough"]),
-                                                              ("lonely", ["alone", "isolated"])],
+            question: "sad, then a lonely hike", words: [("sad", ["alone", "isolated"]), ("lonely", ["alone", "isolated"]),
+                                                          ("work", ["anxious", "stressed"])],
             dates: nil, hashtags: [], today: Self.today)
-        #expect(filters.terms.map(\.query) == ["snow", "hard"])
-        let lonely = SearchQuestion.filters(question: "lonely nights", words: [("lonely", ["alone", "isolated"]), ("night", ["isolated", "alone"])],
+        #expect(filters.terms.map(\.query) == ["sad", "lonely OR alone OR isolated"])
+        let stress = SearchQuestion.filters(question: "work stress", words: [("work", ["anxious", "stressed"]), ("stress", ["anxious", "stressed"])],
                                             dates: nil, hashtags: [], today: Self.today)
-        #expect(lonely.terms.map(\.query) == ["lonely", "night"])
+        #expect(stress.terms.map(\.query) == ["work", "stress OR anxious OR stressed"])
     }
 
     @Test func picksTheLatestSeasonThatHasStarted() {

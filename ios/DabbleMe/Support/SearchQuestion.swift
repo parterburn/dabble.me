@@ -182,16 +182,12 @@ enum SearchQuestion {
         let asked = question.lowercased()
         let tagsByName = Dictionary(hashtags.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
         var terms: [SearchTerm] = []
-        // The same list on two words was copied, not thought of (the model put an example's
-        // "tough, rough, difficult" on snow and hike): keep it on neither.
-        let lists = words.map { $0.alternatives.map { $0.lowercased() }.sorted() }.filter { !$0.isEmpty }
-        let copied = Set(lists.filter { list in lists.filter { $0 == list }.count > 1 })
         for (raw, given) in words.prefix(4) {
             let example = given.map { $0.lowercased() }.sorted()
             // Stand-ins only for a feeling (hard: tough, rough), never a thing: "snow" came back with
             // cold, still and quiet, which match nearly everything.
             let feeling = feelingWords.contains(raw.lowercased().trimmingCharacters(in: .punctuationCharacters))
-            let alternatives = !feeling || copied.contains(example) || (example == exampleAlternatives && raw.lowercased() != "lonely") ? [] : given
+            let alternatives = !feeling || (example == exampleAlternatives && raw.lowercased() != "lonely") ? [] : given
             let word = raw.trimmingCharacters(in: CharacterSet(charactersIn: "#").union(.whitespacesAndNewlines).union(.punctuationCharacters))
             let lowered = word.lowercased()
             // "hike" read out of "hiking": the word less its final e is in the question.
@@ -331,9 +327,10 @@ enum SearchQuestion {
         let last = grounded(toYear)
         let oneYear: Int? = first == last || last == nil || first == nil ? first ?? last : nil
 
-        if (1...366).contains(withinLastDays),
-           says("this week", "last week", "past week", "recently", "lately", "past few", "few days", "past month") {
-            return .last(withinLastDays, today: today)
+        if says("this week", "last week", "past week", "recently", "lately", "past few", "few days", "past month") {
+            // The model sometimes leaves the number at 0 for "recently".
+            if (1...366).contains(withinLastDays) { return .last(withinLastDays, today: today) }
+            return .last(says("this week", "last week", "past week", "few days") ? 7 : 30, today: today)
         }
         if (1...12).contains(month) {
             let name = SearchDateRange.monthNames[month - 1].lowercased()
@@ -347,7 +344,8 @@ enum SearchQuestion {
         }
         if let named = SearchDateRange.Season(rawValue: season), says(season) || (named == .fall && says("autumn")) {
             if let year = oneYear { return .season(named, of: year) }
-            if first == nil, last == nil {
+            // A season on its own ("first snow of winter") means any winter, so no dates.
+            if first == nil, last == nil, says("this \(season)", "last \(season)") || (named == .fall && says("this autumn", "last autumn")) {
                 // "Last winter" said in December is the winter before this one.
                 let now = SearchDateRange.current(today: today)
                 if now.season == named, says("last \(season)") || (named == .fall && says("last autumn")) {
