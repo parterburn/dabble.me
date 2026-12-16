@@ -21,7 +21,9 @@ final class ShareModel {
     var text = ""
     private(set) var photos: [PreparedPhoto] = []
     /// Photos past the most an entry holds, and photos that couldn't be read.
-    private(set) var photosLeftOut = 0
+    private var photosUnread = 0
+    /// Today's entry has a photo already: the new ones join it in a collage of at most `maxPhotos`.
+    private(set) var hasPhotoToday = false
     private(set) var links: [ShareDocument.Link] = []
     private(set) var songs: [ShareDocument.Song] = []
     /// Photos still being read and readied (Save waits for them).
@@ -45,6 +47,13 @@ final class ShareModel {
 
     /// Free accounts can't add photos (PRO): they're shown, with a word, and left out.
     var photosAllowed: Bool { me?.canAddPhotos ?? true }
+
+    /// How many of the shared photos go in: the server refuses a collage past `maxPhotos`,
+    /// counting the photo today's entry already has.
+    var photoCapacity: Int { hasPhotoToday ? Self.maxPhotos - 1 : Self.maxPhotos }
+
+    /// Shared photos that won't go in (past the capacity, or unreadable).
+    var photosLeftOut: Int { photosUnread + max(0, photos.count - photoCapacity) }
 
     var canSave: Bool {
         guard phase == .ready, readingPhotos == 0 else { return false }
@@ -73,7 +82,7 @@ final class ShareModel {
         phase = .saving("Saving…")
         do {
             if me == nil { me = try await api.get("api/v1/me") }
-            let outgoing = photosAllowed ? photos : []
+            let outgoing = photosAllowed ? Array(photos.prefix(photoCapacity)) : []
             if !outgoing.isEmpty { phase = .saving(outgoing.count == 1 ? "Adding the photo…" : "Adding photos…") }
             let keys = try await api.uploadPhotos(outgoing) { [weak self] done in
                 guard outgoing.count > 1 else { return }
@@ -100,7 +109,10 @@ final class ShareModel {
         async let meRequest: Me = api.get("api/v1/me")
         async let todayRequest: TodaySummary = api.get("api/v1/today")
         me = try? await meRequest
-        if let today = try? await todayRequest, today.date == day.iso { hasEntryToday = today.entry != nil }
+        if let today = try? await todayRequest, today.date == day.iso {
+            hasEntryToday = today.entry != nil
+            hasPhotoToday = today.entry.map { $0.imageUrl != nil || $0.imageProcessing } ?? false
+        }
     }
 
     private func add(_ shared: URL) async {
@@ -127,13 +139,13 @@ final class ShareModel {
 
     /// One at a time, so a share extension's small memory never holds more than one full-size photo.
     private func readPhotos(_ providers: [NSItemProvider]) async {
-        photosLeftOut = max(0, providers.count - Self.maxPhotos)
+        photosUnread = max(0, providers.count - Self.maxPhotos)
         readingPhotos = min(providers.count, Self.maxPhotos)
         for provider in providers.prefix(Self.maxPhotos) {
             defer { readingPhotos -= 1 }
             guard let data = await SharedItems.photoData(from: provider),
                   let photo = await Task.detached(operation: { try? PhotoPreparer.prepare(data) }).value else {
-                photosLeftOut += 1
+                photosUnread += 1
                 continue
             }
             photos.append(photo)

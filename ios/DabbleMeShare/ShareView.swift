@@ -108,14 +108,14 @@ struct ShareView: View {
     private var photoRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(Array(model.photos.enumerated()), id: \.offset) { _, photo in
+                ForEach(Array(model.photos.enumerated()), id: \.offset) { index, photo in
                     if let image = UIImage(data: photo.thumbnail) {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFill()
                             .frame(width: 72, height: 72)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .opacity(model.photosAllowed ? 1 : 0.4)
+                            .opacity(model.photosAllowed && index < model.photoCapacity ? 1 : 0.4)
                     }
                 }
                 ForEach(0..<model.readingPhotos, id: \.self) { _ in
@@ -159,8 +159,9 @@ struct ShareView: View {
                 .foregroundStyle(.secondary)
         }
         if model.photosLeftOut > 0 {
-            Text(model.photosLeftOut == 1 ? "1 photo can't be added. An entry holds up to \(ShareModel.maxPhotos)."
-                                          : "\(model.photosLeftOut) photos can't be added. An entry holds up to \(ShareModel.maxPhotos).")
+            let count = model.photosLeftOut == 1 ? "1 photo can't be added." : "\(model.photosLeftOut) photos can't be added."
+            Text(model.hasPhotoToday ? "\(count) An entry holds up to \(ShareModel.maxPhotos), and today's already has one."
+                                     : "\(count) An entry holds up to \(ShareModel.maxPhotos).")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
