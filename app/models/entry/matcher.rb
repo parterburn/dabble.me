@@ -41,13 +41,20 @@ class Entry
       new(pattern: /(?<!#{WORD_CHAR})(?=#{WORD_CHAR})#{Regexp.escape(phrase)}(?<=#{WORD_CHAR})(?!#{WORD_CHAR})/i)
     end
 
-    def initialize(substrings: [], pattern: nil)
+    # Body matches every one of the given matchers.
+    def self.every(matchers)
+      matchers.one? ? matchers.first : new(all: matchers)
+    end
+
+    def initialize(substrings: [], pattern: nil, all: nil)
       @substrings = substrings
       @pattern = pattern
+      @all = all
     end
 
     def match?(body)
       return false if body.blank?
+      return @all.all? { |matcher| matcher.match?(body) } if @all
       return @pattern.match?(body) if @pattern
 
       lowered = body.downcase

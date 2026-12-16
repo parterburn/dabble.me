@@ -1,19 +1,17 @@
-Siri: write to your journal, look things up, and ask about the entry you're reading
-- "Hey Siri, add to my Dabble Me journal." Siri asks what to add; say a sentence. It should land in today's entry: a new entry if you haven't written today, otherwise a new paragraph at the end of today's. Siri says which ("Saved as today's entry" or "Added to today's entry"). Try it once with no entry today and once after.
-- Other phrasings: "Add to Dabble Me", "Write in Dabble Me", "Journal in Dabble Me". With the phone locked, Siri should ask you to unlock first.
-- "Hey Siri, search Dabble Me" (or "What did I write in Dabble Me"). Siri asks what to look for; say a word like "lake". It should read the latest matching entry's date and its first lines, and say how many entries matched. PRO only, like the Search tab. With Face ID lock on (Settings), Siri should say the journal is locked instead.
-- "Hey Siri, new entry in Dabble Me" opens the composer as the New Entry control does.
-- Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry and New Entry should all be there. Reflect on Entry with an entry picked should open that entry with its Reflection sheet (PRO with Apple Intelligence; otherwise just the entry).
-- While reading an entry, ask Siri about it ("summarize this", "share this entry").
+Siri: write to your journal, search it, and ask about the entry you're reading
+- "Hey Siri, add to my Dabble Me journal", then say a sentence. It lands in today's entry: new if you haven't written today, else a paragraph at the end. Also "Add to Dabble Me", "Write in Dabble Me". Locked phone: Siri asks you to unlock.
+- "Hey Siri, search Dabble Me", then a word like "lake": Siri reads the latest match and how many matched (PRO). With Face ID lock on, it says the journal is locked.
+- Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry (opens the entry with its Reflection), New Entry.
+- Siri AI (iOS 27.3, internal builds only): "Add to my journal: great day at the lake" in one breath; "What did I write about the lake?"; while reading, "reflect on this" or "share this entry". Siri AI may ignore the "…in Dabble Me" phrases; that's Apple's preview.
+- Nothing in Spotlight: search a word from an entry on the Home Screen; no Dabble Me entries should appear.
 
-Siri AI (iOS 27.3, this internal build only: Apple's developer preview, off in App Store and external builds)
-- In one breath: "Add to my journal: great day at the lake." No app name, no follow-up question. It should land in today's entry as above.
-- "What did I write about the lake?" should search the journal.
-- While reading an entry: "reflect on this" should open its Reflection; "open yesterday's entry" should open it.
-- With Siri AI on, Siri may ignore the "…in Dabble Me" phrases above; that's Apple's preview, not a bug. They should still work from Spotlight and the Action button.
-- Nothing should show up in Spotlight: swipe down on the Home Screen and search a word from an entry. No Dabble Me entries should appear.
-
-Also in this build: chat with your journal, and dated tag ages
+Also in this build: ask Search a question, search by date, chat with your journal
+- Search now has a Date chip under the search field. Tap it for Past Week, This Month, Last Month, This Year, Last Year, the last four seasons, a year, or any two days. It narrows every search until you clear it with its x. Picking dates with nothing typed lists that span's entries.
+- With Apple Intelligence on (iPhone 15 Pro or newer, Mac, M-series iPad), type a search as a question or a phrase and press Search. Try "When did Sophie and I go to Hawaii?" (with your own names and places), "hard days last spring", "camping trips in 2019", "dinners with Mom last month", "what did I write last summer".
+- While it reads, the chips say "Reading your search…". Then a sparkles icon shows it was read for you, with the words it looks for as chips (every entry must mention each one) and the dates on the Date chip. A "+3" on a word means it also accepts other words for it (hard: tough, rough, difficult). Remove any chip with its x and the search runs again without it.
+- Check that nothing is made up: every word chip should come from what you typed, and dates should match what you said (seasons are Mar-May, Jun-Aug, Sep-Nov, Dec-Feb).
+- One or two plain words, #hashtags, "exact phrases" and hiking OR camping still search exactly as before, with no model, plus the Date chip if set.
+- With Apple Intelligence off (or on an older iPhone), sentences search as typed, the same as before.
 - Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
 - Search: "Jump to a Day" is just its title now, with no line under it.
 - Free account: the unfolded card also says connecting needs PRO.
