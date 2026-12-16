@@ -1,7 +1,8 @@
-Bigger composer on iPad, and the PRO Lifetime plan
-- iPad: New Entry (from Today, the Journal's + or a day's page) and Edit now open page-sized, not as a small card floating over the screen. Check writing with the on-screen keyboard and with a hardware keyboard, the photo drawer, Writing ideas (the lightbulb) and the date picker, in portrait and landscape. iPhone should look the same as before.
-- Free account, Settings > Plan: "Dabble Me PRO includes", then a plan picker: PRO Yearly (picked first), PRO Monthly and PRO Lifetime, each with its price and whether it renews. One button underneath buys the picked plan ("Start Free Trial", "Subscribe for <price>" or "Buy Lifetime for <price>"). Restore Purchases, Terms and Privacy sit on one line under the renewal terms.
-- Lifetime needs me.dabble.ios.pro.lifetime set up in App Store Connect; until it is, the picker shows just Yearly and Monthly.
-- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel."
-- App Store subscriber: Manage Subscription > "Thinking of cancelling?" offers PRO Lifetime first. After buying it there, Apple's Manage Subscriptions sheet should open so you can cancel the old subscription; until you do, Plan keeps a "Cancel App Store Subscription" button.
-- Restore Purchases on a fresh install should bring Lifetime back.
+Siri: write to your journal, look things up, and ask about the entry you're reading
+- "Hey Siri, add to my Dabble Me journal." Siri asks what to add; say a sentence. It should land in today's entry: a new entry if you haven't written today, otherwise a new paragraph at the end of today's. Siri says which ("Saved as today's entry" or "Added to today's entry"). Try it once with no entry today and once after.
+- Other phrasings: "Add to Dabble Me", "Write in Dabble Me", "Journal in Dabble Me". With the phone locked, Siri should ask you to unlock first.
+- "Hey Siri, search Dabble Me" (or "What did I write in Dabble Me"). Siri asks what to look for; say a word like "lake". It should read the latest matching entry's date and its first lines, and say how many entries matched. PRO only, like the Search tab. With Face ID lock on (Settings), Siri should say the journal is locked instead.
+- "Hey Siri, new entry in Dabble Me" opens the composer as the New Entry control does.
+- Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry and New Entry should all be there. Reflect on Entry with an entry picked should open that entry with its Reflection sheet (PRO with Apple Intelligence; otherwise just the entry).
+- While reading an entry, ask Siri about it ("summarize this", "share this entry"). On today's Siri this may do little; the full version needs Siri AI (iOS 27.3 beta and later).
+- Nothing should show up in Spotlight: swipe down on the Home Screen and search a word from an entry. No Dabble Me entries should appear.

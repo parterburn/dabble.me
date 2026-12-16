@@ -76,6 +76,8 @@ final class AppModel {
     /// Shake the phone for a random memory (a preview sheet); `openEntryRequest` opens it in Journal.
     var showsRandomEntry = false
     var openEntryRequest: Int?
+    /// Siri's "reflect on this": the entry's page opens its Reflection once it has that entry.
+    var reflectRequest: ReflectRequest?
     /// An entry to open on Today (one just written from there for another day).
     var todayEntryRequest: Int?
     /// Counts taps on the Today tab: its wordmark types itself out for each.
