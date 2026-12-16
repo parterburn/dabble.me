@@ -478,6 +478,7 @@ private struct ChatWithJournalCard: View {
                     Link(destination: connectors.guideUrl) {
                         Text("More about the Dabble Me connector")
                             .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
                     }
                 }
                 .padding([.horizontal, .bottom], 14)
