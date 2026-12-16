@@ -4,5 +4,11 @@ Siri: write to your journal, look things up, and ask about the entry you're read
 - "Hey Siri, search Dabble Me" (or "What did I write in Dabble Me"). Siri asks what to look for; say a word like "lake". It should read the latest matching entry's date and its first lines, and say how many entries matched. PRO only, like the Search tab. With Face ID lock on (Settings), Siri should say the journal is locked instead.
 - "Hey Siri, new entry in Dabble Me" opens the composer as the New Entry control does.
 - Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry and New Entry should all be there. Reflect on Entry with an entry picked should open that entry with its Reflection sheet (PRO with Apple Intelligence; otherwise just the entry).
-- While reading an entry, ask Siri about it ("summarize this", "share this entry"). On today's Siri this may do little; the full version needs Siri AI (iOS 27.3 beta and later).
+- While reading an entry, ask Siri about it ("summarize this", "share this entry").
+
+Siri AI (iOS 27.3, this internal build only: Apple's developer preview, off in App Store and external builds)
+- In one breath: "Add to my journal: great day at the lake." No app name, no follow-up question. It should land in today's entry as above.
+- "What did I write about the lake?" should search the journal.
+- While reading an entry: "reflect on this" should open its Reflection; "open yesterday's entry" should open it.
+- With Siri AI on, Siri may ignore the "…in Dabble Me" phrases above; that's Apple's preview, not a bug. They should still work from Spotlight and the Action button.
 - Nothing should show up in Spotlight: swipe down on the Home Screen and search a word from an entry. No Dabble Me entries should appear.

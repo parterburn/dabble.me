@@ -4,7 +4,6 @@ import Foundation
 /// "New Entry" from outside the app's own screens: the control (Control Center, the Lock Screen,
 /// the Action button) and Shortcuts. It opens the app, which then opens the composer as its other
 /// New Entry shortcuts do: before 10 AM on yesterday if that isn't written, otherwise on today.
-@AppIntent(.tool)
 struct NewEntryIntent: AppIntent {
     static let title: LocalizedStringResource = "New Entry"
     static let description = IntentDescription("Opens Dabble Me to write. In the morning it's yesterday's entry, if you haven't written it; otherwise today's.")
@@ -45,3 +44,6 @@ enum NewEntryControlRequest {
         return age >= 0 && age <= lifetime
     }
 }
+
+/// A Siri AI tool (Developer Preview, iOS 27.3); see SiriIntents.swift.
+@available(iOS 27.3, *) extension NewEntryIntent: ToolIntent {}
