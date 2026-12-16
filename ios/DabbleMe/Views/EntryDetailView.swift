@@ -1566,7 +1566,7 @@ private struct ChatBubble: View {
 }
 
 /// Hashtags with a date (like the web's "Tags:"), on one line that scrolls sideways: each pill
-/// shows how long it had been on this entry's day, briefly ("3yrs, 5mos"). Tap to search;
+/// shows how long it had been on this entry's day, briefly ("3 yrs, 5 mos", thin spaces). Tap to search;
 /// long-press for the tag's date, with the age in full.
 struct DatedHashtagRow: View {
     let hashtags: [DatedHashtag]
@@ -1687,14 +1687,15 @@ struct HashtagPill: View {
     }
 
     /// The age as the pill has room for it: "7 years, 11 months" (or "… and 11 months since
-    /// entry", from an older server) → "7yrs, 11mos"; a tag dated after the entry, "3 months from
-    /// entry" → "in 3mos" (lowercase, like a phrase: "#Trip in 3mos"); "today" → "Today".
+    /// entry", from an older server) → "7 yrs, 11 mos", a thin space (U+2009) between each number
+    /// and its unit; a tag dated after the entry, "3 months from entry" → "in 3 mos" (lowercase,
+    /// like a phrase: "#Trip in 3 mos"); "today" → "Today".
     static func shortAge(_ age: String) -> String {
         var short = age.replacingOccurrences(of: " since entry", with: "").replacingOccurrences(of: " and ", with: ", ")
         if short.hasSuffix(" from entry") { short = "in " + short.dropLast(" from entry".count) }
         for (unit, abbreviation) in [("years", "yrs"), ("year", "yr"), ("months", "mos"), ("month", "mo"),
                                      ("weeks", "wks"), ("week", "wk"), ("days", "days"), ("day", "day")] {
-            short = short.replacingOccurrences(of: "(\\d+) \(unit)\\b", with: "$1\(abbreviation)", options: .regularExpression)
+            short = short.replacingOccurrences(of: "(\\d+) \(unit)\\b", with: "$1\u{2009}\(abbreviation)", options: .regularExpression)
         }
         if short.hasPrefix("in ") { return short }
         return short.prefix(1).uppercased() + short.dropFirst()
