@@ -1,7 +1,4 @@
-Bigger composer on iPad, and the PRO Lifetime plan
-- iPad: New Entry (from Today, the Journal's + or a day's page) and Edit now open page-sized, not as a small card floating over the screen. Check writing with the on-screen keyboard and with a hardware keyboard, the photo drawer, Writing ideas (the lightbulb) and the date picker, in portrait and landscape. iPhone should look the same as before.
-- Free account, Settings > Plan: "Dabble Me PRO includes", then a plan picker: PRO Yearly (picked first), PRO Monthly and PRO Lifetime, each with its price and whether it renews. One button underneath buys the picked plan ("Start Free Trial", "Subscribe for <price>" or "Buy Lifetime for <price>"). Restore Purchases, Terms and Privacy sit on one line under the renewal terms.
-- Lifetime needs me.dabble.ios.pro.lifetime set up in App Store Connect; until it is, the picker shows just Yearly and Monthly.
-- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel."
-- App Store subscriber: Manage Subscription > "Thinking of cancelling?" offers PRO Lifetime first. After buying it there, Apple's Manage Subscriptions sheet should open so you can cancel the old subscription; until you do, Plan keeps a "Cancel App Store Subscription" button.
-- Restore Purchases on a fresh install should bring Lifetime back.
+Chat with your journal, and dated tag ages
+- Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
+- Free account: the unfolded card also says connecting needs PRO.
+- Dated tags: a tag dated the day before its entry now reads "1day" on the pill, never "Yesterday". The day after still reads "in 1day".
