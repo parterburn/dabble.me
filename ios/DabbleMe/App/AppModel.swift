@@ -78,6 +78,8 @@ final class AppModel {
     var openEntryRequest: Int?
     /// Siri's "reflect on this": the entry's page opens its Reflection once it has that entry.
     var reflectRequest: ReflectRequest?
+    /// The day (YYYY-MM-DD) of the entry open in Edit, if one is: Siri doesn't add to it then.
+    var editingEntryDay: String?
     /// An entry to open on Today (one just written from there for another day).
     var todayEntryRequest: Int?
     /// Counts taps on the Today tab: its wordmark types itself out for each.

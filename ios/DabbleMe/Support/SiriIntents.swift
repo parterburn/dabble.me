@@ -65,12 +65,14 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
     case signedOut
     case empty
     case locked
+    case editing
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .signedOut: "Open Dabble Me and sign in first."
         case .empty: "There was nothing to add."
         case .locked: "Your journal is locked. Open Dabble Me to unlock it."
+        case .editing: "Today's entry is open for editing in Dabble Me. Save it first, then try again."
         }
     }
 }
@@ -101,7 +103,10 @@ struct AddToJournalIntent: AppIntent {
         guard !words.isEmpty else { throw SiriError.empty }
         let document = RichText.blocks(from: NSAttributedString(string: words))
         // The phone's today (the server reads the same zone from X-Time-Zone).
-        let envelope = try await model.createEntry(day: JournalDay(localDate: .now), document: document, photos: [])
+        let today = JournalDay(localDate: .now)
+        // Today's entry open in Edit would save over what's added: finish that first.
+        if model.editingEntryDay == today.iso { throw SiriError.editing }
+        let envelope = try await model.createEntry(day: today, document: document, photos: [])
         let dialog: IntentDialog = envelope.merged == true ? "Added to today's entry." : "Saved as today's entry."
         return .result(dialog: dialog)
     }

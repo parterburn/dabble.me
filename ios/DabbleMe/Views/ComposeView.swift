@@ -436,8 +436,15 @@ struct ComposeView: View {
     }
 
     /// On opening: links allowed or not, and the day to write.
+    private func closeDown() {
+        dictation.cancel()
+        if case .edit(let entry) = mode, model.editingEntryDay == entry.date { model.editingEntryDay = nil }
+    }
+
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
+        // Siri won't add to an entry while it's open here (saving would write over what it added).
+        if case .edit(let entry) = mode { model.editingEntryDay = entry.date }
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
@@ -579,7 +586,7 @@ struct ComposeView: View {
             .onChange(of: editor.isFocused) { _, focused in
                 if !focused, dictation.state == .listening { dictation.stop() }
             }
-            .onDisappear { dictation.cancel() }
+            .onDisappear { closeDown() }
             // A tap in the hand as the recording starts, and another as it stops (Done, a held mic
             // let go, the X, or the silence limit).
             // (`.start` and `.stop` only play on watchOS: impacts, firmer to start, lighter to stop.)
