@@ -188,7 +188,10 @@ enum SearchQuestion {
         let copied = Set(lists.filter { list in lists.filter { $0 == list }.count > 1 })
         for (raw, given) in words.prefix(4) {
             let example = given.map { $0.lowercased() }.sorted()
-            let alternatives = copied.contains(example) || (example == exampleAlternatives && raw.lowercased() != "lonely") ? [] : given
+            // Stand-ins only for a feeling (hard: tough, rough), never a thing: "snow" came back with
+            // cold, still and quiet, which match nearly everything.
+            let feeling = feelingWords.contains(raw.lowercased().trimmingCharacters(in: .punctuationCharacters))
+            let alternatives = !feeling || copied.contains(example) || (example == exampleAlternatives && raw.lowercased() != "lonely") ? [] : given
             let word = raw.trimmingCharacters(in: CharacterSet(charactersIn: "#").union(.whitespacesAndNewlines).union(.punctuationCharacters))
             let lowered = word.lowercased()
             // "hike" read out of "hiking": the word less its final e is in the question.
@@ -214,6 +217,19 @@ enum SearchQuestion {
 
     /// The instructions' alsoMatch example, which the model copies onto unrelated words.
     static let exampleAlternatives = ["alone", "isolated"]
+
+    /// Feelings and moods: the only words that get stand-ins.
+    static let feelingWords: Set<String> = [
+        "happy", "happiness", "joy", "joyful", "glad", "sad", "sadness", "unhappy", "down", "blue", "depressed", "low",
+        "hard", "tough", "rough", "difficult", "bad", "awful", "terrible", "good", "great", "wonderful", "amazing",
+        "lonely", "alone", "isolated", "anxious", "anxiety", "worried", "worry", "nervous", "scared", "afraid", "fear",
+        "stressed", "stress", "stressful", "overwhelmed", "angry", "anger", "mad", "upset", "frustrated", "annoyed",
+        "grateful", "gratitude", "thankful", "blessed", "tired", "exhausted", "drained", "burnout", "burned", "burnt",
+        "excited", "proud", "hopeful", "hope", "calm", "peaceful", "relaxed", "content", "grief", "grieving", "loss",
+        "hurt", "heartbroken", "guilty", "guilt", "ashamed", "shame", "jealous", "bored", "confused", "lost", "stuck",
+        "motivated", "inspired", "productive", "fun", "funny", "love", "loved", "loving", "sick", "ill", "struggle",
+        "struggling", "cry", "crying", "tears", "laugh", "laughing",
+    ]
 
     /// Words about when, handled as dates and never searched for.
     static let timeWords: Set<String> = Set(SearchDateRange.monthNames.map { $0.lowercased() } + [
@@ -241,8 +257,8 @@ enum SearchQuestion {
         search with the filters you pick.
         Today is \(SearchDateRange.monthNames[month - 1]) \(year). "This year" is \(year), "last year" is \(year - 1). \
         "Last month" is month \(lastMonth) of \(lastMonthYear).
-        words: the few words an entry about it would contain, copied from the search: names, places, \
-        things, activities. Use a word's simplest form ("hike", not "hiking"). Leave out filler (I, \
+        words: every name, place, thing and activity in the search, as an entry about it would \
+        say them, copied from the search. Use a word's simplest form ("hike", not "hiking"). Leave out filler (I, \
         did, go, time, days) and anything about when. alsoMatch: up to 3 other words that would be \
         written instead for a feeling or idea (for "lonely": alone, isolated); none for a name, place, \
         thing or activity.
@@ -253,6 +269,8 @@ enum SearchQuestion {
         - "When did Sophie and I go to Hawaii?" → words Sophie, Hawaii
         - "lonely days last spring" → words lonely (alsoMatch alone, isolated), season spring, fromYear \(year - (month >= 6 ? 0 : 1))
         - "camping trips in 2019" → words camp, fromYear 2019, toYear 2019
+        - "worried about money at work" → words worried (alsoMatch anxious, stressed), money, work
+        - "Leo's soccer games with Dad" → words Leo, soccer, game, Dad
         - "dinners with Mom last month" → words dinner, Mom, month \(lastMonth), fromYear \(lastMonthYear), toYear \(lastMonthYear)
         - "what did I write last summer" → no words, season summer, fromYear \(lastSummer)
         - "beach days 2015 to 2018" → words beach, fromYear 2015, toYear 2018
@@ -329,7 +347,14 @@ enum SearchQuestion {
         }
         if let named = SearchDateRange.Season(rawValue: season), says(season) || (named == .fall && says("autumn")) {
             if let year = oneYear { return .season(named, of: year) }
-            if first == nil, last == nil { return .latest(named, today: today) }
+            if first == nil, last == nil {
+                // "Last winter" said in December is the winter before this one.
+                let now = SearchDateRange.current(today: today)
+                if now.season == named, says("last \(season)") || (named == .fall && says("last autumn")) {
+                    return .season(named, of: now.year - 1)
+                }
+                return .latest(named, today: today)
+            }
         }
         switch (first, last) {
         case let (first?, last?): return .years(first, last)

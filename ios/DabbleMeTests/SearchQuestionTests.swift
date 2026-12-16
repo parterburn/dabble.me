@@ -74,6 +74,16 @@ struct SearchQuestionTests {
         #expect(range("camping trips in 2019", 2019, 2019, season: "fall") == .year(2019))
         #expect(range("beach days", days: 30) == nil)
         #expect(range("trips in 2031", 2031, 2031) == nil)
+        // "Last winter" in December is the one before the winter we're in.
+        #expect(range("lonely nights last winter", 2026, month: 11, season: "winter")?.label == "Winter 2025–26")
+        #expect(range("first snow of winter", season: "winter")?.label == "Winter 2026–27")
+    }
+
+    @Test func standInsOnlyForFeelings() {
+        let filters = SearchQuestion.filters(
+            question: "first snow, anxious", words: [("snow", ["cold", "quiet"]), ("first", ["initial"]), ("anxious", ["worried", "tense"])],
+            dates: nil, hashtags: [], today: Self.today)
+        #expect(filters.terms.map(\.query) == ["snow", "first", "anxious OR worried OR tense"])
     }
 
     @Test func dropsCopiedAlternatives() {
