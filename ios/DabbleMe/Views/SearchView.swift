@@ -196,18 +196,13 @@ struct SearchView: View {
                         Button {
                             model.showsDayPicker = true
                         } label: {
-                            SearchRow(icon: "slab-calendar", title: "Jump to a Day", message: "See your entries in a calendar view.")
+                            SearchRow(icon: "slab-calendar", title: "Jump to a Day")
                         }
                         .accessibilityLabel("Jump to a Day")
                         .accessibilityHint("Opens a calendar of the days you wrote")
-                        // The Claude/ChatGPT connector, set up on dabble.me.
+                        // The MCP connector: unfolds to the Claude and ChatGPT plugins and how to add it elsewhere.
                         if let connectors = model.me?.aiConnectors {
-                            Link(destination: connectors.guideUrl) {
-                                SearchRow(icon: "slab-claude", title: "Chat with your journal",
-                                          message: "Ask questions and understand patterns by connecting to your AI assistant like Claude or ChatGPT.")
-                            }
-                            .accessibilityLabel("Chat with your journal")
-                            .accessibilityHint("Shows how to connect Claude or ChatGPT")
+                            ChatWithJournalCard(connectors: connectors)
                         }
                     }
                     .buttonStyle(.plain)
@@ -696,11 +691,141 @@ struct FlowLayout: Layout {
     }
 }
 
-/// A tappable card on Search's start screen: an icon, a title over a line about it, and an arrow.
+/// Search's "Chat with your journal" card. Tapping it unfolds the ways in: the Claude and ChatGPT
+/// plugins (their sites, so they open in Safari or their apps, not the in-app browser), the
+/// connector address for any other AI app, and our MCP connector page (in the app) for more.
+private struct ChatWithJournalCard: View {
+    let connectors: Me.AIConnectors
+    @State private var isExpanded = false
+    @State private var copied = false
+
+    /// What another AI app adds as a custom connector (the web's "Other AI apps" address).
+    private var connectorAddress: URL { AppConfig.webURL("mcp") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 12) {
+                    appIcon("slab-claude")
+                        .foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Chat with your journal")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("Ask questions and spot patterns with your AI assistant.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 8)
+                    appIcon("slab-angle-down")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                }
+                .padding(14)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Chat with your journal")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint("Shows how to connect your AI assistant")
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(spacing: 0) {
+                        pluginLink("Claude", url: connectors.claudeUrl)
+                        Divider()
+                        pluginLink("ChatGPT", url: connectors.chatgptUrl)
+                    }
+                    .background(Color("Paper"), in: .rect(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Another AI app? Add a custom connector with this address, then sign in to Dabble Me when it asks.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 8) {
+                            Text(connectorAddress.absoluteString)
+                                .font(.footnote.monospaced())
+                                .textSelection(.enabled)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            Spacer(minLength: 4)
+                            Button {
+                                UIPasteboard.general.string = connectorAddress.absoluteString
+                                copied = true
+                            } label: {
+                                appIcon(copied ? "slab-check" : "slab-copy")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 14, height: 14)
+                                    .foregroundStyle(.tint)
+                                    .frame(width: 32, height: 32)
+                                    .contentShape(.rect)
+                            }
+                            .accessibilityLabel(copied ? "Copied" : "Copy connector address")
+                        }
+                        .padding(.leading, 10)
+                        .padding(.trailing, 2)
+                        .background(Color("Paper"), in: .rect(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                    }
+
+                    if connectors.requiresPro {
+                        Text("Connecting an AI assistant needs Dabble Me PRO.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    // Our page: opens in the app, like other dabble.me links.
+                    Link(destination: connectors.guideUrl) {
+                        Text("More about the Dabble Me connector")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
+                    }
+                }
+                .padding([.horizontal, .bottom], 14)
+                .transition(.opacity)
+            }
+        }
+        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .clipShape(.rect(cornerRadius: 14))
+        .sensoryFeedback(.success, trigger: copied)
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+        }
+    }
+
+    /// A plugin's page on its own site; not ours, so it leaves the app for Safari (or the app itself).
+    private func pluginLink(_ name: String, url: URL) -> some View {
+        Link(destination: url) {
+            HStack {
+                Text("Add to \(name)")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.tint)
+                Spacer()
+                ExternalLinkIcon()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .contentShape(.rect)
+        }
+        .accessibilityHint("Opens the \(name) plugin in Safari")
+    }
+}
+
+/// A tappable card on Search's start screen: an icon, a title (over a line about it, if any), and an arrow.
 private struct SearchRow: View {
     let icon: String
     let title: String
-    let message: String
+    var message: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -710,10 +835,12 @@ private struct SearchRow: View {
                 Text(title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
+                if let message {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
             }
             Spacer(minLength: 8)
             appIcon("slab-angle-right")
