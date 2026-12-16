@@ -296,7 +296,11 @@ struct ReflectRequest: Equatable {
 
 // Siri AI tools (Developer Preview, iOS 27.3). Same as `@AppIntent(.tool)`, which can't be used
 // while the app still runs on iOS 18: the macro is 27.3-only and can't be marked available.
+// Only with Xcode 27.3's compiler (Swift 6.4.4) or later: an older Xcode (Xcode Cloud before it
+// moves to 27.3) has no ToolIntent, and builds the app without the tools.
+#if compiler(>=6.4.4)
 @available(iOS 27.3, *) extension AddToJournalIntent: ToolIntent {}
 @available(iOS 27.3, *) extension OpenJournalEntryIntent: ToolIntent {}
 @available(iOS 27.3, *) extension ReflectOnEntryIntent: ToolIntent {}
 @available(iOS 27.3, *) extension SearchJournalIntent: ToolIntent {}
+#endif

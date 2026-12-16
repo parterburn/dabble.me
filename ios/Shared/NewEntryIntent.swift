@@ -46,4 +46,6 @@ enum NewEntryControlRequest {
 }
 
 /// A Siri AI tool (Developer Preview, iOS 27.3); see SiriIntents.swift.
+#if compiler(>=6.4.4) // Xcode 27.3 or later
 @available(iOS 27.3, *) extension NewEntryIntent: ToolIntent {}
+#endif
