@@ -28,7 +28,12 @@ struct APIClient: Sendable {
     var session: URLSession = .shared
 
     func get<T: Decodable & Sendable>(_ path: String, query: [String: String] = [:]) async throws -> T {
-        try decode(await send("GET", path, query: query, body: nil))
+        try decode(await send("GET", path, query: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }, body: nil))
+    }
+
+    /// For a query that repeats a name (Rails' `all[]=a&all[]=b`).
+    func get<T: Decodable & Sendable>(_ path: String, queryItems: [URLQueryItem]) async throws -> T {
+        try decode(await send("GET", path, query: queryItems, body: nil))
     }
 
     func post<T: Decodable & Sendable>(_ path: String, _ body: some Encodable & Sendable) async throws -> T {
@@ -90,10 +95,10 @@ struct APIClient: Sendable {
 
     // MARK: - Plumbing
 
-    private func send(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, retrying: Bool = false) async throws -> Data {
+    private func send(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data?, retrying: Bool = false) async throws -> Data {
         var components = URLComponents(url: AppConfig.baseURL.appending(path: path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty {
-            components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+            components.queryItems = query
         }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
