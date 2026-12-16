@@ -1,7 +1,7 @@
-Bigger composer on iPad, and the PRO Lifetime plan
-- iPad: New Entry (from Today, the Journal's + or a day's page) and Edit now open page-sized, not as a small card floating over the screen. Check writing with the on-screen keyboard and with a hardware keyboard, the photo drawer, Writing ideas (the lightbulb) and the date picker, in portrait and landscape. iPhone should look the same as before.
-- Free account, Settings > Plan: "Dabble Me PRO includes", then a plan picker: PRO Yearly (picked first), PRO Monthly and PRO Lifetime, each with its price and whether it renews. One button underneath buys the picked plan ("Start Free Trial", "Subscribe for <price>" or "Buy Lifetime for <price>"). Restore Purchases, Terms and Privacy sit on one line under the renewal terms.
-- Lifetime needs me.dabble.ios.pro.lifetime set up in App Store Connect; until it is, the picker shows just Yearly and Monthly.
-- Buy Lifetime with a sandbox account. Plan should then read "PRO Lifetime" with "A one-time purchase: there's nothing to renew or cancel."
-- App Store subscriber: Manage Subscription > "Thinking of cancelling?" offers PRO Lifetime first. After buying it there, Apple's Manage Subscriptions sheet should open so you can cancel the old subscription; until you do, Plan keeps a "Cancel App Store Subscription" button.
-- Restore Purchases on a fresh install should bring Lifetime back.
+Search by asking a question, and search by date
+- Search now has a Date chip under the search field. Tap it for Past Week, This Month, Last Month, This Year, Last Year, the last four seasons, a year, or any two days. It narrows every search until you clear it with its x. Picking dates with nothing typed lists that span's entries.
+- With Apple Intelligence on (iPhone 15 Pro or newer, Mac, M-series iPad), type a search as a question or a phrase and press Search. Try "When did Sophie and I go to Hawaii?" (with your own names and places), "hard days last spring", "camping trips in 2019", "dinners with Mom last month", "what did I write last summer".
+- While it reads, the chips say "Reading your search…". Then a sparkles icon shows it was read for you, with the words it looks for as chips (every entry must mention each one) and the dates on the Date chip. A "+3" on a word means it also accepts other words for it (hard: tough, rough, difficult). Remove any chip with its x and the search runs again without it.
+- Check that nothing is made up: every word chip should come from what you typed, and dates should match what you said (seasons are Mar-May, Jun-Aug, Sep-Nov, Dec-Feb).
+- One or two plain words, #hashtags, "exact phrases" and hiking OR camping still search exactly as before, with no model, plus the Date chip if set.
+- With Apple Intelligence off (or on an older iPhone), sentences search as typed, the same as before.
