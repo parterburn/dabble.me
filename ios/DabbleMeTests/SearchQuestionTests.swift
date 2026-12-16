@@ -50,21 +50,41 @@ struct SearchQuestionTests {
     }
 
     @Test func turnsTheModelsDatesIntoRanges() {
-        func range(_ fromYear: Int = 0, _ toYear: Int = 0, month: Int = 0, season: String = "none", days: Int = 0) -> SearchDateRange? {
-            SearchQuestion.dates(fromYear: fromYear, toYear: toYear, month: month, season: season, withinLastDays: days, today: Self.today)
+        func range(_ question: String, _ fromYear: Int = 0, _ toYear: Int = 0, month: Int = 0, season: String = "none",
+                   days: Int = 0) -> SearchDateRange? {
+            SearchQuestion.dates(question: question, fromYear: fromYear, toYear: toYear, month: month, season: season,
+                                 withinLastDays: days, today: Self.today)
         }
-        #expect(range(2019, 2019) == .year(2019))
-        #expect(range(2015, 2018)?.label == "2015–2018")
-        #expect(range(2015, 2018)?.to?.iso == "2018-12-31")
-        #expect(range(2026, 2026, season: "summer")?.label == "Summer 2026")
-        #expect(range(season: "winter")?.label == "Winter 2026–27")
-        #expect(range(2025, 2025, season: "winter")?.to?.iso == "2026-02-28")
-        #expect(range(2024, 2024, month: 2)?.to?.iso == "2024-02-29")
-        #expect(range(month: 11)?.label == "November 2026")
-        #expect(range(days: 7)?.from?.iso == "2026-12-10")
-        // Nothing said about when, or a year that can't be right.
-        #expect(range() == nil)
-        #expect(range(2031, 2031) == nil)
+        #expect(range("camping trips in 2019", 2019, 2019) == .year(2019))
+        #expect(range("beach days 2015 to 2018", 2015, 2018)?.label == "2015–2018")
+        #expect(range("beach days 2015 to 2018", 2015, 2018)?.to?.iso == "2018-12-31")
+        #expect(range("hikes last year", 2025, 2025) == .year(2025))
+        #expect(range("what did I write last summer", 2026, 2026, month: 11, season: "summer")?.label == "Summer 2026")
+        #expect(range("hard days last spring", 2026, month: 3, season: "spring")?.label == "Spring 2026")
+        #expect(range("first snow of winter", season: "winter")?.label == "Winter 2026–27")
+        #expect(range("skiing in the winter of 2025", 2025, 2025, season: "winter")?.to?.iso == "2026-02-28")
+        #expect(range("February 2024", 2024, 2024, month: 2)?.to?.iso == "2024-02-29")
+        #expect(range("Thanksgiving in November", month: 11)?.label == "November 2026")
+        // The narrowest part said wins.
+        #expect(range("dinners with Mom last month", 2026, month: 11, season: "fall", days: 30)?.label == "November 2026")
+        #expect(range("anything about work this week", 2026, days: 7)?.from?.iso == "2026-12-10")
+        // Dates the question never mentions (the model fills them in anyway).
+        #expect(range("When did Sophie and I go to Hawaii?", 2026, 2026, month: 11) == nil)
+        #expect(range("times I felt anxious about money", 2026, month: 11, season: "winter", days: 30) == nil)
+        #expect(range("camping trips in 2019", 2019, 2019, season: "fall") == .year(2019))
+        #expect(range("beach days", days: 30) == nil)
+        #expect(range("trips in 2031", 2031, 2031) == nil)
+    }
+
+    @Test func dropsCopiedAlternatives() {
+        let filters = SearchQuestion.filters(
+            question: "first snow, then a hard hike", words: [("snow", ["tough", "rough"]), ("hard", ["Rough", "tough"]),
+                                                              ("lonely", ["alone", "isolated"])],
+            dates: nil, hashtags: [], today: Self.today)
+        #expect(filters.terms.map(\.query) == ["snow", "hard"])
+        let lonely = SearchQuestion.filters(question: "lonely nights", words: [("lonely", ["alone", "isolated"]), ("night", ["isolated", "alone"])],
+                                            dates: nil, hashtags: [], today: Self.today)
+        #expect(lonely.terms.map(\.query) == ["lonely", "night"])
     }
 
     @Test func picksTheLatestSeasonThatHasStarted() {

@@ -169,7 +169,10 @@ enum SearchQuestion {
         let words = text.split(whereSeparator: \.isWhitespace)
         if words.count == 1 { return false }
         if text.contains("?") || words.count >= 3 { return true }
-        return words.contains { timeWords.contains($0.lowercased().trimmingCharacters(in: .punctuationCharacters)) }
+        return words.contains { word in
+            let word = word.lowercased().trimmingCharacters(in: .punctuationCharacters)
+            return timeWords.contains(word) || (word.count == 4 && Int(word).map { (1900...2200).contains($0) } == true)
+        }
     }
 
     /// Turns what the model read into filters, dropping anything it made up: every word must be
@@ -179,7 +182,13 @@ enum SearchQuestion {
         let asked = question.lowercased()
         let tagsByName = Dictionary(hashtags.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
         var terms: [SearchTerm] = []
-        for (raw, alternatives) in words.prefix(4) {
+        // The same list on two words was copied, not thought of (the model put an example's
+        // "tough, rough, difficult" on snow and hike): keep it on neither.
+        let lists = words.map { $0.alternatives.map { $0.lowercased() }.sorted() }.filter { !$0.isEmpty }
+        let copied = Set(lists.filter { list in lists.filter { $0 == list }.count > 1 })
+        for (raw, given) in words.prefix(4) {
+            let example = given.map { $0.lowercased() }.sorted()
+            let alternatives = copied.contains(example) || (example == exampleAlternatives && raw.lowercased() != "lonely") ? [] : given
             let word = raw.trimmingCharacters(in: CharacterSet(charactersIn: "#").union(.whitespacesAndNewlines).union(.punctuationCharacters))
             let lowered = word.lowercased()
             // "hike" read out of "hiking": the word less its final e is in the question.
@@ -202,6 +211,9 @@ enum SearchQuestion {
         }
         return SearchFilters(terms: terms, dates: dates?.clamped(to: today), readFromQuestion: true)
     }
+
+    /// The instructions' alsoMatch example, which the model copies onto unrelated words.
+    static let exampleAlternatives = ["alone", "isolated"]
 
     /// Words about when, handled as dates and never searched for.
     static let timeWords: Set<String> = Set(SearchDateRange.monthNames.map { $0.lowercased() } + [
@@ -232,14 +244,14 @@ enum SearchQuestion {
         words: the few words an entry about it would contain, copied from the search: names, places, \
         things, activities. Use a word's simplest form ("hike", not "hiking"). Leave out filler (I, \
         did, go, time, days) and anything about when. alsoMatch: up to 3 other words that would be \
-        written instead for a feeling or idea (for "hard": tough, rough, difficult); none for a name \
-        or place.
+        written instead for a feeling or idea (for "lonely": alone, isolated); none for a name, place, \
+        thing or activity.
         Dates: only when the search says when. Seasons are spring (Mar-May), summer (Jun-Aug), fall \
         (Sep-Nov), winter (Dec-Feb, with the year it starts in).
         Their hashtags include: \(hashtags.prefix(40).map { "#" + $0 }.joined(separator: ", ")).
         Examples:
         - "When did Sophie and I go to Hawaii?" → words Sophie, Hawaii
-        - "hard days last spring" → words hard (alsoMatch tough, rough, difficult), season spring, fromYear \(year - (month >= 6 ? 0 : 1))
+        - "lonely days last spring" → words lonely (alsoMatch alone, isolated), season spring, fromYear \(year - (month >= 6 ? 0 : 1))
         - "camping trips in 2019" → words camp, fromYear 2019, toYear 2019
         - "dinners with Mom last month" → words dinner, Mom, month \(lastMonth), fromYear \(lastMonthYear), toYear \(lastMonthYear)
         - "what did I write last summer" → no words, season summer, fromYear \(lastSummer)
@@ -269,7 +281,7 @@ enum SearchQuestion {
         struct Word {
             @Guide(description: "The word, as written in the search")
             var word: String
-            @Guide(description: "Up to 3 other words written for the same feeling or idea; empty for a name or place", .maximumCount(3))
+            @Guide(description: "Up to 3 other words written for the same feeling or idea; empty for a name, place, thing or activity", .maximumCount(3))
             var alsoMatch: [String]
         }
 
@@ -278,27 +290,46 @@ enum SearchQuestion {
     }
     #endif
 
-    /// The model's dates as a range, checked: a year in the future or before 1900 is dropped.
-    static func dates(fromYear: Int, toYear: Int, month: Int, season: String, withinLastDays: Int,
+    /// The model's dates as a range, each part kept only if the question says it: the model
+    /// fills these in for questions that never mention when ("When did Sophie and I go to
+    /// Hawaii?" came back as November 2026), so a year needs its digits (or "this/last year"), a
+    /// month its name (or "this/last month"), a season its name, and a span "this week",
+    /// "recently" and the like. Nothing said about when: no dates. A year in the future or before
+    /// 1900 is dropped. The narrowest part wins: span, then month, then season, then years.
+    static func dates(question: String, fromYear: Int, toYear: Int, month: Int, season: String, withinLastDays: Int,
                       today: JournalDay) -> SearchDateRange? {
-        let (thisYear, _) = SearchDateRange.parts(today)
+        let asked = " " + question.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }.reduce(into: "") { $0.append($1) } + " "
+        func says(_ words: String...) -> Bool { words.contains { asked.contains(" \($0) ") } }
+        let (thisYear, nowMonth) = SearchDateRange.parts(today)
         let valid = 1900...thisYear
-        let first = valid.contains(fromYear) ? fromYear : nil
-        let last = valid.contains(toYear) ? toYear : nil
-        if (1...366).contains(withinLastDays), first == nil, last == nil {
+        func grounded(_ year: Int) -> Int? {
+            guard valid.contains(year) else { return nil }
+            if says(String(year)) { return year }
+            if year == thisYear, says("this year") { return year }
+            if year == thisYear - 1, says("last year") { return year }
+            return nil
+        }
+        let first = grounded(fromYear)
+        let last = grounded(toYear)
+        let oneYear: Int? = first == last || last == nil || first == nil ? first ?? last : nil
+
+        if (1...366).contains(withinLastDays),
+           says("this week", "last week", "past week", "recently", "lately", "past few", "few days", "past month") {
             return .last(withinLastDays, today: today)
         }
-        if let season = SearchDateRange.Season(rawValue: season == "autumn" ? "fall" : season) {
-            if let year = first ?? last, first == last || last == nil || first == nil {
-                return .season(season, of: year)
+        if (1...12).contains(month) {
+            let name = SearchDateRange.monthNames[month - 1].lowercased()
+            let thisOrLast = month == nowMonth ? says("this month") : month == (nowMonth == 1 ? 12 : nowMonth - 1) && says("last month")
+            if says(name) || thisOrLast {
+                if let year = oneYear { return .month(month, of: year) }
+                if says("last month"), month != nowMonth { return .month(month, of: nowMonth == 1 ? thisYear - 1 : thisYear) }
+                // The most recent one that has started.
+                return .month(month, of: month <= nowMonth ? thisYear : thisYear - 1)
             }
-            if first == nil, last == nil { return .latest(season, today: today) }
         }
-        if (1...12).contains(month), first == last || last == nil || first == nil {
-            if let year = first ?? last { return .month(month, of: year) }
-            // The most recent one that has started.
-            let (_, nowMonth) = SearchDateRange.parts(today)
-            return .month(month, of: month <= nowMonth ? thisYear : thisYear - 1)
+        if let named = SearchDateRange.Season(rawValue: season), says(season) || (named == .fall && says("autumn")) {
+            if let year = oneYear { return .season(named, of: year) }
+            if first == nil, last == nil { return .latest(named, today: today) }
         }
         switch (first, last) {
         case let (first?, last?): return .years(first, last)
@@ -317,7 +348,7 @@ enum SearchQuestion {
             do {
                 let read = try await session.respond(to: "Search: \(text)", generating: ReadSearch.self,
                                                      options: GenerationOptions(sampling: .greedy)).content
-                let range = dates(fromYear: read.fromYear, toYear: read.toYear, month: read.month,
+                let range = dates(question: text, fromYear: read.fromYear, toYear: read.toYear, month: read.month,
                                   season: read.season.rawValue, withinLastDays: read.withinLastDays, today: today)
                 return filters(question: text, words: read.words.map { ($0.word, $0.alsoMatch) }, dates: range,
                                hashtags: hashtags, today: today)
