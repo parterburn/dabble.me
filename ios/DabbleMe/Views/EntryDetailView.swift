@@ -310,6 +310,31 @@ struct EntryDetailView: View {
         .sheet(item: $reflection) { reflection in
             ReflectionSheet(reflection: reflection) { self.entry = $0 }
         }
+        // Siri sees the entry that's open ("reflect on this", "share this entry"): this page
+        // names it, and Siri asks the app for it (`JournalEntryQuery`). Never indexed: kept out of
+        // Spotlight, Handoff and Siri's suggestions, and not while the app's lock is covering it.
+        .userActivity(JournalEntryEntity.activityType,
+                      isActive: entry != nil && blankDay == nil && !(model.lock.isEnabled && model.lock.isLocked)) { activity in
+            guard let entry else { return }
+            JournalEntryEntity(entry).describe(activity)
+        }
+        // "Reflect on this" from Siri: once this is the entry it asked about.
+        // Waits for the account too (on a cold start it can load after the entry): whether the
+        // account may reflect isn't known until then.
+        .task(id: "\(model.reflectRequest?.entryID ?? 0)-\(entry?.id ?? 0)-\(model.me != nil)") {
+            guard let request = model.reflectRequest, let entry, blankDay == nil, request.entryID == entry.id,
+                  model.me != nil else { return }
+            model.reflectRequest = nil
+            // Its own task: clearing the request changes this task's id, which cancels it.
+            if request.isFresh(for: entry.id), canReflect(entry) { Task { await reflect(on: entry) } }
+        }
+        // The entry Siri may read with the Face ID lock on (`SiriBridge.entries`).
+        .onChange(of: blankDay == nil ? entry?.id : nil, initial: true) { old, new in
+            if let new { SiriBridge.onScreenEntryID = new } else if SiriBridge.onScreenEntryID == old { SiriBridge.onScreenEntryID = nil }
+        }
+        .onDisappear {
+            if let id = entry?.id, SiriBridge.onScreenEntryID == id { SiriBridge.onScreenEntryID = nil }
+        }
         .alert("Something went wrong", isPresented: .present($actionError)) {
             Button("OK", role: .cancel) {}
         } message: {

@@ -436,8 +436,15 @@ struct ComposeView: View {
     }
 
     /// On opening: links allowed or not, and the day to write.
+    private func closeDown() {
+        dictation.cancel()
+        if case .edit(let entry) = mode, model.editingEntryDay == entry.date { model.editingEntryDay = nil }
+    }
+
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
+        // Siri won't add to an entry while it's open here (saving would write over what it added).
+        if case .edit(let entry) = mode { model.editingEntryDay = entry.date }
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
         // Today's date in the journal's time zone, preferring the freshest source.
         guard isNew, !startsOnDay, restoredDraft?.date == nil else { return }
@@ -579,7 +586,7 @@ struct ComposeView: View {
             .onChange(of: editor.isFocused) { _, focused in
                 if !focused, dictation.state == .listening { dictation.stop() }
             }
-            .onDisappear { dictation.cancel() }
+            .onDisappear { closeDown() }
             // A tap in the hand as the recording starts, and another as it stops (Done, a held mic
             // let go, the X, or the silence limit).
             // (`.start` and `.stop` only play on watchOS: impacts, firmer to start, lighter to stop.)
@@ -981,6 +988,24 @@ struct ComposeView: View {
                         canListen: { editor.isFocused }) { editor.insertDictated($0) }
     }
 
+    /// The photo stack's thumbnails, fanned. Its own view so the compiler can type-check the
+    /// stack's button in time (Xcode 27.3 gave up on it inline).
+    private func photoStackThumbnails(_ thumbs: [PhotosPickerItem]) -> some View {
+        let firstIndex = existingPhotoURL == nil ? 0 : 1
+        return ZStack {
+            if thumbs.count < 3, let existingPhotoURL {
+                AsyncImage(url: existingPhotoURL) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.2) }
+                    .stackedThumbnail(index: 0)
+            }
+            ForEach(Array(thumbs.enumerated()), id: \.offset) { index, item in
+                Group {
+                    if let preview = previews[item] { preview.resizable().scaledToFill() } else { Color.secondary.opacity(0.2) }
+                }
+                .stackedThumbnail(index: index + firstIndex)
+            }
+        }
+    }
+
     /// The attached photos as a little stack; tap to show or hide the photo row. Held, it goes
     /// straight to the library to choose more (no menu on the way).
     private var photoStack: some View {
@@ -992,19 +1017,8 @@ struct ComposeView: View {
             if showsPhotoDrawer { showsHashtagBar = false; showsAskRow = false; editor.endLink() } // one row at a time
         } label: {
             HStack(spacing: 8) {
-                ZStack {
-                    if thumbs.count < 3, let existingPhotoURL {
-                        AsyncImage(url: existingPhotoURL) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.2) }
-                            .stackedThumbnail(index: 0)
-                    }
-                    ForEach(Array(thumbs.enumerated()), id: \.offset) { index, item in
-                        Group {
-                            if let preview = previews[item] { preview.resizable().scaledToFill() } else { Color.secondary.opacity(0.2) }
-                        }
-                        .stackedThumbnail(index: index + (existingPhotoURL == nil ? 0 : 1))
-                    }
-                }
-                .frame(width: 40, height: 34)
+                photoStackThumbnails(thumbs)
+                    .frame(width: 40, height: 34)
                 Text("\(attachedPhotoCount)")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()

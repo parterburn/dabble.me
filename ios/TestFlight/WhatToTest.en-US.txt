@@ -1,4 +1,11 @@
-Ask Search a question, search by date, chat with your journal
+Siri: write to your journal, search it, and ask about the entry you're reading
+- "Hey Siri, add to my Dabble Me journal", then say a sentence. It lands in today's entry: new if you haven't written today, else a paragraph at the end. Also "Add to Dabble Me", "Write in Dabble Me". Locked phone: Siri asks you to unlock.
+- "Hey Siri, search Dabble Me", then a word like "lake": Siri reads the latest match and how many matched (PRO). With Face ID lock on, it says the journal is locked.
+- Shortcuts app > Dabble Me: Add to Journal, Search Journal, Open Entry, Reflect on Entry (opens the entry with its Reflection), New Entry.
+- Siri AI (iOS 27.3, internal builds only): "Add to my journal: great day at the lake" in one breath; "What did I write about the lake?"; while reading, "reflect on this" or "share this entry". Siri AI may ignore the "…in Dabble Me" phrases; that's Apple's preview.
+- Nothing in Spotlight: search a word from an entry on the Home Screen; no Dabble Me entries should appear.
+
+Also in this build: ask Search a question, search by date, chat with your journal
 - Search now has a Date chip under the search field. Tap it for Past Week, This Month, Last Month, This Year, Last Year, the last four seasons, a year, or any two days. It narrows every search until you clear it with its x. Picking dates with nothing typed lists that span's entries.
 - With Apple Intelligence on (iPhone 15 Pro or newer, Mac, M-series iPad), type a search as a question or a phrase and press Search. Try "When did Sophie and I go to Hawaii?" (with your own names and places), "hard days last spring", "camping trips in 2019", "dinners with Mom last month", "what did I write last summer".
 - While it reads, the chips say "Reading your search…". Then a sparkles icon shows it was read for you, with the words it looks for as chips (every entry must mention each one) and the dates on the Date chip. A "+3" on a word means it also accepts other words for it (hard: tough, rough, difficult). Remove any chip with its x and the search runs again without it.

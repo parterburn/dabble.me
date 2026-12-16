@@ -76,6 +76,10 @@ final class AppModel {
     /// Shake the phone for a random memory (a preview sheet); `openEntryRequest` opens it in Journal.
     var showsRandomEntry = false
     var openEntryRequest: Int?
+    /// Siri's "reflect on this": the entry's page opens its Reflection once it has that entry.
+    var reflectRequest: ReflectRequest?
+    /// The day (YYYY-MM-DD) of the entry open in Edit, if one is: Siri doesn't add to it then.
+    var editingEntryDay: String?
     /// An entry to open on Today (one just written from there for another day).
     var todayEntryRequest: Int?
     /// Counts taps on the Today tab: its wordmark types itself out for each.
@@ -667,6 +671,12 @@ final class AppModel {
         let envelope: EntryEnvelope = try await api.post("api/v1/entries",
                                                         NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys))
         upsert(envelope.entry.summary)
+        // Added to the day's entry (Siri, say): a page already showing it shows the new text, so
+        // an edit from there can't save over what was added.
+        if envelope.merged == true {
+            savedEntry = envelope.entry
+            entrySaves += 1
+        }
         entriesChanged += 1
         markMediaStale()
         if envelope.entry.imageProcessing { watchProcessing(id: envelope.entry.id) }

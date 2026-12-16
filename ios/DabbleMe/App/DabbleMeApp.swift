@@ -38,6 +38,7 @@ struct DabbleMeApp: App {
         _model = State(initialValue: model)
         NotificationRouter.shared.model = model
         QuickActionRouter.shared.model = model
+        SiriBridge.model = model
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
 
