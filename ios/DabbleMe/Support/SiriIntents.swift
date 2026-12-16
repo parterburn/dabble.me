@@ -6,6 +6,13 @@ import UIKit
 // Siri and Shortcuts: write to the journal by voice, and let Siri see the entry that's open
 // (so "reflect on this" or "share this entry" work while reading it).
 //
+// `@AppIntent(.tool)` makes an intent a tool Siri AI can call from a natural request ("add to my
+// journal: great day at the lake"). It's the Siri AI Developer Preview (iOS 27.3): it works in
+// Xcode and internal TestFlight builds only, and the system ignores it in App Store and external
+// TestFlight builds, where the App Shortcuts phrases below do the job. While a tool intent
+// exists, Siri (preview) stops using the App Shortcuts phrases; Spotlight and the Action button
+// keep them.
+//
 // Nothing here goes into Spotlight: no IndexedEntity, no CSSearchableIndex, and the open entry's
 // NSUserActivity is kept out of search and predictions. Siri finds an entry only because it's on
 // screen, or by asking the server (the entity query), never from an index iOS keeps.
@@ -72,6 +79,7 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
 
 /// "Add to my journal: great day at the lake." Today's entry gets it: a new entry, or a new
 /// paragraph on the one already written (the server appends; one entry per day).
+@AppIntent(.tool)
 struct AddToJournalIntent: AppIntent {
     static let title: LocalizedStringResource = "Add to Journal"
     static let description = IntentDescription("Adds what you say to today's entry in Dabble Me. If you've already written today, it goes at the end.")
@@ -107,12 +115,16 @@ struct AddToJournalIntent: AppIntent {
 struct JournalEntryEntity: AppEntity, Transferable {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Journal Entry"
     static let defaultQuery = JournalEntryQuery()
+    /// A journal: Siri shows or reads none of it on a locked phone.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     let id: Int
     /// YYYY-MM-DD.
-    let date: String
+    @Property(title: "Date", description: "The day the journal entry is about, as YYYY-MM-DD.")
+    var date: String
     /// The entry's words (from search, a capped preview of them).
-    let text: String
+    @Property(title: "Text", description: "What was written in the journal entry. From a search, only its first part.")
+    var text: String
 
     init(id: Int, date: String, text: String) {
         self.id = id
@@ -175,6 +187,7 @@ struct JournalEntryQuery: EntityStringQuery {
 }
 
 /// Opens an entry in the app ("open this entry", or one picked in Shortcuts).
+@AppIntent(.tool)
 struct OpenJournalEntryIntent: OpenIntent {
     static let title: LocalizedStringResource = "Open Entry"
     static let description = IntentDescription("Opens a journal entry in Dabble Me.")
@@ -193,6 +206,7 @@ struct OpenJournalEntryIntent: OpenIntent {
 
 /// "Reflect on this": opens the entry and its Reflection, the app's own (Apple Intelligence, on
 /// the phone, PRO), as pulling the entry down does.
+@AppIntent(.tool)
 struct ReflectOnEntryIntent: AppIntent {
     static let title: LocalizedStringResource = "Reflect on Entry"
     static let description = IntentDescription("Opens a journal entry in Dabble Me with a Reflection on it.")
@@ -219,6 +233,7 @@ struct ReflectOnEntryIntent: AppIntent {
 
 /// "What did I write about the lake?" The journal's own search, on the server (as the Search
 /// tab's), at the moment it's asked: nothing about the entries is kept on the phone for it.
+@AppIntent(.tool)
 struct SearchJournalIntent: AppIntent {
     static let title: LocalizedStringResource = "Search Journal"
     static let description = IntentDescription("Finds entries in your Dabble Me journal that mention something.")
