@@ -319,8 +319,11 @@ struct EntryDetailView: View {
             JournalEntryEntity(entry).describe(activity)
         }
         // "Reflect on this" from Siri: once this is the entry it asked about.
-        .task(id: "\(model.reflectRequest?.entryID ?? 0)-\(entry?.id ?? 0)") {
-            guard let request = model.reflectRequest, let entry, blankDay == nil, request.entryID == entry.id else { return }
+        // Waits for the account too (on a cold start it can load after the entry): whether the
+        // account may reflect isn't known until then.
+        .task(id: "\(model.reflectRequest?.entryID ?? 0)-\(entry?.id ?? 0)-\(model.me != nil)") {
+            guard let request = model.reflectRequest, let entry, blankDay == nil, request.entryID == entry.id,
+                  model.me != nil else { return }
             model.reflectRequest = nil
             // Its own task: clearing the request changes this task's id, which cancels it.
             if request.isFresh(for: entry.id), canReflect(entry) { Task { await reflect(on: entry) } }
