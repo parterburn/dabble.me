@@ -26,4 +26,20 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.time_ago_in_words(3.hours.ago)).to eq("about 3 hours")
     end
   end
+
+  describe "#dated_tag_relative_date" do
+    let(:entry_date) { Date.new(2026, 12, 12) }
+
+    it "counts the day before the entry as 1 day, never Yesterday" do
+      expect(helper.dated_tag_relative_date(Date.new(2026, 12, 11), entry_date)).to eq("1 day since entry")
+    end
+
+    it "counts the day after the entry as 1 day from it" do
+      expect(helper.dated_tag_relative_date(Date.new(2026, 12, 13), entry_date)).to eq("1 day from entry")
+    end
+
+    it "keeps the longer ages as they were" do
+      expect(helper.dated_tag_relative_date(Date.new(2026, 12, 9), entry_date)).to eq(helper.tag_relative_date(Date.new(2026, 12, 9), entry_date))
+    end
+  end
 end

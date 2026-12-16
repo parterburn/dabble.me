@@ -1,4 +1,4 @@
-Dabble Me in the Share Sheet
+Dabble Me in the Share Sheet, chat with your journal, and dated tag ages
 - Share a page from Safari: Share > Dabble Me (if it's not in the row of apps, tap More and turn it on, or drag it up). A sheet opens with "Add a few words…", the page's title and site, and "Adds to today's entry" when today has one. Type something and Save: today's entry gets your words, then a 🔗 line linked to the page. Without an entry today, it starts one.
 - Share a song from Spotify (Share > More, then Dabble Me): the sheet shows the song's name. After Save, today's entry should list it under Songs and play it like any other song. Try an album or playlist too: that goes in as a link, not a song.
 - Share photos from Photos: pick 1, then several (up to 8 go in; past 8 the sheet says how many were left out). They should join today's photo like adding photos in the app.
@@ -7,3 +7,7 @@ Dabble Me in the Share Sheet
 - Open the app after sharing: Today should show what you added.
 - Signed out of the app: the sheet says to open Dabble Me and sign in first.
 - Sign-in sharing: after updating, open the app once before sharing (it moves its sign-in somewhere the Share sheet can read it). Then check you stay signed in in the app for a day or two of sharing and using the app (the app and the sheet now share it). The app should never sign you out on its own.
+- Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
+- Search: "Jump to a Day" is just its title now, with no line under it.
+- Free account: the unfolded card also says connecting needs PRO.
+- Dated tags: a tag dated the day before its entry now reads "1day" on the pill, never "Yesterday". The day after still reads "in 1day".

@@ -24,7 +24,7 @@
         <% hashtags.each do |tag| %>
           <% tag_obj = @hashtags.present? ? @hashtags[tag.downcase] : current_user.original_hashtags.find { |h| h.tag&.downcase == tag.downcase } %>
           <% if tag_obj&.date.present? %>
-            <%= link_to search_url(host: ENV['MAIN_DOMAIN'], search: {term: "##{tag}"}), class: "noline", rel: "tooltip-mobile-friendly", title: "#{tag_relative_date(tag_obj.date, entry.date)}", style: "display: inline-block; margin-top: 8px;" do %>
+            <%= link_to search_url(host: ENV['MAIN_DOMAIN'], search: {term: "##{tag}"}), class: "noline", rel: "tooltip-mobile-friendly", title: "#{dated_tag_relative_date(tag_obj.date, entry.date)}", style: "display: inline-block; margin-top: 8px;" do %>
               <span class="label label-default"><%= tag %></span>
             <% end %>
           <% else %>
