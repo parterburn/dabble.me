@@ -327,6 +327,13 @@ enum SearchQuestion {
         let last = grounded(toYear)
         let oneYear: Int? = first == last || last == nil || first == nil ? first ?? last : nil
 
+        // "The past 30 days", "last 2 weeks": the number is in the question, so it's counted here.
+        if let match = asked.firstMatch(of: /(?:past|last) (\d{1,3}) (day|week|month)s? /),
+           let count = Int(match.1), count > 0 {
+            let days = count * (match.2 == "week" ? 7 : match.2 == "month" ? 30 : 1)
+            return .last(min(days, 3660), today: today)
+        }
+        if says("past year") { return .last(365, today: today) }
         if says("this week", "last week", "past week", "recently", "lately", "past few", "few days", "past month") {
             // The model sometimes leaves the number at 0 for "recently".
             if (1...366).contains(withinLastDays) { return .last(withinLastDays, today: today) }
