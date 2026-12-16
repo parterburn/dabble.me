@@ -128,7 +128,7 @@ struct SearchView: View {
                         Button {
                             model.showsDayPicker = true
                         } label: {
-                            SearchRow(icon: "slab-calendar", title: "Jump to a Day", message: "See your entries in a calendar view.")
+                            SearchRow(icon: "slab-calendar", title: "Jump to a Day")
                         }
                         .accessibilityLabel("Jump to a Day")
                         .accessibilityHint("Opens a calendar of the days you wrote")
@@ -513,11 +513,11 @@ private struct ChatWithJournalCard: View {
     }
 }
 
-/// A tappable card on Search's start screen: an icon, a title over a line about it, and an arrow.
+/// A tappable card on Search's start screen: an icon, a title (over a line about it, if any), and an arrow.
 private struct SearchRow: View {
     let icon: String
     let title: String
-    let message: String
+    var message: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -527,10 +527,12 @@ private struct SearchRow: View {
                 Text(title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
+                if let message {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
             }
             Spacer(minLength: 8)
             appIcon("slab-angle-right")
