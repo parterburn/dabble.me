@@ -1,4 +1,10 @@
-Chat with your journal, and dated tag ages
+Ask Search a question, search by date, chat with your journal
+- Search now has a Date chip under the search field. Tap it for Past Week, This Month, Last Month, This Year, Last Year, the last four seasons, a year, or any two days. It narrows every search until you clear it with its x. Picking dates with nothing typed lists that span's entries.
+- With Apple Intelligence on (iPhone 15 Pro or newer, Mac, M-series iPad), type a search as a question or a phrase and press Search. Try "When did Sophie and I go to Hawaii?" (with your own names and places), "hard days last spring", "camping trips in 2019", "dinners with Mom last month", "what did I write last summer".
+- While it reads, the chips say "Reading your search…". Then a sparkles icon shows it was read for you, with the words it looks for as chips (every entry must mention each one) and the dates on the Date chip. A "+3" on a word means it also accepts other words for it (hard: tough, rough, difficult). Remove any chip with its x and the search runs again without it.
+- Check that nothing is made up: every word chip should come from what you typed, and dates should match what you said (seasons are Mar-May, Jun-Aug, Sep-Nov, Dec-Feb).
+- One or two plain words, #hashtags, "exact phrases" and hiking OR camping still search exactly as before, with no model, plus the Date chip if set.
+- With Apple Intelligence off (or on an older iPhone), sentences search as typed, the same as before.
 - Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
 - Search: "Jump to a Day" is just its title now, with no line under it.
 - Free account: the unfolded card also says connecting needs PRO.

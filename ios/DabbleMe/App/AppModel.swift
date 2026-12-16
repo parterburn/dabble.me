@@ -1014,7 +1014,12 @@ final class AppModel {
     }
 
     func search(_ query: String, page: Int = 1) async throws -> EntryPage {
-        try await api.get("api/v1/search", query: ["q": query, "page": String(page)])
+        try await search(SearchFilters(text: query), page: page)
+    }
+
+    /// Words (the usual syntax), terms that must all match, and dates: see `SearchFilters`.
+    func search(_ filters: SearchFilters, page: Int = 1) async throws -> EntryPage {
+        try await api.get("api/v1/search", queryItems: filters.queryItems + [URLQueryItem(name: "page", value: String(page))])
     }
 
     /// Keeps month sections (and their counts) current without refetching.

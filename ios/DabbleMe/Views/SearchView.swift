@@ -5,7 +5,17 @@ struct SearchView: View {
     @State private var query = ""
     /// The last "focus the search field" request handled (tapping Search again, or a quick action).
     @State private var handledFocusRequest = 0
-    @State private var submitted = ""
+    /// What the results on screen are for (empty before a search).
+    @State private var submitted = SearchFilters()
+    /// The Date chip's range: picked, or read out of a question (`dateFromQuestion`). Applies to
+    /// every search until it's cleared; a question's own date goes with the next search.
+    @State private var dateRange: SearchDateRange?
+    @State private var dateFromQuestion = false
+    @State private var showsDatePicker = false
+    /// Apple Intelligence is reading a question into filters.
+    @State private var isReading = false
+    /// Bumped by each new search, so an older one's results don't land over it.
+    @State private var generation = 0
     @State private var results: [EntrySummary] = []
     @State private var nextPage: Int?
     @State private var totalCount = 0
@@ -58,6 +68,7 @@ struct SearchView: View {
                         // Swiping down (or scrolling the results) hides the keyboard, even on the
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
+                        .safeAreaInset(edge: .top, spacing: 0) { filterBar }
                         .contentShape(.rect)
                         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
                             if value.translation.height > 40 { isSearchFocused = false }
@@ -100,12 +111,69 @@ struct SearchView: View {
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
                 }
             .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
+            .sheet(isPresented: $showsDatePicker) {
+                SearchDateSheet(selection: dateRange, years: journalYears, today: JournalDay(localDate: .now)) { range in
+                    showsDatePicker = false
+                    Task { await setDates(range) }
+                }
+            }
         }
+    }
+
+    /// Under the search field: the Date chip, and the words a question was read as (each one
+    /// removable), so a wrong reading is plain to see and quick to fix.
+    private var filterBar: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if isReading {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini)
+                        Text("Reading your search…")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                } else if submitted.readFromQuestion {
+                    appIcon("slab-sparkles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 15, height: 15)
+                        .foregroundStyle(.tint)
+                        .accessibilityLabel("Read by Apple Intelligence as")
+                }
+                SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
+                                 onTap: { showsDatePicker = true },
+                                 onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
+                    .accessibilityHint("Picks the dates to search")
+                if !isReading {
+                    ForEach(submitted.terms) { term in
+                        SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
+                                         isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
+                            .accessibilityValue(term.alternatives.isEmpty ? "" : "or " + term.alternatives.joined(separator: ", "))
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+        }
+        .scrollIndicators(.hidden)
+        .background(.background)
+        .animation(.snappy(duration: 0.2), value: submitted)
+        .animation(.snappy(duration: 0.2), value: isReading)
+    }
+
+    /// Years with entries, newest first, for the date picker's year list.
+    private var journalYears: [Int] {
+        let years = Set(model.months.map(\.year))
+        guard !years.isEmpty else {
+            let thisYear = Calendar.current.component(.year, from: .now)
+            return Array((thisYear - 9...thisYear).reversed())
+        }
+        return years.sorted(by: >)
     }
 
     @ViewBuilder
     private var resultsList: some View {
-        if submitted.isEmpty {
+        if submitted.isEmpty && !isReading {
             // Before a search: how to search, your hashtags, a way to a day, and where to ask more.
             // (No pull to refresh here: the hashtags reload each time Search comes up.)
             ScrollView {
@@ -144,12 +212,12 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear { Task { await loadHashtags() } }
-        } else if isSearching && results.isEmpty {
+        } else if (isSearching || isReading) && results.isEmpty {
             ProgressView()
         } else if let error, results.isEmpty {
             ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(error))
         } else if results.isEmpty {
-            ContentUnavailableView.search(text: submitted)
+            ContentUnavailableView.search(text: submitted.summary)
         } else {
             // The count scrolls away; each month's results sit under a sticky "Month YYYY"
             // (pinned just under the search field), like the Journal.
@@ -191,8 +259,7 @@ struct SearchView: View {
             // Pull to reset: collapses expanded results and runs the search again.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
-                query = submitted
-                await search(reset: true, keepingResults: true)
+                await run(submitted, page: 1, keepingResults: true)
             }
             // The Journal's timeline scrubber, over the months the results (loaded so far) fall
             // in: drag to a month, or tap it for the calendar.
@@ -254,42 +321,283 @@ struct SearchView: View {
     }
 
     private func clear() {
-        submitted = ""
+        // Whatever's still loading or being read is for a search that's gone.
+        generation += 1
+        isSearching = false
+        submitted = SearchFilters()
         results = []
         nextPage = nil
         totalCount = 0
         error = nil
+        if dateFromQuestion {
+            dateRange = nil
+            dateFromQuestion = false
+        }
     }
 
+    /// `reset`: a new search from what's typed (and the Date chip); otherwise the next page.
     /// `keepingResults`: a pull to reset keeps the list up (and its pull running) until the new results come.
     private func search(reset: Bool, keepingResults: Bool = false) async {
-        let term = reset ? query.trimmingCharacters(in: .whitespaces) : submitted
-        guard !term.isEmpty, !isSearching else { return }
-        let page: Int
+        guard !isSearching, !isReading else { return }
         if reset {
-            page = 1
-        } else if let next = nextPage {
-            page = next
-        } else {
-            return
+            guard let filters = await filtersForQuery() else { return }
+            guard !filters.isEmpty else { return clear() }
+            await run(filters, page: 1, keepingResults: keepingResults)
+        } else if let next = nextPage, !submitted.isEmpty {
+            await run(submitted, page: next)
         }
+    }
 
-        isSearching = true
-        defer { isSearching = false }
-        if reset {
-            submitted = term
+    /// What to search for: a question read by Apple Intelligence into words and dates, where it
+    /// can; otherwise the text as typed (the usual syntax) within the Date chip's range.
+    /// Nil when the field was cleared, or dates picked, while the question was being read: that
+    /// newer action stands.
+    private func filtersForQuery() async -> SearchFilters? {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
+            let started = generation
+            isReading = true
+            let read = try? await SearchQuestion.read(text, hashtags: hashtags.map(\.tag), today: JournalDay(localDate: .now))
+            isReading = false
+            guard started == generation else { return nil }
+            if var read, !read.terms.isEmpty || read.dates != nil {
+                if let dates = read.dates {
+                    dateRange = dates
+                    dateFromQuestion = true
+                } else {
+                    dropQuestionDate()
+                    read.dates = dateRange
+                }
+                return read
+            }
+        }
+        dropQuestionDate()
+        return SearchFilters(text: text, dates: dateRange)
+    }
+
+    /// The last question's dates don't carry over to a new search; dates picked by hand do.
+    private func dropQuestionDate() {
+        guard dateFromQuestion else { return }
+        dateRange = nil
+        dateFromQuestion = false
+    }
+
+    /// A date range picked (or cleared) on the chip: the search on screen runs again with it,
+    /// or, before a search, it searches what's typed (or just those dates).
+    private func setDates(_ range: SearchDateRange?) async {
+        generation += 1 // a question still being read gives way to this
+        dateRange = range
+        dateFromQuestion = false
+        if submitted.isEmpty {
+            guard range != nil else { return }
+            let text = query.trimmingCharacters(in: .whitespaces)
+            // Typed but not searched yet: the typed words, read the usual way (no model), in those dates.
+            await run(SearchFilters(text: text, dates: range), page: 1)
+        } else {
+            var filters = submitted
+            filters.dates = range
+            if filters.isEmpty { clear() } else { await run(filters, page: 1) }
+        }
+    }
+
+    /// A word chip's ✕: the search runs again without it.
+    private func remove(_ term: SearchTerm) async {
+        var filters = submitted
+        filters.terms.removeAll { $0.id == term.id }
+        if filters.isEmpty { clear() } else { await run(filters, page: 1) }
+    }
+
+    private func run(_ filters: SearchFilters, page: Int, keepingResults: Bool = false) async {
+        if page == 1 {
+            generation += 1
+            submitted = filters
             if !keepingResults { results = [] }
         }
+        let current = generation
+        isSearching = true
+        defer { if current == generation { isSearching = false } }
         do {
-            let result = try await model.search(term, page: page)
-            guard term == submitted else { return } // a newer search started meanwhile
-            results = reset ? result.entries : results + result.entries
+            let result = try await model.search(filters, page: page)
+            guard current == generation else { return } // a newer search started meanwhile
+            results = page == 1 ? result.entries : results + result.entries
             nextPage = result.nextPage
             totalCount = result.totalCount
             error = nil
         } catch is CancellationError {
         } catch {
+            guard current == generation else { return }
             self.error = error.localizedDescription
+        }
+    }
+}
+
+/// A filter under the search field: tap it to change it, ✕ to take it off.
+private struct SearchFilterChip: View {
+    let label: String
+    var icon: String? = nil
+    var detail: String? = nil
+    let isOn: Bool
+    let onTap: (() -> Void)?
+    let onRemove: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let onTap {
+                Button(action: onTap) { content }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label)
+            } else {
+                content
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(label)
+            }
+            if let onRemove {
+                Button(action: onRemove) {
+                    appIcon("slab-close")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 9, height: 9)
+                        .padding(4)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Remove \(label)")
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .padding(.leading, 11)
+        .padding(.trailing, onRemove == nil ? 11 : 6)
+        .padding(.vertical, 6)
+        .background(isOn ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(Color.secondary.opacity(0.1)), in: .capsule)
+    }
+
+    private var content: some View {
+        HStack(spacing: 5) {
+            if let icon {
+                appIcon(icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 13, height: 13)
+            }
+            Text(label)
+                .lineLimit(1)
+            if let detail {
+                Text(detail)
+                    .foregroundStyle(.secondary)
+            }
+            if onTap != nil, !isOn {
+                appIcon("slab-angle-down")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 9, height: 9)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(.rect)
+    }
+}
+
+/// Picks the dates to search: quick ranges, a season, a year, or any two days.
+struct SearchDateSheet: View {
+    let selection: SearchDateRange?
+    let years: [Int]
+    let today: JournalDay
+    let onPick: (SearchDateRange?) -> Void
+    @State private var from = Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now
+    @State private var to = Date.now
+    @Environment(\.dismiss) private var dismiss
+
+    private var quick: [(title: String, range: SearchDateRange)] {
+        let (year, month) = SearchDateRange.parts(today)
+        return [
+            ("Past Week", .last(7, today: today)),
+            ("This Month", .month(month, of: year).clamped(to: today)),
+            ("Last Month", .month(month == 1 ? 12 : month - 1, of: month == 1 ? year - 1 : year)),
+            ("This Year", .year(year).clamped(to: today)),
+            ("Last Year", .year(year - 1)),
+        ]
+    }
+
+    /// The last four seasons, newest first (the one we're in, so far).
+    private var seasons: [SearchDateRange] {
+        var (season, year) = SearchDateRange.current(today: today)
+        var list: [SearchDateRange] = []
+        let order = SearchDateRange.Season.allCases
+        for _ in 0..<4 {
+            list.append(SearchDateRange.season(season, of: year).clamped(to: today))
+            let index = order.firstIndex(of: season)!
+            if index == 0 { season = .winter; year -= 1 } else { season = order[index - 1] }
+        }
+        return list
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    row(nil, "Any Date")
+                    ForEach(quick, id: \.title) { row($0.range, $0.title) }
+                }
+                Section("Seasons") {
+                    ForEach(seasons, id: \.self) { row($0) }
+                }
+                Section("Year") {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(years, id: \.self) { year in
+                                let range = SearchDateRange.year(year)
+                                Button(String(year)) { onPick(range.clamped(to: today)) }
+                                    .buttonStyle(.bordered)
+                                    .buttonBorderShape(.capsule)
+                                    .tint(selection?.label == range.label ? .accentColor : .secondary)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                Section("Between Two Days") {
+                    DatePicker("From", selection: $from, in: ...Date.now, displayedComponents: .date)
+                    DatePicker("To", selection: $to, in: ...Date.now, displayedComponents: .date)
+                    Button("Search These Days") {
+                        onPick(.custom(from: JournalDay(localDate: from), to: JournalDay(localDate: to)))
+                    }
+                }
+            }
+            .navigationTitle("Dates")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .onAppear {
+                if let selection, let start = selection.from, let end = selection.to {
+                    from = start.localDate
+                    to = end.localDate
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ range: SearchDateRange?, _ title: String? = nil) -> some View {
+        Button {
+            onPick(range)
+        } label: {
+            HStack {
+                Text(title ?? range?.label ?? "Any Date")
+                    .foregroundStyle(.primary)
+                Spacer()
+                if selection?.from == range?.from && selection?.to == range?.to {
+                    appIcon("slab-check")
+                        .foregroundStyle(.tint)
+                        .accessibilityLabel("Selected")
+                }
+            }
+            .contentShape(.rect)
         }
     }
 }

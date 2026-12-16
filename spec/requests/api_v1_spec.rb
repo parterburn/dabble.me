@@ -1385,6 +1385,37 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["total_count"]).to eq(1)
       expect(json["entries"].first["excerpt"]).to include("hiking")
     end
+
+    it "matches every all[] term, each in the usual syntax" do
+      create(:entry, user: pro_user, date: 2.days.ago, body: "<p>Sophie and I landed in Hawaii</p>")
+      create(:entry, user: pro_user, date: 3.days.ago, body: "<p>Sophie came over</p>")
+      create(:entry, user: pro_user, date: 4.days.ago, body: "<p>Sophie at the beach</p>")
+
+      get "/api/v1/search", params: { all: %w[sophie hawaii] }, headers: auth(pro_user)
+      expect(json["total_count"]).to eq(1)
+
+      get "/api/v1/search", params: { all: ["sophie", "hawaii OR beach"] }, headers: auth(pro_user)
+      expect(json["total_count"]).to eq(2)
+
+      get "/api/v1/search", params: { q: "came", all: ["sophie"] }, headers: auth(pro_user)
+      expect(json["total_count"]).to eq(1)
+    end
+
+    it "narrows by date, and lists a date range with no words" do
+      create(:entry, user: pro_user, date: Date.new(2024, 3, 10), body: "<p>Spring hike</p>")
+      create(:entry, user: pro_user, date: Date.new(2024, 7, 4), body: "<p>Summer hike</p>")
+
+      get "/api/v1/search", params: { q: "hike", from: "2024-03-01", to: "2024-05-31" }, headers: auth(pro_user)
+      expect(json["entries"].map { |entry| entry["excerpt"] }).to eq(["Spring hike"])
+
+      get "/api/v1/search", params: { from: "2024-07-04", to: "2024-07-04" }, headers: auth(pro_user)
+      expect(json["total_count"]).to eq(1)
+    end
+
+    it "rejects a bad date" do
+      get "/api/v1/search", params: { q: "hike", from: "spring" }, headers: auth(pro_user)
+      expect(response).to have_http_status(:unprocessable_content)
+    end
   end
 
   describe "OAuth for the iOS app" do
