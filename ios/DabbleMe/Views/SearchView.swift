@@ -326,7 +326,9 @@ struct SearchView: View {
     }
 
     private func clear() {
+        // Whatever's still loading or being read is for a search that's gone.
         generation += 1
+        isSearching = false
         submitted = SearchFilters()
         results = []
         nextPage = nil
@@ -343,7 +345,7 @@ struct SearchView: View {
     private func search(reset: Bool, keepingResults: Bool = false) async {
         guard !isSearching, !isReading else { return }
         if reset {
-            let filters = await filtersForQuery()
+            guard let filters = await filtersForQuery() else { return }
             guard !filters.isEmpty else { return clear() }
             await run(filters, page: 1, keepingResults: keepingResults)
         } else if let next = nextPage, !submitted.isEmpty {
@@ -353,13 +355,17 @@ struct SearchView: View {
 
     /// What to search for: a question read by Apple Intelligence into words and dates, where it
     /// can; otherwise the text as typed (the usual syntax) within the Date chip's range.
-    private func filtersForQuery() async -> SearchFilters {
+    /// Nil when the field was cleared, or dates picked, while the question was being read: that
+    /// newer action stands.
+    private func filtersForQuery() async -> SearchFilters? {
         let text = query.trimmingCharacters(in: .whitespaces)
         if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
+            let started = generation
             isReading = true
-            defer { isReading = false }
-            if var read = try? await SearchQuestion.read(text, hashtags: hashtags.map(\.tag), today: JournalDay(localDate: .now)),
-               !read.terms.isEmpty || read.dates != nil {
+            let read = try? await SearchQuestion.read(text, hashtags: hashtags.map(\.tag), today: JournalDay(localDate: .now))
+            isReading = false
+            guard started == generation else { return nil }
+            if var read, !read.terms.isEmpty || read.dates != nil {
                 if let dates = read.dates {
                     dateRange = dates
                     dateFromQuestion = true
@@ -384,6 +390,7 @@ struct SearchView: View {
     /// A date range picked (or cleared) on the chip: the search on screen runs again with it,
     /// or, before a search, it searches what's typed (or just those dates).
     private func setDates(_ range: SearchDateRange?) async {
+        generation += 1 // a question still being read gives way to this
         dateRange = range
         dateFromQuestion = false
         if submitted.isEmpty {
