@@ -428,6 +428,19 @@ RSpec.describe RegistrationsController, type: :controller do
 
       expect(response.body).not_to include("cancel your paid subscription")
     end
+    it "shows the email code fallback and omits passkey button when the user has no passkeys" do
+      sign_in user
+      get :delete_account
+      expect(response.body).to include("Email me a code")
+      expect(response.body).not_to include("delete-with-passkey")
+    end
+
+    it "shows the passkey button when the user has a passkey" do
+      register_passkey(user)
+      sign_in user
+      get :delete_account
+      expect(response.body).to include("delete-with-passkey")
+    end
   end
 
   describe "destroy" do
@@ -463,6 +476,131 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(user.reload.deleted_at).to be_present
       expect(response).to redirect_to(root_path)
       expect(flash[:notice]).to include('Sign back in before then to cancel deletion')
+    end
+
+    it "schedules deletion for a password account with a valid emailed code" do
+      sign_in user
+      code = EmailCode.issue!(user.email, purpose: "confirm", user: user)
+
+      expect do
+        delete :destroy, params: { user: { current_password: "", email_code: code } }
+      end.to have_enqueued_job(DeleteUserJob).with(user.id, kind_of(Integer))
+      expect(user.reload.deleted_at).to be_present
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "rejects a wrong or reused emailed code and keeps the code panel open" do
+      sign_in user
+      expect do
+        delete :destroy, params: { user: { current_password: "", email_code: "000000" } }
+      end.not_to(change { user.reload.deleted_at })
+      expect(response).to redirect_to(delete_account_url)
+      expect(flash[:alert]).to eq("That code didn't work. Send a new one and try again.")
+      expect(flash[:show_email_code]).to be(true)
+    end
+
+    it "schedules deletion with a valid password even when email_code has wrong text" do
+      sign_in user
+      expect do
+        delete :destroy, params: { user: { current_password: user.password, email_code: "000000" } }
+      end.to have_enqueued_job(DeleteUserJob).with(user.id, kind_of(Integer))
+      expect(user.reload.deleted_at).to be_present
+      expect(response).to redirect_to(root_path)
+    end
+
+    def store_delete_challenge(challenge, purpose: "delete_account", issued_at: Time.current.to_i)
+      session[Passkeys::VerificationsController::CHALLENGE_KEY] = {
+        "challenge" => challenge,
+        "user_id" => user.id,
+        "purpose" => purpose,
+        "issued_at" => issued_at
+      }
+    end
+
+    it "schedules deletion with a valid passkey assertion without granting AdminAccess" do
+      credential = register_passkey(user)
+      challenge = WebAuthn::Credential.options_for_get(
+        allow: [credential.external_id],
+        user_verification: "required"
+      ).challenge
+      assertion = passkey_assertion(challenge: challenge, user_handle: user.id.to_s)
+
+      sign_in user
+      store_delete_challenge(challenge)
+
+      expect do
+        delete :destroy, params: { passkey_assertion: assertion.to_json }
+      end.to have_enqueued_job(DeleteUserJob).with(user.id, kind_of(Integer))
+      expect(user.reload.deleted_at).to be_present
+      expect(session[AdminAccess::SESSION_KEY]).to be_nil
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "rejects a passkey challenge issued for admin verification or expired" do
+      credential = register_passkey(user)
+      challenge = WebAuthn::Credential.options_for_get(
+        allow: [credential.external_id],
+        user_verification: "required"
+      ).challenge
+      assertion = passkey_assertion(challenge: challenge, user_handle: user.id.to_s)
+      sign_in user
+
+      store_delete_challenge(challenge, purpose: "admin_verify")
+      expect do
+        delete :destroy, params: { passkey_assertion: assertion.to_json }
+      end.not_to(change { user.reload.deleted_at })
+      expect(flash[:alert]).to eq("That passkey couldn't be confirmed. Try again.")
+
+      store_delete_challenge(challenge, issued_at: 6.minutes.ago.to_i)
+      expect do
+        delete :destroy, params: { passkey_assertion: assertion.to_json }
+      end.not_to(change { user.reload.deleted_at })
+      expect(flash[:alert]).to eq("That passkey couldn't be confirmed. Try again.")
+    end
+
+    it "rejects an invalid, malformed, or unchallenged passkey assertion" do
+      register_passkey(user)
+      sign_in user
+
+      expect do
+        delete :destroy, params: { passkey_assertion: "not-json" }
+      end.not_to(change { user.reload.deleted_at })
+      expect(flash[:alert]).to eq("That passkey couldn't be confirmed. Try again.")
+
+      store_delete_challenge("live-challenge")
+      expect do
+        delete :destroy, params: { passkey_assertion: { id: "bad", response: {} }.to_json }
+      end.not_to(change { user.reload.deleted_at })
+      expect(flash[:alert]).to eq("That passkey couldn't be confirmed. Try again.")
+
+      other = FactoryBot.create(:user)
+      other_client = WebAuthn::FakeClient.new(WebAuthn.configuration.allowed_origins.first)
+      other_cred = register_passkey(other, client: other_client)
+      challenge = WebAuthn::Credential.options_for_get(
+        allow: [other_cred.external_id],
+        user_verification: "required"
+      ).challenge
+      assertion = passkey_assertion(challenge: challenge, user_handle: other.id.to_s, client: other_client)
+      store_delete_challenge(challenge)
+
+      expect do
+        delete :destroy, params: { passkey_assertion: assertion.to_json }
+      end.not_to(change { user.reload.deleted_at })
+      expect(flash[:alert]).to eq("That passkey couldn't be confirmed. Try again.")
+    end
+
+    it "still refuses admin deletion even with a valid code" do
+      admin = FactoryBot.create(:user, admin: true)
+      register_passkey(admin)
+      code = EmailCode.issue!(admin.email, purpose: "confirm", user: admin)
+
+      sign_in admin
+      AdminAccess.record_passkey!(session, admin)
+
+      expect do
+        delete :destroy, params: { user: { email_code: code } }
+      end.not_to(change { admin.reload.deleted_at })
+      expect(response).to redirect_to(security_path)
     end
   end
 

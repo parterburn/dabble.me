@@ -131,13 +131,18 @@ class RegistrationsController < Devise::RegistrationsController
   end
 
   def destroy
-    if current_password_or_code_valid?(params[:user][:current_password], params[:user][:email_code])
+    case deletion_confirmation_result
+    when :ok
       schedule_user_deletion
       sign_out current_user
       redirect_to root_path, notice: "Your account will be permanently deleted in 1 hour. Sign back in before then to cancel deletion."
+    when :passkey
+      redirect_to delete_account_path, alert: "That passkey couldn't be confirmed. Try again."
+    when :code
+      flash[:show_email_code] = true
+      redirect_to delete_account_path, alert: "That code didn't work. Send a new one and try again."
     else
-      flash[:alert] = current_user.has_password? ? "Incorrect current password." : "That code didn't work. Send a new one and try again."
-      redirect_to delete_account_path
+      redirect_to delete_account_path, alert: "Incorrect current password."
     end
   end
 
@@ -293,7 +298,31 @@ class RegistrationsController < Devise::RegistrationsController
 
   def schedule_user_deletion
     current_user.update_column(:deleted_at, Time.current)
-    DeleteUserJob.set(wait: 1.hour).perform_later(current_user.id, current_user.deleted_at.to_i)
+    DeleteUserJob.set(wait: DeleteUserJob::DELAY).perform_later(current_user.id, current_user.deleted_at.to_i)
+  end
+
+  def deletion_confirmation_result
+    assertion = params[:passkey_assertion].presence
+    if assertion
+      parsed = JSON.parse(assertion)
+      verified = Passkeys::VerificationsController.verify_assertion(
+        session, current_user, parsed, purpose: "delete_account"
+      )
+      return verified ? :ok : :passkey
+    end
+
+    user_input = params.fetch(:user, {})
+    current_password = user_input[:current_password].to_s
+    if current_user.has_password? && current_password.present?
+      return current_user.valid_password?(current_password) ? :ok : :password
+    end
+
+    email_code = user_input[:email_code].presence
+    return EmailCode.confirm(current_user, email_code) ? :ok : :code if email_code
+
+    current_user.has_password? ? :password : :code
+  rescue JSON::ParserError
+    :passkey
   end
 
   def check_captcha

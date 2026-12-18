@@ -17,7 +17,7 @@ Production bug, introduced in #367.
 
 Applies to: `app/controllers/`
 
-`EmailCode` purpose `"confirm"` proves the inbox for an account with no password (`has_password?` is false). The web already ignores it when the account has a password (`current_password_or_code_valid?`). The API has to make the same check before `EmailCode.confirm`, which consumes the code. A bearer token plus that code must not delete the account or register a passkey. A passkey added that way signs in later with no password and no authenticator code, including after the token is revoked. Accounts with a password confirm with the password or with one of their passkeys.
+`EmailCode` purpose `"confirm"` proves the inbox for an account with no password (`has_password?` is false), and on the web `RegistrationsController#destroy` also accepts it (or a verified passkey) as a fallback when deleting an account with a password. Account Security, adding a passkey, and the API still require the password when the account has one: the web's `current_password_or_code_valid?` ignores `email_code` when `has_password?` is true, and the API has to make the same check before `EmailCode.confirm`, which consumes the code. A bearer token plus that code must not delete the account or register a passkey. A passkey added that way signs in later with no password and no authenticator code, including after the token is revoked. Accounts with a password confirm in the API with the password or with one of their passkeys.
 
 # BAD: `EmailCode.confirm(current_user, params[:email_code])` whenever `email_code` is present
 # GOOD: `params[:email_code].present? && !current_user.has_password? && EmailCode.confirm(current_user, params[:email_code])`

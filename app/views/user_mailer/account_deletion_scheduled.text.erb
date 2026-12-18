@@ -1,0 +1,16 @@
+Hey <%= @user.first_name_or_fallback %>,
+
+<% if @entry_count.positive? -%>
+Your Dabble Me account and all <%= pluralize(@entry_count, "journal entry") %> (along with any photos and exports) have been scheduled for permanent deletion in 1 hour.
+<% else -%>
+Your Dabble Me account and all associated data have been scheduled for permanent deletion in 1 hour.
+<% end -%>
+
+You have been signed out of all devices. If you want to keep your account, sign back in within the next hour and the deletion will be cancelled automatically:
+
+<%= @sign_in_url %>
+
+If you didn't request this, sign in right away to cancel it and reply to this email so we can help.
+
+Thanks,
+Dabble Me

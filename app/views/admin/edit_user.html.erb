@@ -105,13 +105,71 @@
           <div class="flex justify-between gap-4"><dt class="text-muted">Joined</dt><dd class="text-primary"><%= @user.created_at&.strftime("%Y-%m-%d") %></dd></div>
           <div class="flex justify-between gap-4"><dt class="text-muted">Last sign-in</dt><dd class="text-primary"><%= @user.last_sign_in_at&.strftime("%Y-%m-%d") || "Never" %></dd></div>
           <div class="flex justify-between gap-4"><dt class="text-muted">Posting address</dt><dd class="truncate text-primary" title="<%= @user.user_key %>@<%= ENV['SMTP_DOMAIN'] %>"><%= @user.user_key %>@<%= ENV['SMTP_DOMAIN'] %></dd></div>
+          <% entry_count = @user.entries.count %>
+          <div class="flex justify-between gap-4"><dt class="text-muted">Entries</dt><dd class="text-primary"><%= number_with_delimiter(entry_count) %></dd></div>
           <div class="flex justify-between gap-4"><dt class="text-muted">Paid</dt><dd class="text-primary"><%= link_to number_to_currency(@user.payments.sum(:amount)), payments_path(user_id: @user.id), class: "text-link" %></dd></div>
           <% ai_usages = @user.ai_usages %>
           <div class="flex justify-between gap-4"><dt class="text-muted">AI reflections</dt><dd class="text-primary"><%= number_with_delimiter(ai_usages.count) %> · <%= ai_cost(ai_usages.sum(:cost_usd)) %></dd></div>
         </dl>
       </div>
+
+      <div class="rounded-xl border border-red-200 bg-surface p-6">
+        <h2 class="font-serif text-2xl text-red-800">Danger zone</h2>
+        <% if @user.admin? %>
+          <p class="mt-2 text-sm text-muted">Admin accounts can only be deleted from the Rails console.</p>
+        <% elsif @user.deletion_pending? %>
+          <p class="mt-2 text-sm text-primary">
+            Scheduled for permanent deletion at
+            <strong class="font-semibold"><%= (@user.deleted_at + DeleteUserJob::DELAY).utc.strftime("%Y-%m-%d %H:%M UTC") %></strong>.
+          </p>
+          <p class="mt-1.5 text-sm text-muted">They were emailed and signed out. Signing back in before then cancels it.</p>
+        <% else %>
+          <p class="mt-2 text-sm text-muted">
+            Schedules this account and all <%= number_with_delimiter(entry_count) %> <%= "entry".pluralize(entry_count) %> for permanent deletion in 1 hour, signs them out everywhere, and emails them how to cancel by signing back in.
+          </p>
+          <button type="button" id="admin-delete-user-open" class="button-danger mt-4">Delete user…</button>
+        <% end %>
+      </div>
     </div>
   </div>
+
+  <% unless @user.admin? || @user.deletion_pending? %>
+    <% pro_cancel_warning = @user.separate_billing_to_cancel %>
+    <dialog id="admin-delete-user-dialog"
+            class="m-auto w-full max-w-lg rounded-xl border border-subtle bg-surface p-0 text-primary shadow-xl backdrop:bg-black/50"
+            aria-labelledby="admin-delete-user-title"
+            data-options-url="<%= delete_options_admin_user_path(@user) %>"
+            data-delete-url="<%= admin_user_path(@user) %>">
+      <div class="p-6 sm:p-8">
+        <h2 id="admin-delete-user-title" class="font-serif text-2xl text-red-800">Delete user and all entries?</h2>
+        <p class="mt-3 text-sm text-primary">
+          This will schedule <strong class="font-semibold break-all"><%= @user.email_in_database %></strong> and all
+          <strong class="font-semibold"><%= number_with_delimiter(entry_count) %> journal <%= "entry".pluralize(entry_count) %></strong>
+          (along with any photos and exports) for permanent deletion in <strong class="font-semibold">1 hour</strong>.
+        </p>
+        <p class="mt-2 text-sm text-muted">
+          They will be signed out of all devices and sent an email letting them know they can sign back in within 1 hour to cancel the deletion.<% if @user.stripe_id.present? %> Any active Stripe subscription will be cancelled when the deletion runs.<% end %>
+        </p>
+
+        <% if pro_cancel_warning %>
+          <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+            <% if pro_cancel_warning[:provider] == "Apple" %>
+              Apple App Store subscriptions can't be cancelled here; the user has to cancel in iOS Settings.
+            <% else %>
+              This user's <strong class="font-semibold"><%= pro_cancel_warning[:provider] %></strong> billing <%= pro_cancel_warning[:certain] ? "must" : "may need to" %> be cancelled separately.
+            <% end %>
+          </div>
+        <% end %>
+
+        <p id="admin-delete-user-error" class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert"></p>
+
+        <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" class="button-secondary" data-close-dialog autofocus>Cancel</button>
+          <button type="button" id="admin-delete-user-confirm" class="button-danger">Confirm with passkey</button>
+        </div>
+      </div>
+    </dialog>
+  <% end %>
 
   <%= render "admin/oauth_connections", user: @user %>
 

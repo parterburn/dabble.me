@@ -7,7 +7,9 @@ class ConfirmationCodesController < ApplicationController
   # POST /users/confirmation_code
   def create
     case EmailCode.send_confirmation(current_user)
-    when :ok then flash[:notice] = "We emailed a code to #{current_user.email}. Enter it below."
+    when :ok
+      flash[:notice] = "We emailed a code to #{current_user.email}. Enter it below."
+      flash[:show_email_code] = true
     when :too_soon then flash[:alert] = 'We just sent a code. Give it a minute to arrive.'
     else flash[:alert] = 'Too many codes. Try again in an hour.'
     end

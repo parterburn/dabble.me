@@ -1,6 +1,10 @@
 class DeleteUserJob < ActiveJob::Base
   queue_as :default
 
+  # Grace period before permanent deletion. Signing back in before it elapses clears
+  # deleted_at and cancels the job.
+  DELAY = 1.hour
+
   # +requested_at+ is the deleted_at (epoch seconds) the deletion was scheduled with. A
   # deletion cancelled by signing back in and asked for again gets a new deleted_at and a job
   # of its own, so this older job must not cut the new hour short. Jobs queued before it was
