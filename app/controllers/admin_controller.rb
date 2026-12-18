@@ -1,9 +1,13 @@
+require "webauthn"
+
 class AdminController < ApplicationController
   before_action :authenticate_user!
   before_action :authenticate_admin!
 
   # Kaminari caps a page at 100 (config/initializers/kaminari_config.rb); the photo grid lifts that.
   PHOTOS_PER_PAGE = 300
+  DELETE_USER_CHALLENGE_KEY = :admin_delete_user_challenge
+  DELETE_USER_CHALLENGE_TTL = 5.minutes
 
   def users
     # Each filter that's filled in narrows the list.
@@ -101,6 +105,68 @@ class AdminController < ApplicationController
     redirect_to edit_admin_user_path(user), notice: "Upgrade email sent to #{user.email}."
   end
 
+  # Issues a fresh, single-use passkey challenge bound to deleting this user.
+  # Even though the admin session already passed the 12-hour passkey check,
+  # deleting a user requires a live passkey tap on top of the popup confirmation.
+  def delete_user_options
+    user = User.find(params[:id])
+    if AdminAccounts.protected?(user)
+      return render json: { errors: ["Admin accounts can only be deleted from the Rails console."] }, status: :forbidden
+    end
+    if user.deletion_pending?
+      return render json: { errors: ["This account is already scheduled for deletion."] }, status: :unprocessable_content
+    end
+
+    credential_ids = current_user.webauthn_credentials.pluck(:external_id)
+    if credential_ids.empty?
+      return render json: { errors: ["Add a passkey to your admin account before deleting a user."] }, status: :forbidden
+    end
+
+    options = ::WebAuthn::Credential.options_for_get(
+      allow: credential_ids,
+      user_verification: "required"
+    )
+    session[DELETE_USER_CHALLENGE_KEY] = {
+      "challenge" => options.challenge,
+      "user_id" => user.id,
+      "issued_at" => Time.current.to_i
+    }
+
+    render json: options
+  end
+
+  # Schedules the user and all of their entries for permanent deletion after
+  # DeleteUserJob::DELAY (same grace period as self-deletion). Signs them out
+  # everywhere so clicking the sign-in link in the email runs a real sign-in
+  # and cancels deletion if they choose to keep the account.
+  def destroy_user
+    user = User.find(params[:id])
+    if AdminAccounts.protected?(user)
+      return render_delete_user_error(user, "Admin accounts can only be deleted from the Rails console.", :forbidden)
+    end
+    if user.deletion_pending?
+      return render_delete_user_error(user, "This account is already scheduled for deletion.", :unprocessable_content)
+    end
+    unless verify_admin_delete_passkey!(user)
+      return render_delete_user_error(user, "That passkey couldn't be confirmed. Try again.", :unprocessable_content)
+    end
+
+    now = Time.current
+    claimed = User.where(id: user.id, deleted_at: nil, admin: false).update_all(deleted_at: now)
+    if claimed != 1
+      return render_delete_user_error(user, "This account is already scheduled for deletion.", :unprocessable_content)
+    end
+
+    user.deleted_at = now
+    DeleteUserJob.set(wait: DeleteUserJob::DELAY).perform_later(user.id, now.to_i)
+    UserMailer.account_deletion_scheduled(user).deliver_later
+    user.sign_out_everywhere!
+
+    flash[:notice] = "Scheduled #{ERB::Util.html_escape(user.email)} and all of their entries for deletion in 1 hour. " \
+                     "They've been emailed and signed out; signing back in before then cancels it."
+    render json: { status: "ok", redirect_url: edit_admin_user_path(user) }
+  end
+
   # Where an admin announces that Dabble Me is closing, moves the date, or
   # calls it off (SiteClosure). The form has its own unsaved record, so a date
   # that is refused never shows up in the banner as if it were the real one.
@@ -189,6 +255,43 @@ class AdminController < ApplicationController
   end
 
   private
+
+  def verify_admin_delete_passkey!(user)
+    stored = session.delete(DELETE_USER_CHALLENGE_KEY)
+    return false unless stored.is_a?(Hash)
+
+    challenge = stored["challenge"]
+    issued_at = stored["issued_at"]
+    return false unless challenge.present? && stored["user_id"] == user.id &&
+                        issued_at.is_a?(Integer) && Time.at(issued_at) > DELETE_USER_CHALLENGE_TTL.ago
+
+    credential_params = params[:credential]
+    return false unless Passkeys::VerificationsController.valid_assertion_shape?(credential_params)
+
+    webauthn_credential = ::WebAuthn::Credential.from_get(credential_params)
+    credential = current_user.webauthn_credentials.find_by(external_id: webauthn_credential.id)
+    return false unless credential
+
+    webauthn_credential.verify(
+      challenge,
+      public_key: credential.public_key,
+      sign_count: credential.sign_count,
+      user_verification: true
+    )
+
+    credential.update!(sign_count: webauthn_credential.sign_count)
+    AdminAccess.record_passkey!(session, current_user)
+    true
+  rescue WebAuthn::Error, ArgumentError, ActionController::ParameterMissing
+    false
+  end
+
+  def render_delete_user_error(user, message, status)
+    respond_to do |format|
+      format.json { render json: { errors: [message] }, status: status }
+      format.any { redirect_to edit_admin_user_path(user), alert: message }
+    end
+  end
 
   # The date typed into the closing form, or nil when it isn't one.
   # Date.iso8601 raises a plain ArgumentError for some input, not Date::Error.

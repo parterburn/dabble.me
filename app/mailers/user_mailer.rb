@@ -191,4 +191,14 @@ class UserMailer < ActionMailer::Base
     email = mail(to: user.cleaned_to_address, subject: "We disconnected #{app_name} from your Dabble Me account")
     email.mailgun_options = { tag: "Security" }
   end
+
+  # Sent when an admin schedules an account for deletion. Uses the same grace
+  # period as self-deletion (DeleteUserJob::DELAY); signing back in cancels it.
+  def account_deletion_scheduled(user)
+    @user = user
+    @entry_count = user.entries.count
+    @sign_in_url = new_user_session_url
+    email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me account is scheduled for deletion")
+    email.mailgun_options = { tag: "Security" }
+  end
 end

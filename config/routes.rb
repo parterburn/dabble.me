@@ -111,6 +111,8 @@ Rails.application.routes.draw do
       get 'admin/users' => 'admin#users', as: 'admin_users'
       get 'admin/users/:id/edit' => 'admin#edit_user', as: 'edit_admin_user'
       patch 'admin/users/:id' => 'admin#update_user', as: 'admin_user'
+      get 'admin/users/:id/delete_options' => 'admin#delete_user_options', as: 'delete_options_admin_user'
+      delete 'admin/users/:id' => 'admin#destroy_user'
       post 'admin/users/:id/password_reset' => 'admin#send_password_reset', as: 'admin_user_password_reset'
       post 'admin/users/:id/upgrade_email' => 'admin#send_upgrade_email', as: 'admin_user_upgrade_email'
       post 'admin/users/:id/ignored_email_images' => 'admin#create_ignored_email_image', as: 'admin_user_ignored_email_images'

@@ -16,15 +16,18 @@
   function getJSON(url) {
     return fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store" })
       .then(function(response) {
-        if (!response.ok) { throw new Error("Request failed: " + response.status); }
-        return response.json();
+        if (response.ok) { return response.json(); }
+        return response.json().catch(function() { return {}; }).then(function(json) {
+          if (json.errors) { throw { status: response.status, errors: json.errors }; }
+          throw new Error("Request failed: " + response.status);
+        });
       });
   }
 
   // Resolves with the parsed body; rejects with { status, errors } on failure.
-  function postJSON(url, body) {
+  function sendJSON(method, url, body) {
     return fetch(url, {
-      method: "POST",
+      method: method,
       credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
@@ -38,6 +41,10 @@
         return json;
       });
     });
+  }
+
+  function postJSON(url, body) {
+    return sendJSON("POST", url, body);
   }
 
   function credentialDescriptors(list) {
@@ -159,14 +166,17 @@
         });
     },
 
-    // Confirms a passkey for the signed-in account (the admin check on
-    // /passkeys/verification/new). Resolves true once the browser is sent on,
-    // false if the prompt was dismissed; rejects with { status, errors } when
-    // the server refused the passkey.
-    // opts.signal  an AbortSignal that cancels the prompt (resolves false)
-    verify: function(opts) {
+    // Prompts for a passkey belonging to the signed-in account and returns the
+    // encoded assertion object, or null if the prompt was dismissed/aborted.
+    // opts.signal   an AbortSignal that cancels the prompt (resolves null)
+    // opts.purpose  optional challenge purpose (e.g. "delete_account")
+    assert: function(opts) {
       opts = opts || {};
-      return getJSON("/passkeys/verification/options")
+      var optionsUrl = "/passkeys/verification/options";
+      if (opts.purpose) {
+        optionsUrl += "?purpose=" + encodeURIComponent(opts.purpose);
+      }
+      return getJSON(optionsUrl)
         .then(function(options) {
           if (opts.signal && opts.signal.aborted) {
             throw new DOMException("Passkey request was cancelled", "AbortError");
@@ -179,7 +189,7 @@
           return navigator.credentials.get(request);
         })
         .then(function(assertion) {
-          return postJSON("/passkeys/verification", {
+          return {
             id: assertion.id,
             rawId: webauthn.bufferEncode(assertion.rawId),
             type: assertion.type,
@@ -189,11 +199,65 @@
               signature: webauthn.bufferEncode(assertion.response.signature),
               userHandle: assertion.response.userHandle ? webauthn.bufferEncode(assertion.response.userHandle) : null
             }
-          });
+          };
+        })
+        .catch(function(err) {
+          if (isCancel(err)) { return null; }
+          throw err;
+        });
+    },
+
+    // Confirms a passkey for the signed-in account (the admin check on
+    // /passkeys/verification/new). Resolves true once the browser is sent on,
+    // false if the prompt was dismissed; rejects with { status, errors } when
+    // the server refused the passkey.
+    // opts.signal  an AbortSignal that cancels the prompt (resolves false)
+    verify: function(opts) {
+      return webauthn.assert(opts)
+        .then(function(payload) {
+          if (!payload) { return null; }
+          return postJSON("/passkeys/verification", payload);
         })
         .then(function(response) {
+          if (!response) { return false; }
           window.location.href = response.redirect_url;
           return true;
+        });
+    },
+
+    // Runs a fresh passkey assertion against +optionsUrl+ and sends the signed
+    // credential to +submitUrl+ (default method: POST). Resolves with the parsed
+    // JSON response on success, or false if the prompt was dismissed/aborted.
+    // Rejects with { status, errors } when the server refuses it.
+    confirmAction: function(optionsUrl, submitUrl, opts) {
+      opts = opts || {};
+      var method = opts.method || "POST";
+      return getJSON(optionsUrl)
+        .then(function(options) {
+          if (opts.signal && opts.signal.aborted) {
+            throw new DOMException("Passkey request was cancelled", "AbortError");
+          }
+          options.challenge = webauthn.bufferDecode(options.challenge);
+          options.allowCredentials = credentialDescriptors(options.allowCredentials || options.allow_credentials);
+          delete options.allow_credentials;
+          var request = { publicKey: options };
+          if (opts.signal) { request.signal = opts.signal; }
+          return navigator.credentials.get(request);
+        })
+        .then(function(assertion) {
+          return sendJSON(method, submitUrl, {
+            credential: {
+              id: assertion.id,
+              rawId: webauthn.bufferEncode(assertion.rawId),
+              type: assertion.type,
+              response: {
+                authenticatorData: webauthn.bufferEncode(assertion.response.authenticatorData),
+                clientDataJSON: webauthn.bufferEncode(assertion.response.clientDataJSON),
+                signature: webauthn.bufferEncode(assertion.response.signature),
+                userHandle: assertion.response.userHandle ? webauthn.bufferEncode(assertion.response.userHandle) : null
+              }
+            }
+          });
         })
         .catch(function(err) {
           if (isCancel(err)) { return false; }

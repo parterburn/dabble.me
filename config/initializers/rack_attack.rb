@@ -371,12 +371,13 @@ class Rack::Attack
     token || "missing:#{req.ip}"
   end
 
-  # Prefer CF-Connecting-IP (real browser behind Cloudflare), then Rails'
-  # trusted-proxy remote_ip. Plain req.ip alone is unsafe here: traffic is
+  # Prefer CF-Connecting-IP only when the request arrived through a verified
+  # Cloudflare edge (req.cloudflare_client_ip), then Rails' trusted-proxy
+  # remote_ip. Plain REMOTE_ADDR is unsafe here: traffic is
   # Client → Cloudflare → Railway → app, so REMOTE_ADDR is often a shared
   # hop; banning that IP 403s the whole site.
   def self.probe_ip(req)
-    cf = req.get_header('HTTP_CF_CONNECTING_IP').to_s.strip.presence
+    cf = req.cloudflare_client_ip
     return cf if cf
 
     ActionDispatch::Request.new(req.env).remote_ip.presence || req.ip
@@ -392,18 +393,21 @@ class Rack::Attack
     { maxretry: PROBE_BAN_MAXRETRY, findtime: PROBE_BAN_FINDTIME, bantime: PROBE_BAN_TIME }
   end
 
-  # Never Allow2Ban a private/loopback/link-local address or a Cloudflare edge
-  # range — those are shared hops, not individual scanners.
+  # Never Allow2Ban a private/loopback/link-local/CGNAT address or a Cloudflare
+  # edge range — those are shared hops, not individual scanners.
+  CGNAT_RANGE = IPAddr.new('100.64.0.0/10').freeze
+
   def self.bannable_probe_ip?(ip)
     return false if ip.blank?
 
     addr = IPAddr.new(ip)
-    return false if addr.loopback? || addr.private? || addr.link_local?
-    return false if cloudflare_edge_ip?(addr)
-
-    true
+    !shared_hop_ip?(addr) && !cloudflare_edge_ip?(addr)
   rescue IPAddr::Error
     false
+  end
+
+  def self.shared_hop_ip?(addr)
+    addr.loopback? || addr.private? || addr.link_local? || CGNAT_RANGE.include?(addr)
   end
 
   def self.cloudflare_edge_ip?(addr)

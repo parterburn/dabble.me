@@ -130,10 +130,10 @@ GEM
     chartkick (5.1.0)
     chronic (0.10.2)
     chunky_png (1.4.0)
-    cloudflare-rails (7.0.0)
-      actionpack (>= 7.2.0, < 8.2.0)
-      activesupport (>= 7.2.0, < 8.2.0)
-      railties (>= 7.2.0, < 8.2.0)
+    cloudflare-rails (8.1.0)
+      actionpack (>= 7.2.0, < 8.3.0)
+      activesupport (>= 7.2.0, < 8.3.0)
+      railties (>= 7.2.0, < 8.3.0)
       zeitwerk (>= 2.5.0)
     combined_time_select (2.0.0)
       rails (>= 5.0.0)
@@ -341,7 +341,6 @@ GEM
     mini_magick (5.3.1)
       logger
     mini_mime (1.1.5)
-    mini_portile2 (2.8.9)
     minitest (5.27.0)
     multi_json (1.15.0)
     multipart-post (2.4.1)
@@ -358,9 +357,6 @@ GEM
       net-protocol
     netrc (0.11.0)
     nio4r (2.7.5)
-    nokogiri (1.19.7)
-      mini_portile2 (~> 2.8.2)
-      racc (~> 1.4)
     nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
@@ -652,7 +648,7 @@ DEPENDENCIES
   carrierwave (~> 3)
   charlock_holmes (~> 0.7.9)
   chartkick (~> 5)
-  cloudflare-rails (~> 7.0)
+  cloudflare-rails (~> 8.1)
   combined_time_select
   connection_pool (~> 3.0)
   csv

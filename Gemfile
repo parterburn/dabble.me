@@ -81,7 +81,7 @@ gem "sentry-ruby"
 gem "sentry-rails"
 gem "sentry-sidekiq"
 gem "rack-attack", ">= 6.7" # Request blocking & throttling
-gem "cloudflare-rails", "~> 7.0"
+gem "cloudflare-rails", "~> 8.1"
 gem "stripe"
 gem "stripe_event"
 gem "reverse_markdown" # text export conversion html->txt

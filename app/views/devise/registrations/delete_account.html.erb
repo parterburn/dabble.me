@@ -45,16 +45,40 @@
       <h2 class="font-serif text-2xl text-red-800">Delete account</h2>
 
       <%= form_for(current_user, as: :user, url: user_registration_path, html: { method: :delete, class: "mt-5 space-y-5" }) do |f| %>
+        <%= hidden_field_tag :passkey_assertion, nil, id: "user_passkey_assertion" %>
+
         <div>
           <%= render "devise/shared/password_or_code", f: f, label: "Type your current password to confirm" %>
         </div>
+
+        <% if current_user.has_password? %>
+          <details class="rounded-lg border border-subtle bg-surface-elevated p-4" <%= "open" if flash[:show_email_code] %>>
+            <summary class="cursor-pointer text-sm font-medium text-primary">Don't have your password? Use a code emailed to you</summary>
+            <div class="mt-4 space-y-2">
+              <%= label_tag "user_email_code", "Code from your email", class: "field-label" %>
+              <div class="flex flex-wrap gap-3">
+                <%= text_field_tag "user[email_code]", nil, id: "user_email_code", autocomplete: "one-time-code", inputmode: "numeric", maxlength: 7, placeholder: "123456", class: "field-input max-w-[12rem] font-mono tracking-widest" %>
+                <button type="submit" class="button-secondary" formaction="<%= confirmation_code_path %>" formmethod="post" formnovalidate>Email me a code</button>
+              </div>
+              <p class="field-help">We'll send a one-time code to <%= current_user.email %> to confirm deleting your account.</p>
+            </div>
+          </details>
+        <% end %>
 
         <label class="flex cursor-pointer items-start gap-3">
           <%= check_box_tag :account_deletion_ack, "1", false, required: true, class: "checkbox mt-1" %>
           <span class="text-primary">I understand my account and <%= pluralize(entry_count, "entry") %> will be permanently deleted.</span>
         </label>
 
-        <%= f.submit "Permanently delete my account", class: "button-danger w-full j-delete-user", data: { confirm: "Last chance: delete this account and #{pluralize(entry_count, 'entry')}? This cannot be undone." } %>
+        <% confirm_message = "Last chance: delete this account and #{pluralize(entry_count, 'entry')}? This cannot be undone." %>
+        <div class="space-y-3">
+          <%= f.submit "Permanently delete my account", class: "button-danger w-full j-delete-user", data: { confirm: confirm_message } %>
+
+          <% if current_user.webauthn_credentials.exists? %>
+            <button type="button" id="delete-with-passkey" class="button-secondary hidden w-full" data-confirm-message="<%= confirm_message %>">Delete with a passkey</button>
+            <p id="delete-passkey-error" class="field-help hidden text-red-700" role="alert"></p>
+          <% end %>
+        </div>
       <% end %>
     </section>
   </div>

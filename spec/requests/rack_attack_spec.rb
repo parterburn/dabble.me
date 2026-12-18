@@ -361,15 +361,19 @@ RSpec.describe 'Rack::Attack', type: :request do
     end
   end
 
-  it 'bans using CF-Connecting-IP when REMOTE_ADDR is a shared proxy hop' do
+  it 'bans using CF-Connecting-IP when arriving through a Cloudflare edge behind a private proxy' do
+    allow(CloudflareRails::Importer).to receive(:cloudflare_ips).and_return([IPAddr.new('173.245.48.0/20')])
+
     with_production_exceptions do
       proxy = '10.0.0.5'
+      edge = '173.245.48.1'
       client = '203.0.113.60'
 
       Rack::Attack::PROBE_BAN_MAXRETRY.times do |index|
         get "/zzz-cf-missing-#{index}",
           env: {
             'REMOTE_ADDR' => proxy,
+            'HTTP_X_FORWARDED_FOR' => "#{client}, #{edge}",
             'HTTP_CF_CONNECTING_IP' => client
           }
         expect(response).to have_http_status(:not_found)
@@ -378,25 +382,52 @@ RSpec.describe 'Rack::Attack', type: :request do
       get '/zzz-cf-missing-final',
         env: {
           'REMOTE_ADDR' => proxy,
+          'HTTP_X_FORWARDED_FOR' => "#{client}, #{edge}",
           'HTTP_CF_CONNECTING_IP' => client
         }
       expect(response).to have_http_status(:forbidden)
 
-      # Same proxy hop, different real client — must stay unblocked.
+      # Same proxy and edge hop, different real client — must stay unblocked.
+      other_client = '203.0.113.61'
       get '/',
         env: {
           'REMOTE_ADDR' => proxy,
-          'HTTP_CF_CONNECTING_IP' => '203.0.113.61'
+          'HTTP_X_FORWARDED_FOR' => "#{other_client}, #{edge}",
+          'HTTP_CF_CONNECTING_IP' => other_client
         }
       expect(response).not_to have_http_status(:forbidden)
     end
   end
 
-  it 'does not ban when only a private REMOTE_ADDR is visible' do
+  it 'ignores spoofed CF-Connecting-IP when the request did not arrive through Cloudflare' do
     with_production_exceptions do
-      (Rack::Attack::PROBE_BAN_MAXRETRY + 1).times do |index|
-        get "/zzz-private-missing-#{index}", env: { 'REMOTE_ADDR' => '10.0.0.8' }
-        expect(response).not_to have_http_status(:forbidden)
+      attacker = '203.0.113.70'
+      victim = '198.51.100.10'
+
+      Rack::Attack::PROBE_BAN_MAXRETRY.times do |index|
+        get "/zzz-spoof-missing-#{index}",
+          env: {
+            'REMOTE_ADDR' => attacker,
+            'HTTP_CF_CONNECTING_IP' => victim
+          }
+        expect(response).to have_http_status(:not_found)
+      end
+
+      get '/zzz-spoof-missing-final', env: { 'REMOTE_ADDR' => attacker }
+      expect(response).to have_http_status(:forbidden)
+
+      get '/', env: { 'REMOTE_ADDR' => victim }
+      expect(response).not_to have_http_status(:forbidden)
+    end
+  end
+
+  it 'does not ban when only a private or CGNAT REMOTE_ADDR is visible' do
+    with_production_exceptions do
+      ['10.0.0.8', '100.64.0.10'].each do |shared_ip|
+        (Rack::Attack::PROBE_BAN_MAXRETRY + 1).times do |index|
+          get "/zzz-private-missing-#{shared_ip}-#{index}", env: { 'REMOTE_ADDR' => shared_ip }
+          expect(response).not_to have_http_status(:forbidden)
+        end
       end
     end
   end
