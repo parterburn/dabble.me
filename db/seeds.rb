@@ -23,7 +23,7 @@ end
 
 (1..30).each do |i|
   paid_user.entries.create!(
-    date: Faker::Date.backward(days: i),
+    date: i.days.ago.beginning_of_day,
     body: ActionController::Base.helpers.simple_format(Faker::Hipster.paragraphs(number: 3).join("\n\n")),
     inspiration_id: 1
   )
@@ -36,7 +36,7 @@ free_user.save
 
 (1..30).each do |i|
   free_user.entries.create!(
-    date: Faker::Date.backward(days: i),
+    date: i.days.ago.beginning_of_day,
     body: ActionController::Base.helpers.simple_format(Faker::Hipster.paragraphs(number: 3).join("\n\n")),
     inspiration_id: 1
   )
@@ -49,7 +49,7 @@ admin_user.save
 
 (1..100).each do |i|
   admin_user.entries.create!(
-    date: Faker::Date.backward(days: i),
+    date: i.days.ago.beginning_of_day,
     body: ActionController::Base.helpers.simple_format(Faker::Hipster.paragraphs(number: 3).join("\n\n")),
     inspiration_id: 1
   )
