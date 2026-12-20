@@ -44,11 +44,11 @@ I write far more now. I often speak my entries instead of typing, and photos tak
 
 A small delight is the Home Screen widget: it shows what I wrote on this date in past years.
 
-You can also share a Timehop-style photo from a past entry with its date stamped on it with the family & friends you made the memory with.
+You can also turn a photo from a past entry into a dated, Timehop-style card and share it with the people who were there.
 
 ## ✨ AI Assistance
 
-You can now [connect your journal to an AI assistant like Claude or ChatGPT](https://dabble.me/mcp-server) and ask it things in plain words.
+With PRO, you can now choose to [connect your journal to an AI assistant like Claude or ChatGPT](https://dabble.me/mcp-server) and ask it things in plain words.
 
 If you connect yours, try this first: **"Make a private Spotify Wrapped of my 2026 journal; use lots of photos."**
 
@@ -58,10 +58,10 @@ You can now [export your whole journal]({{export_url}}): every entry and photo i
 
 ## ➕ Other updates
 
-- **Sign in with a passkey.** Use Face ID, Touch ID, or your device's own unlock instead of a password. There's nothing to guess, phish, or leak, so it's the safest way into your journal. **[Add a passkey]({{security_url}})**; it takes a minute.
+- **Sign in with a passkey.** Use Face ID, Touch ID, or your device's own unlock instead of a password. There's no password to remember or type, and passkeys are resistant to phishing. **[Add a passkey]({{security_url}})**; it takes a minute.
 - **A fresh look.** A new logo, a cleaner design, and a site that's easier to find your way around.
 - **A new address for sending entries.** If the email address you send entries to ever gets out, you can swap it for a new one in Settings.
-- **Day One import.** Users can now bring their Day One journal over, photos included.
+- **Day One import.** PRO members can now bring their Day One journal over, photos included.
 - **Work behind the scenes.** I moved Dabble Me onto updated infrastructure and added new security measures to protect your entries.
 
 {{#rewind_free,whats_new_free}}
