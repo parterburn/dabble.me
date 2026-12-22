@@ -107,7 +107,7 @@
         <li class="flex gap-4">
           <span class="font-serif text-2xl text-accent leading-none">1</span>
           <span><strong class="text-primary">Create your account and upgrade to PRO.</strong>
-            Importing is a PRO feature ($4/month or $40/year). Starting free lets you look around first.</span>
+            Importing is a PRO feature (<%= ApplicationHelper.pro_prices %>). Starting free lets you look around first.</span>
         </li>
         <li class="flex gap-4">
           <span class="font-serif text-2xl text-accent leading-none">2</span>
@@ -176,7 +176,7 @@ Entry text starts two line-breaks after the date.</pre>
       <h2 class="font-serif text-3xl text-primary">Free to start, PRO for the full journal</h2>
       <p class="mt-4 text-muted leading-relaxed">
         The free plan ($0, no time limit) includes email prompts every other Sunday, reply-by-email journaling, reading your entries
-        online, past entries in your emails, and export. PRO ($4/month or $40/year) adds a custom email schedule, photo attachments,
+        online, past entries in your emails, and export. PRO (<%= ApplicationHelper.pro_prices %>) adds a custom email schedule, photo attachments,
         calendar view and search, tagging, the web editor, insights, importing, and an optional connector for ChatGPT and Claude.
         See the <a href="<%= subscribe_path %>" class="text-accent hover:text-primary underline">full pricing</a>.
       </p>

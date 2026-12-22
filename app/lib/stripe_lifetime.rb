@@ -33,15 +33,17 @@ module StripeLifetime
   end
 
   # "$99", "$149.50": the Stripe price's amount, so the pages follow whatever the price is set
-  # to in Stripe. Cached for an hour; nil when unset or when Stripe can't be asked.
+  # to in Stripe. Cached for an hour; nil when unset or when Stripe can't be asked. A failure is
+  # cached for a minute, so the homepage doesn't wait on Stripe for every visitor during an outage.
   def display_price
     return nil unless price_id
 
-    cents = Rails.cache.fetch(["stripe_lifetime_price", price_id], expires_in: 1.hour, skip_nil: true) do
+    cents = Rails.cache.fetch(["stripe_lifetime_price", price_id], expires_in: 1.hour) do |_key, options|
       Stripe::Price.retrieve(price_id, api_key: ENV.fetch("STRIPE_API_KEY", nil)).unit_amount
     rescue Stripe::StripeError => e
       Sentry.capture_exception(e, level: :warning, extra: { context: "StripeLifetime.display_price" })
-      nil
+      options.expires_in = 1.minute
+      0
     end
     return nil unless cents.to_i.positive?
 

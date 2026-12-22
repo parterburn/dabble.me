@@ -529,6 +529,14 @@ pro_features = [
           <span class="text-muted">/month or $40/year</span>
         </p>
         <p class="text-sm text-subtle">Easy to keep going. Yearly gets you 2 months free.</p>
+        <% if (lifetime = StripeLifetime.display_price) %>
+          <!-- Lifetime: one payment, at the Stripe price (StripeLifetime). -->
+          <p class="mt-4 pt-4 border-t border-subtle">
+            <span class="font-serif text-2xl text-primary"><%= lifetime %></span>
+            <span class="text-muted">once, no subscription</span>
+          </p>
+          <p class="text-sm text-subtle">PRO for life. Pay one time and it never renews.</p>
+        <% end %>
 
         <ul class="mt-6 space-y-3">
           <% pro_features.each do |feature| %>
