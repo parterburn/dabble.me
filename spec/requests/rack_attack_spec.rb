@@ -421,6 +421,56 @@ RSpec.describe 'Rack::Attack', type: :request do
     end
   end
 
+  it "never bans a shared hop that forwarded for a client further left in the chain" do
+    allow(CloudflareRails::Importer).to receive(:cloudflare_ips).and_return([IPAddr.new("173.245.48.0/20")])
+
+    with_production_exceptions do
+      proxy = "10.0.0.5"
+      edge = "173.245.48.1"
+      # A public hop between Cloudflare and the app: the nearest untrusted address, shared by
+      # every visitor routed through it, so Cloudflare can't be verified as the nearest hop.
+      shared_hop = "203.0.113.250"
+      scanner = "203.0.113.80"
+      monitor = "198.51.100.20"
+
+      (Rack::Attack::PROBE_BAN_MAXRETRY + 1).times do |index|
+        get "/zzz-shared-hop-missing-#{index}",
+          env: {
+            "REMOTE_ADDR" => proxy,
+            "HTTP_X_FORWARDED_FOR" => "#{scanner}, #{edge}, #{shared_hop}",
+            "HTTP_CF_CONNECTING_IP" => scanner
+          }
+        expect(response).to have_http_status(:not_found)
+      end
+
+      get "/",
+        env: {
+          "REMOTE_ADDR" => proxy,
+          "HTTP_X_FORWARDED_FOR" => "#{monitor}, #{edge}, #{shared_hop}",
+          "HTTP_CF_CONNECTING_IP" => monitor
+        }
+      expect(response).not_to have_http_status(:forbidden)
+    end
+  end
+
+  it "still bans the client a private proxy forwarded for" do
+    with_production_exceptions do
+      client = "203.0.113.90"
+      env = { "REMOTE_ADDR" => "10.0.0.5", "HTTP_X_FORWARDED_FOR" => "#{client}, 10.0.0.4" }
+
+      Rack::Attack::PROBE_BAN_MAXRETRY.times do |index|
+        get "/zzz-forwarded-missing-#{index}", env: env
+        expect(response).to have_http_status(:not_found)
+      end
+
+      get "/zzz-forwarded-missing-final", env: env
+      expect(response).to have_http_status(:forbidden)
+
+      get "/", env: { "REMOTE_ADDR" => "10.0.0.5", "HTTP_X_FORWARDED_FOR" => "203.0.113.91, 10.0.0.4" }
+      expect(response).not_to have_http_status(:forbidden)
+    end
+  end
+
   it 'does not ban when only a private or CGNAT REMOTE_ADDR is visible' do
     with_production_exceptions do
       ['10.0.0.8', '100.64.0.10'].each do |shared_ip|
