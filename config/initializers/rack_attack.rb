@@ -430,7 +430,8 @@ class Rack::Attack
     remote_addr = req.get_header("REMOTE_ADDR")
     hops = forwarded_addresses(req).drop(1)
     cloudflare_hops = hops.count { |hop| cloudflare_edge_ip?(IPAddr.new(hop)) }
-    Rails.logger.info(
+    # Production logs at :warn, so an info line would never show.
+    Rails.logger.warn(
       "[Rack::Attack] not banning shared hop #{ip}: remote_addr=#{remote_addr} " \
       "forwarded_hops=#{hops * ','} cloudflare_hops=#{cloudflare_hops}"
     )
