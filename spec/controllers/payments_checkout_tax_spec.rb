@@ -28,10 +28,12 @@ end
 
 RSpec.describe PaymentsController, type: :controller do
   let(:user) { create(:user, plan: "PRO Monthly PayHere").tap { |u| u.update!(stripe_id: "cus_123") } }
+  let(:charge) { double(id: "ch_life", refunded: false, amount_refunded: 0, disputed: false) }
 
   before do
     sign_in user
     allow(Stripe::Price).to receive(:retrieve).with("price_life", api_key: anything).and_return(double(unit_amount: 9900))
+    allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(double(latest_charge: charge))
   end
 
   around do |example|
@@ -69,7 +71,8 @@ RSpec.describe PaymentsController, type: :controller do
   it "keeps Lifetime when an old subscription checkout's success page is visited" do
     user.update!(plan: "PRO Forever PayHere")
     session = OpenStruct.new(id: "cs_old", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
-                             customer: "cus_123", amount_total: 3600)
+                             customer: "cus_123", amount_total: 3600, subscription: "sub_old")
+    allow(Stripe::Subscription).to receive(:retrieve).with("sub_old").and_return(double(status: "active"))
     allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_old").and_return(session)
     get :success, params: { session_id: "cs_old" }
     expect(user.reload.plan).to eq("PRO Forever PayHere")
@@ -80,7 +83,7 @@ RSpec.describe PaymentsController, type: :controller do
     allow(Stripe::Subscription).to receive(:list).and_return(double(data: []))
     session = Stripe::Checkout::Session.construct_from(
       id: "cs_life", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
-      customer: "cus_life", invoice: "in_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
+      customer: "cus_life", invoice: "in_life", payment_intent: "pi_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
     )
     allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_life").and_return(session)
     get :success, params: { session_id: "cs_life" }
@@ -96,7 +99,7 @@ RSpec.describe PaymentsController, type: :controller do
     allow(Stripe::Subscription).to receive(:list).and_return(double(data: []))
     session = Stripe::Checkout::Session.construct_from(
       id: "cs_life", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
-      customer: "cus_life", invoice: "in_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
+      customer: "cus_life", invoice: "in_life", payment_intent: "pi_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
     )
     allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_life").and_return(session)
 
@@ -104,5 +107,20 @@ RSpec.describe PaymentsController, type: :controller do
     expect(user.reload.plan).to eq("PRO Forever PayHere")
     expect(response).to redirect_to(settings_path)
     expect(flash[:notice]).to include("Lifetime").and include("cancel it on your iPhone")
+  end
+
+  it "doesn't give a refunded Lifetime back when the success link is opened again" do
+    user.update!(plan: "Free")
+    allow(charge).to receive_messages(refunded: true, amount_refunded: 9900)
+    session = Stripe::Checkout::Session.construct_from(
+      id: "cs_life", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
+      customer: "cus_life", invoice: "in_life", payment_intent: "pi_life", amount_total: 9900, metadata: { dabble_plan: "lifetime" }
+    )
+    allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_life").and_return(session)
+
+    get :success, params: { session_id: "cs_life" }
+    expect(user.reload.plan).to eq("Free")
+    expect(response).to redirect_to(settings_path)
+    expect(flash[:notice]).to include("refunded or disputed")
   end
 end

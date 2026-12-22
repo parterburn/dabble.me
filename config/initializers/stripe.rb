@@ -1,6 +1,8 @@
 Stripe.api_key = ENV["STRIPE_API_KEY"]
 StripeEvent.signing_secret = ENV["STRIPE_SIGNING_SECRET"]
 
+# Each event subscribed to below must also be turned on for the endpoint (/stripe_events) in
+# Stripe: Developers > Webhooks. Stripe sends only the events selected there.
 StripeEvent.configure do |events|
   events.subscribe "checkout.session.completed" do |event|
     session = event.data.object
@@ -21,6 +23,13 @@ StripeEvent.configure do |events|
   # Lifetime paid by a method that clears after checkout.
   events.subscribe "checkout.session.async_payment_succeeded" do |event|
     StripeLifetime.fulfill!(event.data.object)
+  end
+
+  # Lifetime ends when its payment is refunded in full or disputed, and comes back if the dispute
+  # is won. (An inquiry sends dispute.created but takes no money; funds_withdrawn follows if it
+  # turns into a chargeback.) Subscription payments are left alone.
+  %w[charge.refunded charge.dispute.created charge.dispute.funds_withdrawn charge.dispute.closed].each do |type|
+    events.subscribe(type) { |event| StripeLifetime::Returns.payment_changed!(event.data.object.payment_intent) }
   end
 
   events.subscribe "invoice.payment_succeeded" do |event|

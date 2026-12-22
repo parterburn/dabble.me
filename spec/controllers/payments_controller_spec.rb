@@ -768,14 +768,29 @@ RSpec.describe PaymentsController, type: :controller do
         payment_status: 'paid',
         client_reference_id: user.id.to_s,
         customer: 'cus_test_paid',
-        amount_total: 3600
+        amount_total: 3600,
+        subscription: 'sub_test_paid'
       )
+      allow(Stripe::Subscription).to receive(:retrieve).with('sub_test_paid').and_return(double(status: 'active'))
       allow(Stripe::Checkout::Session).to receive(:retrieve).with('cs_test_paid').and_return(paid_session)
 
       get :success, params: { session_id: 'cs_test_paid' }
 
       expect(user.reload.plan).to eq('PRO Yearly PayHere')
       expect(user.stripe_id).to eq('cus_test_paid')
+    end
+
+    it "does not bring PRO back from an old success link once the subscription has ended" do
+      sign_in user
+      old_session = OpenStruct.new(id: "cs_test_old", status: "complete", payment_status: "paid", client_reference_id: user.id.to_s,
+                                   customer: "cus_test_old", amount_total: 4000, subscription: "sub_test_old")
+      allow(Stripe::Checkout::Session).to receive(:retrieve).with("cs_test_old").and_return(old_session)
+      allow(Stripe::Subscription).to receive(:retrieve).with("sub_test_old").and_return(double(status: "canceled"))
+
+      get :success, params: { session_id: "cs_test_old" }
+
+      expect(response).to redirect_to(root_path)
+      expect(user.reload.plan).to eq("Free")
     end
   end
 end
