@@ -88,9 +88,6 @@ module StripeLifetime
 
     user = User.find_by(id: session.client_reference_id.to_s)
     return nil unless user
-    # Asked before the account's lock: Stripe is a network call. When it fails this raises, and
-    # the webhook is redelivered.
-    return user unless Returns.payment_state(session) == :kept
 
     was_free, bought_twice = settle(user, session)
     UserMailer.lifetime_bought_twice(user).deliver_later if bought_twice
@@ -106,8 +103,13 @@ module StripeLifetime
 
   # Records the payment and grants Lifetime unless the account already has it from the web.
   # Returns [was_free (nil when nothing was granted), whether Apple Lifetime was replaced].
+  # Stripe is asked inside the lock, as in Returns.payment_changed!, so a refund handled while
+  # this waited isn't overwritten with an older answer. If Stripe can't be asked this raises, and
+  # the webhook is redelivered.
   def settle(user, session)
     user.with_lock do
+      next [nil, false] unless Returns.grantable?(session)
+
       Ledger.record(user, session)
       # Lifetime bought in the app as well (say, with this checkout left open): the web purchase
       # takes over, since Apple can refund or revoke its own and that would end PRO.

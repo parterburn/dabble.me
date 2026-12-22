@@ -19,14 +19,14 @@ module StripeLifetime
         p.date = Time.current
         p.comments = "#{COMMENT}#{session.customer_details&.email.presence || user.email}"
       end
-      return unless returned?(payment)
+      return unless noted?(payment)
 
       payment.update!(amount: amount, comments: payment.comments.delete_suffix(RETURNED_NOTE))
     end
 
     def mark_returned(session)
       payment = Payment.find_by(stripe_invoice_id: key(session))
-      return if payment.nil? || returned?(payment)
+      return if payment.nil? || noted?(payment)
 
       payment.update!(amount: 0, comments: "#{payment.comments}#{RETURNED_NOTE}")
     end
@@ -36,8 +36,13 @@ module StripeLifetime
       user.payments.where("amount > 0 AND comments LIKE ?", "#{COMMENT}%").exists?
     end
 
-    def returned?(payment)
-      payment.comments.to_s.end_with?(RETURNED_NOTE)
+    # Whether the session's payment was marked returned.
+    def returned?(session)
+      noted?(Payment.find_by(stripe_invoice_id: key(session)))
+    end
+
+    def noted?(payment)
+      payment&.comments.to_s.end_with?(RETURNED_NOTE)
     end
 
     def key(session)

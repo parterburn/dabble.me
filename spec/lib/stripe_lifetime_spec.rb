@@ -198,6 +198,33 @@ RSpec.describe StripeLifetime do
         expect(user.payments.sole).to have_attributes(amount: 99, comments: "Stripe Lifetime from #{user.email}")
       end
 
+      it "gives Lifetime back after a won dispute on a payment that was partly refunded before" do
+        refund!(2000)
+        dispute!("needs_response")
+        deliver("charge.dispute.created", dispute)
+        expect(user.reload.plan).to eq("Free")
+
+        dispute!("won")
+        deliver("charge.dispute.closed", dispute)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+        expect(user.payments.sole.amount).to eq(99)
+      end
+
+      it "asks Stripe under the account's lock, so a refund handled meanwhile isn't overwritten" do
+        # The refund webhook finishes just before this fulfillment gets the lock.
+        allow(User).to receive(:find_by).and_wrap_original do |find, *args|
+          find.call(*args).tap do |found|
+            allow(User).to receive(:find_by).and_call_original
+            refund!
+            deliver("charge.refunded", refunded_charge)
+            expect(found.class.find(found.id).plan).to eq("Free")
+          end
+        end
+        described_class.fulfill!(session)
+        expect(user.reload.plan).to eq("Free")
+        expect(user.payments.sole.amount).to eq(0)
+      end
+
       it "leaves Lifetime off when the dispute is lost" do
         dispute!("lost")
         deliver("charge.dispute.closed", dispute)

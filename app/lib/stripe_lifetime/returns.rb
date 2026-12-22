@@ -26,41 +26,61 @@ module StripeLifetime
       charge.disputed && Stripe::Dispute.list(charge: charge.id).data.any? { |d| HARMLESS_DISPUTES.exclude?(d.status) }
     end
 
-    # A refund or dispute webhook for any payment on the Stripe account. For a Lifetime payment,
-    # brings the account in line with where the money is now (asked of Stripe, not read from the
-    # event, so late or repeated events do no harm): Lifetime ends once the money is gone, and stays
-    # after a partial refund. dispute_closed: true also gives it back when the dispute was won.
-    def payment_changed!(payment_intent, dispute_closed: false)
-      return if payment_intent.blank?
-
-      session = Stripe::Checkout::Session.list(payment_intent: StripeLifetime.stripe_id(payment_intent), limit: 1).data.first
-      return unless session && StripeLifetime.paid_lifetime_session?(session)
-
+    # Whether a paid session may (still) grant Lifetime: its money is all ours. After a partial
+    # refund only a dispute that was then won gives back the Lifetime it had ended.
+    def grantable?(session)
       case payment_state(session)
-      when :returned then revoke!(session)
-      when :kept then StripeLifetime.fulfill!(session) if dispute_closed
+      when :kept then true
+      when :partly_refunded then Ledger.returned?(session)
+      else false
       end
     end
 
-    # Takes back the Lifetime a returned payment bought. The account goes to whatever else it still
-    # has (an App Store purchase, a Stripe subscription Lifetime had set to end, a gifted year),
-    # else Free. Its Payment drops to $0, so it counts neither as revenue nor, in
-    # UserDowngradeExpiredWorker, as a recent payment for that older subscription.
-    def revoke!(session)
-      Ledger.mark_returned(session)
+    # A refund or dispute webhook for any payment on the Stripe account. For a Lifetime payment,
+    # brings the account in line with where the money is now (asked of Stripe, not read from the
+    # event, so late or repeated events do no harm): Lifetime ends once the money is gone, stays
+    # after a partial refund, and comes back when the dispute that ended it is won.
+    def payment_changed!(payment_intent)
+      session = lifetime_session(payment_intent)
+      return unless session
+
       user = User.find_by(id: session.client_reference_id.to_s)
-      return unless user && user.plan == PLAN
+      return reconcile!(user, session) if user
 
-      # Asked before the lock; raises when Stripe can't say, so the webhook is redelivered.
-      fallback = plan_without_lifetime(user)
-      revoked = user.with_lock do
-        # Not when it was paid for twice and only one payment went back.
-        next false if user.plan != PLAN || Ledger.paid?(user)
+      # A deleted account has only its Payment left to correct.
+      Ledger.mark_returned(session) if payment_state(session) == :returned
+    end
 
-        user.plan = fallback
-        user.save!(validate: false)
+    # The paid Lifetime Checkout Session a payment came from, or nil for any other payment.
+    def lifetime_session(payment_intent)
+      return nil if payment_intent.blank?
+
+      Stripe::Checkout::Session.list(payment_intent: StripeLifetime.stripe_id(payment_intent), limit: 1).data
+                               .find { |session| StripeLifetime.paid_lifetime_session?(session) }
+    end
+
+    # Stripe is asked inside the lock (see StripeLifetime.settle); if it can't be, this raises and
+    # the webhook is redelivered.
+    def reconcile!(user, session)
+      returned, revoked = user.with_lock do
+        payment_state(session) == :returned ? [true, revoke(user, session)] : [false, false]
       end
       UserMailer.downgraded(user, lifetime: true).deliver_later if revoked && user.is_free?
+      StripeLifetime.fulfill!(session) if !returned && Ledger.returned?(session)
+    end
+
+    # Takes back the Lifetime a returned payment bought; returns whether it did. The account goes
+    # to whatever else it still has (an App Store purchase, a Stripe subscription Lifetime had set
+    # to end, a gifted year), else Free. Its Payment drops to $0, so it counts neither as revenue
+    # nor, in UserDowngradeExpiredWorker, as a recent payment for that older subscription. Call
+    # inside the account's lock.
+    def revoke(user, session)
+      Ledger.mark_returned(session)
+      # Not when it was paid for twice and only one payment went back.
+      return false if user.plan != PLAN || Ledger.paid?(user)
+
+      user.plan = plan_without_lifetime(user)
+      user.save!(validate: false)
     end
 
     def plan_without_lifetime(user)
