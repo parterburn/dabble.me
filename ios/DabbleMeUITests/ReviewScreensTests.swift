@@ -27,7 +27,10 @@ final class ReviewScreensTests: XCTestCase {
 
         let app = XCUIApplication()
         app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
-                               "-DabbleDebugCalendar", "2", "-DabbleDebugDictation", "YES"]
+                               "-DabbleDebugCalendar", "2", "-DabbleDebugDictation", "YES",
+                               // The app's own Theme setting: on GitHub's simulators the device
+                               // appearance above doesn't take, and both sets came out light.
+                               "-appTheme", appearance == .dark ? "night" : "day"]
         app.launch()
 
         func shot(_ name: String) {
