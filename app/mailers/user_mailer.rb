@@ -45,11 +45,13 @@ class UserMailer < ActionMailer::Base
   end
 
   # gift: true when the year of PRO that ended was a gift (Gift), not a subscription; trial: true
-  # for a sign-up's two-week trial (ProTrial) that ended without its reminder going out.
-  def downgraded(user, gift: false, trial: false)
+  # for a sign-up's two-week trial (ProTrial) that ended without its reminder going out;
+  # lifetime: true when a Lifetime payment was refunded or disputed (StripeLifetime).
+  def downgraded(user, gift: false, trial: false, lifetime: false)
     @user = user
     @gift = gift
     @trial = trial
+    @lifetime = lifetime
     @user.increment!(:emails_sent)
     subject = 'Account Downgraded'
     subject = 'Your Dabble Me PRO trial has ended' if trial

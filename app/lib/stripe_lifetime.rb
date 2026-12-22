@@ -13,6 +13,10 @@
 # A Stripe subscription the account still has is set to end with its paid period (no refund,
 # no further charge). An App Store subscription can't be cancelled from here: the success page
 # and the app's Plan page ask the person to cancel it in iOS Settings.
+#
+# A Checkout Session stays "complete" and "paid" after its money goes back, so fulfill! also asks
+# Stripe about the charge, and never grants Lifetime for one that was refunded or lost to a
+# dispute. StripeLifetime::Returns does that check and handles the refund and dispute webhooks.
 module StripeLifetime
   PLAN = "PRO Forever PayHere"
   METADATA_PLAN = "lifetime"
@@ -76,12 +80,17 @@ module StripeLifetime
   end
 
   # Grants Lifetime for a paid Lifetime Checkout Session. Returns the account, or nil when the
-  # session isn't a paid Lifetime purchase or names no account.
+  # session isn't a paid Lifetime purchase or names no account. An account whose payment was
+  # refunded (even in part) or disputed is returned as it is: nothing is granted, so opening an
+  # old success link again doesn't bring Lifetime back.
   def fulfill!(session)
     return nil unless paid_lifetime_session?(session)
 
     user = User.find_by(id: session.client_reference_id.to_s)
     return nil unless user
+    # Asked before the account's lock: Stripe is a network call. When it fails this raises, and
+    # the webhook is redelivered.
+    return user unless Returns.payment_state(session) == :kept
 
     was_free, bought_twice = settle(user, session)
     UserMailer.lifetime_bought_twice(user).deliver_later if bought_twice
@@ -99,7 +108,7 @@ module StripeLifetime
   # Returns [was_free (nil when nothing was granted), whether Apple Lifetime was replaced].
   def settle(user, session)
     user.with_lock do
-      record_payment(user, session)
+      Ledger.record(user, session)
       # Lifetime bought in the app as well (say, with this checkout left open): the web purchase
       # takes over, since Apple can refund or revoke its own and that would end PRO.
       bought_twice = AppStore::Entitlement.apple_plan?(user) && user.lifetime_pro?
@@ -130,15 +139,9 @@ module StripeLifetime
     was_free
   end
 
-  def record_payment(user, session)
-    key = session.invoice.presence || session.payment_intent.presence || session.id
-    key = key.id if key.respond_to?(:id)
-    Payment.create_or_find_by!(stripe_invoice_id: key.to_s) do |p|
-      p.user = user
-      p.amount = session.amount_total.to_i / 100.0
-      p.date = Time.current
-      p.comments = "Stripe Lifetime from #{session.customer_details&.email.presence || user.email}"
-    end
+  # The ID of a Stripe reference, expanded or not.
+  def stripe_id(reference)
+    (reference.respond_to?(:id) ? reference.id : reference).to_s
   end
 
   # Ends the account's Stripe subscriptions now that it has Lifetime: a paid-up one at the end of

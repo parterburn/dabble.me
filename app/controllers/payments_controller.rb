@@ -182,7 +182,7 @@ class PaymentsController < ApplicationController
       mine = session.present? && session.client_reference_id.present? && session.client_reference_id.to_s == current_user.id.to_s
       if mine && StripeLifetime.lifetime_session?(session)
         return lifetime_success(session)
-      elsif paid && mine && session.try(:mode) != 'payment'
+      elsif paid && mine && session.try(:mode) != 'payment' && subscription_running?(session)
         plan = session.amount_total.to_i > 1000 ? 'PRO Yearly PayHere' : 'PRO Monthly PayHere'
         # Under the account lock (it reloads the row), so a Lifetime purchase that committed
         # while Stripe was asked isn't overwritten by this plan.
@@ -289,10 +289,20 @@ class PaymentsController < ApplicationController
     "PayPal" => "https://www.paypal.com/myaccount/autopay/"
   }.freeze
 
+  # Whether the subscription a Checkout Session started still runs. The session stays "complete"
+  # and "paid" after it's cancelled, so an old success link would otherwise bring PRO back.
+  def subscription_running?(session)
+    session.subscription.present? && %w[active trialing].include?(Stripe::Subscription.retrieve(session.subscription).status)
+  end
+
   def lifetime_success(session)
     legacy = current_user.plan_type_unlinked if current_user.is_pro?
     user = StripeLifetime.fulfill!(session)
-    unless user&.lifetime_pro?
+    if user && !user.lifetime_pro?
+      # An old success link, opened after the money went back (StripeLifetime::Returns).
+      return redirect_to(settings_path, notice: "That Lifetime payment was refunded or disputed, so it no longer includes PRO. Questions? Email hello@#{ENV['MAIN_DOMAIN']}.")
+    end
+    unless user
       # Not paid yet (a slower payment method): the webhook grants it once Stripe has the money.
       return redirect_to(settings_path, notice: "Thanks! PRO Lifetime turns on as soon as your payment clears.")
     end

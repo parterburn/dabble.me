@@ -17,8 +17,21 @@ RSpec.describe StripeLifetime do
     }.merge(overrides))
   end
 
+  let(:charge) { double(id: "ch_life", refunded: false, amount_refunded: 0, disputed: false) }
+
   before do
     allow(Stripe::Subscription).to receive(:list).and_return(double(data: []))
+    allow(Stripe::PaymentIntent).to receive(:retrieve).with({ id: "pi_life", expand: ["latest_charge"] })
+                                                      .and_return(double(latest_charge: charge))
+  end
+
+  def refund!(cents = 9900)
+    allow(charge).to receive_messages(refunded: cents == 9900, amount_refunded: cents)
+  end
+
+  def dispute!(status)
+    allow(charge).to receive(:disputed).and_return(true)
+    allow(Stripe::Dispute).to receive(:list).with(charge: "ch_life").and_return(double(data: [double(status: status)]))
   end
 
   describe ".fulfill!" do
@@ -138,6 +151,108 @@ RSpec.describe StripeLifetime do
     it "grants Lifetime from checkout.session.completed" do
       deliver("checkout.session.completed", session.to_hash)
       expect(user.reload.plan).to eq("PRO Forever PayHere")
+    end
+
+    context "when a Lifetime payment is refunded or disputed" do
+      before do
+        described_class.fulfill!(session)
+        allow(Stripe::Checkout::Session).to receive(:list).with(payment_intent: "pi_life", limit: 1)
+                                                          .and_return(double(data: [session]))
+      end
+
+      let(:refunded_charge) { { id: "ch_life", object: "charge", payment_intent: "pi_life" } }
+      let(:dispute) { { id: "du_life", object: "dispute", charge: "ch_life", payment_intent: "pi_life" } }
+
+      it "ends Lifetime on a full refund, and the old session never brings it back" do
+        refund!
+        expect { deliver("charge.refunded", refunded_charge) }
+          .to have_enqueued_mail(UserMailer, :downgraded).with(user, lifetime: true)
+        expect(user.reload.plan).to eq("Free")
+        expect(user.payments.sole).to have_attributes(amount: 0, comments: end_with("(refunded or disputed)"))
+
+        described_class.fulfill!(session)
+        deliver("checkout.session.completed", session.to_hash)
+        expect(user.reload.plan).to eq("Free")
+
+        expect { deliver("charge.refunded", refunded_charge) }.not_to have_enqueued_mail(UserMailer, :downgraded)
+      end
+
+      it "keeps Lifetime on a partial refund, but doesn't grant it again after a downgrade by hand" do
+        refund!(2000)
+        deliver("charge.refunded", refunded_charge)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+
+        user.update!(plan: "Free")
+        described_class.fulfill!(session)
+        expect(user.reload.plan).to eq("Free")
+      end
+
+      it "ends Lifetime on a chargeback and gives it back when the dispute is won" do
+        dispute!("needs_response")
+        deliver("charge.dispute.created", dispute)
+        expect(user.reload.plan).to eq("Free")
+
+        dispute!("won")
+        deliver("charge.dispute.closed", dispute)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+        expect(user.payments.sole).to have_attributes(amount: 99, comments: "Stripe Lifetime from #{user.email}")
+      end
+
+      it "leaves Lifetime off when the dispute is lost" do
+        dispute!("lost")
+        deliver("charge.dispute.closed", dispute)
+        expect(user.reload.plan).to eq("Free")
+      end
+
+      it "keeps Lifetime through an inquiry, until it becomes a chargeback" do
+        dispute!("warning_needs_response")
+        deliver("charge.dispute.created", dispute)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+
+        dispute!("needs_response")
+        deliver("charge.dispute.funds_withdrawn", dispute)
+        expect(user.reload.plan).to eq("Free")
+      end
+
+      it "goes back to a subscription that's still paid for, or to Apple Lifetime" do
+        yearly = Stripe::Subscription.construct_from(id: "sub_a", status: "active", items: { data: [{ price: { recurring: { interval: "year" } } }] })
+        allow(Stripe::Subscription).to receive(:list).and_return(double(data: [yearly]))
+        refund!
+        expect { deliver("charge.refunded", refunded_charge) }.not_to have_enqueued_mail(UserMailer, :downgraded)
+        expect(user.reload.plan).to eq("PRO Yearly PayHere")
+
+        user.update!(plan: described_class::PLAN)
+        AppleSubscription.create!(user: user, original_transaction_id: "9", environment: "Sandbox", status: 1, auto_renew: false,
+                                  product_id: AppStore::LIFETIME_PRODUCT_ID, state_signed_at: Time.current)
+        deliver("charge.refunded", refunded_charge)
+        expect(user.reload.plan).to eq("PRO Forever Apple")
+      end
+
+      it "keeps Lifetime when it was paid for twice and one payment is refunded" do
+        Payment.create!(user: user, amount: 99, date: Time.current, stripe_invoice_id: "in_second", comments: "Stripe Lifetime from #{user.email}")
+        refund!
+        deliver("charge.refunded", refunded_charge)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+      end
+
+      it "leaves a plan set by hand, and changes nothing when Stripe can't be asked" do
+        refund!
+        allow(Stripe::Subscription).to receive(:list).and_raise(Stripe::APIConnectionError.new("down"))
+        user.update_column(:stripe_id, "cus_life")
+        expect { deliver("charge.refunded", refunded_charge) }.to raise_error(Stripe::APIConnectionError)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+
+        user.update!(plan: "PRO Forever")
+        deliver("charge.refunded", refunded_charge)
+        expect(user.reload.plan).to eq("PRO Forever")
+      end
+
+      it "ignores refunds of other payments" do
+        allow(Stripe::Checkout::Session).to receive(:list).with(payment_intent: "pi_sub", limit: 1).and_return(double(data: []))
+        deliver("charge.refunded", { id: "ch_sub", object: "charge", payment_intent: "pi_sub" })
+        deliver("charge.refunded", { id: "ch_old", object: "charge", payment_intent: nil })
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+      end
     end
 
     context "on a Lifetime account" do
