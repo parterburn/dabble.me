@@ -210,6 +210,29 @@ RSpec.describe StripeLifetime do
         expect(user.payments.sole.amount).to eq(99)
       end
 
+      it "grants Lifetime after a won dispute that opened before the checkout was fulfilled" do
+        user.payments.destroy_all
+        user.update!(plan: "Free")
+        dispute!("needs_response")
+        deliver("charge.dispute.created", dispute)
+        described_class.fulfill!(session)
+        expect(user.reload.plan).to eq("Free")
+        expect(user.payments.sole.amount).to eq(0)
+
+        dispute!("won")
+        deliver("charge.dispute.closed", dispute)
+        expect(user.reload.plan).to eq("PRO Forever PayHere")
+        expect(user.payments.sole.amount).to eq(99)
+      end
+
+      it "corrects the payment of a deleted account" do
+        user.payments.update_all(user_id: nil)
+        User.where(id: user.id).delete_all
+        refund!
+        deliver("charge.refunded", refunded_charge)
+        expect(Payment.sole).to have_attributes(user_id: nil, amount: 0)
+      end
+
       it "asks Stripe under the account's lock, so a refund handled meanwhile isn't overwritten" do
         # The refund webhook finishes just before this fulfillment gets the lock.
         allow(User).to receive(:find_by).and_wrap_original do |find, *args|

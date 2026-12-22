@@ -48,7 +48,7 @@ module StripeLifetime
       return reconcile!(user, session) if user
 
       # A deleted account has only its Payment left to correct.
-      Ledger.mark_returned(session) if payment_state(session) == :returned
+      Ledger.mark_returned(nil, session) if payment_state(session) == :returned
     end
 
     # The paid Lifetime Checkout Session a payment came from, or nil for any other payment.
@@ -75,7 +75,7 @@ module StripeLifetime
     # nor, in UserDowngradeExpiredWorker, as a recent payment for that older subscription. Call
     # inside the account's lock.
     def revoke(user, session)
-      Ledger.mark_returned(session)
+      Ledger.mark_returned(user, session)
       # Not when it was paid for twice and only one payment went back.
       return false if user.plan != PLAN || Ledger.paid?(user)
 
