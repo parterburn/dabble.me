@@ -12,6 +12,7 @@ Claude Code and Cursor load the ship skills through symlinks under `.claude/skil
 | `me-commit` | [me-commit/SKILL.md](me-commit/SKILL.md) |
 | `me-draft` | [me-draft/SKILL.md](me-draft/SKILL.md) |
 | `me-ship` | [me-ship/SKILL.md](me-ship/SKILL.md) |
+| `me-ship-quick` | [me-ship-quick/SKILL.md](me-ship-quick/SKILL.md) |
 | `me-review` | [me-review/SKILL.md](me-review/SKILL.md) |
 | `me-feedback` | [me-feedback/SKILL.md](me-feedback/SKILL.md) |
 
