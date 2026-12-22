@@ -76,8 +76,21 @@ jobs:
 
     - name: Set up Ruby
       uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1.343.0
+
+    - name: Cache gems
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
-        bundler-cache: true
+        path: vendor/bundle
+        key: ${{ runner.os }}-ios-gems-${{ hashFiles('Gemfile.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-ios-gems-
+
+    # Gemfile.lock names the Mac it was last updated on, which isn't always the runner's.
+    - name: Install gems
+      run: |
+        bundle config set --local path vendor/bundle
+        bundle lock --add-platform "$(ruby -e 'print Gem::Platform.local')"
+        bundle install --jobs 4
 
     - name: Start the server with the demo account
       run: |
