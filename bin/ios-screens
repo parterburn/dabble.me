@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Saves the screenshots a pull request's iOS workflow took, as light.jpg and dark.jpg.
+#   bin/ios-screens <pr number> [folder]
+set -euo pipefail
+
+pr=${1:?usage: bin/ios-screens <pr number> [folder]}
+dir=${2:-tmp/ios-screens/$pr}
+repo=repos/parterburn/dabble.me
+
+sha=$(gh api "$repo/pulls/$pr" --jq .head.sha)
+job=$(gh api "$repo/commits/$sha/check-runs?check_name=screenshots" --jq '.check_runs[0] | select(.status == "completed") | .id')
+[ -n "$job" ] || { echo "No finished screenshots job for $sha yet." >&2; exit 1; }
+
+mkdir -p "$dir"
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+gh api "$repo/actions/jobs/$job/logs" > "$log"
+for theme in light dark; do
+  sed -n "s/^[^ ]* SCREENS $theme //p" "$log" | tr -d '\r\n' | base64 --decode > "$dir/$theme.jpg"
+  [ -s "$dir/$theme.jpg" ] && echo "$dir/$theme.jpg" || { rm -f "$dir/$theme.jpg"; echo "No $theme screenshots in the log." >&2; }
+done

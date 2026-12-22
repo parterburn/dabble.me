@@ -1,0 +1,145 @@
+name: iOS
+
+# Xcode Cloud only builds after a merge to main, so a Swift error used to surface as a failed
+# TestFlight build. This compiles the app and runs its unit tests on the pull request, and takes
+# screenshots of the main screens from the made-up demo account (rails ios:demo_account).
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+    - "ios/**"
+    - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+  XCODEBUILD: >-
+    xcodebuild -project ios/DabbleMe.xcodeproj -scheme DabbleMe
+    -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+    - name: Generate the Xcode project
+      run: ios/ci_scripts/ci_post_clone.sh
+
+    # Release for a device is what Xcode Cloud archives, and it links frameworks the simulator
+    # doesn't have.
+    - name: Build for a device, as Xcode Cloud does
+      run: |
+        set -o pipefail
+        $XCODEBUILD -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
+
+    - name: Unit tests
+      run: |
+        set -o pipefail
+        $XCODEBUILD -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' \
+          -only-testing:DabbleMeTests CODE_SIGNING_ALLOWED=NO test | xcbeautify --renderer github-actions
+
+  # For looking at, not a gate: a failure here is often the simulator, not the change.
+  # After the build, so a pull request holds one Mac at a time: Xcode 27 runners are scarce.
+  screenshots:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      RAILS_ENV: development
+      MAIN_DOMAIN: localhost
+      SMTP_DOMAIN: localhost
+      SECRET_KEY_BASE: ci_only_secret_key_base_0123456789
+      DEVISE_SECRET_KEY: ci_only_devise_secret_0123456789
+      # No bucket here: the demo account skips its photos and keeps the words.
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_BUCKET: test
+      WEB_CONCURRENCY: 0
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+    - name: Install Postgres, Redis and libraries
+      run: |
+        brew install postgresql@18 redis vips icu4c libpq
+        brew services start postgresql@18
+        brew services start redis
+        echo "$(brew --prefix postgresql@18)/bin" >> "$GITHUB_PATH"
+        echo "BUNDLE_BUILD__CHARLOCK_HOLMES=--with-icu-dir=$(brew --prefix icu4c) --with-cxxflags=-std=c++17" >> "$GITHUB_ENV"
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1.343.0
+
+    - name: Cache gems
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: vendor/bundle
+        key: ${{ runner.os }}-ios-gems-${{ hashFiles('Gemfile.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-ios-gems-
+
+    # Gemfile.lock names the Mac it was last updated on, which isn't always the runner's.
+    - name: Install gems
+      run: |
+        bundle config set --local path vendor/bundle
+        bundle lock --add-platform "$(ruby -e 'print Gem::Platform.local')"
+        bundle install --jobs 4
+
+    - name: Start the server with the demo account
+      run: |
+        mkdir -p tmp/pids
+        bin/rails db:create db:schema:load
+        token=$(bin/rails ios:demo_account | tee /dev/stderr | sed -n 's/^Access token (1 day): //p')
+        test -n "$token"
+        echo "TEST_RUNNER_DABBLE_TOKEN=$token" >> "$GITHUB_ENV"
+        nohup bundle exec puma -p 3000 -C config/puma.rb > log/puma.log 2>&1 &
+        curl --retry 30 --retry-delay 2 --retry-all-errors -fsS -o /dev/null http://localhost:3000/health_check
+
+    - name: Generate the Xcode project
+      run: ios/ci_scripts/ci_post_clone.sh
+
+    # Signed to run locally: unsigned, the app has no App Group, so it can't keep the demo
+    # account's token in the Keychain and starts signed out.
+    - name: Take the screenshots
+      env:
+        TEST_RUNNER_DABBLE_REVIEW_DIR: ${{ github.workspace }}/screens
+      run: |
+        set -o pipefail
+        mkdir -p screens
+        $XCODEBUILD -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' \
+          -only-testing:DabbleMeUITests/ReviewScreensTests \
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- test | xcbeautify --renderer github-actions
+
+    # Agents in cloud sessions can read this log but can't download artifacts: bin/ios-screens
+    # turns these lines back into pictures.
+    - name: Print the screenshots for bin/ios-screens
+      if: always()
+      run: |
+        tail -n 40 log/puma.log || true
+        for theme in light dark; do
+          shots=$(ls screens/$theme-*.png 2>/dev/null) || continue
+          vips arrayjoin "$(echo $shots)" sheet.png --across 4 --shim 24
+          vips thumbnail sheet.png "$theme.jpg[Q=70,strip]" 1800
+          echo "::group::$theme"
+          base64 -b 200 -i $theme.jpg | sed "s/^/SCREENS $theme /"
+          echo "::endgroup::"
+        done
+
+    - name: Upload the screenshots
+      if: always()
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      with:
+        name: ios-screens
+        path: |
+          screens
+          log/puma.log
+        retention-days: 14
