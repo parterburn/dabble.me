@@ -40,4 +40,4 @@ Drafts keep their photos when you leave the editor and come back.
 
 ## 3. Artifacts
 
-Include screenshots or videos already produced while doing the work, last in the description. Don't open a browser or record anything just to fill this section. Embed with `<img src="/opt/cursor/artifacts/x.png" />` or `<video src="/opt/cursor/artifacts/x.mp4" controls></video>` (absolute paths under `/opt/cursor/artifacts`). Confirm each file exists before embedding. Omit the section when there are none.
+Include screenshots or videos already produced while doing the work, last in the description. For a change people see, that includes the final pictures from `/me-review`'s fresh-eyes step. Don't record anything else just to fill this section. Embed with `<img src="/opt/cursor/artifacts/x.png" />` or `<video src="/opt/cursor/artifacts/x.mp4" controls></video>` (absolute paths under `/opt/cursor/artifacts`). Confirm each file exists before embedding. Omit the section when there are none.
