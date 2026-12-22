@@ -141,6 +141,18 @@ RSpec.describe StripeLifetime do
         expect(described_class).not_to be_available
       end
     end
+
+    it "asks Stripe once a minute, not on every page, while Stripe is down" do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      allow(Stripe::Price).to receive(:retrieve).and_raise(Stripe::APIConnectionError.new("down"))
+      with_env("STRIPE_LIFETIME_PRICE" => "price_life") do
+        2.times { expect(described_class.display_price).to be_nil }
+        expect(Stripe::Price).to have_received(:retrieve).once
+
+        allow(Stripe::Price).to receive(:retrieve).and_return(double(unit_amount: 9900))
+        travel(61.seconds) { expect(described_class.display_price).to eq("$99") }
+      end
+    end
   end
 
   describe "Stripe webhooks" do

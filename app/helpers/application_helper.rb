@@ -221,6 +221,8 @@ module ApplicationHelper
   def self.home_faqs
     routes = Rails.application.routes.url_helpers
     link = "text-accent hover:text-primary underline"
+    lifetime = StripeLifetime.display_price
+    pro_prices = lifetime ? "$4/month, $40/year, or #{lifetime} once for life" : "$4/month or $40/year"
     [
       {
         q: "Are my entries really private?",
@@ -232,7 +234,7 @@ module ApplicationHelper
       },
       {
         q: "Is this really free?",
-        a: "Yes, forever. Free accounts can read and write entries, get a daily reminder in the iPhone app, on-device Apple Intelligence reflections and prompts, an email prompt every other Sunday, and full data export. <a href='#{routes.subscribe_path}' class='#{link}'>Upgrade to PRO</a> ($4/month or $40/year) for custom email schedules, photos, editing, search, stats, On This Day, Year in Review, and AI connectors."
+        a: "Yes, forever. Free accounts can read and write entries, get a daily reminder in the iPhone app, on-device Apple Intelligence reflections and prompts, an email prompt every other Sunday, and full data export. <a href='#{routes.subscribe_path}' class='#{link}'>Upgrade to PRO</a> (#{pro_prices}) for custom email schedules, photos, editing, search, stats, On This Day, Year in Review, and AI connectors."
       },
       {
         q: "What should I write about?",

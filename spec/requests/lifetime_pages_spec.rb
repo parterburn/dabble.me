@@ -74,6 +74,21 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
     expect(response.body).not_to include("Get Lifetime")
   end
 
+  describe "the homepage" do
+    before { sign_out user }
+
+    it "advertises Lifetime at the Stripe price in the pricing card and the FAQ" do
+      get "/"
+      expect(response.body).to include("once, no subscription").and include("$4/month, $40/year, or $99 once for life")
+    end
+
+    it "shows only the subscriptions when no price is set" do
+      with_env("STRIPE_LIFETIME_PRICE" => nil) { get "/" }
+      expect(response.body).to include("$4/month or $40/year")
+      expect(response.body).not_to include("no subscription")
+    end
+  end
+
   it "leaves Lifetime off the pages when no price is set" do
     with_env("STRIPE_LIFETIME_PRICE" => nil) do
       get "/subscribe"
