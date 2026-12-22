@@ -420,6 +420,8 @@ class Rack::Attack
   SHARED_HOP_LOG_INTERVAL = 10.minutes
 
   def self.log_shared_hop(req)
+    return if req.cloudflare_client_ip
+
     ip = ActionDispatch::Request.new(req.env).remote_ip.presence
     return if ip.blank? || originating_address?(req, ip)
     return unless Rails.cache.write("rack-attack:shared-hop-logged:#{ip}", true,
@@ -496,7 +498,7 @@ class Rack::Attack
       return if SKIP_PREFIXES.any? { |prefix| req.path.start_with?(prefix) }
 
       ip = Rack::Attack.probe_ip(req)
-      Rack::Attack.log_shared_hop(req) if ip.nil?
+      Rack::Attack.log_shared_hop(req)
       return unless Rack::Attack.bannable_probe_ip?(ip)
 
       Rack::Attack::Allow2Ban.filter(Rack::Attack.probe_discriminator(ip), Rack::Attack.probe_ban_options) { true }
