@@ -89,6 +89,17 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
     end
   end
 
+  %w[/support /journal-app /day-one-alternative /ohlife-alternative].each do |path|
+    it "lists Lifetime with the other prices on #{path}, and leaves it out when no price is set" do
+      sign_out user
+      get path
+      expect(response.body).to include("$4/month, $40/year, or $99 once for life")
+      with_env("STRIPE_LIFETIME_PRICE" => nil) { get path }
+      expect(response.body).to include("$4/month or $40/year")
+      expect(response.body).not_to include("once for life")
+    end
+  end
+
   it "leaves Lifetime off the pages when no price is set" do
     with_env("STRIPE_LIFETIME_PRICE" => nil) do
       get "/subscribe"

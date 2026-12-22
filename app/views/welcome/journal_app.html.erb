@@ -52,7 +52,7 @@ screens = [
 faq_items = [
   {
     question: "Is the Dabble Me app free?",
-    answer: "Yes. The app is free to download. On a free account you can read your journal, write and delete entries, set a daily reminder and use the Home Screen widget. Photos, editing, search, Stats and On This Day are part of Dabble Me PRO, which is $4 a month or $40 a year."
+    answer: "Yes. The app is free to download. On a free account you can read your journal, write and delete entries, set a daily reminder and use the Home Screen widget. Photos, editing, search, Stats and On This Day are part of Dabble Me PRO, which is #{ApplicationHelper.pro_prices}."
   },
   {
     question: "Is it in the App Store?",
@@ -218,7 +218,7 @@ structured_data = [
           </ul>
         </div>
         <div class="card p-5">
-          <h3 class="font-serif text-xl text-primary">PRO · $4/month or $40/year</h3>
+          <h3 class="font-serif text-xl text-primary">PRO · <%= ApplicationHelper.pro_prices %></h3>
           <ul class="mt-3 list-disc pl-5 space-y-2 text-sm text-muted">
             <li>Photos in your entries</li>
             <li>Editing entries and adding links</li>

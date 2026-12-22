@@ -217,12 +217,16 @@ module ApplicationHelper
     year.to_i == ref_date.year ? ref_date.yday : Date.new(year.to_i, 12, 31).yday
   end
 
+  # PRO's web prices in a sentence, with Lifetime when it's on sale (StripeLifetime).
+  def self.pro_prices
+    lifetime = StripeLifetime.display_price
+    lifetime ? "$4/month, $40/year, or #{lifetime} once for life" : "$4/month or $40/year"
+  end
+
   # The short list on the homepage. /support keeps the full answers.
   def self.home_faqs
     routes = Rails.application.routes.url_helpers
     link = "text-accent hover:text-primary underline"
-    lifetime = StripeLifetime.display_price
-    pro_prices = lifetime ? "$4/month, $40/year, or #{lifetime} once for life" : "$4/month or $40/year"
     [
       {
         q: "Are my entries really private?",
@@ -294,7 +298,7 @@ module ApplicationHelper
         questions: [
           {
             q: "Is this really free?",
-            a: "<span class='font-semibold'>Yes. The core experience is free, forever.</span> Free accounts can read, write and delete entries, set a daily reminder in the iPhone app (skipped once you've written), get on-device Apple Intelligence reflections, prompts and hashtag suggestions, receive an email prompt every other Sunday, and export their data anytime. When you want custom email schedules, photos, links, editing, search, stats, On This Day, Year in Review, imports, or Claude and ChatGPT connections, you can <a href='#{routes.subscribe_path}' class='#{link}'>upgrade to PRO</a> for $4/month or $40/year."
+            a: "<span class='font-semibold'>Yes. The core experience is free, forever.</span> Free accounts can read, write and delete entries, set a daily reminder in the iPhone app (skipped once you've written), get on-device Apple Intelligence reflections, prompts and hashtag suggestions, receive an email prompt every other Sunday, and export their data anytime. When you want custom email schedules, photos, links, editing, search, stats, On This Day, Year in Review, imports, or Claude and ChatGPT connections, you can <a href='#{routes.subscribe_path}' class='#{link}'>upgrade to PRO</a> for #{pro_prices}."
           },
           {
             q: "Is there a mobile app?",
