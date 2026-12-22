@@ -1,0 +1,118 @@
+# Example prompts for the "Generate a prompt" button. The code sends a random
+# sample to the model as style examples; see instructions.md and RESEARCH.md.
+# Most are written for this file. Those taken or adapted from elsewhere say so
+# in a comment.
+
+# daily-recap
+- prompt: How did your day go? # OhLife's daily email question
+  kind: daily-recap
+- prompt: Write one sentence about today. That's the whole entry. # Dabble Me's journaling guide, day 1
+  kind: daily-recap
+- prompt: What took up most of your attention today? # Dabble Me's journaling guide, day 4
+  kind: daily-recap
+- prompt: What was the best ten minutes of today?
+  kind: daily-recap
+- prompt: What happened today that you didn't plan for?
+  kind: daily-recap
+- prompt: What did you get done today, however small?
+  kind: daily-recap
+- prompt: If today were a chapter in a book, what would it be called?
+  kind: daily-recap
+- prompt: What did you put off today, and what got in the way?
+  kind: daily-recap
+
+# memory
+- prompt: What did something today remind you of from a long time ago?
+  kind: memory
+- prompt: Where were you this time last year, and what was on your mind?
+  kind: memory
+- prompt: Describe a room from when you were young that you can still picture clearly.
+  kind: memory
+- prompt: What song, smell or taste took you somewhere else recently?
+  kind: memory
+- prompt: Who taught you something you still use most days?
+  kind: memory
+- prompt: What is a saying or joke from the people you grew up with that still comes back to you?
+  kind: memory
+
+# gratitude
+- prompt: What went well today, and why do you think it did? # adapted from Seligman et al.'s "three good things"
+  kind: gratitude
+- prompt: What small thing made today a little easier?
+  kind: gratitude
+- prompt: Who did something for you recently that they didn't have to?
+  kind: gratitude
+- prompt: What is something you own that quietly does its job every day?
+  kind: gratitude
+- prompt: What was the best thing you ate today?
+  kind: gratitude
+- prompt: Which worry from earlier this week turned out to be fine?
+  kind: gratitude
+
+# feeling
+- prompt: How are you feeling right now, in one word? Then say a bit more.
+  kind: feeling
+- prompt: How does your body feel at the end of today?
+  kind: feeling
+- prompt: What is taking up space in your head right now?
+  kind: feeling
+- prompt: What gave you energy today, and what drained it?
+  kind: feeling
+- prompt: What was the hardest part of today, in plain words?
+  kind: feeling
+- prompt: What do you need more of this week?
+  kind: feeling
+- prompt: If you could redo one moment from today, which would it be?
+  kind: feeling
+
+# relationship
+- prompt: Who did you talk to today? Write down one thing they said. # Dabble Me's journaling guide, day 3
+  kind: relationship
+- prompt: Who made you laugh recently, and how?
+  kind: relationship
+- prompt: Who has been on your mind lately? Do they know?
+  kind: relationship
+- prompt: What did you learn about someone this week?
+  kind: relationship
+- prompt: Who would you most want to tell about today?
+  kind: relationship
+- prompt: Who did you help today, or who helped you?
+  kind: relationship
+
+# curiosity
+- prompt: What did you notice today that you'd usually walk straight past?
+  kind: curiosity
+- prompt: What question have you been turning over lately?
+  kind: curiosity
+- prompt: What did you learn this week that surprised you?
+  kind: curiosity
+- prompt: What are you reading, watching or listening to, and what do you make of it so far?
+  kind: curiosity
+- prompt: What have you changed your mind about recently?
+  kind: curiosity
+- prompt: Write about something you saw today that you didn't understand.
+  kind: curiosity
+
+# future
+- prompt: What would make tomorrow a good day? # adapted from the Five Minute Journal's "What would make today great?"
+  kind: future
+- prompt: What are you looking forward to this week? # Dabble Me's journaling guide, day 6
+  kind: future
+- prompt: What is one small thing you want to try before this month ends?
+  kind: future
+- prompt: What is the next small step on something you care about?
+  kind: future
+- prompt: What do you hope you remember about this stretch of your life?
+  kind: future
+- prompt: What is one thing you'd like to stop doing, starting tomorrow?
+  kind: future
+
+# senses
+- prompt: What can you hear right now?
+  kind: senses
+- prompt: Describe the light where you're sitting.
+  kind: senses
+- prompt: What does the spot you're writing from look like right now?
+  kind: senses
+- prompt: What is the last thing you touched that felt good?
+  kind: senses
