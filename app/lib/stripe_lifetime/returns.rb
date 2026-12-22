@@ -26,13 +26,18 @@ module StripeLifetime
       charge.disputed && Stripe::Dispute.list(charge: charge.id).data.any? { |d| HARMLESS_DISPUTES.exclude?(d.status) }
     end
 
-    # Whether a paid session may (still) grant Lifetime: its money is all ours. After a partial
-    # refund only a dispute that was then won gives back the Lifetime it had ended.
+    # Whether a paid session may (still) grant Lifetime. A kept payment always may. A partial
+    # refund may grant when this purchase was never recorded, or when a dispute that ended
+    # Lifetime was then won (the ledger row is marked returned). After Lifetime was granted, a
+    # partial refund does not put it back if the plan was later changed by hand.
     def grantable?(session)
       case payment_state(session)
       when :kept then true
-      when :partly_refunded then Ledger.returned?(session)
-      else false
+      when :partly_refunded
+        payment = Ledger.find(session)
+        payment.nil? || Ledger.noted?(payment)
+      else
+        false
       end
     end
 
@@ -66,7 +71,9 @@ module StripeLifetime
         payment_state(session) == :returned ? [true, revoke(user, session)] : [false, false]
       end
       UserMailer.downgraded(user, lifetime: true).deliver_later if revoked && user.is_free?
-      StripeLifetime.fulfill!(session) if !returned && Ledger.returned?(session)
+      # A dispute that was won puts Lifetime back. A partial refund before the checkout was
+      # fulfilled still grants it: most of the money is ours, and nothing else will retry.
+      StripeLifetime.fulfill!(session) if !returned && (Ledger.returned?(session) || Ledger.find(session).nil?)
     end
 
     # Takes back the Lifetime a returned payment bought; returns whether it did. The account goes

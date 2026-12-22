@@ -153,6 +153,20 @@ RSpec.describe StripeLifetime do
       expect(user.reload.plan).to eq("PRO Forever PayHere")
     end
 
+    it "grants Lifetime when a partial refund lands before the checkout is fulfilled" do
+      allow(Stripe::Checkout::Session).to receive(:list).with(payment_intent: "pi_life", limit: 1)
+                                                        .and_return(double(data: [session]))
+      refund!(2000)
+      deliver("charge.refunded", { id: "ch_life", object: "charge", payment_intent: "pi_life" })
+      expect(user.reload.plan).to eq("PRO Forever PayHere")
+      expect(user.payments.sole).to have_attributes(amount: 99, stripe_invoice_id: "in_life")
+
+      user.payments.destroy_all
+      user.update!(plan: "Free")
+      described_class.fulfill!(session)
+      expect(user.reload.plan).to eq("PRO Forever PayHere")
+    end
+
     context "when a Lifetime payment is refunded or disputed" do
       before do
         described_class.fulfill!(session)
