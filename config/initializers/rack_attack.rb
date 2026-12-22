@@ -371,18 +371,71 @@ class Rack::Attack
     token || "missing:#{req.ip}"
   end
 
+  # The address a ban may be keyed on, or nil when there is none we can pin on one client.
+  #
   # Prefer CF-Connecting-IP only when the request arrived through a verified
   # Cloudflare edge (req.cloudflare_client_ip), then Rails' trusted-proxy
   # remote_ip. Plain REMOTE_ADDR is unsafe here: traffic is
   # Client → Cloudflare → Railway → app, so REMOTE_ADDR is often a shared
   # hop; banning that IP 403s the whole site.
+  #
+  # remote_ip is the nearest untrusted X-Forwarded-For hop. When that hop forwarded for
+  # someone further left in the chain, it's a proxy shared by everyone it forwards for (in
+  # December 2026 one scanner's 404s banned such a hop for an hour, and with it the uptime
+  # monitor and other visitors routed the same way), so it is never a ban key.
   def self.probe_ip(req)
     cf = req.cloudflare_client_ip
     return cf if cf
 
-    ActionDispatch::Request.new(req.env).remote_ip.presence || req.ip
+    ip = ActionDispatch::Request.new(req.env).remote_ip.presence || req.ip
+    ip if originating_address?(req, ip)
   rescue StandardError
-    req.ip
+    nil
+  end
+
+  # True when ip started the request: no X-Forwarded-For, or ip is its leftmost address.
+  def self.originating_address?(req, ip)
+    forwarded = forwarded_addresses(req)
+    forwarded.empty? || same_address?(forwarded.first, ip)
+  end
+
+  def self.forwarded_addresses(req)
+    Array(req.forwarded_for).filter_map do |hop|
+      address = hop.to_s.strip
+      IPAddr.new(address)
+      address
+    rescue IPAddr::Error
+      nil
+    end
+  end
+
+  def self.same_address?(left, right)
+    IPAddr.new(left.to_s) == IPAddr.new(right.to_s)
+  rescue IPAddr::Error
+    false
+  end
+
+  # A shared hop that probe_ip refused to ban, logged at most every 10 minutes per hop so the
+  # chain (minus the client's own address) can be read from the logs and the hop trusted.
+  SHARED_HOP_LOG_INTERVAL = 10.minutes
+
+  def self.log_shared_hop(req)
+    return if req.cloudflare_client_ip
+
+    ip = ActionDispatch::Request.new(req.env).remote_ip.presence
+    return if ip.blank? || originating_address?(req, ip)
+    return unless Rails.cache.write("rack-attack:shared-hop-logged:#{ip}", true,
+                                    expires_in: SHARED_HOP_LOG_INTERVAL, unless_exist: true)
+
+    remote_addr = req.get_header("REMOTE_ADDR")
+    hops = forwarded_addresses(req).drop(1)
+    cloudflare_hops = hops.count { |hop| cloudflare_edge_ip?(IPAddr.new(hop)) }
+    Rails.logger.info(
+      "[Rack::Attack] not banning shared hop #{ip}: remote_addr=#{remote_addr} " \
+      "forwarded_hops=#{hops * ','} cloudflare_hops=#{cloudflare_hops}"
+    )
+  rescue StandardError
+    nil
   end
 
   def self.probe_discriminator(ip)
@@ -445,6 +498,7 @@ class Rack::Attack
       return if SKIP_PREFIXES.any? { |prefix| req.path.start_with?(prefix) }
 
       ip = Rack::Attack.probe_ip(req)
+      Rack::Attack.log_shared_hop(req)
       return unless Rack::Attack.bannable_probe_ip?(ip)
 
       Rack::Attack::Allow2Ban.filter(Rack::Attack.probe_discriminator(ip), Rack::Attack.probe_ban_options) { true }
