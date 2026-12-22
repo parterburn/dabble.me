@@ -41,7 +41,8 @@ final class ReviewScreensTests: XCTestCase {
             if pill.waitForExistence(timeout: 5) { pill.tap() }
         }
 
-        XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30), "Signed out?")
+        sleep(5) // Today's entries load
         shot("01-today")
 
         app.tabBars.buttons["Journal"].tap()
@@ -68,7 +69,7 @@ final class ReviewScreensTests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         shot("07-settings")
 
-        app.tabBars.buttons["Today"].tap()
+        app.tabBars.buttons["Journal"].tap()
         for _ in 0..<3 where !app.buttons["New Entry"].firstMatch.isHittable { app.swipeDown() }
         app.buttons["New Entry"].firstMatch.tap()
         XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10))

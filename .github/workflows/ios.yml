@@ -23,7 +23,7 @@ env:
   HOMEBREW_NO_INSTALL_CLEANUP: 1
   XCODEBUILD: >-
     xcodebuild -project ios/DabbleMe.xcodeproj -scheme DabbleMe
-    -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+    -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO
 
 jobs:
   build:
@@ -40,13 +40,13 @@ jobs:
     - name: Build for a device, as Xcode Cloud does
       run: |
         set -o pipefail
-        $XCODEBUILD -configuration Release -destination 'generic/platform=iOS' build | xcbeautify --renderer github-actions
+        $XCODEBUILD -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
 
     - name: Unit tests
       run: |
         set -o pipefail
         $XCODEBUILD -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' \
-          -only-testing:DabbleMeTests test | xcbeautify --renderer github-actions
+          -only-testing:DabbleMeTests CODE_SIGNING_ALLOWED=NO test | xcbeautify --renderer github-actions
 
   # For looking at, not a gate: a failure here is often the simulator, not the change.
   screenshots:
@@ -105,6 +105,8 @@ jobs:
     - name: Generate the Xcode project
       run: ios/ci_scripts/ci_post_clone.sh
 
+    # Signed to run locally: unsigned, the app has no App Group, so it can't keep the demo
+    # account's token in the Keychain and starts signed out.
     - name: Take the screenshots
       env:
         TEST_RUNNER_DABBLE_REVIEW_DIR: ${{ github.workspace }}/screens
@@ -112,7 +114,23 @@ jobs:
         set -o pipefail
         mkdir -p screens
         $XCODEBUILD -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' \
-          -only-testing:DabbleMeUITests/ReviewScreensTests test | xcbeautify --renderer github-actions
+          -only-testing:DabbleMeUITests/ReviewScreensTests \
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- test | xcbeautify --renderer github-actions
+
+    # Agents in cloud sessions can read this log but can't download artifacts: bin/ios-screens
+    # turns these lines back into pictures.
+    - name: Print the screenshots for bin/ios-screens
+      if: always()
+      run: |
+        tail -n 40 log/puma.log || true
+        for theme in light dark; do
+          shots=$(ls screens/$theme-*.png 2>/dev/null) || continue
+          vips arrayjoin "$(echo $shots)" sheet.png --across 4 --shim 24
+          vips thumbnail sheet.png "$theme.jpg[Q=70,strip]" 1800
+          echo "::group::$theme"
+          base64 -b 200 -i $theme.jpg | sed "s/^/SCREENS $theme /"
+          echo "::endgroup::"
+        done
 
     - name: Upload the screenshots
       if: always()
