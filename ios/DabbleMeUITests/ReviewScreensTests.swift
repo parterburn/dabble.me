@@ -1,0 +1,79 @@
+import XCTest
+
+/// The main screens, for looking at a pull request before it merges (.github/workflows/ios.yml):
+/// iPhone, light and then dark, from the demo account (`rails ios:demo_account`). Unlike
+/// ScreenshotTests, needs no photos, so it runs where there's no S3 bucket. Skipped unless
+/// TEST_RUNNER_DABBLE_REVIEW_DIR and TEST_RUNNER_DABBLE_TOKEN are set.
+final class ReviewScreensTests: XCTestCase {
+    override func setUp() {
+        // One screen that won't open shouldn't cost the shots after it.
+        continueAfterFailure = true
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.appearance = .light
+    }
+
+    func testLight() throws { try takeScreens(.light, prefix: "light") }
+
+    func testDark() throws { try takeScreens(.dark, prefix: "dark") }
+
+    private func takeScreens(_ appearance: XCUIDevice.Appearance, prefix: String) throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["DABBLE_REVIEW_DIR"], let token = env["DABBLE_TOKEN"] else {
+            throw XCTSkip("Set TEST_RUNNER_DABBLE_REVIEW_DIR and TEST_RUNNER_DABBLE_TOKEN")
+        }
+        XCUIDevice.shared.appearance = appearance
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
+                               "-DabbleDebugCalendar", "2", "-DabbleDebugDictation", "YES"]
+        app.launch()
+
+        func shot(_ name: String) {
+            sleep(2) // let the screen settle
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: "\(dir)/\(prefix)-\(name).png"))
+        }
+        func journal(_ mode: String) {
+            let pill = app.buttons["JournalMode-\(mode)"]
+            for _ in 0..<3 where !pill.isHittable { app.swipeDown() }
+            if pill.waitForExistence(timeout: 5) { pill.tap() }
+        }
+
+        XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 30))
+        shot("01-today")
+
+        app.tabBars.buttons["Journal"].tap()
+        journal("Entries")
+        XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
+        shot("02-journal")
+
+        app.openTimelineEntry(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch)
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        shot("03-entry")
+        if app.buttons["Back"].exists { app.buttons["Back"].firstMatch.tap() }
+
+        journal("Stats")
+        XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
+        shot("04-stats")
+        journal("Songs")
+        shot("05-songs")
+        journal("Entries")
+
+        app.tabBars.buttons["Search"].tap()
+        shot("06-search")
+
+        app.tabBars.buttons["Settings"].tap()
+        shot("07-settings")
+
+        app.tabBars.buttons["Today"].tap()
+        for _ in 0..<3 where !app.buttons["New Entry"].firstMatch.isHittable { app.swipeDown() }
+        app.buttons["New Entry"].firstMatch.tap()
+        XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10))
+        let tip = app.buttons["Continue"] // a fresh simulator's "slide to type" tip
+        if tip.waitForExistence(timeout: 2) { tip.tap() }
+        shot("08-write")
+    }
+}

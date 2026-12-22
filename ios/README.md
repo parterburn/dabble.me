@@ -17,7 +17,7 @@ xcodegen generate        # creates DabbleMe.xcodeproj (gitignored; project.yml i
 open DabbleMe.xcodeproj
 ```
 
-Xcode Cloud has no project to open after cloning, so `ci_scripts/ci_post_clone.sh` installs XcodeGen and generates it there. A merge to `main` that touches the app becomes a TestFlight build, signed by Xcode Cloud, with `TestFlight/WhatToTest.en-US.txt` as its "What to Test" notes: rewrite that file with each change. The unit tests can run there as a Test action; the UI tests need the local Rails server and demo tokens.
+Xcode Cloud has no project to open after cloning, so `ci_scripts/ci_post_clone.sh` installs XcodeGen and generates it there. A merge to `main` that touches the app becomes a TestFlight build, signed by Xcode Cloud, with `TestFlight/WhatToTest.en-US.txt` as its "What to Test" notes: rewrite that file with each change. The unit tests can run there as a Test action; the UI tests need the local Rails server and demo tokens. Pull requests that touch `ios/` are compiled, unit tested and photographed by GitHub Actions first (`.github/workflows/ios.yml`; the screens come from `ReviewScreensTests`).
 
 Debug builds point at `http://localhost:3000` and Release builds at `https://dabble.me` (the `DABBLE_BASE_URL` setting in `project.yml`). To use a local server:
 
