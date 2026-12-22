@@ -81,8 +81,9 @@ module StripeLifetime
 
   # Grants Lifetime for a paid Lifetime Checkout Session. Returns the account, or nil when the
   # session isn't a paid Lifetime purchase or names no account. An account whose payment was
-  # refunded (even in part) or disputed is returned as it is: nothing is granted, so opening an
-  # old success link again doesn't bring Lifetime back.
+  # refunded in full or lost to a dispute is returned as it is: nothing is granted, so opening
+  # an old success link again doesn't bring Lifetime back. A partial refund still grants when
+  # this purchase was never recorded.
   def fulfill!(session)
     return nil unless paid_lifetime_session?(session)
 
