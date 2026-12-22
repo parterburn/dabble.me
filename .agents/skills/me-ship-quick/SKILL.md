@@ -32,7 +32,7 @@ If the user asks for several tiny edits in one conversation, put them in one PR.
 
 ## 3. CI, then merge
 
-Wait for `app-css`, `vm-job`, `rubocop`, and `Brakeman Scan`. A diff under `ios/` also waits for the iOS workflow's `build` job, with no exceptions: one-line Swift edits have broken the TestFlight build before.
+Wait for `app-css`, `vm-job`, `rubocop`, and `Brakeman Scan`. A diff under `ios/` also waits for the iOS workflow's `build` job, with no exceptions: one-line Swift edits have broken the TestFlight build before. If no Mac runner picks it up, follow `/me-ship` step 7.
 
 Merge as in `/me-ship` step 9. On a real failure, fix it once; if it fails again, stop.
 

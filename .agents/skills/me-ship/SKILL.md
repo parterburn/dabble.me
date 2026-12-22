@@ -67,7 +67,7 @@ Run `/me-review` (`.agents/skills/me-review/SKILL.md`). Fix real issues. Keep de
 
 ## 7. Wait for CI
 
-The **Main** workflow (`.github/workflows/test.yml`) runs on push. The required jobs are `app-css` (committed `public/app-tailwind.css`) and `vm-job` (`bundle exec rake`, the full suite, browser specs included). Three more run on the pull request: `rubocop` and `Brakeman Scan`, and for a diff under `ios/` the iOS workflow's `build` job, which compiles the app. All of them must be green. A merge with a Swift error is a failed TestFlight build. The iOS `screenshots` job is for looking at and doesn't block.
+The **Main** workflow (`.github/workflows/test.yml`) runs on push. The required jobs are `app-css` (committed `public/app-tailwind.css`) and `vm-job` (`bundle exec rake`, the full suite, browser specs included). Three more run on the pull request: `rubocop` and `Brakeman Scan`, and for a diff under `ios/` the iOS workflow's `build` job, which compiles the app. All of them must be green. A merge with a Swift error is a failed TestFlight build. If GitHub never starts it ("The job was not acquired by Runner", after 15 minutes in the queue), rerun it once. Still no Mac? The change isn't known to be broken, only unchecked: put `Swift build not checked: no Mac runner` first in **Flags for human review** and ask before merging. The iOS `screenshots` job is for looking at and doesn't block.
 
 ```bash
 gh run list --branch <branch> --workflow test.yml --limit 5 --json databaseId,name,status,conclusion,headSha
