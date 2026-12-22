@@ -49,7 +49,9 @@ jobs:
           -only-testing:DabbleMeTests CODE_SIGNING_ALLOWED=NO test | xcbeautify --renderer github-actions
 
   # For looking at, not a gate: a failure here is often the simulator, not the change.
+  # After the build, so a pull request holds one Mac at a time: Xcode 27 runners are scarce.
   screenshots:
+    needs: build
     runs-on: xcode-27
     timeout-minutes: 45
     env:
