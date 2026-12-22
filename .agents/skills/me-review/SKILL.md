@@ -47,7 +47,7 @@ Lenses:
 Nobody has looked at the change as a reader yet, so give this subagent the result and the goal, not your reasoning.
 
 1. **Get pictures of what changed.**
-   - Web page: run the dev server (`AGENTS.md`), sign in as the seeded admin, and take full-page screenshots at 390 and 1280 wide, light and dark if the page has both. Save them outside the repo.
+   - Web page: run the dev server (`AGENTS.md`), sign in as the seeded admin, and take full-page screenshots at 390 and 1280 wide, light and dark if the page has both. Shoot a long page in sections, since very tall screenshots come out blank. Save them outside the repo. Counts and photos come from seed data, so tell the subagent to ignore them.
    - Email or newsletter: render the HTML part with made-up data and screenshot it at 390 and 640 wide. Read the text part too.
    - iOS: open the PR as a draft, then use the `ios-screens` artifact from the iOS workflow. If it doesn't show the screen you changed, add a shot of that screen to `ReviewScreensTests`.
    - Never use a real person's journal, name, or email address.
