@@ -1,9 +1,7 @@
-Today opens entries beside it on iPad and iPhone Duo
-On a wide screen, Today is now split like the Journal: Today on the left, the entry you pick on the right. iPhones (and the Duo closed) are unchanged.
-- iPad: on Today, tap a memory under On This Day. It opens on the right, and its row on the left is tinted. Tap another and it takes its place.
-- Tap today's own entry, once it's written: it opens on the right too.
-- Write a new entry from Today: when the composer closes, the entry is open on the right.
-- With nothing to open yet (a new journal, or a Free account before today's entry), Today keeps the whole width.
-- iPhone Duo: open a memory with the phone open, then close it. The entry should still be open, over Today. Open it again and it goes back to the right.
-- iPad in Split View: narrow the window until Today is alone, then widen it. An open entry should stay open.
-- Entries opened from the Journal and Search should behave as before.
+iPad: the open entry reaches the bottom of the screen again
+After turning an iPad on its side and writing an entry, the next entry opened on the right could stop two-thirds of the way down, its arrows floating mid-screen.
+- iPad: open the app upright, turn it on its side, write and save an entry on Today, then tap a different entry. It should fill the right side, with the arrows at the bottom.
+- The same on the Journal, and for an entry opened from On This Day inside the one on the right.
+- An entry with a song, on iPad and iPhone: the Spotify player sits at the bottom, its background reaching the screen's edge.
+- Search with the keyboard up while an entry is open on the right: its arrows are behind the keyboard, and back once it closes.
+Also new on iPad and iPhone Duo: Today opens entries beside it, on the right, as the Journal does. Fold the Duo with one open and it should stay open.

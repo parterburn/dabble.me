@@ -255,7 +255,9 @@ struct SongPlayerBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.bar)
+        // (Down to the screen's edge even while the page has a keyboard inset to ignore, where
+        // a plain `.background(.bar)` stops at the home indicator: see EntryDetailView.)
+        .background { Rectangle().fill(.bar).ignoresSafeArea() }
         // Around the web view (which reports its own drags, above): the actions, once showing.
         .simultaneousGesture(DragGesture(minimumDistance: 15).onChanged { value in
             if abs(value.translation.width) > abs(value.translation.height) { panned(value.translation.width, velocity: 0, ended: false) }
