@@ -209,7 +209,7 @@ describe 'Pages' do
     expect(page).to have_css("a[href='#{ApplicationHelper::IOS_APP_STORE_URL}'] img[alt='Download on the App Store']", count: 1)
     expect(page).to have_content 'Apple and the Apple Logo are trademarks of Apple Inc.'
     expect(page).not_to have_link('Start free')
-    expect(page).to have_link('Write by email instead', href: new_user_registration_path)
+    expect(page).to have_link('Write on the web or by email instead', href: new_user_registration_path)
     expect(page.html).not_to match(/coming soon|testflight|no purchases inside/i)
     # Seven screens and two of the widgets, each with a description for people who can't see it and its size (no layout shift).
     shots = page.all('main picture img')
@@ -232,7 +232,7 @@ describe 'Pages' do
     sign_in FactoryBot.create(:user, plan: 'Free')
     visit journal_app_path
     expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL)
-    expect(page).not_to have_link('Write by email instead')
+    expect(page).not_to have_link('Write on the web or by email instead')
   end
 
   it 'links the homepage to the App Store' do
