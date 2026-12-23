@@ -1,3 +1,11 @@
+iPad: the open entry reaches the bottom of the screen again
+After turning an iPad on its side and writing an entry, the next entry opened on the right could stop two-thirds of the way down, its arrows floating mid-screen.
+- iPad: open the app upright, turn it on its side, write and save an entry on Today, then tap a different entry. It should fill the right side, with the arrows at the bottom.
+- The same on the Journal, and for an entry opened from On This Day inside the one on the right.
+- An entry with a song, on iPad and iPhone: the Spotify player sits at the bottom, its background reaching the screen's edge.
+- Search with the keyboard up while an entry is open on the right: its arrows are behind the keyboard, and back once it closes.
+Also new on iPad and iPhone Duo: Today opens entries beside it, on the right, as the Journal does. Fold the Duo with one open and it should stay open.
+
 A notice on Today when a PRO payment fails
 If a PRO renewal bought on dabble.me can't be charged, Today now says so in a card at the top. It stays until the payment goes through or PRO ends. You'll only see it if that has happened to your account; PRO bought in the App Store is handled by Apple, as before.
 - With the card showing, on the US App Store: tap "Update your payment method". The payment page should open in your browser, with no sign-in.

@@ -228,6 +228,12 @@ struct EntryDetailView: View {
                 ProgressView()
             }
         }
+        // No room is left for a keyboard: nothing on this page is typed in (the composer and
+        // Reflection are sheets). A page made in the entry pane after an iPad's been turned on its
+        // side and its keyboard put away can start with a stale keyboard inset (the screen's
+        // height less its width), and ended that far short of the bottom. Each page of a stack has
+        // its own inset, so it's ignored here, not around the pane.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .navigationTitle(shownDay?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
         .navigationBarTitleDisplayMode(.inline)
         // Reading down, nothing but the page: the bar and the tab bar go with the floating actions.

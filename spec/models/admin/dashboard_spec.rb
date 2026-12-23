@@ -24,6 +24,26 @@ RSpec.describe Admin::Dashboard do
     expect(rows["Unknown (before tracking)"]).to include(signups_30d: 1, all_time: 1)
   end
 
+  it "groups sign-ups by source: this 90 days, the 90 before, who wrote and who pays" do
+    writer = create(:user, referrer: "google", signup_platform: "web", signup_landing_page: "/")
+    create(:entry, user: writer)
+    create(:entry, user: writer, date: 2.days.ago)
+    create_pro(plan: "PRO Monthly PayHere", amount: 4, referrer: "google", signup_landing_page: "/support")
+    create(:user, plan: "PRO Trial", referrer: "google", created_at: 100.days.ago)
+    create_pro(plan: "PRO Monthly PayHere", amount: 4, referrer: "producthunt", created_at: 1.year.ago)
+    create(:user, signup_platform: "ios_app")
+    create(:user, referrer: "")
+
+    dashboard = described_class.new
+    rows = dashboard.sources.index_by { |row| row[:name] }
+
+    expect(rows.keys).to contain_exactly("google", "producthunt", "iOS app", "Not recorded")
+    expect(rows["google"]).to include(signups: 2, previous_signups: 1, first_entries: 1, paying: 1,
+                                      activation_rate: 0.5, conversion_rate: 0.5, mrr_cents: 400)
+    expect(rows["producthunt"]).to include(signups: 0, conversion_rate: nil, mrr_cents: 400)
+    expect(dashboard.landing_pages.map { |row| [row[:name], row[:signups]] }).to contain_exactly(["/", 1], ["/support", 1])
+  end
+
   it "puts overdue renewals ahead of the standing $20k ARR gap" do
     travel_to Time.zone.parse("2026-09-02 12:00:00") do
       create_pro(plan: "PRO Monthly PayHere", amount: 4, created_at: 60.days.ago)

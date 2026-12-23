@@ -2,6 +2,9 @@ require 'webauthn'
 
 class Passkeys::RegistrationsController < ApplicationController
   before_action :authenticate_user!
+  # The admin pages trust any passkey on the account, so an admin confirms one before adding
+  # another. The first takes the password instead (admin_adding_first_passkey?).
+  before_action :require_admin_passkey, unless: :admin_adding_first_passkey?
 
   def new
     options = ::WebAuthn::Credential.options_for_create(

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
-# Admin accounts must confirm a passkey before their session can be used, and
-# again every PASSKEY_FRESHNESS. A password, a two-factor code, a remember
-# cookie or a trusted-browser cookie alone never reaches an admin session.
+# Admins must confirm a passkey before the admin pages (/admin/*, /sidekiq)
+# open, and again every PASSKEY_FRESHNESS. A password, a two-factor code, a
+# remember cookie or a trusted-browser cookie alone never reaches them. Adding
+# another passkey needs the same check. The rest of the site, the admin's own
+# journal included, works like anyone else's.
 #
 # The proof lives in the session as [user id, unix time]. Tying it to the user
 # id keeps one account's check from vouching for another in the same browser.

@@ -33,9 +33,66 @@ RSpec.describe "Admin access", type: :request do
     it "sends an admin who signed in without a passkey to the passkey check" do
       get admin_users_path
       expect(response).to redirect_to(new_passkeys_verification_path)
+    end
 
-      get entries_path
-      expect(response).to redirect_to(new_passkeys_verification_path)
+    it "asks on every admin page" do
+      paths = Rails.application.routes.routes.filter_map do |route|
+        path = route.path.spec.to_s.delete_suffix("(.:format)")
+        next unless path.start_with?("/admin") && route.verb == "GET"
+
+        # `resources` also routes a few actions no controller has.
+        controller, action = route.defaults.values_at(:controller, :action)
+        path.gsub(/:\w+/, "1") if "#{controller}_controller".camelize.constantize.action_methods.include?(action)
+      end
+      expect(paths).to include(admin_users_path, payments_path, inspirations_path)
+
+      paths.each do |path|
+        get path
+        expect(response).to redirect_to(new_passkeys_verification_path), "#{path} opened without a passkey check"
+      end
+    end
+
+    it "doesn't ask on the rest of the site" do
+      [new_entry_path, edit_user_registration_path, security_path].each do |path|
+        get path
+        expect(response).to have_http_status(:ok), "#{path} answered #{response.status}"
+      end
+    end
+
+    # Otherwise a password or an emailed code would be enough to add one and open the admin pages.
+    it "won't add another passkey until one on file is confirmed" do
+      other_client = WebAuthn::FakeClient.new(WebAuthn.configuration.allowed_origins.first)
+      attestation = other_client.create(challenge: WebAuthn.configuration.encoder.encode("x" * 32), user_verified: true)
+
+      get new_passkeys_registration_path, as: :json
+      expect(response).to have_http_status(:forbidden)
+
+      post passkeys_registrations_path, params: attestation.merge(current_password: admin.password), as: :json
+      expect(response).to have_http_status(:forbidden)
+      expect(admin.webauthn_credentials.count).to eq(1)
+
+      verify_passkey
+      get new_passkeys_registration_path, as: :json
+      expect(response).to have_http_status(:ok)
+      post passkeys_registrations_path,
+        params: other_client.create(challenge: JSON.parse(response.body)["challenge"], user_verified: true).merge(current_password: admin.password),
+        as: :json
+      expect(response).to have_http_status(:ok)
+      expect(admin.webauthn_credentials.count).to eq(2)
+    end
+
+    it "sends Add Passkey through the check and back to Account Security" do
+      get security_path
+      check_path = new_passkeys_verification_path(adding: "passkey")
+      expect(response.body).to include(%(href="#{check_path}"))
+      expect(response.body).not_to include('id="add-passkey"')
+
+      get check_path
+      verify_passkey
+      expect(JSON.parse(response.body)["redirect_url"]).to eq(security_path(anchor: "passkeys"))
+
+      get security_path
+      expect(response.body).to include('id="add-passkey"')
     end
 
     it "refuses non-HTML requests until the passkey is confirmed" do
@@ -141,6 +198,9 @@ RSpec.describe "Admin access", type: :request do
     expect(response).to have_http_status(:ok)
 
     get new_passkeys_registration_path, as: :json
+    expect(response).to have_http_status(:ok)
+
+    get new_entry_path
     expect(response).to have_http_status(:ok)
   end
 

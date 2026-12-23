@@ -132,7 +132,6 @@ RSpec.describe 'Closing Dabble Me', type: :request do
     end
 
     it 'still shows an admin the journal' do
-      allow(AdminAccess).to receive(:passkey_fresh?).and_return(true)
       sign_in admin
 
       get new_entry_path

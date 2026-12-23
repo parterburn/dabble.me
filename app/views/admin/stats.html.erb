@@ -178,15 +178,16 @@
       </table>
     <% end %>
 
-    <%= render layout: "admin/section", locals: { title: "Acquisition sources", intro: "First-touch referrer. MRR is current recurring revenue from that source, not 30-day only." } do %>
+    <%= render layout: "admin/section", locals: { title: "Sign-up sources", intro: "The site or tagged link that first brought each person here. “direct” means the browser named no site. The App Store doesn’t say where app sign-ups came from. Current MRR covers everyone from that source, whenever they joined." } do %>
       <table class="data-table">
         <thead>
           <tr>
             <th>Source</th>
-            <th>Signups (30d)</th>
-            <th>First entry (30d)</th>
-            <th>PRO (30d)</th>
+            <th>Signups (90d)</th>
+            <th>90d before</th>
+            <th>Wrote an entry</th>
             <th>Activation</th>
+            <th>Paying now</th>
             <th>Conversion</th>
             <th>Current MRR</th>
           </tr>
@@ -194,17 +195,49 @@
         <tbody>
           <% d.sources.each do |row| %>
             <tr>
-              <td><%= row[:source] %></td>
-              <td><%= number_with_delimiter(row[:signups_30d]) %></td>
-              <td><%= number_with_delimiter(row[:first_entries_30d]) %></td>
-              <td><%= number_with_delimiter(row[:upgrades_30d]) %></td>
+              <td><%= row[:name] %></td>
+              <td><%= number_with_delimiter(row[:signups]) %></td>
+              <td><%= number_with_delimiter(row[:previous_signups]) %></td>
+              <td><%= number_with_delimiter(row[:first_entries]) %></td>
               <td><%= d.format_rate(row[:activation_rate]) %></td>
+              <td><%= number_with_delimiter(row[:paying]) %></td>
               <td><%= d.format_rate(row[:conversion_rate]) %></td>
               <td><%= d.format_cents(row[:mrr_cents]) %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
+    <% end %>
+
+    <% if d.landing_pages.any? %>
+      <%= render layout: "admin/section", locals: { title: "Landing pages", intro: "The first page web sign-ups opened." } do %>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Page</th>
+              <th>Signups (90d)</th>
+              <th>90d before</th>
+              <th>Wrote an entry</th>
+              <th>Activation</th>
+              <th>Paying now</th>
+              <th>Conversion</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% d.landing_pages.each do |row| %>
+              <tr>
+                <td><%= row[:name] %></td>
+                <td><%= number_with_delimiter(row[:signups]) %></td>
+                <td><%= number_with_delimiter(row[:previous_signups]) %></td>
+                <td><%= number_with_delimiter(row[:first_entries]) %></td>
+                <td><%= d.format_rate(row[:activation_rate]) %></td>
+                <td><%= number_with_delimiter(row[:paying]) %></td>
+                <td><%= d.format_rate(row[:conversion_rate]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
     <% end %>
 
     <%= render layout: "admin/section", locals: { title: "Sign-up platform", intro: "Where the account was made: the web sign-up form or the app's own. Accounts from before this was recorded show as Unknown." } do %>

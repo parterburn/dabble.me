@@ -37,7 +37,7 @@ RSpec.describe "Admin passkey check in the browser", type: :feature, js: true do
     sign_in admin
     visit admin_users_path
     expect(page).to have_current_path(security_path)
-    expect(page).to have_content("Admin accounts need a passkey")
+    expect(page).to have_content("The admin pages need a passkey")
 
     fill_in "user_current_password", with: admin.password
     accept_prompt(with: "Test laptop") { click_button "Add Passkey" }

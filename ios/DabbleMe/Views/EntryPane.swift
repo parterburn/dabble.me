@@ -62,6 +62,7 @@ private struct EntryPane: View {
                     } description: {
                         Text("Pick an entry on the left to read it here.")
                     }
+                    .ignoresSafeArea(.keyboard, edges: .bottom) // as EntryDetailView does
                 }
             }
             // The entry at the root of the pane has nothing to go back to: deleting it, or

@@ -63,7 +63,11 @@
       <p class="mt-1 text-sm text-muted">More ways to keep your journal safe when you log in.</p>
 
       <div class="mt-5 flex flex-wrap gap-3">
-        <button class="button-secondary" id="add-passkey" type="button" data-proof-needed="<%= passkey_proof_needed? %>">Add Passkey</button>
+        <% if admin_passkey_check_needed? %>
+          <%= link_to "Add Passkey", new_passkeys_verification_path(adding: "passkey"), class: "button-secondary" %>
+        <% else %>
+          <button class="button-secondary" id="add-passkey" type="button" data-proof-needed="<%= passkey_proof_needed? %>">Add Passkey</button>
+        <% end %>
         <%= link_to user_otp_token_path, id: "add-two-factor", class: "button-secondary" do %>
           <% if current_user.otp_enabled? %>
             <span class="slab-icon slab-icon--check text-green-700" aria-hidden="true"></span>
