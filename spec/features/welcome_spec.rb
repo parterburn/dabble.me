@@ -205,10 +205,14 @@ describe 'Pages' do
     expect(page).to have_title 'Dabble Me Journal App for iPhone and iPad — Dabble me.'
     expect(page).to have_css 'h1', text: 'A daily journal app for iPhone and iPad'
     expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL, count: 2)
-    expect(page).to have_link('Start free', href: new_user_registration_path, count: 2)
+    # The first is Apple's own badge, with the trademark line it asks for.
+    expect(page).to have_css("a[href='#{ApplicationHelper::IOS_APP_STORE_URL}'] img[alt='Download on the App Store']", count: 1)
+    expect(page).to have_content 'Apple and the Apple Logo are trademarks of Apple Inc.'
+    expect(page).not_to have_link('Start free')
+    expect(page).to have_link('Write on the web or by email', href: new_user_registration_path)
     expect(page.html).not_to match(/coming soon|testflight|no purchases inside/i)
     # Seven screens and two of the widgets, each with a description for people who can't see it and its size (no layout shift).
-    shots = page.all('main img')
+    shots = page.all('main picture img')
     expect(shots.size).to eq 9
     expect(shots).to all(satisfy { |img| img[:alt].length > 40 && img[:width].present? && img[:height].present? })
     # The first is the page's main picture; the rest wait until they're scrolled to.
@@ -228,7 +232,7 @@ describe 'Pages' do
     sign_in FactoryBot.create(:user, plan: 'Free')
     visit journal_app_path
     expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL)
-    expect(page).not_to have_link('Start free')
+    expect(page).not_to have_link('Write on the web or by email')
   end
 
   it 'links the homepage to the App Store' do

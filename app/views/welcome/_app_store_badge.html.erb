@@ -1,0 +1,6 @@
+<%# Apple's own badge, unaltered: its guidelines ask for 40px or taller, clear space around it (a quarter of its
+    height), one per page, and the trademark line, which the footer shows. %>
+<% content_for :legal_credit, "Apple and the Apple Logo are trademarks of Apple Inc., registered in the U.S. and other countries." %>
+<%= link_to ApplicationHelper::IOS_APP_STORE_URL, class: "inline-block", target: "_blank", rel: "noopener noreferrer" do %>
+  <%= image_tag "logos/app-store-badge.svg", alt: "Download on the App Store", width: 144, height: 48, class: "#{size} w-auto" %>
+<% end %>
