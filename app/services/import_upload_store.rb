@@ -40,6 +40,9 @@ class ImportUploadStore
 
   class Error < StandardError; end
 
+  # Storage couldn't be read just now. The file is still there to try again.
+  class Unavailable < StandardError; end
+
   # Checks the upload and stores it. Returns the key to give the job.
   def self.store!(uploaded_file:, kind:)
     new(uploaded_file: uploaded_file, kind: kind).store!
@@ -59,7 +62,7 @@ class ImportUploadStore
 
   # Yields the path of a local copy, then deletes the copy and the stored file.
   # A job stopped by a deploy (Sidekiq raises an Interrupt) runs again, so then
-  # the stored file stays.
+  # the stored file stays. It also stays when it couldn't be downloaded.
   def self.open(key)
     raise ArgumentError, "Not an import upload" unless key.to_s.start_with?("#{PREFIX}/")
 
@@ -67,16 +70,25 @@ class ImportUploadStore
     begin
       Dir.mktmpdir("import_upload") do |dir|
         path = File.join(dir, "upload#{File.extname(key)}")
-        ExportStore.new.download(key, path)
+        fetch(key, path)
         yield path
       end
-    rescue Interrupt
+    rescue Interrupt, Unavailable
       keep = true
       raise
     ensure
       delete(key) unless keep
     end
   end
+
+  def self.fetch(key, path)
+    ExportStore.new.download(key, path)
+  rescue Excon::Error::NotFound
+    raise
+  rescue Excon::Error => e
+    raise Unavailable, "Storage is unavailable: #{e.class}"
+  end
+  private_class_method :fetch
 
   def self.delete(key)
     ExportStore.new.delete(key)

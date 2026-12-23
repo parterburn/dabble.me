@@ -8,15 +8,28 @@ class ImportUploadJob < ActiveJob::Base
 
   queue_as :default
 
+  retry_on ImportUploadStore::Unavailable, wait: 2.minutes, attempts: 5 do |job, error|
+    job.give_up(error)
+  end
+
   def perform(user_id, upload_key)
     @user = User.find(user_id)
     result = ImportUploadStore.open(upload_key) do |path|
       self.class::IMPORTER.new(user: @user, path: path).import!
     end
     deliver_completion_email(result)
+  rescue ImportUploadStore::Unavailable
+    raise
   rescue StandardError => e
-    Sentry.capture_exception(e, extra: { user_id: user_id, upload_key: upload_key })
-    deliver_failure_email(e)
+    give_up(e)
+  end
+
+  # Reports an import that won't be tried again.
+  def give_up(error)
+    user_id, upload_key = arguments
+    @user ||= User.find_by(id: user_id)
+    Sentry.capture_exception(error, extra: { user_id: user_id, upload_key: upload_key })
+    deliver_failure_email(error)
   end
 
   private

@@ -97,6 +97,14 @@ RSpec.describe ImportUploadStore do
       expect(store.exist?(key)).to eq(true)
     end
 
+    it "keeps the stored file when storage can't be read, so a retry can" do
+      key = store_zip
+      allow_any_instance_of(ExportStore).to receive(:download).and_raise(Excon::Error::Timeout.new("read timeout"))
+
+      expect { described_class.open(key) { nil } }.to raise_error(described_class::Unavailable)
+      expect(store.exist?(key)).to eq(true)
+    end
+
     it "raises when the stored file is gone" do
       expect { described_class.open("exports/imports/test/day_one/missing.zip") { nil } }.to raise_error(Excon::Error::NotFound)
     end
