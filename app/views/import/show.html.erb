@@ -35,13 +35,13 @@
     <% end %>
 
     <section>
-      <h2 class="font-serif text-2xl text-primary">Where are your entries coming from?</h2>
+      <h2 class="font-serif text-3xl text-primary">Where are your entries coming from?</h2>
       <% { "An app" => apps, "A file from anywhere else" => formats }.each do |label, sources| %>
-        <h3 class="mt-5 text-sm font-medium text-muted"><%= label %></h3>
-        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        <h3 class="mt-6 font-serif text-xl text-primary"><%= label %></h3>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <% sources.each do |s| %>
             <% current = s == source %>
-            <%= link_to import_path(s[:key]), class: "card block p-4 no-underline transition-colors hover:bg-surface-elevated #{'ring-2 ring-accent' if current}", "aria-current": (current ? "page" : nil) do %>
+            <%= link_to import_path(s[:key], anchor: "import-form"), class: "card block p-4 no-underline transition-colors hover:bg-surface-elevated #{'ring-2 ring-accent' if current}", "aria-current": (current ? "page" : nil) do %>
               <span class="block font-medium text-primary"><%= s[:name] %></span>
               <span class="mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
             <% end %>
@@ -58,8 +58,8 @@
 
     <% if source %>
       <%# inert keeps a free account from using a form it can only look at. %>
-      <section id="import-form" class="card p-6 sm:p-8 <%= 'opacity-50' if free %>" <%= "inert" if free %>>
-        <h2 class="font-serif text-2xl text-primary"><%= heading %></h2>
+      <section id="import-form" class="card scroll-mt-6 sm:scroll-mt-20 p-6 sm:p-8 <%= 'opacity-50' if free %>" <%= "inert" if free %>>
+        <h2 class="font-serif text-3xl text-primary"><%= heading %></h2>
 
         <% case source[:key] %>
         <% when "day_one" %>
@@ -115,7 +115,7 @@
           <p class="mt-5 text-sm text-muted">
             Your writing and headings come across, and tags become hashtags. Photos, ratings, weather, people and places don't.
             Several entries on one day become one. Days you've already written here are left as they are.
-            Have photos too? Import the entries first, then add a <%= link_to "ZIP of photos", import_path("photos"), class: "text-link" %>.
+            Have photos too? Import the entries first, then add a <%= link_to "ZIP of photos", import_path("photos", anchor: "import-form"), class: "text-link" %>.
           </p>
 
         <% when "750words" %>
@@ -144,7 +144,7 @@
           <p class="mt-5 text-sm text-muted">
             Put each entry's date on a line of its own, as <code>YYYY-MM-DD</code>, with the text below it.
             Several entries on one day become one. Days you've already written here are left as they are.
-            Have photos too? Import the text first, then add a <%= link_to "ZIP of photos", import_path("photos"), class: "text-link" %>.
+            Have photos too? Import the text first, then add a <%= link_to "ZIP of photos", import_path("photos", anchor: "import-form"), class: "text-link" %>.
           </p>
 
         <% when "json" %>

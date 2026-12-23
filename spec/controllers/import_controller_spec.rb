@@ -116,6 +116,15 @@ RSpec.describe ImportController, type: :controller do
       end
     end
 
+    it "leads each choice straight to its form" do
+      get :show
+
+      page = Nokogiri::HTML5(response.body)
+      described_class::JOBS.each_key do |type|
+        expect(page.at_css("a[href='#{import_path(type)}#import-form']")).to be_present
+      end
+    end
+
     it "posts pasted text under a name that logs and Sentry filter" do
       get :show, params: { type: "text" }
 
