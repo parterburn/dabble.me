@@ -6,6 +6,8 @@ How's your day going? Open the Dabble Me app and write a sentence or two about i
 Welcome to Dabble Me - the simple & private journal that you'll actually use! Since you're new here, we're going to make it easy for you to write your first entry.
 
 How's your day going? Just reply to this email with your answer, and it's instantly saved in your Dabble Me account at https://<%= ENV['MAIN_DOMAIN'] %>/entries. Try it!
+
+Have an iPhone or iPad? You can write in the Dabble Me app too, and set a daily reminder. It's free. Download it on the App Store and sign in with <%= @user.email %>: <%= ApplicationHelper::IOS_APP_STORE_URL %>
 <% end -%>
 
 Helpful tips:

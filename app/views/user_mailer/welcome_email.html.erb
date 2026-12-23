@@ -18,6 +18,12 @@
     <b>How's your day going?</b>
     Just reply to this email with your answer, and it's instantly saved in your Dabble Me account.
   </p>
+  <p style="padding: 14px 18px; border-radius: 12px; background-color: #F3F2EC;">
+    <b>Have an iPhone or iPad?</b>
+    You can write in the Dabble Me app too, and set a daily reminder. It's free:
+    <%= link_to "download it on the App Store", ApplicationHelper::IOS_APP_STORE_URL, style: "font-weight: bold;" %>
+    and sign in with <%= @user.email %>.
+  </p>
 <% end %>
 <p>
   Helpful tips:
