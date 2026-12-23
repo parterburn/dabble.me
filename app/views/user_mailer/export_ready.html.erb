@@ -20,4 +20,8 @@
 </p>
 <% end %>
 
-<p>If you didn't ask for this, reply to this email and change your password.</p>
+<p>
+  If you didn't ask for this, reply to this email and go to
+  <%= link_to "Account Security", security_url %>
+  right away. <%= secure_account_steps(@user) %>
+</p>

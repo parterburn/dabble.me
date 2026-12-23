@@ -9,9 +9,4 @@
   Nobody can <%= @new_account ? "make an account with this address" : "get into your account" %> without the code.
 </p>
 
-<p>
-  <br>
-  Thanks,
-  <br>
-  Dabble Me
-</p>
+<%= render "shared/email_sign_off" %>

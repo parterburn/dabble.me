@@ -2,6 +2,7 @@ class UserMailer < ActionMailer::Base
   helper.extend(ApplicationHelper)
   helper ApplicationHelper
   helper EntriesHelper
+  helper SecurityEmailHelper
   helper :application
 
   default from: "Dabble Me Support <hello@#{ENV['MAIN_DOMAIN']}>"

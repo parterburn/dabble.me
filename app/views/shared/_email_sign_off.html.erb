@@ -1,0 +1,10 @@
+<%# Ends the account and security emails. Letters from Paul sign off with his name instead. %>
+<% support_email = "hello@#{ENV['MAIN_DOMAIN']}" %>
+<p>
+  <br>
+  Dabble Me
+  <br>
+  <%= mail_to support_email, support_email %>
+  <br>
+  <%= link_to ENV["MAIN_DOMAIN"], root_url %>
+</p>
