@@ -1,10 +1,10 @@
 <%# A screenshot in the homepage's iPhone frame, dark for visitors in dark mode. The main one loads first, the
-    rest when scrolled to. A cropped one shows the top of the phone only, fading out below. %>
+    rest when scrolled to. One marked same_in_dark has no dark twin. A cropped one shows the top of the phone only, fading out below. %>
 <% main = local_assigns.fetch(:main, false) %>
 <% cropped = screen[:cropped] %>
 <div class="<%= size %> bg-olive-950 <%= cropped ? 'border border-b-0 border-black/10 dark:border-white/20 rounded-t-[2.25rem] p-1.5 pb-0 [mask-image:linear-gradient(black_65%,transparent)]' : 'ring-1 ring-black/10 dark:ring-white/20 rounded-[2.25rem] p-1.5 shadow-xl' %>">
   <picture>
-    <% unless cropped %>
+    <% unless cropped || screen[:same_in_dark] %>
       <source srcset="<%= image_path(screen[:image].sub('.webp', '-dark.webp')) %>" media="(prefers-color-scheme: dark)">
     <% end %>
     <%= image_tag screen[:image], alt: screen[:alt], width: 330, height: cropped ? 360 : 718,
