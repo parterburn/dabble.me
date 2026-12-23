@@ -685,6 +685,8 @@ class User < ActiveRecord::Base
 
   def restrict_free_frequency
     return unless is_free? && frequency.present?
+    # Already cut to Sunday: keep the days saved then. This runs on every save, signing in included.
+    return if frequency == ["Sun"]
     # A still-paid App Store subscription is about to take this plan back (resume_apple_subscription).
     # Collapsing the email days here would stick if that handoff skipped the upgrade email.
     return if AppStore::Entitlement.active_subscription(self)
