@@ -25,6 +25,8 @@
 
     <div class="card p-6 sm:p-8 space-y-5">
       <%= form_tag verify_email_code_path, class: "space-y-5", id: "email-code-form" do %>
+        <%# The browser's time zone, filled in below: a new account starts on it (SignUpTimeZone). %>
+        <%= hidden_field_tag :time_zone, nil, id: "email-code-time-zone" %>
         <div>
           <%= label_tag :code, "Code", class: "block text-sm font-medium text-primary mb-1.5" %>
           <%= text_field_tag :code, nil,
@@ -71,6 +73,9 @@
       var field = document.getElementById("code");
       var form = document.getElementById("email-code-form");
       if (!field || !form) return;
+      try {
+        document.getElementById("email-code-time-zone").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      } catch (e) {}
       var sent = false;
       field.addEventListener("input", function () {
         if (!sent && field.value.replace(/\D/g, "").length === 6) {
