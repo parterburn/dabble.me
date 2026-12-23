@@ -1,45 +1,67 @@
-<% title "No Entries — Dabble me." %>
+<%# The first page after sign-up, and until there's an entry: write one here, or by email, or in the
+    app. The form saves through FirstEntriesController; pages/entries/today.js does the rest. %>
+<% title "Your first entry — Dabble me." %>
+<% content_for :tailwind, true %>
+<% content_for :notice_in_page, "true" %>
+<% posting_address = "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}" %>
+<% show_app = !current_user.signed_up_in_app? && UserAgentLabel.parse(request.user_agent)[:os] != "Android" %>
 
-<div class="col-md-8 col-md-offset-2">
-  <div class="center">
-    <% if current_user.created_at > 2.day.ago %>
-      <p>
-        <div style="max-width: 500px; margin: 0 auto;">
-          <h4 style="line-height: 1.5;">Welcome! <strong>Check your email at <%= current_user.email %></strong> and reply to the email from Dabble Me to create your first entry.</h4>
-          <h5 style="color: #7C7C67; margin-bottom: 0;">After you've replied, refresh this page to see your entry.</h5>
-        </div>
-        <%= image_tag "tom-hanks-nice.gif", width: "351", height: "200", style: "max-width: 100%; border-radius: 30px; margin: 20px auto;" %>
-        <p style="color: #7C7C67;">
-          You can post entries anytime by emailing
-          <%= mail_to("#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", encode: "hex", target: "_blank", subject: "#{Time.now.in_time_zone(current_user.send_timezone).strftime('%A, %b %-d')}", body: "My first Dabble Me entry!") %>.
-        </p>
+<div class="tw mx-auto max-w-2xl pb-16 sm:pt-6" id="first-entry">
+  <% if notice %>
+    <p class="mx-auto mb-8 w-fit rounded-full text-balance bg-olive-200 px-4 py-1.5 text-center text-sm text-muted" role="status"><%= notice %></p>
+  <% end %>
+  <p class="text-center text-sm font-medium text-subtle" id="first-entry-day"><%= @user_today.strftime("%A, %B %-d") %></p>
+  <h1 class="mt-2 text-center font-serif text-5xl tracking-tight text-primary sm:text-6xl">
+    <label for="first-entry-body">How’s your day going?</label>
+  </h1>
+  <p class="mt-3 text-center text-lg text-muted" id="first-entry-help">One sentence is plenty.</p>
+
+  <%= form_with url: first_entry_path, class: "card mt-6 p-2 shadow-sm focus-within:ring-2 focus-within:ring-accent sm:mt-8", id: "first-entry-form" do |f| %>
+    <%= f.hidden_field :date, value: @user_today.iso8601, id: "first-entry-date" %>
+    <%= f.text_area :body, id: "first-entry-body", rows: 5, required: true, "aria-describedby": "first-entry-help",
+                    placeholder: "Slow morning, good coffee. Called Mom on the walk home and we laughed the whole way.",
+                    class: "field-sizing-content block max-h-96 min-h-36 w-full resize-y border-0 bg-transparent p-4 text-lg text-primary placeholder-muted outline-none" %>
+    <div class="flex flex-col gap-3 p-2 sm:flex-row sm:items-center sm:justify-between">
+      <p class="flex items-center justify-center gap-2 text-sm text-subtle sm:order-first sm:pl-2">
+        <span class="slab-icon slab-icon--lock shrink-0" aria-hidden="true"></span>
+        Private, and encrypted on our servers.
       </p>
-    <% else %>
-      <br>
-      <br>
-      <p>
-        <h3>You're all signed up, but don't have any entries!</h3>
-      </p>
-      <p>
-        You can post entries by emailing
-        <%= mail_to("#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", encode: "hex", target: "_blank", subject: "#{Time.now.in_time_zone(current_user.send_timezone).strftime('%A, %b %-d')}", body: "My first Dabble Me entry!") %>.
-      </p>
-    <% end %>
-    <div class="clearfix"></div>
-    <%# The iOS app, for someone who'd rather write there than by email. %>
-    <div style="max-width: 500px; margin: 10px auto 24px; padding: 18px 20px; border-radius: 16px; background: #F3F2EC;">
-      <p style="margin: 0 0 12px;">
-        <strong>On an iPhone or iPad?</strong>
-        Read and write your journal in the free Dabble Me app.
-      </p>
-      <%= link_to "Get the iOS app", ApplicationHelper::IOS_APP_STORE_URL, class: "btn btn-primary", target: "_blank", rel: "noopener noreferrer" %>
+      <button type="submit" class="button-primary order-first px-6 py-3 text-base sm:order-last">Save my first entry</button>
     </div>
-    <div class="s-no-entries-cta">
-      <% if current_user.is_pro? %>
-        <%= link_to "Write your first entry", new_entry_path, class: "btn btn-primary btn-lg" %>
+  <% end %>
+
+  <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm" id="first-entry-starters" hidden>
+    <span class="w-full text-center text-subtle">Not sure? Start with one of these:</span>
+    <% ["Today I'm grateful for", "The best part of today was", "Lately I've been thinking about"].each do |starter| %>
+      <button type="button" class="cursor-pointer rounded-full border border-default bg-surface px-4 py-2 text-primary transition-colors hover:bg-surface-elevated" data-starter="<%= starter %>"><%= starter %>…</button>
+    <% end %>
+  </div>
+
+  <section class="mt-12" aria-labelledby="first-entry-other-ways">
+    <h2 class="text-center font-serif text-2xl text-primary" id="first-entry-other-ways">Rather write somewhere else?</h2>
+    <div class="mt-4 grid gap-4 <%= "sm:grid-cols-2" if show_app %>">
+      <div class="card p-5">
+        <h3 class="font-sans text-base font-semibold text-primary">In your email</h3>
+        <p class="mt-1 text-muted">
+          <% if current_user.created_at > 2.days.ago %>
+            We just emailed <span class="font-medium break-words"><%= current_user.email %></span>. Reply, and your reply is your entry.
+          <% else %>
+            Reply to any email we send to <span class="font-medium break-words"><%= current_user.email %></span>, and your reply is your entry.
+          <% end %>
+        </p>
+        <p class="mt-3 text-sm">
+          <%= mail_to posting_address, "Or start a new email", class: "text-link", subject: @user_today.strftime("%A, %b %-d") %>
+        </p>
+      </div>
+      <% if show_app %>
+        <div class="card p-5">
+          <h3 class="font-sans text-base font-semibold text-primary">On your iPhone or iPad</h3>
+          <p class="mt-1 text-muted">Get the free app and sign in with this same email. It can remind you to write, too.</p>
+          <p class="mt-3 text-sm">
+            <%= link_to "Download on the App Store", ApplicationHelper::IOS_APP_STORE_URL, class: "text-link", target: "_blank", rel: "noopener noreferrer" %>
+          </p>
+        </div>
       <% end %>
     </div>
-  </div>
+  </section>
 </div>
-
-<%= render "entries/features", add_class: "col-md-8 entry s-no-entries-ideas col-md-offset-2" %>
