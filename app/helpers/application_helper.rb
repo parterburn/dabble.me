@@ -201,6 +201,13 @@ module ApplicationHelper
     Jekyll::Timeago.timeago(earlier_date, later_date, depth: 2, threshold: 0.05).gsub(" ago", "").gsub("in ", "").gsub("tomorrow", "1 day")
   end
 
+  # "Home to 473,000+ entries since 2014", rounded down so it's always true.
+  def entries_since_launch(count)
+    rounded = "#{number_with_delimiter(count.floor(-3))}+ " if count >= 1000
+
+    "Home to #{rounded}entries since #{LAUNCH_DATE.year}"
+  end
+
   def format_number(number)
     return number unless number.present?
 
@@ -407,8 +414,8 @@ module ApplicationHelper
             a: "Copy a track link in Spotify and paste it into your entry, as the full URL or as a link. Dabble Me embeds the track so you can play it right on the web, and includes the artist and song title when that entry comes back in your reminder emails."
           },
           {
-            q: "Can I import from Day One, OhLife or other services?",
-            a: "Yes! PRO members can visit <a href='#{routes.import_path}' class='#{link}'>Import Entries</a> to bring in entries from Day One, OhLife, Ahhlife, and Trailmix.life. Coming from one of those? See how Dabble Me compares as an <a href='#{routes.ohlife_alternative_path}' class='#{link}'>OhLife alternative</a> or a <a href='#{routes.day_one_alternative_path}' class='#{link}'>Day One alternative</a>."
+            q: "Can I import from Day One, Apple Journal or other services?",
+            a: "Yes! PRO members can visit <a href='#{routes.import_path}' class='#{link}'>Import Entries</a> to bring in entries from Day One, Apple Journal, Diarium and 750 Words, or from any app that can export plain text or JSON. Don't see yours? You can request it there. See how Dabble Me compares as a <a href='#{routes.day_one_alternative_path}' class='#{link}'>Day One alternative</a>."
           },
           {
             q: "Can I get a refund?",

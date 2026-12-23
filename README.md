@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  Featured in <a href="https://www.nytimes.com/wirecutter/reviews/best-journaling-apps/">Wirecutter: The Best Journaling Apps</a> · Open source (AGPL-3.0) · No ads, no tracking, no social feed
+  Featured in Wirecutter · Open source (AGPL-3.0) · No ads, no tracking, no social feed
 </p>
 
 ---
@@ -34,7 +34,7 @@ That's the whole habit. No streaks to protect and no app you have to remember to
 - **Rewind.** On This Day shows what you wrote on today's date in past years. In winter, your year in review: your biggest month, the people and places you wrote about most, and a line of the year in your own words.
 - **A few lines a day.** Up to 8 photos per entry, #hashtags, simple formatting, and songs from Spotify.
 - **Find anything.** Search every word you've written, browse by calendar, and see your writing stats by year.
-- **Bring your old journal.** Import from [OhLife](https://dabble.me/ohlife-alternative?utm_source=github&utm_medium=readme&utm_campaign=body), [Day One](https://dabble.me/day-one-alternative?utm_source=github&utm_medium=readme&utm_campaign=body), Ahhlife and Trailmix.
+- **Bring your old journal.** Import from [OhLife](https://dabble.me/ohlife-alternative?utm_source=github&utm_medium=readme&utm_campaign=body), [Day One](https://dabble.me/day-one-alternative?utm_source=github&utm_medium=readme&utm_campaign=body), Apple Journal, or any app that exports plain text or JSON.
 - **Ask AI about your journal, if you want to.** Connect [Claude or ChatGPT](https://dabble.me/mcp-server?utm_source=github&utm_medium=readme&utm_campaign=body) and ask "What made me happiest this year?" You approve access, and you can revoke it any time. Nothing runs until you connect.
 - **Private by design.** Your journal is yours alone. Lock the app with Face ID. The app's reflections, prompts and hashtag suggestions run on your device with Apple Intelligence, so your entries aren't sent anywhere for them. Export everything, any time.
 
@@ -116,7 +116,7 @@ Start free. Upgrade when it feels right.
 | Search, calendar and #hashtags | | ✓ |
 | On This Day and your year in review | | ✓ |
 | Writing stats by year | | ✓ |
-| Import from OhLife, Day One, Ahhlife, Trailmix | | ✓ |
+| Import from Day One, Apple Journal, Diarium, 750 Words, plain text, JSON | | ✓ |
 | Spotify songs in entries | | ✓ |
 | AI connector for Claude and ChatGPT | | ✓ |
 
@@ -203,14 +203,14 @@ The Admin emails are accounts that have access to the Admin Dropdown in the navb
 
 ### Inspirations and importers
 
-If you want random bits of inspiration, you can load up different quotes in the Inspiration table to be shown above the New Posts page and at the bottom of emails. Import sources are tagged via Inspiration categories — seed OhLife / Ahhlife / Day One / Trailmix rows (see `db/seeds.rb`), or the Day One importer will create its category on first use.
+If you want random bits of inspiration, you can load up different quotes in the Inspiration table to be shown above the New Posts page and at the bottom of emails. Import sources are tagged via Inspiration categories — each importer creates its own on first use.
 
 ```ruby
 Inspiration.create(category: 'OhLife', body: 'Imported from OhLife')
 Inspiration.create(category: 'Day One', body: 'Imported from Day One')
 ```
 
-PRO users can import from OhLife (text + photo ZIP), Day One (JSON ZIP export), Ahhlife (JSON paste), and Trailmix.life (JSON upload) at `/entries/import`.
+PRO users can import from Day One (JSON ZIP export), Apple Journal (ZIP export), Diarium (JSON export), 750 Words (text export), plain text (dates on their own lines, the way OhLife exported), JSON (`[{"date", "body"}]`) and a ZIP of dated photos at `/entries/import`.
 
 ### MCP (Model Context Protocol)
 

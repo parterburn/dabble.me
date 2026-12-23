@@ -366,6 +366,107 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0; }
   }
+
+  /* Homepage press quotes. Wider screens show each quote under its logo. Phones
+     show one at a time below the logos and highlight the matching logo; with
+     reduced motion they get the logos stacked, each with its quote. */
+  .press-logos {
+    margin-bottom: 0.75rem;
+  }
+
+  .press-quote {
+    display: none;
+  }
+
+  .press-rotator {
+    display: grid;
+    position: relative;
+  }
+
+  .press-rotator-quote {
+    grid-area: 1 / 1;
+    opacity: 0;
+  }
+
+  .press-toggle:checked ~ .press-toggle-button .press-icon-pause,
+  .press-toggle:not(:checked) ~ .press-toggle-button .press-icon-play {
+    display: none;
+  }
+
+  .press-toggle:focus-visible ~ .press-toggle-button {
+    outline: 2px solid currentColor;
+    border-radius: 4px;
+  }
+
+  @media (width >= 48rem) {
+    .press-logos {
+      margin-bottom: 2rem;
+    }
+
+    .press-quote {
+      display: block;
+      max-width: 150px;
+    }
+
+    .press-rotator {
+      display: none;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .press-quote {
+      max-width: 300px;
+    }
+  }
+
+  @media (width < 48rem) and (prefers-reduced-motion: reduce) {
+    .press-logos {
+      flex-direction: column;
+      row-gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .press-quote {
+      display: block;
+    }
+
+    .press-rotator {
+      display: none;
+    }
+  }
+
+  /* One 12s loop, 4s per source. Negative delays start each source in its turn. */
+  @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    .press-logo {
+      animation: pressLogo 12s infinite;
+    }
+
+    .press-rotator-quote {
+      animation: pressQuote 12s infinite;
+    }
+
+    .press-turn-2 {
+      animation-delay: -8s;
+    }
+
+    .press-turn-3 {
+      animation-delay: -4s;
+    }
+
+    .press:has(.press-toggle:checked) :is(.press-logo, .press-rotator-quote) {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes pressLogo {
+    0%, 34%, 100% { opacity: 0.35; }
+    4%, 30% { opacity: 1; }
+  }
+
+  @keyframes pressQuote {
+    0%, 34%, 100% { opacity: 0; }
+    4%, 30% { opacity: 1; }
+  }
 }
 
 /* iOS 26 and later blur the top of a Home Screen web app unless an opaque bar

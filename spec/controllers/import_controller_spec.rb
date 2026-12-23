@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require Rails.root.join("lib/sentry_sensitive_scrubber")
 
 RSpec.describe ImportController, type: :controller do
   include_context "has all objects"
@@ -11,100 +12,135 @@ RSpec.describe ImportController, type: :controller do
   # stops delivering into ActionMailer::Base.deliveries.
   include ActiveJob::TestHelper
 
-  after { FileUtils.rm_rf(ImportUploadStore::BASE_DIR) }
+  include_context "with export storage"
 
-  describe "PUT #update trailmix" do
-    it "rejects non-json uploads for trailmix" do
-      sign_in paid_user
-      file = Tempfile.new(["xss", ".html"])
-      file.write("<script>alert(1)</script>")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "text/html", original_filename: "xss.html")
+  def upload(filename, content_type, content: "contents")
+    file = Tempfile.new("upload")
+    file.write(content)
+    file.close
+    Rack::Test::UploadedFile.new(file.path, content_type, original_filename: filename)
+  end
 
-      put :update, params: { type: "trailmix", json_file: upload }
+  describe "PUT #update" do
+    {
+      "day_one" => [ImportDayOneJob, "Journal.zip", "application/zip"],
+      "apple_journal" => [ImportAppleJournalJob, "AppleJournalEntries.zip", "application/zip"],
+      "diarium" => [ImportDiariumJob, "Diarium.json", "application/json"],
+      "750words" => [ImportSevenFiftyWordsJob, "750words.txt", "text/plain"],
+      "photos" => [ImportPhotosJob, "photos.zip", "application/zip"],
+      "text" => [ImportTextJob, "journal.txt", "text/plain"],
+      "json" => [ImportJsonJob, "entries.json", "application/json"]
+    }.each do |type, (job, filename, content_type)|
+      it "stores a #{type} upload and hands the job its key" do
+        sign_in paid_user
 
-      expect(response).to redirect_to(import_path(type: "trailmix"))
-      expect(flash[:alert]).to match(/Only \.json/)
-      expect(ImportTrailmixJob).not_to have_been_enqueued
-    ensure
-      file.close!
+        put :update, params: { type: type, file: upload(filename, content_type) }
+
+        expect(job).to have_been_enqueued.with(paid_user.id, %r{\Aexports/imports/test/#{type}/})
+        expect(ExportStore.new.exist?(enqueued_jobs.last["arguments"].last)).to eq(true)
+        expect(response).to redirect_to(entries_path)
+        expect(flash[:notice]).to match(/import has started/)
+      end
+
+      it "rejects a PDF as a #{type} upload" do
+        sign_in paid_user
+
+        put :update, params: { type: type, file: upload("Journal.pdf", "application/pdf") }
+
+        expect(response).to redirect_to(import_path(type))
+        expect(flash[:alert]).to match(/\AOnly \./)
+        expect(job).not_to have_been_enqueued
+      end
     end
 
-    it "enqueues a job with a path under tmp/imports" do
+    it "takes pasted text when no file is chosen" do
       sign_in paid_user
-      file = Tempfile.new(["entries", ".json"])
-      file.write('[{"body":"hello","date":"2020-01-01"}]')
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/json", original_filename: "entries.json")
 
-      expect {
-        put :update, params: { type: "trailmix", json_file: upload }
-      }.to have_enqueued_job(ImportTrailmixJob).with { |_user_id, path|
-        expect(path).to start_with(ImportUploadStore::BASE_DIR.to_s)
-        expect(path).not_to include("public/")
-        expect(File.basename(path)).to eq("upload.json")
-      }
+      put :update, params: { type: "text", entry: "2014-10-02\n\nHello" }
 
-      expect(response).to redirect_to(entries_path)
-    ensure
-      file.close!
+      expect(ImportTextJob).to have_been_enqueued.with(paid_user.id, %r{\Aexports/imports/test/text/})
+    end
+
+    it "takes a ZIP of Diarium or 750 Words files" do
+      sign_in paid_user
+
+      { "diarium" => ImportDiariumJob, "750words" => ImportSevenFiftyWordsJob }.each do |type, job|
+        put :update, params: { type: type, file: upload("export.zip", "application/zip") }
+        expect(job).to have_been_enqueued.with(paid_user.id, %r{/#{type}/.+\.zip\z})
+      end
+    end
+
+    it "asks for something to import when the text form is empty" do
+      sign_in paid_user
+
+      put :update, params: { type: "text", entry: "" }
+
+      expect(response).to redirect_to(import_path("text"))
+      expect(flash[:alert]).to match(/Nothing to import/)
+    end
+
+    it "is for PRO members" do
+      sign_in user
+
+      put :update, params: { type: "apple_journal", file: upload("a.zip", "application/zip") }
+
+      expect(response).to redirect_to(import_path)
+      expect(ImportAppleJournalJob).not_to have_been_enqueued
+    end
+
+    it "sends an unknown type back to the chooser" do
+      sign_in paid_user
+
+      put :update, params: { type: "ahhlife" }
+
+      expect(response).to redirect_to(import_path)
     end
   end
 
-  describe "PUT #update day_one" do
-    it "rejects non-zip uploads for day_one" do
-      sign_in paid_user
-      file = Tempfile.new(["not", ".json"])
-      file.write("{}")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/json", original_filename: "Journal.json")
+  describe "GET #show" do
+    render_views
 
-      put :update, params: { type: "day_one", zip_file: upload }
+    before { sign_in paid_user }
 
-      expect(response).to redirect_to(import_path(type: "day_one"))
-      expect(flash[:alert]).to match(/Only \.zip/)
-      expect(ImportDayOneJob).not_to have_been_enqueued
-    ensure
-      file.close!
+    it "leads old links for closed services to the format that reads their exports" do
+      { "ohlife" => "text", "trailmix" => "json", "ahhlife" => nil }.each do |old, format|
+        get :show, params: { type: old }
+        expect(response).to redirect_to(import_path(format))
+      end
     end
 
-    it "enqueues ImportDayOneJob with a path under tmp/imports" do
-      sign_in paid_user
-      file = Tempfile.new(["journal", ".zip"])
-      file.write("PK\x03\x04fake")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/zip", original_filename: "Journal.zip")
-
-      expect {
-        put :update, params: { type: "day_one", zip_file: upload }
-      }.to have_enqueued_job(ImportDayOneJob).with { |_user_id, path|
-        expect(path).to start_with(ImportUploadStore::BASE_DIR.to_s)
-        expect(path).to include("/day_one/")
-        expect(File.basename(path)).to eq("upload.zip")
-      }
-
-      expect(response).to redirect_to(entries_path)
-      expect(flash[:notice]).to match(/Day One import has started/)
-    ensure
-      file.close!
+    it "shows a form for every type" do
+      described_class::JOBS.each_key do |type|
+        get :show, params: { type: type }
+        expect(response.body).to include(%(action="#{import_process_path(type)}"))
+      end
     end
-  end
 
-  describe "POST #process_ohlife_images" do
-    it "rejects non-zip uploads" do
-      sign_in paid_user
-      file = Tempfile.new(["photos", ".txt"])
-      file.write("not a zip")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "text/plain", original_filename: "photos.txt")
+    it "leads each choice straight to its form" do
+      get :show
 
-      post :process_ohlife_images, params: { zip_file: upload }
+      page = Nokogiri::HTML5(response.body)
+      described_class::JOBS.each_key do |type|
+        expect(page.at_css("a[href='#{import_path(type)}#import-form']")).to be_present
+      end
+    end
 
-      expect(response).to redirect_to(import_path(type: "photos"))
-      expect(flash[:alert]).to match(/Only \.zip/)
-      expect(ImportJob).not_to have_been_enqueued
-    ensure
-      file.close!
+    it "posts pasted text under a name that logs and Sentry filter" do
+      get :show, params: { type: "text" }
+
+      name = Nokogiri::HTML5(response.body).at_css("#import-form textarea")["name"]
+      filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+      expect(filter.filter(name => "Dear diary")).to eq(name => "[FILTERED]")
+      expect(SentrySensitiveScrubber::PRIVATE_CONTENT_KEYS).to include(name)
+    end
+
+    it "offers an email to request an app" do
+      get :show
+
+      link = Nokogiri::HTML5(response.body).at_css("a[href^='mailto:hello@']")
+      expect(link.text).to include("Request an app")
+      expect(link["href"]).to include("?subject=Import%20request&body=I%27d%20like%20to%20import")
+      expect(link["href"]).to include("%0D%0A")
     end
   end
 end

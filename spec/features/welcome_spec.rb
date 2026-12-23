@@ -313,7 +313,7 @@ describe 'Pages' do
     it 'gives the OhLife and Day One alternative pages at least 600 words of content' do
       visit ohlife_alternative_path
       expect(page.find('main').text.split.size).to be >= 600
-      expect(page).to have_link('Entries → Import → OhLife', href: import_path('ohlife'))
+      expect(page).to have_link('Entries → Import → Plain text', href: import_path('text'))
       expect(page).to have_link('photo importer', href: import_path('photos'))
 
       visit day_one_alternative_path
