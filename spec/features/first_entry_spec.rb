@@ -22,6 +22,15 @@ RSpec.describe "First page after sign-up", :js, type: :feature do
     expect(user.entries.sole.text_body).to include("Busy one.")
   end
 
+  it "saves a starter picked after trying to save nothing but spaces" do
+    fill_in "How’s your day going?", with: "   "
+    click_button "Save my first entry"
+    click_button "Today I'm grateful for…"
+    click_button "Save my first entry"
+
+    expect(page).to have_content("Your first entry is saved")
+  end
+
   it "shows the entry their email reply made when they come back, but never drops their writing" do
     fill_in "How’s your day going?", with: "Half a thought"
     FactoryBot.create(:entry, user: user, body: "<p>From my inbox</p>", date: Time.current.in_time_zone(user.send_timezone).to_date)

@@ -26,6 +26,7 @@
       if (!button) { return; }
       var written = body.value.replace(/\s+$/, "");
       body.value = (written ? written + "\n\n" : "") + button.getAttribute("data-starter") + " ";
+      body.setCustomValidity("");
       body.focus();
       body.setSelectionRange(body.value.length, body.value.length);
     });

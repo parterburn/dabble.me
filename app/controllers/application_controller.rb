@@ -14,7 +14,7 @@ class ApplicationController < ActionController::Base
   # The pages that give way to the goodbye page once Dabble Me has closed:
   # the marketing site and the journal. Signing in, exporting, account
   # settings and the admin pages keep working, and so do the API and MCP.
-  PAGES_CLOSED_WITH_THE_SITE = %w[welcome entries searches import].freeze
+  PAGES_CLOSED_WITH_THE_SITE = %w[welcome entries first_entries searches import].freeze
 
   rescue_from Rack::Timeout::RequestTimeoutException, with: :handle_timeout
 

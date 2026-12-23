@@ -113,6 +113,9 @@ RSpec.describe 'Closing Dabble Me', type: :request do
 
       expect { post entries_path, params: { entry: { entry: 'One more', date: Date.current.to_s } } }.not_to change(Entry, :count)
       expect(response).to redirect_to(goodbye_path)
+
+      expect { post first_entry_path, params: { body: 'My first', date: Date.current.iso8601 } }.not_to change(Entry, :count)
+      expect(response).to redirect_to(goodbye_path)
     end
 
     it 'still lets people sign in, export and reach their settings' do
