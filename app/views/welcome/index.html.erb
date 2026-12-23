@@ -38,12 +38,11 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
         <div class="grid lg:grid-cols-2 gap-12 items-center">
           <!-- Hero Content -->
           <div class="text-center lg:text-left">
-            <!-- Wirecutter quote: no link, the article now redirects to a Day One review -->
-            <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-3 py-1.5 text-xs lg:text-sm mb-6">
+            <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-4 py-1.5 text-sm mb-6">
               <svg class="h-4 w-4 text-hero-accent" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" />
               </svg>
-              <span class="text-hero block leading-none">Wirecutter: "can aid you in building a journaling habit"</span>
+              <span class="text-hero block leading-none"><%= journals_since_launch(@stats[:journals]) %></span>
             </div>
 
             <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight text-hero">
@@ -152,7 +151,7 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
     <!-- As Featured In Section -->
     <section class="press pt-8">
       <div class="mx-auto px-4 sm:px-6 lg:px-8">
-        <p class="text-center text-sm text-subtle uppercase tracking-wider mb-5">Home to journals since <%= ApplicationHelper::LAUNCH_DATE.year %></p>
+        <p class="text-center text-sm text-subtle uppercase tracking-wider mb-5">Featured in</p>
         <div class="press-logos flex flex-wrap items-center justify-center gap-x-[8vw] gap-y-10 sm:gap-x-16 lg:gap-x-20">
           <!-- TIME -->
           <a href="https://time.com/6266437/journaling-routine-health-benefits/" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300" aria-label="TIME Magazine">

@@ -10,6 +10,13 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
   end
 
+  describe "#journals_since_launch" do
+    it "rounds down to the hundred, and leaves out a number too small to show" do
+      expect(helper.journals_since_launch(9_499)).to eq("Home to 9,400+ journals since 2014")
+      expect(helper.journals_since_launch(99)).to eq("Home to journals since 2014")
+    end
+  end
+
   describe ".faq_plain_text" do
     it "strips tags, keeps list items apart and decodes entities" do
       html = "<span>Don&#39;t worry.</span><ul><li>One</li><li>Two</li></ul><div>Done</div>"

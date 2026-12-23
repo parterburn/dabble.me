@@ -5,8 +5,14 @@ class WelcomeController < ApplicationController
   def index
     redirect_to today_path if user_signed_in? && params[:s] != "0"
 
-    @stats = Rails.cache.fetch("welcome_stats", expires_in: 1.day) do
-      { total_entries: Entry.count, emails_sent: User.sum(:emails_sent), emails_received: User.sum(:emails_received) }
+    # Rename the key when the hash changes: a copy cached before the deploy lacks the new one.
+    @stats = Rails.cache.fetch("welcome_stats_v2", expires_in: 1.day) do
+      {
+        total_entries: Entry.count,
+        journals: Entry.distinct.count(:user_id),
+        emails_sent: User.sum(:emails_sent),
+        emails_received: User.sum(:emails_received)
+      }
     end
   end
 
