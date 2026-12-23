@@ -1,5 +1,7 @@
 <% content_for :full_title, "Dabble Me — Your Private Daily Journal & Life Timeline" %>
 <% content_for :description, "Your life, written down and remembered. Write a few lines a day by app, email, or web, add photos, and Rewind past memories. Free forever." %>
+<%# Apple asks for this line wherever its App Store badge is shown. %>
+<% content_for :legal_credit, "Apple and the Apple Logo are trademarks of Apple Inc., registered in the U.S. and other countries." %>
 <% content_for :head do %>
   <%= json_ld_script_tag organization_json_ld, website_json_ld, web_application_json_ld %>
 <% end %>
@@ -227,7 +229,10 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
           Get one gentle nudge when you want it, skipped once you’ve written. Open the iPhone &amp; iPad app, tap a Lock Screen widget, or reply to an email. With PRO, write on the web too.
         </p>
         <p class="mt-3">
-          <%= link_to "Download on the App Store", ApplicationHelper::IOS_APP_STORE_URL, class: "text-accent hover:text-primary underline font-medium", target: "_blank", rel: "noopener noreferrer" %>
+          <%# Apple's own badge, unaltered: its guidelines ask for 40px or taller, clear space around it, and one per page. %>
+          <%= link_to ApplicationHelper::IOS_APP_STORE_URL, class: "inline-block", target: "_blank", rel: "noopener noreferrer" do %>
+            <%= image_tag "logos/app-store-badge.svg", alt: "Download on the App Store", width: 132, height: 44, class: "h-11 w-auto" %>
+          <% end %>
         </p>
       </li>
       <li>

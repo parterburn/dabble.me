@@ -46,6 +46,9 @@
         <p class="text-sm text-subtle">
           &copy; <%= Time.now.year %> Dabble Dev LLC
         </p>
+        <% if content_for?(:legal_credit) %>
+          <p class="text-xs text-subtle"><%= yield :legal_credit %></p>
+        <% end %>
         <p class="text-sm text-muted">
           <a href="<%= privacy_path %>" class="hover:text-primary transition-colors">Privacy Policy</a>
           <span class="mx-1 text-subtle" aria-hidden="true">&middot;</span>
