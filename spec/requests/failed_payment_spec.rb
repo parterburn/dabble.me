@@ -60,6 +60,21 @@ RSpec.describe "Failed PRO renewals", type: :request do
       expect { fail_payment(try: 5, next_payment_attempt: nil) }.not_to have_enqueued_mail(UserMailer, :payment_failed)
     end
 
+    it "sends one that couldn't be queued when Stripe delivers the event again" do
+      { 1 => false, 4 => true }.each do |try, last_try|
+        allow(UserMailer).to receive(:payment_failed).and_raise(RedisClient::CannotConnectError)
+        expect { fail_payment(try: try) }.to raise_error(RedisClient::CannotConnectError)
+        allow(UserMailer).to receive(:payment_failed).and_call_original
+        expect { fail_payment(try: try) }.to have_enqueued_mail(UserMailer, :payment_failed).with(user, last_try: last_try)
+      end
+    end
+
+    it "isn't cleared by an earlier invoice's payment" do
+      fail_payment
+      pay(id: "in_earlier")
+      expect(user).to be_payment_failed
+    end
+
     it "starts over for a later renewal" do
       fail_payment(try: 4)
       pay

@@ -73,7 +73,7 @@ StripeEvent.configure do |events|
         user.with_lock { user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro? }
 
         previous_plan = user.plan_previous_change&.first
-        FailedPayment.clear!(user)
+        FailedPayment.paid!(user, invoice)
         # From Free, or from a gift or trial (Gift, ProTrial) that nobody paid for. Only Free
         # cut the email days; after a gift or trial the schedule is the person's own (possibly
         # paused), so it stays as it is.

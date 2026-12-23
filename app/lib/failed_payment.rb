@@ -22,7 +22,15 @@ module FailedPayment
   # often Stripe delivers the event.
   def record!(user, invoice)
     email = user.with_lock { store!(user, invoice) if retrying?(user, invoice) }
-    UserMailer.payment_failed(user, last_try: email == :last_try).deliver_later if email
+    send_email(user, email) if email
+  end
+
+  # If it can't be queued, it counts as unsent and this raises, so Stripe delivers the event again.
+  def send_email(user, email)
+    UserMailer.payment_failed(user, last_try: email == :last_try).deliver_later
+  rescue StandardError
+    email == :first ? clear!(user) : user.update_columns(payment_last_try_at: nil)
+    raise
   end
 
   # Returns the email now due: :first, :last_try or nil. Written straight to the columns, since
@@ -38,6 +46,11 @@ module FailedPayment
     if last_try then :last_try
     elsif first then :first
     end
+  end
+
+  # Only the invoice that failed: an earlier one's payment can be delivered again.
+  def paid!(user, invoice)
+    user.with_lock { clear!(user) if user.payment_failed_invoice_id == invoice.id }
   end
 
   def clear!(user)
