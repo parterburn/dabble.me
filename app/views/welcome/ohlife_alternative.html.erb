@@ -34,7 +34,7 @@
             <svg class="h-5 w-5 text-accent flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
-            <span class="text-muted">Import OhLife / Day One / Ahhlife / Trailmix.life Entries</span>
+            <span class="text-muted">Import OhLife, Day One and Apple Journal entries</span>
           </li>
           <li class="flex items-start gap-3">
             <svg class="h-5 w-5 text-accent flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -112,7 +112,7 @@
         <li class="flex gap-4">
           <span class="font-serif text-2xl text-accent leading-none">2</span>
           <span><strong class="text-primary">Paste your entries.</strong>
-            Open <a href="<%= import_path('ohlife') %>" class="text-accent hover:text-primary underline">Entries → Import → OhLife</a>
+            Open <a href="<%= import_path('text') %>" class="text-accent hover:text-primary underline">Entries → Import → Plain text</a>
             and paste the text from your OhLife export. Each entry starts with its date as <code>YYYY-MM-DD</code>,
             followed by a blank line and then the entry text, so every day lands on the right date.</span>
         </li>
@@ -121,8 +121,7 @@
           <span><strong class="text-primary">Add your photos.</strong>
             Upload the ZIP of photos you downloaded from OhLife on the
             <a href="<%= import_path('photos') %>" class="text-accent hover:text-primary underline">photo importer</a>.
-            Filenames like <code>img_2014-10-22-0.jpg</code> tell Dabble Me which day each photo belongs to.
-            Large archives import best as smaller ZIP files (under 20 MB and 20 files each).</span>
+            Filenames like <code>img_2014-10-22-0.jpg</code> tell Dabble Me which day each photo belongs to.</span>
         </li>
       </ol>
       <pre class="mt-6 card p-5 text-sm text-muted overflow-x-auto whitespace-pre-wrap">2014-10-02
@@ -135,7 +134,7 @@ Entry text starts two line-breaks after the date.</pre>
       <p class="mt-4 text-sm text-subtle">
         Coming from somewhere else? Dabble Me also imports
         <a href="<%= day_one_alternative_path %>" class="text-accent hover:text-primary underline">Day One JSON exports</a>,
-        Ahhlife, and Trailmix.life entries.
+        Apple Journal exports, and plain text or JSON from any app.
       </p>
     </section>
 

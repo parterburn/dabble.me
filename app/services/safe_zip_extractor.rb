@@ -35,8 +35,8 @@ class SafeZipExtractor
     @max_total_bytes = max_total_bytes || self.class.total_limit_for(zip_path)
   end
 
-  # Yields each file entry (directories and entries with ".." in the name are
-  # skipped). The block returns the destination path, or nil to skip the entry.
+  # Yields each file entry (directories and entries with a ".." folder in the
+  # path are skipped; "Well....html" is a fine name). The block returns the destination path, or nil to skip the entry.
   # A destination outside `to` is skipped. Returns the paths written.
   def extract(to:)
     root = File.expand_path(to)
@@ -47,7 +47,7 @@ class SafeZipExtractor
       raise LimitExceeded, "The ZIP has more than #{@max_entries} files" if zipfile.size > @max_entries
 
       zipfile.each do |entry|
-        next if entry.directory? || entry.name.include?("..")
+        next if entry.directory? || entry.name.b.split(%r{[/\\]}).include?("..")
 
         dest = yield(entry)
         next if dest.blank?

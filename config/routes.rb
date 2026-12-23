@@ -203,7 +203,6 @@ Rails.application.routes.draw do
 
   get 'entries/import/(:type)'   => 'import#show', as: 'import'
   match 'entries/import/(:type)' => 'import#update', via: [:put], as: 'import_process'
-  match '/entries/import/ohlife/upload'  => 'import#process_ohlife_images', via: [:post], :as => 'import_ohlife_images'
   # The Export page; with .md, the journal as Markdown straight away.
   get 'entries/export'   => 'exports#new', as: 'export_entries'
   post 'entries/export'  => 'exports#create'
