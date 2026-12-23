@@ -22,8 +22,32 @@ class DatedEntriesImporter < JournalImporter
 
   private
 
-  def read_file
-    File.binread(@path).force_encoding(Encoding::UTF_8).scrub.delete_prefix("\uFEFF").gsub(/\r\n?/, "\n")
+  def read_file(path = @path)
+    File.binread(path).force_encoding(Encoding::UTF_8).scrub.delete_prefix("\uFEFF").gsub(/\r\n?/, "\n")
+  end
+
+  # The text of the upload or, when it's a ZIP, of each file in it with one of
+  # the extensions, in name order.
+  def read_files(extensions)
+    return [read_file] unless File.extname(@path).casecmp?(".zip")
+
+    Dir.mktmpdir("dated_entries_import") do |tmpdir|
+      names = {}
+      SafeZipExtractor.new(@path).extract(to: tmpdir) do |entry|
+        name = entry.name.dup.force_encoding(Encoding::UTF_8).scrub
+        next unless zipped_file?(name, extensions)
+
+        # Numbered, so two folders can hold files with the same name.
+        File.join(tmpdir, names.size.to_s).tap { |path| names[path] = name }
+      end
+      names.sort_by(&:last).map { |path, _name| read_file(path) }
+    end
+  end
+
+  def zipped_file?(name, extensions)
+    return false if name.include?("__MACOSX/") || File.basename(name).start_with?(".")
+
+    extensions.include?(File.extname(name).downcase)
   end
 
   def text_to_html(text)

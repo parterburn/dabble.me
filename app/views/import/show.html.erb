@@ -1,16 +1,20 @@
 <%# What entries can be imported from: apps with an importer of their own, then
     formats that work for any app. The page with no type is the chooser; each
     type shows its own form below it. %>
-<% sources = [
+<% apps = [
      { key: "day_one", name: "Day One", blurb: "The ZIP from Day One's JSON export, photos included." },
      { key: "apple_journal", name: "Apple Journal", blurb: "The ZIP from Apple's Journal app, photos included." },
+     { key: "diarium", name: "Diarium", blurb: "Diarium's JSON export, tags included." },
+     { key: "750words", name: "750 Words", blurb: "The text files 750 Words exports." }
+   ] %>
+<% formats = [
      { key: "text", name: "Plain text", heading: "Import plain text", blurb: "A text file, or pasted entries, with a date above each one." },
      { key: "json", name: "JSON", heading: "Import JSON", blurb: "A list of dated entries, or a Dabble Me export." },
      { key: "photos", name: "Photos", heading: "Import photos", blurb: "A ZIP of photos to add to entries you already have here." }
    ] %>
 <% support_email = "hello@#{ENV.fetch('MAIN_DOMAIN', 'dabble.me')}" %>
 <% request_link = "mailto:#{support_email}?#{{ subject: 'Import request', body: "I'd like to import my journal from this app:\n\n\nHow it exports entries, if you know (a file type, or a link to its help page):\n\n" }.map { |k, v| "#{k}=#{ERB::Util.url_encode(v.gsub("\n", "\r\n"))}" }.join('&')}" %>
-<% source = sources.find { |s| s[:key] == params[:type].to_s.downcase } %>
+<% source = [*apps, *formats].find { |s| s[:key] == params[:type].to_s.downcase } %>
 <% heading = source && (source[:heading] || "Import from #{source[:name]}") %>
 <% title "#{heading || 'Import entries'} — Dabble me." %>
 <% content_for :tailwind, true %>
@@ -32,19 +36,24 @@
 
     <section>
       <h2 class="font-serif text-2xl text-primary">Where are your entries coming from?</h2>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <% sources.each do |s| %>
-          <% current = s == source %>
-          <%= link_to import_path(s[:key]), class: "card block p-4 no-underline transition-colors hover:bg-surface-elevated #{'ring-2 ring-accent' if current}", "aria-current": (current ? "page" : nil) do %>
-            <span class="block font-medium text-primary"><%= s[:name] %></span>
-            <span class="mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
+      <% { "An app" => apps, "A file from anywhere else" => formats }.each do |label, sources| %>
+        <h3 class="mt-5 text-sm font-medium text-muted"><%= label %></h3>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+          <% sources.each do |s| %>
+            <% current = s == source %>
+            <%= link_to import_path(s[:key]), class: "card block p-4 no-underline transition-colors hover:bg-surface-elevated #{'ring-2 ring-accent' if current}", "aria-current": (current ? "page" : nil) do %>
+              <span class="block font-medium text-primary"><%= s[:name] %></span>
+              <span class="mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
+            <% end %>
           <% end %>
-        <% end %>
-        <%= link_to request_link, class: "card block border-dashed p-4 no-underline transition-colors hover:bg-surface-elevated" do %>
-          <span class="block font-medium text-primary">Request an app</span>
-          <span class="mt-1 block text-sm text-muted">Don't see yours? Tell us at <%= support_email %>.</span>
-        <% end %>
-      </div>
+          <% if sources == formats %>
+            <%= link_to request_link, class: "card block border-dashed p-4 no-underline transition-colors hover:bg-surface-elevated" do %>
+              <span class="block font-medium text-primary">Request an app</span>
+              <span class="mt-1 block text-sm text-muted">Don't see yours? Tell us at <%= support_email %>.</span>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
     </section>
 
     <% if source %>
@@ -81,7 +90,7 @@
           <% end %>
           <div class="mt-5 space-y-3 text-sm text-muted">
             <p>
-              Your writing, titles, reflection prompts and photos come across. Videos, voice memos, locations and other attachments don't.
+              Your writing, titles, reflection prompts, photos and drawings come across. Videos, voice memos, locations and other attachments don't.
               Several entries on one day become one Dabble Me entry, with up to <%= CollageGenerator::MAX_IMAGES %> photos as a collage.
               Days you've already written here are left as they are, and nothing changes in Apple Journal.
             </p>
@@ -93,12 +102,43 @@
             </p>
           </div>
 
+        <% when "diarium" %>
+          <ol class="mt-4 list-decimal space-y-1 pl-5 text-muted">
+            <li>In Diarium, open <strong class="text-primary">Export</strong>, pick your dates and choose <strong class="text-primary">JSON</strong>.</li>
+            <li>Upload the file here. If you exported a file per entry, compress them into one ZIP first.</li>
+          </ol>
+          <%= form_tag(import_process_path(type: "diarium"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "file", "Diarium export (JSON or ZIP)", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".json,.zip,application/json,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= submit_tag "Upload Diarium Export", class: "button-primary mt-5" %>
+          <% end %>
+          <p class="mt-5 text-sm text-muted">
+            Your writing and headings come across, and tags become hashtags. Photos, ratings, weather, people and places don't.
+            Several entries on one day become one. Days you've already written here are left as they are.
+            Have photos too? Import the entries first, then add a <%= link_to "ZIP of photos", import_path("photos"), class: "text-link" %>.
+          </p>
+
+        <% when "750words" %>
+          <ol class="mt-4 list-decimal space-y-1 pl-5 text-muted">
+            <li>In 750 Words, open <strong class="text-primary">Search &amp; Export</strong> and export your entries as text.</li>
+            <li>Upload the file here. If you have several, compress them into one ZIP first.</li>
+          </ol>
+          <%= form_tag(import_process_path(type: "750words"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "file", "750 Words export (text or ZIP)", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".txt,.text,.md,.zip,text/plain,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= submit_tag "Upload 750 Words Export", class: "button-primary mt-5" %>
+          <% end %>
+          <p class="mt-5 text-sm text-muted">
+            Your writing comes across on the day you wrote it, without the word counts and times.
+            Days you've already written here are left as they are.
+          </p>
+
         <% when "text" %>
           <%= form_tag(import_process_path(type: "text"), multipart: true, method: :put, class: "mt-5") do %>
             <%= label_tag "file", "Text file", class: "field-label" %>
             <%= file_field_tag "file", accept: ".txt,.text,.md,.markdown,text/plain", class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
-            <%= label_tag "text", "Or paste your entries", class: "field-label mt-5" %>
-            <%= text_area_tag "text", nil, rows: 10, placeholder: "2014-10-02\n\nHere's my first entry!\n\n2014-10-03\n\nAnd the next day's.", class: "field-input font-mono text-sm" %>
+            <%= label_tag "entry", "Or paste your entries", class: "field-label mt-5" %>
+            <%= text_area_tag "entry", nil, rows: 10, placeholder: "2014-10-02\n\nHere's my first entry!\n\n2014-10-03\n\nAnd the next day's.", class: "field-input font-mono text-sm" %>
             <%= submit_tag "Import Entries", class: "button-primary mt-5" %>
           <% end %>
           <p class="mt-5 text-sm text-muted">

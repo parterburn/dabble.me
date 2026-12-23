@@ -19,23 +19,30 @@ class ImportUploadStore
 
   ZIP = { extensions: %w[.zip].freeze, content_types: ZIP_CONTENT_TYPES }.freeze
 
+  TEXT = {
+    extensions: %w[.txt .text .md .markdown].freeze,
+    content_types: %w[text/plain text/markdown text/x-markdown application/octet-stream].freeze
+  }.freeze
+
+  JSON_FILE = {
+    extensions: %w[.json].freeze,
+    content_types: %w[
+      application/json
+      text/json
+      text/plain
+      application/octet-stream
+    ].freeze
+  }.freeze
+
+  # What each kind of import accepts. More than one means any of them.
   ALLOWED = {
-    "day_one" => ZIP,
-    "apple_journal" => ZIP,
-    "photos" => ZIP,
-    "text" => {
-      extensions: %w[.txt .text .md .markdown].freeze,
-      content_types: %w[text/plain text/markdown text/x-markdown application/octet-stream].freeze
-    }.freeze,
-    "json" => {
-      extensions: %w[.json].freeze,
-      content_types: %w[
-        application/json
-        text/json
-        text/plain
-        application/octet-stream
-      ].freeze
-    }.freeze
+    "day_one" => [ZIP],
+    "apple_journal" => [ZIP],
+    "diarium" => [JSON_FILE, ZIP],
+    "750words" => [TEXT, ZIP],
+    "photos" => [ZIP],
+    "text" => [TEXT],
+    "json" => [JSON_FILE]
   }.freeze
 
   class Error < StandardError; end
@@ -108,12 +115,11 @@ class ImportUploadStore
 
     ext = File.extname(@uploaded_file.original_filename.to_s).downcase
     allowed = ALLOWED[@kind]
-    unless allowed[:extensions].include?(ext)
-      raise Error, "Only #{allowed[:extensions].join(', ')} files are allowed"
-    end
+    type = allowed.find { |candidate| candidate[:extensions].include?(ext) }
+    raise Error, "Only #{allowed.flat_map { |candidate| candidate[:extensions] }.join(', ')} files are allowed" unless type
 
     content_type = @uploaded_file.content_type.to_s.downcase
-    unless content_type.blank? || allowed[:content_types].include?(content_type)
+    unless content_type.blank? || type[:content_types].include?(content_type)
       raise Error, "Invalid file type"
     end
 

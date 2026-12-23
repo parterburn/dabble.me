@@ -11,14 +11,17 @@ require "zip"
 #
 # Several entries on one day become one Dabble Me entry, in the order they
 # were written. Days already written in Dabble Me are skipped. Photos and Live
-# Photos come across, up to CollageGenerator::MAX_IMAGES a day as one collage.
-# Videos, audio, maps and the other attachments are never extracted or read.
+# Photos come across, up to CollageGenerator::MAX_IMAGES a day as one collage,
+# then drawings if there's room. Videos, audio, maps and the other attachments
+# are never extracted or read. Nor are voice memo transcripts, which are in
+# Resources/<id>.json: Apple writes them with no spaces between the words.
 class AppleJournalImporter < JournalImporter
   SOURCE = "Apple Journal"
 
   PHOTO_EXTENSIONS = %w[.jpeg .jpg .png .gif .heic .heif .webp].freeze
   PAGE_EXTENSIONS = %w[.html .htm].freeze
   PHOTO_ASSETS = %w[assettype_photo assettype_livephoto].freeze
+  DRAWING_ASSETS = %w[assettype_drawing].freeze
 
   Page = Struct.new(:date, :body, :photo_paths, keyword_init: true)
 
@@ -103,9 +106,12 @@ class AppleJournalImporter < JournalImporter
     save_day(date, body, photos.first(CollageGenerator::MAX_IMAGES))
   end
 
+  def assets(doc, types)
+    doc.css(".gridItem").select { |item| item["class"].downcase.split.intersect?(types) }
+  end
+
   def photo_paths(doc, page_path)
-    items = doc.css(".gridItem").select { |item| item["class"].downcase.split.intersect?(PHOTO_ASSETS) }
-    items.filter_map do |item|
+    [*assets(doc, PHOTO_ASSETS), *assets(doc, DRAWING_ASSETS)].filter_map do |item|
       path = linked_file(page_path, item.at_css("img[src]")&.[]("src"))
       path if path && PHOTO_EXTENSIONS.include?(File.extname(path).downcase)
     end

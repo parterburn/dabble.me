@@ -78,6 +78,18 @@ RSpec.describe AppleJournalImporter do
     )
   end
 
+  # The markup around a drawing and the prompt after it, from a real export.
+  it "sets off prompts inside the writing and drops invisible characters" do
+    body = <<~HTML
+      #{text('Went for a walk.')}
+      <p class="p1"><span class="s3">\u200B</span><span class="s1">    <div class="followUpPrompt">Who did you see?</div></span></p>
+      <p class="p3"><span class="s1"></span><br></p>
+    HTML
+    import("Entries/2026-12-15.html" => page(header: "Tuesday, December 15, 2026", body: body))
+
+    expect(paid_user.existing_entry("2026-12-15").body).to eq("<p>Went for a walk.</p><p><em>Who did you see?</em></p>")
+  end
+
   it "joins a day's entries in the order they were written" do
     header = "Thursday, December 18, 2025"
     result = import(
@@ -152,6 +164,15 @@ RSpec.describe AppleJournalImporter do
       expect(attached).to eq(%w[ONE.jpg TWO.jpg])
     end
 
+    it "adds a drawing after the photos" do
+      drawing = "<p class=\"p1\"><span class=\"s1\"><div class=\"anchoredAttachment center\">#{asset('DRAWING.jpg', type: 'drawing')}</div></span></p>"
+      files = %w[DRAWING ONE].to_h { |name| ["Resources/#{name}.jpg", tiny_jpeg] }
+
+      import(files.merge("Entries/2025-06-09.html" => page(header: header, assets: asset("ONE.jpg"), body: drawing)))
+
+      expect(attached).to eq(%w[ONE.jpg DRAWING.jpg])
+    end
+
     it "ignores links that leave the export" do
       assets = asset("../../../../../../etc/passwd.jpg") + asset("missing.jpg")
 
@@ -176,6 +197,18 @@ RSpec.describe AppleJournalImporter do
       )
 
       expect(result.to_h).to eq(imported: 1, skipped: [], errors: [])
+    end
+
+    it "keeps a storage error's details out of the report" do
+      allow_any_instance_of(ImageUploader).to receive(:cache!).and_raise(Excon::Error::Timeout, "PUT /secret")
+
+      result = import(
+        "Resources/ONE.jpg" => tiny_jpeg,
+        "Entries/2025-06-09.html" => page(header: header, assets: asset("ONE.jpg"), body: text("Still here"))
+      )
+
+      expect(result.imported).to eq(1)
+      expect(result.errors).to eq(["2025-06-09: imported without its photo (it couldn't be saved)"])
     end
 
     it "keeps the writing when the photo can't be used" do

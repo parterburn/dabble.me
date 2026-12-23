@@ -18,7 +18,7 @@ class JsonImporter < DatedEntriesImporter
     list.each_with_index.filter_map do |item, index|
       date = parse_date(item["date"]) if item.is_a?(Hash)
       if date
-        [date, to_html(item.values_at(*BODY_KEYS).compact.first.to_s)]
+        [date, item_html(item)]
       else
         @errors << "Entry #{index + 1} has no date like 2014-10-02"
         nil
@@ -26,12 +26,20 @@ class JsonImporter < DatedEntriesImporter
     end
   end
 
+  def item_html(item)
+    to_html(item.values_at(*BODY_KEYS).compact.first.to_s)
+  end
+
   def list
-    data = JSON.parse(read_file)
+    data = parse_json(read_file)
     data = data["entries"] if data.is_a?(Hash)
     raise ArgumentError, "The JSON isn't a list of entries" unless data.is_a?(Array)
 
     data
+  end
+
+  def parse_json(text)
+    JSON.parse(text)
   rescue JSON::ParserError
     raise ArgumentError, "The file isn't valid JSON"
   end

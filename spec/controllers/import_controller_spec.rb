@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require Rails.root.join("lib/sentry_sensitive_scrubber")
 
 RSpec.describe ImportController, type: :controller do
   include_context "has all objects"
@@ -10,6 +11,7 @@ RSpec.describe ImportController, type: :controller do
   # and writing it back leaks TestAdapter into later examples, so deliver_later
   # stops delivering into ActionMailer::Base.deliveries.
   include ActiveJob::TestHelper
+
   include_context "with export storage"
 
   def upload(filename, content_type, content: "contents")
@@ -23,6 +25,8 @@ RSpec.describe ImportController, type: :controller do
     {
       "day_one" => [ImportDayOneJob, "Journal.zip", "application/zip"],
       "apple_journal" => [ImportAppleJournalJob, "AppleJournalEntries.zip", "application/zip"],
+      "diarium" => [ImportDiariumJob, "Diarium.json", "application/json"],
+      "750words" => [ImportSevenFiftyWordsJob, "750words.txt", "text/plain"],
       "photos" => [ImportPhotosJob, "photos.zip", "application/zip"],
       "text" => [ImportTextJob, "journal.txt", "text/plain"],
       "json" => [ImportJsonJob, "entries.json", "application/json"]
@@ -52,15 +56,24 @@ RSpec.describe ImportController, type: :controller do
     it "takes pasted text when no file is chosen" do
       sign_in paid_user
 
-      put :update, params: { type: "text", text: "2014-10-02\n\nHello" }
+      put :update, params: { type: "text", entry: "2014-10-02\n\nHello" }
 
       expect(ImportTextJob).to have_been_enqueued.with(paid_user.id, %r{\Aexports/imports/test/text/})
+    end
+
+    it "takes a ZIP of Diarium or 750 Words files" do
+      sign_in paid_user
+
+      { "diarium" => ImportDiariumJob, "750words" => ImportSevenFiftyWordsJob }.each do |type, job|
+        put :update, params: { type: type, file: upload("export.zip", "application/zip") }
+        expect(job).to have_been_enqueued.with(paid_user.id, %r{/#{type}/.+\.zip\z})
+      end
     end
 
     it "asks for something to import when the text form is empty" do
       sign_in paid_user
 
-      put :update, params: { type: "text", text: "" }
+      put :update, params: { type: "text", entry: "" }
 
       expect(response).to redirect_to(import_path("text"))
       expect(flash[:alert]).to match(/Nothing to import/)
@@ -101,6 +114,15 @@ RSpec.describe ImportController, type: :controller do
         get :show, params: { type: type }
         expect(response.body).to include(%(action="#{import_process_path(type)}"))
       end
+    end
+
+    it "posts pasted text under a name that logs and Sentry filter" do
+      get :show, params: { type: "text" }
+
+      name = Nokogiri::HTML5(response.body).at_css("#import-form textarea")["name"]
+      filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+      expect(filter.filter(name => "Dear diary")).to eq(name => "[FILTERED]")
+      expect(SentrySensitiveScrubber::PRIVATE_CONTENT_KEYS).to include(name)
     end
 
     it "offers an email to request an app" do

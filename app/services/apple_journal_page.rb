@@ -9,6 +9,10 @@
 # is copied from the page: text is escaped and only the tags below are written.
 class AppleJournalPage
   LISTS = %w[ul ol].freeze
+  # Prompts Apple adds partway through the writing.
+  PROMPT = "followUpPrompt"
+  # Zero-width characters, which Apple leaves around attachments.
+  INVISIBLE = "\u200B\u2060\uFEFF"
   INLINE = { "b" => "strong", "strong" => "strong", "i" => "em", "em" => "em", "u" => "u" }.freeze
   BLOCKS = (LISTS + %w[p div blockquote li h1 h2 h3 h4 h5 h6]).freeze
   IGNORED = %w[style script template img video audio].freeze
@@ -30,7 +34,11 @@ class AppleJournalPage
   private
 
   def heading(selector, tag)
-    text = @doc.at_css(selector)&.text.to_s.squish
+    line(@doc.at_css(selector), tag)
+  end
+
+  def line(node, tag)
+    text = node&.text.to_s.squish
     "<p><#{tag}>#{escape(text)}</#{tag}></p>" if text.present?
   end
 
@@ -59,7 +67,9 @@ class AppleJournalPage
   end
 
   def block(node)
-    if LISTS.include?(node.name)
+    if node["class"].to_s.split.include?(PROMPT)
+      line(node, "em")
+    elsif LISTS.include?(node.name)
       items = node.element_children.map { |item| list_item(item) }.compact_blank
       "<#{node.name}>#{items.join}</#{node.name}>" if items.any?
     elsif node.name == "blockquote"
@@ -85,7 +95,7 @@ class AppleJournalPage
   end
 
   def inline(node)
-    return escape(node.text.gsub(/[ \t\r\n]+/, " ")) if node.text?
+    return escape(node.text.delete(INVISIBLE).gsub(/[ \t\r\n]+/, " ")) if node.text?
     return "" if !node.element? || IGNORED.include?(node.name)
     return "<br>" if node.name == "br"
 

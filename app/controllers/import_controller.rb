@@ -2,6 +2,8 @@ class ImportController < ApplicationController
   JOBS = {
     "day_one" => ImportDayOneJob,
     "apple_journal" => ImportAppleJournalJob,
+    "diarium" => ImportDiariumJob,
+    "750words" => ImportSevenFiftyWordsJob,
     "text" => ImportTextJob,
     "json" => ImportJsonJob,
     "photos" => ImportPhotosJob
@@ -35,10 +37,11 @@ class ImportController < ApplicationController
 
   private
 
-  # A text import is a file or, with no file chosen, what was pasted.
+  # A text import is a file or, with no file chosen, what was pasted. The paste
+  # is named "entry" because logs and Sentry leave that parameter out.
   def store_upload(type)
     if type == "text" && params[:file].blank?
-      ImportUploadStore.store_text!(params[:text].to_s)
+      ImportUploadStore.store_text!(params[:entry].to_s)
     else
       ImportUploadStore.store!(uploaded_file: params[:file], kind: type)
     end

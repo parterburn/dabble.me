@@ -41,8 +41,10 @@ class JournalImporter
 
     entry.errors.full_messages.to_sentence
   rescue StandardError => e
+    # The message goes in an email to the person, and a storage error's holds
+    # the whole request, so they get a plain one.
     Sentry.capture_exception(e, extra: { date: date, user_id: @user.id })
-    e.message
+    "it couldn't be saved"
   end
 
   def source_inspiration

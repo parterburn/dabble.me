@@ -116,7 +116,7 @@ Start free. Upgrade when it feels right.
 | Search, calendar and #hashtags | | ✓ |
 | On This Day and your year in review | | ✓ |
 | Writing stats by year | | ✓ |
-| Import from Day One, Apple Journal, plain text, JSON | | ✓ |
+| Import from Day One, Apple Journal, Diarium, 750 Words, plain text, JSON | | ✓ |
 | Spotify songs in entries | | ✓ |
 | AI connector for Claude and ChatGPT | | ✓ |
 
@@ -210,7 +210,7 @@ Inspiration.create(category: 'OhLife', body: 'Imported from OhLife')
 Inspiration.create(category: 'Day One', body: 'Imported from Day One')
 ```
 
-PRO users can import from Day One (JSON ZIP export), Apple Journal (ZIP export), plain text (dates on their own lines, the way OhLife exported), JSON (`[{"date", "body"}]`) and a ZIP of dated photos at `/entries/import`.
+PRO users can import from Day One (JSON ZIP export), Apple Journal (ZIP export), Diarium (JSON export), 750 Words (text export), plain text (dates on their own lines, the way OhLife exported), JSON (`[{"date", "body"}]`) and a ZIP of dated photos at `/entries/import`.
 
 ### MCP (Model Context Protocol)
 
