@@ -1,9 +1,6 @@
-Today opens entries beside it on iPad and iPhone Duo
-On a wide screen, Today is now split like the Journal: Today on the left, the entry you pick on the right. iPhones (and the Duo closed) are unchanged.
-- iPad: on Today, tap a memory under On This Day. It opens on the right, and its row on the left is tinted. Tap another and it takes its place.
-- Tap today's own entry, once it's written: it opens on the right too.
-- Write a new entry from Today: when the composer closes, the entry is open on the right.
-- With nothing to open yet (a new journal, or a Free account before today's entry), Today keeps the whole width.
-- iPhone Duo: open a memory with the phone open, then close it. The entry should still be open, over Today. Open it again and it goes back to the right.
-- iPad in Split View: narrow the window until Today is alone, then widen it. An open entry should stay open.
-- Entries opened from the Journal and Search should behave as before.
+A notice on Today when a PRO payment fails
+If a PRO renewal bought on dabble.me can't be charged, Today now says so in a card at the top. It stays until the payment goes through or PRO ends. You'll only see it if that has happened to your account; PRO bought in the App Store is handled by Apple, as before.
+- With the card showing, on the US App Store: tap "Update your payment method". The payment page should open in your browser, with no sign-in.
+- Pay, then come back to the app: the card should go away. (If it's still there, pull down on Today.)
+- On another country's App Store, the card has no link.
+- Without a failed payment, Today should look the same as before.

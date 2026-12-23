@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 /// dabble.me pages (help, privacy, account security…) open in a Safari sheet inside the app rather
-/// than leaving for the browser. Other sites' links, and the link to subscribe (which App Store
-/// rules want opened in the browser), go out as before. The sheet keeps its own website data,
+/// than leaving for the browser. Other sites' links, and the links to subscribe or pay (which App
+/// Store rules want opened in the browser), go out as before. The sheet keeps its own website data,
 /// apart from Safari's, and signing out of the app clears it.
 @MainActor
 enum WebLinks {
@@ -13,7 +13,7 @@ enum WebLinks {
               let host = url.host()?.lowercased() else { return false }
         let ours = [AppConfig.baseURL.host(), AppConfig.productionURL.host()].compactMap { $0?.lowercased() }
         guard ours.contains(host) else { return false }
-        return !url.path.hasPrefix("/subscribe")
+        return !url.path.hasPrefix("/subscribe") && !url.path.hasPrefix("/billing")
     }
 
     /// For `OpenURLAction`: shows the page in the app when it's one of ours.

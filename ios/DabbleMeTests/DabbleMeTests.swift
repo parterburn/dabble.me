@@ -203,6 +203,7 @@ struct WebLinksTests {
         #expect(WebLinks.opensInApp(URL(string: "https://dabble.me/support")!))
         #expect(WebLinks.opensInApp(URL(string: "https://dabble.me/security")!))
         #expect(!WebLinks.opensInApp(URL(string: "https://dabble.me/subscribe")!))
+        #expect(!WebLinks.opensInApp(URL(string: "https://dabble.me/billing/pay?token=x")!))
         #expect(!WebLinks.opensInApp(URL(string: "https://open.spotify.com/track/1")!))
         #expect(!WebLinks.opensInApp(URL(string: "mailto:hello@dabble.me")!))
     }
@@ -512,6 +513,26 @@ struct DecodingTests {
         // An older server: no in-app purchase, so nothing is offered.
         #expect(me.appleAccountToken == nil)
         #expect(me.isProThroughApple == false)
+        #expect(me.failedPayment == nil)
+    }
+
+    @Test func decodesAFailedPayment() throws {
+        let json = """
+        {"id":1,"email":"a@b.c","first_name":null,"plan":"PRO Yearly PayHere","is_pro":true,"timezone":null,
+        "today":"2026-12-23","entry_count":3,"can_write":true,"can_add_photos":true,"can_edit":true,"can_search":true,
+        "settings_url":"https://dabble.me/settings","security_url":"https://dabble.me/security",
+        "failed_payment":{"notice":"Your PRO payment didn't go through.","url":"https://dabble.me/billing/pay?token=x"}}
+        """
+        let me = try APIClient.decoder.decode(Me.self, from: Data(json.utf8))
+        #expect(me.failedPayment?.notice == "Your PRO payment didn't go through.")
+        #expect(me.failedPayment?.url.path == "/billing/pay")
+    }
+
+    /// App Review allows a link to pay on the web only on the US App Store.
+    @Test @MainActor func linksToPayOnlyOnTheUSAppStore() {
+        #expect(FailedPaymentBanner.showsLink(storefront: "USA"))
+        #expect(!FailedPaymentBanner.showsLink(storefront: "GBR"))
+        #expect(!FailedPaymentBanner.showsLink(storefront: nil))
     }
 
     /// Settings → Name sends only the names it changed (PATCH /api/v1/me), and an emptied one as "".
