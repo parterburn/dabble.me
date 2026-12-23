@@ -268,16 +268,16 @@ module BusinessMetrics
     end
 
     def acquisition_breakdown(revenue)
+      channel = Arel.sql(SignUpSource::CHANNEL_SQL)
       users_30d = User.not_deleted.where(created_at: (as_of - 30.days)..as_of)
       first_entry_user_ids = Entry.unscoped.where(user_id: users_30d.select(:id)).distinct.pluck(:user_id)
-      signups_by_source = users_30d.group("COALESCE(NULLIF(referrer, ''), 'direct')").count
-      upgrades_by_source = users_30d.paid_pro.group("COALESCE(NULLIF(referrer, ''), 'direct')").count
-      first_entries_by_source = users_30d.where(id: first_entry_user_ids).group("COALESCE(NULLIF(referrer, ''), 'direct')").count
+      signups_by_source = users_30d.group(channel).count
+      upgrades_by_source = users_30d.paid_pro.group(channel).count
+      first_entries_by_source = users_30d.where(id: first_entry_user_ids).group(channel).count
 
       mrr_by_source = Hash.new(0)
       revenue.recurring.each do |subscriber|
-        source = subscriber.referrer.presence || "direct"
-        mrr_by_source[source] += revenue.mrr_cents_for(subscriber)
+        mrr_by_source[subscriber.channel] += revenue.mrr_cents_for(subscriber)
       end
 
       sources = (signups_by_source.keys + mrr_by_source.keys).uniq

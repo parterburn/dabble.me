@@ -108,20 +108,23 @@ module Dabbleme
     # bogus `Content-Type: multipart/form-data; boundary=…`). Rack 3 tags these
     # errors with Rack::BadRequest.
     #
-    # Installed twice:
+    # Installed three times:
     # - before Rack::MethodOverride, which parses POST bodies ahead of Rails'
     #   exception handling and does not rescue every Rack 3 parser error
     #   (e.g. Rack::Multipart::BoundaryTooLongError);
-    # - after the Rails stack, wrapping Rack::Attack and Rack::Affiliates, which
-    #   calls `req.params` before routing.
+    # - after the Rails stack, wrapping Rack::Attack;
+    # - innermost, reading the parameters itself so that bad ones stop here
+    #   rather than in routing or a controller, as a 500.
     bad_request_guard = Class.new do
       BAD_REQUEST_ERRORS = [Rack::BadRequest, EOFError].freeze
 
-      def initialize(app)
+      def initialize(app, read_params: false)
         @app = app
+        @read_params = read_params
       end
 
       def call(env)
+        Rack::Request.new(env).params if @read_params
         @app.call(env)
       rescue *BAD_REQUEST_ERRORS => e
         [400, { "content-type" => "text/plain" }, ["Bad Request: #{e.class}"]]
@@ -130,6 +133,6 @@ module Dabbleme
     config.middleware.insert_before Rack::MethodOverride, bad_request_guard
     config.middleware.use bad_request_guard
     config.middleware.use Rack::Attack
-    config.middleware.use Rack::Affiliates
+    config.middleware.use bad_request_guard, read_params: true
   end
 end

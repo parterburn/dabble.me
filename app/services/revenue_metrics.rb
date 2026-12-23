@@ -8,7 +8,7 @@ class RevenueMetrics
   Subscriber = Struct.new(
     :user_id,
     :plan,
-    :referrer,
+    :channel,
     :created_at,
     :amount_cents,
     :last_paid_on,
@@ -171,7 +171,7 @@ class RevenueMetrics
 
   def load_subscribers
     # Gifted years (Gift) bring in no revenue, so they aren't subscribers here.
-    pro_users = User.not_deleted.paid_pro.select(:id, :plan, :referrer, :created_at).to_a
+    pro_users = User.not_deleted.paid_pro.select(:id, :plan, :created_at, "#{SignUpSource::CHANNEL_SQL} AS channel").to_a
     return [] if pro_users.empty?
 
     latest_by_user_id = latest_payments_by_user_id(pro_users.map(&:id))
@@ -185,7 +185,7 @@ class RevenueMetrics
       Subscriber.new(
         user_id: user.id,
         plan: user.plan,
-        referrer: user.referrer,
+        channel: user.channel,
         created_at: user.created_at,
         amount_cents: amount_cents,
         last_paid_on: last_paid_on,

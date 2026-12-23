@@ -8,6 +8,7 @@ class ApplicationController < ActionController::Base
   before_action :identify_current_user_to_sentry
   before_action :require_admin_passkey
   before_action :show_goodbye_when_closed
+  before_action :remember_sign_up_source
   after_action :set_webmcp_discovery_headers
   helper_method :webmcp_catalog, :site_closure
 
@@ -174,6 +175,14 @@ class ApplicationController < ActionController::Base
     # No closing banner lookup on the way out: the database may be why it timed out.
     @site_closure = nil unless defined?(@site_closure)
     render "errors/timeout", layout: "marketing", status: 504
+  end
+
+  # Keeps where a signed-out visitor came from until they sign up (SignUpSource).
+  def remember_sign_up_source
+    return unless request.get? && request.format&.html? && !request.xhr?
+    return if controller_path == "errors" || user_signed_in?
+
+    SignUpSource.remember(request, cookies)
   end
 
   def set_user_today

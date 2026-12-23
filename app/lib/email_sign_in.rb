@@ -72,7 +72,7 @@ module EmailSignIn
   # Uses up the code and returns the account, making it when the address had none. nil when
   # the code was used meanwhile, :signups_closed once a closing is announced, or :invalid when
   # the new account won't save.
-  def complete!(email_code, email, referrer: nil)
+  def complete!(email_code, email)
     email = normalize(email)
     user = account_for(email)
     return :signups_closed if user.nil? && SiteClosure.current
@@ -80,7 +80,7 @@ module EmailSignIn
 
     created = false
     unless user
-      user = User.new(email: email, passwordless_signup: true, referrer: referrer)
+      user = User.new(email: email, passwordless_signup: true)
       yield user if block_given?
       return :invalid unless save_new_account(user)
 
