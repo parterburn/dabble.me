@@ -451,16 +451,41 @@ RSpec.describe EntriesController, type: :controller do
     let(:pro) { FactoryBot.create(:user, plan: 'PRO Monthly PayHere') }
     let(:today) { Time.now.in_time_zone(pro.send_timezone).to_date }
 
-    it "points someone with no entries yet (the first page after signing up) to the App Store, free or PRO" do
+    it "asks someone with no entries yet (the first page after signing up) for one, free or PRO" do
+      [pro, FactoryBot.create(:user, plan: 'Free')].each do |user|
+        sign_in user
+        get :today
+        page = Nokogiri::HTML(response.body)
+
+        expect(page.at_css('h1').text.strip).to eq "How’s your day going?"
+        expect(page.at_css("form[action='#{first_entry_path}'] textarea[name='body']")).to be_present
+        expect(response.body).to include("We just emailed", user.email)
+        expect(page.at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Download on the App Store'
+      end
+    end
+
+    it "doesn't say an email just went out once the account is a few days old" do
+      sign_in FactoryBot.create(:user, plan: 'Free', created_at: 5.days.ago)
+      get :today
+
+      expect(response.body).to include("How’s your day going?", "Reply to any email we send to")
+      expect(response.body).not_to include("We just emailed")
+    end
+
+    it "leaves the iOS app out for someone who signed up in it" do
+      pro.update!(signup_platform: 'ios_app')
       sign_in pro
       get :today
+      expect(response.body).to include("How’s your day going?")
+      expect(response.body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
+    end
 
-      expect(response.body).to include('Check your email at')
-      expect(Nokogiri::HTML(response.body).at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Get the iOS app'
-
-      sign_in FactoryBot.create(:user, plan: 'Free')
+    it "leaves the iOS app out on Android" do
+      sign_in pro
+      request.user_agent = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/140.0 Mobile Safari/537.36'
       get :today
-      expect(response.body).to include(ApplicationHelper::IOS_APP_STORE_URL)
+      expect(response.body).to include("How’s your day going?")
+      expect(response.body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
     it "shows today's entry labelled TODAY, without a greeting, search or the latest entry" do
@@ -626,7 +651,7 @@ RSpec.describe EntriesController, type: :controller do
       expect { delete :destroy, params: { id: entry.id } }.to change { Entry.count }.by(-1)
       get :today
       expect(response.status).to eq 200
-      expect(response.body).to have_content("reply to the email from Dabble Me to create your first entry")
+      expect(response.body).to have_content("One sentence is plenty")
     end
   end
 

@@ -35,7 +35,8 @@
 
       <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %>">
         <%= render 'shared/closing_banner' %>
-        <% if notice %>
+        <%# A page can show the notice itself, in its own style (content_for :notice_in_page). %>
+        <% if notice && !content_for?(:notice_in_page) %>
           <div class="col-md-8 col-md-offset-2 alert alert-success"><%= notice.html_safe %></div>
           <div class="clearfix"></div>
         <% end %>
