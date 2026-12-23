@@ -34,11 +34,11 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
   <div class="mx-auto">
     <div class="relative rounded-t-3xl sm:rounded-3xl bg-hero">
       <div class="bg-grain" style="background-image: url('data:image/svg+xml;charset=utf-8,%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22250%22%20height%3D%22250%22%20viewBox%3D%220%200%20100%20100%22%3E%20%3Cfilter%20id%3D%22n%22%3E%20%3CfeTurbulence%20type%3D%22turbulence%22%20baseFrequency%3D%221.4%22%20numOctaves%3D%221%22%20seed%3D%222%22%20stitchTiles%3D%22stitch%22%20result%3D%22n%22%20%2F%3E%20%3CfeComponentTransfer%20result%3D%22g%22%3E%20%3CfeFuncR%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3CfeFuncG%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3CfeFuncB%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3C%2FfeComponentTransfer%3E%20%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%20in%3D%22g%22%20%2F%3E%20%3C%2Ffilter%3E%20%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%20%2F%3E%20%3C%2Fsvg%3E%20');"></div>
-      <div class="px-4 sm:px-10 lg:px-12 pt-7 pb-7 sm:pt-16 sm:pb-14">
-        <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div class="px-4 sm:px-10 lg:px-12 pt-7 sm:pt-16 sm:pb-14">
+        <div class="grid lg:grid-cols-[5fr_7fr] xl:grid-cols-[5fr_6fr] gap-8 sm:gap-12 items-center">
           <!-- Hero Content -->
           <div class="text-center lg:text-left">
-            <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-4 py-1.5 text-sm mb-6">
+            <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-4 py-1.5 text-sm mb-4 sm:mb-6">
               <svg class="h-4 w-4 text-hero-accent" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" />
               </svg>
@@ -49,12 +49,12 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
               Your life, written down and remembered.
             </h1>
             
-            <p class="mt-6 text-lg text-hero-muted max-w-xl mx-auto lg:mx-0">
+            <p class="mt-3 sm:mt-6 text-base sm:text-lg text-hero-muted max-w-xl mx-auto lg:mx-0">
               A private timeline of your life. Simple to start, easy to keep going.
             </p>
 
             <!-- Quick value props -->
-            <div class="mt-6 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-hero-muted">
+            <div class="mt-4 sm:mt-6 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-hero-muted">
               <div class="flex items-center gap-2">
                 <svg class="h-5 w-5 text-hero-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
@@ -73,67 +73,61 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
               </div>
             </div>
 
-            <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+            <div class="mt-6 sm:mt-8 flex gap-3 sm:gap-4 justify-center lg:justify-start">
               <a href="<%= new_user_registration_path %>" class="inline-flex items-center justify-center px-6 py-3 font-medium rounded-full transition-colors duration-200 bg-white text-olive-800 hover:bg-cream-100">
                 Start free
               </a>
-              <a href="#how-it-works" class="hidden sm:inline-flex items-center justify-center px-6 py-3 font-medium rounded-full transition-colors duration-200 border border-white/30 text-hero hover:bg-white/10">
-                See how it works
-                <svg class="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </a>
-
-              <a href="#email-preview" class="sm:hidden inline-flex items-center justify-center px-6 py-3 font-medium rounded-full transition-colors duration-200 border border-white/30 text-hero hover:bg-white/10">
+              <a href="#how-it-works" class="inline-flex items-center justify-center px-5 sm:px-6 py-3 font-medium rounded-full transition-colors duration-200 border border-white/30 text-hero hover:bg-white/10">
                 See how it works
                 <svg class="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
               </a>
             </div>
-            <p class="mt-4 text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · iPhone, iPad, email, and web</p>
+            <p class="mt-3 sm:mt-4 text-xs sm:text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · iOS, email, and web</p>
           </div>
 
-          <!-- Hero Image: Email Preview -->
-          <div class="relative -mx-2 sm:mx-0" id="email-preview">
-            <div class="bg-white border border-cream-300 rounded-xl shadow-xl overflow-hidden dark:bg-olive-950 dark:border-dark-700">
+          <%# Email preview, with the iPhone app over its corner. On phones the email is trimmed and the
+              hero's bottom edge cuts both off, so the whole thing stays about a screen tall. %>
+          <div class="relative -mx-1 sm:mx-0 h-80 sm:h-auto overflow-hidden sm:overflow-visible" id="email-preview">
+            <div class="mr-28 sm:mr-40 xl:mr-48 bg-white border border-cream-300 rounded-xl shadow-xl overflow-hidden dark:bg-olive-950 dark:border-dark-700">
               <!-- Email window header -->
-              <div class="bg-surface-elevated px-4 py-3 border-b border-subtle flex items-center gap-2">
+              <div class="bg-surface-elevated px-3 py-2 sm:px-4 sm:py-3 border-b border-subtle flex items-center gap-2">
                 <div class="flex gap-1.5">
-                  <span class="w-3 h-3 rounded-full bg-red-400"></span>
-                  <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
-                  <span class="w-3 h-3 rounded-full bg-green-400"></span>
+                  <span class="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-red-400"></span>
+                  <span class="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-yellow-400"></span>
+                  <span class="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-green-400"></span>
                 </div>
-                <span class="ml-4 text-sm text-subtle">Inbox — Daily Emails</span>
+                <span class="ml-1 sm:ml-4 text-xs sm:text-sm text-subtle">Inbox — Daily Emails</span>
               </div>
               
               <!-- Email content -->
-              <div class="p-3 sm:p-6">
-                <div class="flex items-start justify-between mb-4">
+              <div class="p-3 pr-11 sm:p-6 text-xs sm:text-base">
+                <div class="flex items-start justify-between mb-2 sm:mb-4">
                   <div>
                     <p class="font-semibold text-primary">Dabble me.</p>
-                    <p class="text-sm text-muted">To: your@email.com</p>
-                    <p class="text-sm text-subtle mt-1">It's <%= Time.now.yesterday.strftime("%A, %b %-d") %>. How was your day?</p>
+                    <p class="hidden sm:block text-sm text-muted">To: your@email.com</p>
+                    <p class="text-xs sm:text-sm text-subtle mt-1">It's <%= Time.now.yesterday.strftime("%A, %b %-d") %>. How was your day?</p>
                   </div>
-                  <p class="text-xs text-subtle"><%= Time.now.yesterday.strftime("%B %-d, %Y") %> 8:00pm</p>
+                  <p class="hidden sm:block text-xs text-subtle"><%= Time.now.yesterday.strftime("%B %-d, %Y") %> 8:00pm</p>
                 </div>
                 
-                <div class="border-t border-subtle pt-4">
-                  <p class="text-primary mb-4">Reply to this email with your entry for <%= Time.now.yesterday.strftime("%B %-d") %>.</p>
+                <div class="border-t border-subtle pt-2 sm:pt-4">
+                  <p class="text-primary mb-2 sm:mb-4">Reply to this email with your entry for <%= Time.now.yesterday.strftime("%B %-d") %>.</p>
                   
-                  <div class="bg-surface-elevated rounded-lg p-4">
-                    <p class="font-semibold text-primary mb-2">
+                  <div class="bg-surface-elevated rounded-lg p-3 sm:p-4">
+                    <p class="font-semibold text-primary mb-1 sm:mb-2">
                       <%= sample_entry_heading %> • <%= sample_entry[:date].strftime("%a, %b %-d, %Y") %> you wrote...
                     </p>
-                    <p class="text-primary leading-relaxed">
+                    <p class="text-primary sm:leading-relaxed line-clamp-4 sm:line-clamp-none">
                       <%= sample_entry[:body] %>
                     </p>
                     <% if sample_entry[:tag].present? %>
-                      <p class="text-sm text-muted mt-2 italic">Tags: <%= sample_entry[:tag] %></p>
+                      <p class="hidden sm:block text-sm text-muted mt-2 italic">Tags: <%= sample_entry[:tag] %></p>
                     <% end %>
 
-                    <div class="mt-4">
-                      <%= image_tag sample_entry[:image], alt: "Memory photo", class: "rounded-lg max-w-xs", style: "max-width: 200px;" %>
+                    <div class="mt-2 sm:mt-4">
+                      <%= image_tag sample_entry[:image], alt: "Memory photo", class: "rounded-lg max-w-xs", style: "max-width: min(200px, 100%);" %>
                     </div>                
                   </div>
 
@@ -143,6 +137,15 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
                 </div>
               </div>
             </div>
+
+            <%= link_to journal_app_path, class: "block absolute right-0 top-10 sm:top-auto sm:-bottom-6 w-36 sm:w-48 xl:w-56 rounded-[1.375rem] sm:rounded-[1.75rem] xl:rounded-[2rem] bg-olive-950 p-1 sm:p-1.5 shadow-xl ring-1 ring-white/20" do %>
+              <picture>
+                <source srcset="<%= image_path("ios-app/today-small-dark.webp") %>" media="(prefers-color-scheme: dark)">
+                <%= image_tag "ios-app/today-small.webp", width: 480, height: 1044,
+                              alt: "Dabble Me on iPhone: a writing prompt for today, and an entry from this day a year ago with its photo",
+                              class: "block w-full h-auto rounded-[1.125rem] sm:rounded-[1.375rem] xl:rounded-[1.625rem]" %>
+              </picture>
+            <% end %>
           </div>
         </div>
       </div>
