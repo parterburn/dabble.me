@@ -39,13 +39,13 @@
     </li>
   </ul>
 </p>
-<%# The TestFlight beta is for PRO only (a purchase in it is free): checked here too, whoever sends this.
-    An Apple plan was bought in the app, so they already have it. %>
-<% if @user.is_pro? && !AppStore::Entitlement.apple_plan?(@user) %>
+<%# An Apple plan was bought in the app, so they already have it. %>
+<% unless AppStore::Entitlement.apple_plan?(@user) %>
 <p style="padding: 14px 18px; border-radius: 12px; background-color: #F3F2EC;">
   <b>On an iPhone or iPad?</b>
-  As a PRO member, you can use the Dabble Me app before it's in the App Store:
-  <%= link_to "get the iOS app (beta)", ApplicationHelper.ios_testflight_url, style: "font-weight: bold;" %>.
+  Your PRO features work in the Dabble Me app too:
+  <%= link_to "download it on the App Store", ApplicationHelper::IOS_APP_STORE_URL, style: "font-weight: bold;" %>
+  and sign in with <%= @user.email %>.
 </p>
 <% end %>
 <p>

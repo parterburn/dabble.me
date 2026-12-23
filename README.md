@@ -84,7 +84,8 @@ That's the whole habit. No streaks to protect and no app you have to remember to
     </td>
     <td width="33%" valign="top">
       <h3>📱 iPhone &amp; iPad</h3>
-      Today's prompt, On This Day, photos, a widget and a Face ID lock. Coming soon to the App Store.<br><br>
+      Today's prompt, On This Day, photos, a widget and a Face ID lock.<br><br>
+      <a href="https://apps.apple.com/app/id6832151292"><strong>Download on the App Store →</strong></a><br>
       <a href="https://dabble.me/journal-app?utm_source=github&utm_medium=readme&utm_campaign=cta_cards">See the app tour</a>
     </td>
     <td width="33%" valign="top">

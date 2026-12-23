@@ -39,8 +39,8 @@ describe 'Pages' do
     visit support_path
 
     expect(page).to have_content 'Is there a mobile app?'
-    expect(page).to have_link('See what the app does', href: journal_app_path, visible: :all)
-    expect(page).not_to have_link(href: ApplicationHelper.ios_testflight_url, visible: :all)
+    expect(page).to have_link('see what the app does', href: journal_app_path, visible: :all)
+    expect(page).to have_link('Download it free on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL, visible: :all)
     expect(page).to have_link('connect Dabble Me to Claude or ChatGPT', href: mcp_server_docs_path, visible: :all)
 
     expect(page).to have_content 'How do I connect Dabble Me to Claude or ChatGPT?'
@@ -199,13 +199,14 @@ describe 'Pages' do
     expect(page.html).to include('"@type":"FAQPage"')
   end
 
-  it 'describes the iOS app with its screenshots, coming soon, with no public beta link' do
+  it 'describes the iOS app with its screenshots, and links to the App Store' do
     visit journal_app_path
 
     expect(page).to have_title 'Dabble Me Journal App for iPhone and iPad — Dabble me.'
     expect(page).to have_css 'h1', text: 'A daily journal app for iPhone and iPad'
-    expect(page).to have_content 'Coming soon to the App Store'
-    expect(page).not_to have_link(href: ApplicationHelper.ios_testflight_url)
+    expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL, count: 2)
+    expect(page).to have_link('Start free', href: new_user_registration_path, count: 2)
+    expect(page.html).not_to match(/coming soon|testflight|no purchases inside/i)
     # Seven screens, each with a description for people who can't see it and its size (no layout shift).
     shots = page.all('main img')
     expect(shots.size).to eq 7
@@ -219,16 +220,19 @@ describe 'Pages' do
   end
 
 
-  it 'gives a signed-in PRO member the iOS beta at the top of the app page, and nobody else' do
-    sign_in FactoryBot.create(:user, plan: 'PRO Monthly PayHere')
-    visit journal_app_path
-    expect(page).to have_link('Get the iOS app (beta)', href: ApplicationHelper.ios_testflight_url)
-
+  it 'offers someone signed in only the App Store on the app page, not a new account' do
     sign_in FactoryBot.create(:user, plan: 'Free')
     visit journal_app_path
-    expect(page).not_to have_link(href: ApplicationHelper.ios_testflight_url)
-    expect(page).to have_link('Create a free account')
+    expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL)
+    expect(page).not_to have_link('Start free')
   end
+
+  it 'links the homepage to the App Store' do
+    visit root_path
+    expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL)
+    expect(page).not_to have_content(/coming soon/i)
+  end
+
   it 'publishes a guide to starting a journal, with the prompts its title promises' do
     visit how_to_start_journaling_path
 
