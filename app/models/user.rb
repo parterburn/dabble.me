@@ -41,6 +41,10 @@ class User < ActiveRecord::Base
     Digest::SHA256.hexdigest(user_key.to_s).first(16)
   end
 
+  # The payment link in failed-payment emails and notices (FailedPaymentsController). No login:
+  # it only ever leads to Stripe's page for the unpaid invoice.
+  generates_token_for :failed_payment
+
   # Encrypted in the database. user_key and image_key are looked up by exact
   # value, so they use deterministic encryption; nothing can match them (or
   # the other columns) by substring in SQL.
@@ -228,6 +232,10 @@ class User < ActiveRecord::Base
     generate_token_for(:email_settings)
   end
 
+  def failed_payment_token
+    generate_token_for(:failed_payment)
+  end
+
   # p***@gmail.com, for pages shown without logging in.
   def masked_email
     email.to_s.sub(/\A(.)[^@]*(?=@)/, '\1***')
@@ -383,6 +391,11 @@ class User < ActiveRecord::Base
 
   def is_pro?
     plan_name == 'Dabble Me PRO'
+  end
+
+  # A web PRO renewal didn't go through and Stripe is still retrying it (FailedPayment).
+  def payment_failed?
+    FailedPayment.open?(self)
   end
 
   # Signed up in one of the apps rather than on the web, so the welcome email leads with the app.
