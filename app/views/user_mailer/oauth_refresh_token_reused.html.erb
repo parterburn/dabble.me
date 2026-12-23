@@ -10,9 +10,9 @@
 <p>If you still use <%= @app_name %>, connect it again. Your journal is unchanged.</p>
 
 <p>
-  If anything looks off, check
-  <%= link_to "Connected apps", security_url(anchor: "connected-apps") %>
-  and <%= link_to "change your password", edit_user_registration_url %>.
+  If anything looks off, go to
+  <%= link_to "Account Security", security_url(anchor: "connected-apps") %>.
+  <%= secure_account_steps(@user, "remove any app you don't recognize") %>
 </p>
 
 <%= render "shared/email_sign_off" %>

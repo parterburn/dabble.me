@@ -6,11 +6,9 @@
 </p>
 
 <p>
-  If you did not add this passkey,
-  <%= link_to "change your password", edit_user_registration_url %>
-  and remove the passkey from
+  If you did not add this passkey, go to
   <%= link_to "Account Security", security_url %>
-  right away.
+  right away. <%= secure_account_steps(@user, "remove the passkey") %>
 </p>
 
 <%= render "shared/email_sign_off" %>

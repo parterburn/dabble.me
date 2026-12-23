@@ -4,8 +4,7 @@ We disconnected "<%= @app_name %>" from your Dabble Me account (<%= @user.email 
 
 If you still use <%= @app_name %>, connect it again. Your journal is unchanged.
 
-If anything looks off, check Connected apps and change your password:
+If anything looks off, go to Account Security. <%= secure_account_steps(@user, "remove any app you don't recognize") %>
 <%= security_url(anchor: "connected-apps") %>
-<%= edit_user_registration_url %>
 
 <%= render "shared/email_sign_off" %>

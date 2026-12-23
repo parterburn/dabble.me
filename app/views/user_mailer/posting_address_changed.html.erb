@@ -11,11 +11,9 @@
 </p>
 
 <p>
-  If you didn't ask for this,
-  <%= link_to "change your password", edit_user_registration_url %>
-  and check
+  If you didn't ask for this, go to
   <%= link_to "Account Security", security_url %>
-  right away.
+  right away. <%= secure_account_steps(@user) %>
 </p>
 
 <%= render "shared/email_sign_off" %>
