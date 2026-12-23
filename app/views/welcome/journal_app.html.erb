@@ -47,6 +47,19 @@ screens = [
     heading: "Find the day you're thinking of",
     text: "Search for a word, a phrase or a #hashtag and get every entry that mentions it, newest first.",
     alt: "Search results in the Dabble Me app for the hashtag hiking, showing two matching entries"
+  },
+  {
+    image: "ios-app/widget-home.webp", title: "Home Screen widgets",
+    heading: "Today's prompt, or an old memory, before you open the app",
+    text: "Add one widget or a few. Each can show a prompt for today, or a past entry with its photo. The dots are your last five days, filled in for the ones you wrote. Tap to write.",
+    alt: "An iPhone Home Screen with three Dabble Me widgets: a writing prompt, a year-old entry over its photo of a canal, and a small one with today's date"
+  },
+  {
+    # Only the top of the Lock Screen: the rest is wallpaper.
+    image: "ios-app/widget-lock.webp", title: "Lock Screen widgets", height: 360,
+    heading: "A quiet nudge under the clock",
+    text: "Today's date and whether you've written yet, or a small round count of your entries this year. Your writing never shows on these, so they're safe to leave out in the open.",
+    alt: "An iPhone Lock Screen with two Dabble Me widgets under the clock: one with the date and New entry, and one counting 19 entries this year"
   }
 ]
 # The app sells the two subscriptions; Lifetime is only on the web until the version with it is out.
@@ -143,14 +156,14 @@ structured_data = [
     <section class="mt-20">
       <h2 class="font-serif text-3xl text-primary text-center">What's in the app</h2>
       <p class="mt-3 text-muted text-center max-w-2xl mx-auto">
-        Four tabs: Today, Journal, Search and Settings. Here is what you'll find in them.
+        Four tabs: Today, Journal, Search and Settings. Here is what you'll find in them, and in the widgets outside them.
       </p>
 
       <div class="mt-12 space-y-16">
         <% screens.drop(1).each_with_index do |screen, index| %>
           <div class="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
             <div class="flex justify-center <%= index.odd? ? 'md:order-2' : '' %>">
-              <%= image_tag screen[:image], alt: screen[:alt], width: 330, height: 718, loading: "lazy",
+              <%= image_tag screen[:image], alt: screen[:alt], width: 330, height: screen.fetch(:height, 718), loading: "lazy",
                             class: "w-60 sm:w-64 h-auto rounded-[2rem] border border-subtle shadow-lg" %>
             </div>
             <div>
@@ -171,8 +184,8 @@ structured_data = [
           <p class="mt-2 text-sm leading-relaxed text-muted">One notification a day, at the time you choose, showing an entry from your past. It stays quiet on days you've already written.</p>
         </div>
         <div class="card p-5">
-          <h3 class="font-serif text-xl text-primary">A widget on your Home Screen</h3>
-          <p class="mt-2 text-sm leading-relaxed text-muted">Today's date and a prompt, or a look back at an old entry. One tap opens a new entry.</p>
+          <h3 class="font-serif text-xl text-primary">A New Entry button close to hand</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">Put it in Control Center, on the Lock Screen or on the Action button, and one tap opens a page to write on.</p>
         </div>
         <div class="card p-5">
           <h3 class="font-serif text-xl text-primary">Reflections that stay on your phone</h3>
