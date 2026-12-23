@@ -2,7 +2,7 @@ import SwiftUI
 import Testing
 @testable import DabbleMe
 
-/// Where the Journal and Search send an opened entry: beside the list on a wide screen (iPhone Duo
+/// Where Today, the Journal and Search send an opened entry: beside the list on a wide screen (iPhone Duo
 /// open, iPad), pushed over it otherwise, and moved between the two when the phone folds or unfolds.
 struct EntryPaneRoutingTests {
     @Test func wideOpensInThePane() {
@@ -135,5 +135,30 @@ struct EntryPaneRoutingTests {
         routing.widthChanged(wide: true, path: &path)
         #expect(routing.paneEntry == nil)
         #expect(path.isEmpty)
+    }
+}
+
+/// Today splits only once it lists an entry to open.
+struct TodayHasEntryToOpenTests {
+    private let past = EntrySummary(id: 1, date: "2025-12-23", excerpt: "Snow", imageUrl: nil, imageProcessing: false,
+                                    hashtags: [], updatedAt: "2025-12-23T00:00:00Z")
+
+    private func today(onThisDay: [EntrySummary] = [], available: Bool = true, throwback: EntrySummary? = nil) -> TodaySummary {
+        TodaySummary(date: "2026-12-23", entry: nil, onThisDay: onThisDay, onThisDayAvailable: available,
+                     prompt: nil, throwback: throwback)
+    }
+
+    @Test func nothingWrittenKeepsTheWholeWidth() {
+        #expect(!today().hasEntryToOpen)
+    }
+
+    @Test func aLookBackCanBeOpened() {
+        #expect(today(onThisDay: [past]).hasEntryToOpen)
+        #expect(today(throwback: past).hasEntryToOpen)
+    }
+
+    /// A free account's Today doesn't show the throwback.
+    @Test func aHiddenThrowbackDoesNotCount() {
+        #expect(!today(available: false, throwback: past).hasEntryToOpen)
     }
 }

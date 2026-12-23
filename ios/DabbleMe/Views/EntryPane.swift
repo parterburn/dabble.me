@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// On a wide screen (iPhone Duo open, an iPad), the Journal and Search open entries beside their
+/// On a wide screen (iPhone Duo open, an iPad), Today, the Journal and Search open entries beside their
 /// list rather than over it: the list on the left, the entry on the right, split down the middle
 /// so the Duo's fold falls between the two and through neither. On a narrow screen (Duo closed,
 /// any other iPhone, iPad Split View) it's the list alone, and entries push over it as before.

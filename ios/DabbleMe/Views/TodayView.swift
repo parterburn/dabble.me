@@ -5,7 +5,10 @@ import SwiftUI
 /// memory's date sticks at the top while you read it.
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var path = NavigationPath()
+    /// On a wide screen, the entry open beside Today (see `EntryPaneLayout`).
+    @State private var routing = EntryPaneRouting()
     @State private var composing = false
     /// A Write button was held (so the tap that ends the hold doesn't also open the composer).
     @State private var heldWrite = false
@@ -40,7 +43,33 @@ struct TodayView: View {
     @State private var bottomPull: CGFloat = 0
     private let randomMemoryPull: CGFloat = 90
 
+    private var isWide: Bool { sizeClass == .regular }
+
+    /// Entries open beside Today: a wide screen, once there's one to open (with nothing written
+    /// yet, or On This Day still a PRO feature, Today keeps the whole width).
+    private var showsPane: Bool {
+        isWide && (routing.paneEntry != nil || model.today?.hasEntryToOpen == true)
+    }
+
     var body: some View {
+        EntryPaneLayout(showsPane: showsPane, routing: $routing) {
+            // Beside the pane, rows are shorter with a small photo: the entry is open on the right.
+            stack.environment(\.compactTimelineRows, showsPane)
+        }
+            .animation(.snappy(duration: 0.25), value: showsPane)
+            .onChange(of: path.count) { _, count in routing.pathChanged(count: count) }
+            .onChange(of: model.deletedEntryID) { _, id in routing.entryDeleted(id) }
+            // Opened or closed (iPhone Duo), or an iPad's window resized: the open entry moves
+            // between the pane and the stack.
+            .onChange(of: sizeClass) { routing.widthChanged(wide: isWide, path: &path) }
+    }
+
+    /// Opens an entry: beside Today on a wide screen, over it otherwise.
+    private func open(_ route: EntryRoute) {
+        routing.open(route, wide: isWide, path: &path)
+    }
+
+    private var stack: some View {
         NavigationStack(path: $path) {
             // (In a reader, so a tap on the widget can scroll to what it showed.)
             ScrollViewReader { proxy in
@@ -137,10 +166,13 @@ struct TodayView: View {
                 }
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
-                .entryActionSheets(actions) { path.append(EntryRoute(id: $0)) }
+                .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
                 .navigationTitle("Today") // back-button label on entries opened from here
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                .navigationDestination(for: EntryRoute.self) { EntryDetailView(entryID: $0.id, startDay: $0.day) }
+                .navigationDestination(for: EntryRoute.self) {
+                    EntryDetailView(entryID: $0.id, startDay: $0.day)
+                        .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                }
                 // An easter egg: keep pulling up past the bottom and let go for a random memory, in the
                 // same sheet as a shake. Only on letting go of a drag (a flick that bounces doesn't count).
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
@@ -209,7 +241,7 @@ struct TodayView: View {
                     }
                 }
                 // Once written, the new entry opens in full under the closing composer.
-                .sheet(isPresented: $composing) { NewEntryComposer(model: model) { path.append(EntryRoute(id: $0.id)) } }
+                .sheet(isPresented: $composing) { NewEntryComposer(model: model) { open(EntryRoute(id: $0.id)) } }
                 // Now and then (every tenth tap on the Today tab), not every time.
                 .onChange(of: model.todayTabTaps) {
                     tabTaps += 1
@@ -221,7 +253,7 @@ struct TodayView: View {
                 .onChange(of: model.todayEntryRequest) { _, id in
                     guard let id else { return }
                     model.todayEntryRequest = nil
-                    path.append(EntryRoute(id: id))
+                    open(EntryRoute(id: id))
                 }
                 .sheet(isPresented: $showingProInfo) { ProInfoView(feature: .writing) }
                 .alert("Couldn't write a prompt", isPresented: .present($promptError)) {
@@ -296,7 +328,7 @@ struct TodayView: View {
                 // the card is inset 2 at its top and 10 at its foot; a line's own height adds a
                 // little over the first one).
                 .listRowInsets(EdgeInsets(top: 9, leading: 32, bottom: 20, trailing: 32))
-                .listRowBackground(TodayCard())
+                .listRowBackground(TodayCard(isOpen: isOpenInPane(entry.id)))
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 let usesAI = JournalIntelligence.isEnabled(for: model.me)
@@ -536,6 +568,7 @@ struct TodayView: View {
                     .id(TodayFocus.entry(throwback.id).anchor)
                     .timelineRowLayout()
                     .listRowSeparator(.hidden, edges: .bottom) // Today's last row: no line under it
+                    .listRowBackground(isOpenInPane(throwback.id) ? Color.openInPane : nil)
             } header: {
                 MonthHeader(title: Self.throwbackTitle(throwback, today: today), isDay: true)
             }
@@ -600,7 +633,7 @@ struct TodayView: View {
                     // last. Drawn here: a plain list leaves out the line under a section's last row,
                     // and each memory is a section of its own.
                     .listRowSeparator(.hidden)
-                    .listRowBackground(MemoryDivider(shown: !isLast))
+                    .listRowBackground(MemoryDivider(shown: !isLast, isOpen: isOpenInPane(memory.id)))
             } header: {
                 MonthHeader(title: Self.memoryTitle(memory), isDay: true)
             }
@@ -614,13 +647,31 @@ struct TodayView: View {
         return "\(years == 1 ? "1 year" : "\(years) years") ago • \(month)"
     }
 
+    /// The entry open in the pane, tinted so it's clear which one that is.
+    private func isOpenInPane(_ id: Int) -> Bool { showsPane && routing.openID == id }
+
     /// The Journal's row: tap to expand a long one (or open it); swipe right for Actions, left to Open.
     private func row(_ entry: EntrySummary, showsDate: Bool = true) -> some View {
         TimelineEntryRow(entry: entry, showsDate: showsDate, isExpanded: expanded.contains(entry.id), actions: actions,
-                         onExpand: { withAnimation(.snappy(duration: 0.25)) { _ = expanded.insert(entry.id) } },
-                         onOpen: { path.append(EntryRoute(id: entry.id)) })
-            .entryRowMenu(entry, actions: actions) { path.append(EntryRoute(id: entry.id)) }
+                         onExpand: {
+                             // Beside the pane, a tap reads the whole entry there rather than unfolding it here.
+                             if showsPane { open(EntryRoute(id: entry.id)) } else { withAnimation(.snappy(duration: 0.25)) { _ = expanded.insert(entry.id) } }
+                         },
+                         onOpen: { open(EntryRoute(id: entry.id)) })
+            .entryRowMenu(entry, actions: actions) { open(EntryRoute(id: entry.id)) }
     }
+}
+
+extension TodaySummary {
+    /// Today lists an entry: today's own, or one from the look back under it.
+    var hasEntryToOpen: Bool {
+        entry != nil || !onThisDay.isEmpty || (onThisDayAvailable && throwback != nil)
+    }
+}
+
+private extension Color {
+    /// Behind the row whose entry is open in the pane, as on the Journal.
+    static var openInPane: Color { accentColor.opacity(0.1) }
 }
 
 private extension View {
@@ -642,8 +693,10 @@ private extension View {
 /// color: the line between On This Day's memories.
 private struct MemoryDivider: View {
     let shown: Bool
+    /// This memory is open in the pane beside Today.
+    let isOpen: Bool
     var body: some View {
-        Color.clear.overlay(alignment: .bottom) {
+        (isOpen ? Color.openInPane : .clear).overlay(alignment: .bottom) {
             if shown {
                 Rectangle()
                     .fill(Color(uiColor: .separator))
@@ -715,9 +768,12 @@ private struct SectionTitle: View {
 
 /// The Paper card behind Today's Entry, the same as the prompt box's.
 private struct TodayCard: View {
+    /// Today's entry is open in the pane beside it.
+    let isOpen: Bool
     var body: some View {
         RoundedRectangle(cornerRadius: 16)
             .fill(Color("Paper"))
+            .overlay(RoundedRectangle(cornerRadius: 16).fill(isOpen ? Color.openInPane : .clear))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
             // Inset like the prompt box, which sits within the list's margins.
             .padding(.horizontal, 16)

@@ -81,6 +81,8 @@ final class ScreenshotTests: XCTestCase {
         // 1. Today: prompt, write button, On This Day, and the last five days as dots.
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 20))
         sleep(3) // the dots come in a moment after Today
+        // A wide screen (iPhone Duo open, iPad) opens entries in a pane beside the list, not over it.
+        let wide = app.staticTexts["No entry open"].exists
         shot("01-today")
 
         // 4. (Taken here, from Today.) A past entry with the same day in other years under it.
@@ -90,7 +92,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 10))
         // Up a little, so the last of the other years sits clear of the floating buttons.
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: wide ? 0.75 : 0.5, dy: 0.6))
         if app.windows.firstMatch.frame.height < 700 {
             // A short screen (iPhone Duo's): the other years start below the photo, a swipe up.
             // (Not swipeUp(): from that low, it brings up the home indicator, which then stays.)
@@ -104,9 +106,11 @@ final class ScreenshotTests: XCTestCase {
             middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -110)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         shot("04-on-this-day")
-        // (Scrolled that far, the bar's hidden: back up to it.)
-        for _ in 0..<3 where !app.buttons["Back"].exists { app.scrollViews.firstMatch.swipeDown() }
-        back()
+        // (Scrolled that far, the bar's hidden: back up to it. Beside Today, there's nothing to go back from.)
+        if !wide {
+            for _ in 0..<3 where !app.buttons["Back"].exists { app.scrollViews.firstMatch.swipeDown() }
+            back()
+        }
 
         // Journal's Photos and Stats views, from the pills at the bottom (not the tab bar's
         // buttons of the same name).
@@ -125,9 +129,6 @@ final class ScreenshotTests: XCTestCase {
             journalView(mode, "Journal")
         }
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
-        // A wide screen (iPhone Duo open, iPad) opens entries in a pane beside the list, not over it.
-        // (The pane may come back with the entry it last showed.)
-        let wide = app.staticTexts["No entry open"].waitForExistence(timeout: 3) || app.buttons["Edit Entry"].exists
         func openTimelineEntry(_ text: String) {
             openEntry(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch, text: text)
             XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
