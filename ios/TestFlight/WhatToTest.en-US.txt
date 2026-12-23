@@ -1,25 +1,11 @@
-Siri: fix for "There was nothing to add"
-- Siri AI (iOS 27.3, internal builds): "Add to my journal: great day at the lake" in one breath should save those words to today's entry. If Siri doesn't catch the words, it should now ask "What would you like to add?" instead of showing an error code.
-- Problems (signed out, today's entry open in Edit, Face ID lock on for search, no connection) are now said as a plain sentence, with no "LNPerformAction..." code in front.
-- Also try "What did I write about the lake?" and, while reading an entry, "reflect on this".
-- Older Siri: "Hey Siri, add to my Dabble Me journal", then say a sentence; "Hey Siri, search Dabble Me", then a word. Shortcuts app > Dabble Me lists all five actions.
-- Nothing in Spotlight: search a word from an entry on the Home Screen; no Dabble Me entries should appear.
-
-Also new: Dabble Me in the Share Sheet (open the app once first)
-- Safari > Share > Dabble Me (More to add it): add words, Save. Today's entry gets them plus a line linked to the page; a new entry if none today.
-- Spotify > Share > More > Dabble Me: the song lands under Songs on today's entry. Albums/playlists go in as links.
-- Photos: share up to 8 (7 if today has a photo; the sheet says what's left out). Shared text fills the box.
-- Free: addresses written out, photos faded with a PRO note. Signed out: the sheet asks you to sign in.
-- The app and sheet now share your sign-in: the app should never sign you out on its own.
-
-Also: ask Search a question, search by date, chat with your journal
-- Search now has a Date chip under the search field. Tap it for Past Week, This Month, Last Month, This Year, Last Year, the last four seasons, a year, or any two days. It narrows every search until you clear it with its x. Picking dates with nothing typed lists that span's entries.
-- With Apple Intelligence on, type a question and press Search. Try "When did Sophie and I go to Hawaii?", "hard days last spring", "camping trips in 2019".
-- While it reads, the chips say "Reading your search...". Then a sparkles icon shows it was read for you, with the words it looks for as chips (every entry must mention each one) and the dates on the Date chip. A "+3" on a word means it also accepts other words for it (hard: tough, rough, difficult).
-- Check that nothing is made up: every word chip should come from what you typed, and dates should match what you said (seasons are Mar-May, Jun-Aug, Sep-Nov, Dec-Feb).
-- One or two plain words, #hashtags, "exact phrases" and hiking OR camping still search exactly as before, with no model, plus the Date chip if set.
-- With Apple Intelligence off (or on an older iPhone), sentences search as typed, the same as before.
-- Search (before you search): "Chat with your journal" now unfolds in place instead of opening a page. Inside: Add to Claude and Add to ChatGPT (each should leave the app for Safari or that app, not open the in-app browser), the connector address for another AI app with a Copy button, and "More about the Dabble Me connector", which opens our page inside the app. Tap the card again to fold it.
-- Search: "Jump to a Day" is just its title now, with no line under it.
-- Free account: the unfolded card also says connecting needs PRO.
-- Dated tag pills: a thin space between each number and unit ("9 yrs, 11 mos", "in 1 wk, 2 days"). The day before the entry reads "1 day", never "Yesterday".
+Version 1.3: the App Store candidate
+No new features in this build. It has everything since 1.2 (175) under a new version number. A last pass before review:
+- Settings, at the bottom: the version reads 1.3.
+- Settings > Plan on a Free account: PRO Yearly, PRO Monthly and PRO Lifetime all show with prices. Lifetime reads "once" and "Never renews". Buying in TestFlight is free. A Lifetime bought this way stays on that account.
+- Update over the App Store's 1.2, rather than installing fresh: you should still be signed in, with your drafts and templates.
+- Open the app once, then share a photo from Photos and a page from Safari to Dabble Me. Both should land in today's entry.
+- "Hey Siri, add to my Dabble Me journal": Siri asks for the words, then saves them to today's entry.
+- Today: the Rewind card shows until January 10 (5 or more entries this year). Tap it and go through to the last card.
+- Search: "camping trips in 2019" with Apple Intelligence on, then a plain word with the Date chip set to Last Month.
+- New Entry: start one from a template, and check that a day you already wrote opens that day's entry.
+- iPad: New Entry opens page-sized, with the keyboard and the buttons in view.
