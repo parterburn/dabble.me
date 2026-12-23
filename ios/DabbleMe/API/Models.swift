@@ -56,6 +56,16 @@ struct Me: Decodable, Sendable, Equatable {
     /// On a Lifetime account, an App Store subscription still set to renew: only the person can
     /// cancel it (Manage Subscription), so the Plan page asks them to.
     var appleSubscriptionToCancel: SubscriptionToCancel? = nil
+    /// A PRO renewal bought on dabble.me that Stripe couldn't charge and is still retrying.
+    /// Nil when there's none, and from an older server.
+    var failedPayment: FailedPayment? = nil
+
+    struct FailedPayment: Decodable, Sendable, Equatable {
+        /// What happened, in the server's words ("Your PRO payment didn't go through.").
+        let notice: String
+        /// Where to pay, with no sign-in. For the browser (see `WebLinks`).
+        let url: URL
+    }
 
     var isLifetime: Bool { isPro && lifetime == true }
 
