@@ -132,6 +132,10 @@ The Export page is `/entries/export` (`ExportsController#new`, linked from the a
 - Exports are private: stored under `exports/` with no public ACL, in `AWS_EXPORTS_BUCKET` when set (`AWS_EXPORTS_REGION` if its region differs). Don't write them under `uploads/`, which is served publicly.
 - They last `Export::LIFETIME` (7 days). `ExportCleanupWorker` (daily, in `config/sidekiq_cron_schedule.yml`) deletes expired files; a storage lifecycle rule on `exports/` should back it up.
 
+### Imports
+
+`/entries/import` takes uploads from Day One, Apple Journal, OhLife (photos) and Trailmix. The web server and the Sidekiq worker are separate machines with no shared disk, so never pass a job a local path: `ImportUploadStore.store!` puts the file in the private exports storage (under `exports/imports/`) and returns a key, and the job reads it with `ImportUploadStore.open(key) { |path| … }`, which deletes it afterwards. ZIP importers inherit from `ZipJournalImporter` and their jobs from `ZipImportJob`. Cloudflare refuses requests over 100 MB, so bigger exports can't be uploaded.
+
 ### Newsletters
 
 Letters to subscribers live in `newsletters/<name>/`: one Markdown `letter.md`, and a `newsletter.yml` naming its variants and who gets which (`newsletters/README.md` has the format). `Newsletter` (`app/lib/newsletter.rb`) loads them, `NewsletterMailer` sends one, and `NewsletterDeliveryJob` sends a person a newsletter at most once, recorded in `newsletter_deliveries`.

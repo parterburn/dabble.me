@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+# Runs an importer over an uploaded ZIP and emails the person how it went. A
+# subclass names its SOURCE, its IMPORTER and the EXPORT_NAME to ask for when
+# the ZIP can't be read.
+class ZipImportJob < ActiveJob::Base
+  queue_as :default
+
+  def perform(user_id, upload_key)
+    @user = User.find(user_id)
+    result = ImportUploadStore.open(upload_key) do |path|
+      self.class::IMPORTER.new(user: @user, zip_path: path).import!
+    end
+    deliver_completion_email(result)
+  rescue StandardError => e
+    Sentry.capture_exception(e, extra: { user_id: user_id, upload_key: upload_key })
+    deliver_failure_email(e)
+  end
+
+  private
+
+  def source
+    self.class::SOURCE
+  end
+
+  def deliver_completion_email(result)
+    parts = []
+    parts << "Finished importing #{ActionController::Base.helpers.pluralize(result.imported, 'entry')} from #{source}."
+    parts << "You can view them at #{::Rails.application.routes.url_helpers.entries_url(ActionMailer::Base.default_url_options)}."
+    parts << report(result.skipped, "Skipped", "import skipped entries")
+    parts << report(result.errors, "Errors", "import errors")
+
+    deliver("Import of #{source} entries is complete", parts.compact.join(" "))
+  end
+
+  # Messages can hold file names, which the person's entry titles go into, so
+  # they are escaped for the email and only counted in Sentry.
+  def report(messages, label, event)
+    return if messages.blank?
+
+    Sentry.capture_message("#{source} #{event}", level: :info, extra: { count: messages.size, user_id: @user.id })
+    "#{label}: #{ERB::Util.html_escape(messages.join('; '))}."
+  end
+
+  def deliver_failure_email(error)
+    return unless @user
+
+    deliver("#{source} import failed",
+            "Your #{source} import could not be completed (#{ERB::Util.html_escape(error.message)}). " \
+            "Please try again with #{self.class::EXPORT_NAME}, or reply to this email for help.")
+  end
+
+  def deliver(subject, body)
+    ActionMailer::Base.mail(
+      from: "Dabble Me Support <hello@#{ENV.fetch('MAIN_DOMAIN', nil)}>",
+      to: @user.email,
+      subject: subject,
+      content_type: "text/html",
+      body: body
+    ).deliver_later
+  end
+end

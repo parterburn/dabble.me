@@ -3,9 +3,14 @@ class ImportJob < ActiveJob::Base
 
   IMAGE_FILENAME = /\Aimg_[12][90][0-9]{2}-[0-9]{2}-[0-9]{2}-0\.(jpe?g|gif|png)\z/i
 
-  def perform(user_id, stored_path)
+  def perform(user_id, upload_key)
     user = User.find(user_id)
-    zip_file = stored_path
+    ImportUploadStore.open(upload_key) { |path| import_photos(user, path) }
+  end
+
+  private
+
+  def import_photos(user, zip_file)
     upload_dir = File.dirname(zip_file)
     count = 0
     error_count = 0
@@ -62,7 +67,5 @@ class ImportJob < ActiveJob::Base
       subject: "Image Import is complete",
       body: messages.join("\n\n")
     ).deliver
-  ensure
-    ImportUploadStore.cleanup!(stored_path)
   end
 end

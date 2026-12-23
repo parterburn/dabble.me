@@ -28,6 +28,15 @@ class ExportStore
     key
   end
 
+  # Writes the stored file to a local path, a piece at a time.
+  def download(key, path)
+    File.open(path, "wb") do |file|
+      found = directory.files.get(key) { |chunk, _remaining, _total| file.write(chunk) }
+      raise Excon::Error::NotFound, "No stored file at #{key}" unless found
+    end
+    path
+  end
+
   # A link to the file that works until `expires_at` and downloads under
   # `filename`.
   def download_url(key, filename:, expires_at:)

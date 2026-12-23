@@ -5,25 +5,26 @@ require "zip"
 
 RSpec.describe ImportJob, type: :job do
   include_context "has all objects"
+  include_context "with export storage"
 
-  let(:upload_dir) { ImportUploadStore::BASE_DIR.join("ohlife", paid_user.user_key, SecureRandom.uuid) }
-  let(:zip_path) { upload_dir.join("upload.zip").to_s }
+  let(:upload_key) { "exports/imports/test/ohlife/#{SecureRandom.uuid}.zip" }
   let(:sent_mail) { ActionMailer::Base.deliveries.last }
 
   before do
-    FileUtils.mkdir_p(upload_dir)
     ActionMailer::Base.deliveries.clear
     allow_any_instance_of(ImageUploader).to receive(:cache!)
     allow_any_instance_of(ImageUploader).to receive(:store!)
   end
 
-  after { FileUtils.rm_rf(ImportUploadStore::BASE_DIR) }
-
   def build_zip(files)
-    Zip::File.open(zip_path, create: true) do |zip|
-      files.each do |name, bytes|
-        zip.get_output_stream(name) { |f| f.write(bytes) }
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "photos.zip")
+      Zip::File.open(path, create: true) do |zip|
+        files.each do |name, bytes|
+          zip.get_output_stream(name) { |f| f.write(bytes) }
+        end
       end
+      ExportStore.new.upload(upload_key, path)
     end
   end
 
@@ -31,17 +32,17 @@ RSpec.describe ImportJob, type: :job do
     paid_user.entries.create!(date: Date.new(2014, 3, 9), body: "<p>That day</p>")
     build_zip("photos/img_2014-03-09-0.jpg" => "jpeg", "notes.txt" => "ignored")
 
-    described_class.perform_now(paid_user.id, zip_path)
+    described_class.perform_now(paid_user.id, upload_key)
 
     expect(sent_mail.to).to eq([paid_user.email])
     expect(sent_mail.body.to_s).to include("Finished importing 1 photo.")
-    expect(File.exist?(upload_dir)).to eq(false)
+    expect(ExportStore.new.exist?(upload_key)).to eq(false)
   end
 
   it "reports photos without a matching entry as errors" do
     build_zip("img_2014-03-10-0.jpg" => "jpeg")
 
-    described_class.perform_now(paid_user.id, zip_path)
+    described_class.perform_now(paid_user.id, upload_key)
 
     expect(sent_mail.body.to_s).to include("Error importing 1 photo")
     expect(sent_mail.body.to_s).to include("img_2014-03-10-0.jpg")
@@ -51,9 +52,9 @@ RSpec.describe ImportJob, type: :job do
     stub_const("SafeZipExtractor::MAX_ENTRIES", 1)
     build_zip("img_2014-03-09-0.jpg" => "jpeg", "img_2014-03-10-0.jpg" => "jpeg")
 
-    described_class.perform_now(paid_user.id, zip_path)
+    described_class.perform_now(paid_user.id, upload_key)
 
     expect(sent_mail.body.to_s).to include("Import stopped: The ZIP has more than 1 files")
-    expect(File.exist?(upload_dir)).to eq(false)
+    expect(ExportStore.new.exist?(upload_key)).to eq(false)
   end
 end

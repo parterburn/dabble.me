@@ -13,7 +13,9 @@ require "zip"
 # entry (Dabble Me is one-entry-per-day). Existing Dabble entries for a date
 # are skipped. At most one image is attached per day (single photo, or a
 # collage of up to CollageGenerator::MAX_IMAGES photos).
-class DayOneImporter
+class DayOneImporter < ZipJournalImporter
+  SOURCE = "Day One"
+
   MOMENT_EMBED = /!\[.*?\]\(dayone-moment:\/\/[^)]+\)/i
   PHOTO_TYPES = {
     "jpeg" => %w[.jpeg .jpg],
@@ -29,16 +31,6 @@ class DayOneImporter
   # export are never extracted, so they cannot hit the extraction limits.
   EXTRACT_EXTENSIONS = (PHOTO_TYPES.values.flatten + %w[.json]).uniq.freeze
 
-  Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
-
-  def initialize(user:, zip_path:)
-    @user = user
-    @zip_path = zip_path
-    @imported = 0
-    @skipped = []
-    @errors = []
-  end
-
   def import!
     Dir.mktmpdir("day_one_import") do |tmpdir|
       extract_zip!(tmpdir)
@@ -48,7 +40,7 @@ class DayOneImporter
       json_paths.each { |path| import_json_file(path, tmpdir) }
     end
 
-    Result.new(imported: @imported, skipped: @skipped, errors: @errors)
+    result
   end
 
   private
@@ -99,20 +91,7 @@ class DayOneImporter
       return
     end
 
-    entry = @user.entries.new(
-      date: date,
-      body: body.presence || "<p></p>",
-      inspiration: day_one_inspiration
-    )
-
-    photo_paths = collect_photo_paths(day_entries, tmpdir)
-    attach_photos!(entry, photo_paths)
-
-    if entry.save
-      @imported += 1
-    else
-      @errors << "#{date}: #{entry.errors.full_messages.to_sentence}"
-    end
+    save_day(date, body, collect_photo_paths(day_entries, tmpdir))
   rescue StandardError => e
     @errors << "#{date}: #{e.message}"
     Sentry.capture_exception(e, extra: { date: date, user_id: @user.id })
@@ -151,12 +130,6 @@ class DayOneImporter
     )
   end
 
-  def day_one_inspiration
-    @day_one_inspiration ||= Inspiration.find_or_create_by!(category: "Day One") do |inspiration|
-      inspiration.body = "Imported from Day One"
-    end
-  end
-
   def collect_photo_paths(day_entries, tmpdir)
     paths = []
     day_entries.sort_by { |e| e["creationDate"].to_s }.each do |raw|
@@ -189,27 +162,6 @@ class DayOneImporter
       real.start_with?(root) && real == File.expand_path(path, root)
     rescue SystemCallError
       false
-    end
-  end
-
-  def attach_photos!(entry, photo_paths)
-    return if photo_paths.blank?
-
-    if photo_paths.one?
-      File.open(photo_paths.first, "rb") { |f| entry.image = f }
-      return
-    end
-
-    collage = CollageGenerator.new(urls: photo_paths, user: @user, allow_local_paths: true).tempfile
-    if collage
-      entry.image = collage
-    else
-      File.open(photo_paths.first, "rb") { |f| entry.image = f }
-    end
-  ensure
-    if defined?(collage) && collage
-      collage.close
-      collage.unlink
     end
   end
 end

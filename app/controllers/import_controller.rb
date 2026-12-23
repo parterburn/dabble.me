@@ -1,5 +1,3 @@
-require 'fileutils'
-
 class ImportController < ApplicationController
   before_action :authenticate_user!
   SPLIT_AT_DATE_REGEX = /[12]{1}[90]{1}[0-9]{2}\-[0-1]{1}[0-9]{1}\-[0-3]{1}[0-9]{1}/
@@ -15,7 +13,9 @@ class ImportController < ApplicationController
     elsif params[:type]&.downcase == "trailmix"
       enqueue_trailmix_import
     elsif params[:type]&.downcase == "day_one"
-      enqueue_day_one_import
+      enqueue_zip_import(ImportDayOneJob, "day_one")
+    elsif params[:type]&.downcase == "apple_journal"
+      enqueue_zip_import(ImportAppleJournalJob, "apple_journal")
     else
       import_ohlife_entries(params[:entry][:text])
     end
@@ -28,16 +28,14 @@ class ImportController < ApplicationController
     end
 
     begin
-      stored_path = ImportUploadStore.store!(
+      upload_key = ImportUploadStore.store!(
         uploaded_file: params[:zip_file],
-        user_key: current_user.user_key,
         kind: "ohlife"
       )
-      ImportJob.perform_later(current_user.id, stored_path)
+      ImportJob.perform_later(current_user.id, upload_key)
       flash[:notice] = "Photo Import has started."
       redirect_to entries_path
     rescue ImportUploadStore::Error => e
-      FileUtils.rm_f(params[:zip_file]&.tempfile&.path) if params[:zip_file]
       flash[:alert] = e.message
       redirect_to import_path(type: "photos")
     end
@@ -54,33 +52,26 @@ class ImportController < ApplicationController
   private
 
   def enqueue_trailmix_import
-    stored_path = ImportUploadStore.store!(
+    upload_key = ImportUploadStore.store!(
       uploaded_file: params[:json_file],
-      user_key: current_user.user_key,
       kind: "trailmix"
     )
-    ImportTrailmixJob.perform_later(current_user.id, stored_path)
+    ImportTrailmixJob.perform_later(current_user.id, upload_key)
     flash[:notice] = "Import has started. You will receive an email when it is finished."
     redirect_to entries_path
   rescue ImportUploadStore::Error => e
-    FileUtils.rm_f(params[:json_file]&.tempfile&.path) if params[:json_file]
     flash[:alert] = e.message
     redirect_to import_path(type: "trailmix")
   end
 
-  def enqueue_day_one_import
-    stored_path = ImportUploadStore.store!(
-      uploaded_file: params[:zip_file],
-      user_key: current_user.user_key,
-      kind: "day_one"
-    )
-    ImportDayOneJob.perform_later(current_user.id, stored_path)
-    flash[:notice] = "Day One import has started. You will receive an email when it is finished."
+  def enqueue_zip_import(job, kind)
+    upload_key = ImportUploadStore.store!(uploaded_file: params[:zip_file], kind: kind)
+    job.perform_later(current_user.id, upload_key)
+    flash[:notice] = "#{job::SOURCE} import has started. You will receive an email when it is finished."
     redirect_to entries_path
   rescue ImportUploadStore::Error => e
-    FileUtils.rm_f(params[:zip_file]&.tempfile&.path) if params[:zip_file]
     flash[:alert] = e.message
-    redirect_to import_path(type: "day_one")
+    redirect_to import_path(type: kind)
   end
 
   def import_ohlife_entries(data)

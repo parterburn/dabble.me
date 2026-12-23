@@ -4,14 +4,13 @@ require "rails_helper"
 
 RSpec.describe ImportDayOneJob, type: :job do
   include_context "has all objects"
+  include_context "with export storage"
   include ActiveJob::TestHelper
 
-  after { FileUtils.rm_rf(ImportUploadStore::BASE_DIR) }
-
   it "imports entries, emails the user, and cleans up the upload" do
-    dir = ImportUploadStore::BASE_DIR.join("day_one", paid_user.user_key, SecureRandom.uuid)
-    FileUtils.mkdir_p(dir)
-    zip_path = dir.join("upload.zip")
+    dir = Dir.mktmpdir
+    zip_path = File.join(dir, "upload.zip")
+    upload_key = "exports/imports/test/day_one/#{SecureRandom.uuid}.zip"
 
     require "zip"
     Zip::File.open(zip_path, create: true) do |zip|
@@ -28,13 +27,19 @@ RSpec.describe ImportDayOneJob, type: :job do
       end
     end
 
+    ExportStore.new.upload(upload_key, zip_path)
+
     expect {
-      described_class.perform_now(paid_user.id, zip_path.to_s)
-    }.to have_enqueued_job(ActionMailer::MailDeliveryJob)
+      described_class.perform_now(paid_user.id, upload_key)
+    }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with { |*args|
+      expect(args.to_s).to include("Import of Day One entries is complete")
+    }
 
     entry = paid_user.existing_entry("2018-05-05")
     expect(entry.body).to include("Job import works")
     expect(entry.inspiration.category).to eq("Day One")
-    expect(File.exist?(dir)).to eq(false)
+    expect(ExportStore.new.exist?(upload_key)).to eq(false)
+  ensure
+    FileUtils.rm_rf(dir)
   end
 end

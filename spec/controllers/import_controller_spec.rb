@@ -10,8 +10,7 @@ RSpec.describe ImportController, type: :controller do
   # and writing it back leaks TestAdapter into later examples, so deliver_later
   # stops delivering into ActionMailer::Base.deliveries.
   include ActiveJob::TestHelper
-
-  after { FileUtils.rm_rf(ImportUploadStore::BASE_DIR) }
+  include_context "with export storage"
 
   describe "PUT #update trailmix" do
     it "rejects non-json uploads for trailmix" do
@@ -30,7 +29,7 @@ RSpec.describe ImportController, type: :controller do
       file.close!
     end
 
-    it "enqueues a job with a path under tmp/imports" do
+    it "enqueues a job with the stored upload's key" do
       sign_in paid_user
       file = Tempfile.new(["entries", ".json"])
       file.write('[{"body":"hello","date":"2020-01-01"}]')
@@ -39,10 +38,9 @@ RSpec.describe ImportController, type: :controller do
 
       expect {
         put :update, params: { type: "trailmix", json_file: upload }
-      }.to have_enqueued_job(ImportTrailmixJob).with { |_user_id, path|
-        expect(path).to start_with(ImportUploadStore::BASE_DIR.to_s)
-        expect(path).not_to include("public/")
-        expect(File.basename(path)).to eq("upload.json")
+      }.to have_enqueued_job(ImportTrailmixJob).with { |_user_id, key|
+        expect(key).to match(%r{\Aexports/imports/test/trailmix/[0-9a-f-]{36}\.json\z})
+        expect(ExportStore.new.exist?(key)).to eq(true)
       }
 
       expect(response).to redirect_to(entries_path)
@@ -68,7 +66,7 @@ RSpec.describe ImportController, type: :controller do
       file.close!
     end
 
-    it "enqueues ImportDayOneJob with a path under tmp/imports" do
+    it "enqueues ImportDayOneJob with the stored upload's key" do
       sign_in paid_user
       file = Tempfile.new(["journal", ".zip"])
       file.write("PK\x03\x04fake")
@@ -77,16 +75,57 @@ RSpec.describe ImportController, type: :controller do
 
       expect {
         put :update, params: { type: "day_one", zip_file: upload }
-      }.to have_enqueued_job(ImportDayOneJob).with { |_user_id, path|
-        expect(path).to start_with(ImportUploadStore::BASE_DIR.to_s)
-        expect(path).to include("/day_one/")
-        expect(File.basename(path)).to eq("upload.zip")
+      }.to have_enqueued_job(ImportDayOneJob).with { |_user_id, key|
+        expect(key).to match(%r{\Aexports/imports/test/day_one/[0-9a-f-]{36}\.zip\z})
+        expect(ExportStore.new.exist?(key)).to eq(true)
       }
 
       expect(response).to redirect_to(entries_path)
       expect(flash[:notice]).to match(/Day One import has started/)
     ensure
       file.close!
+    end
+  end
+
+  describe "PUT #update apple_journal" do
+    it "enqueues ImportAppleJournalJob with the stored upload's key" do
+      sign_in paid_user
+      file = Tempfile.new(["AppleJournalEntries", ".zip"])
+      file.write("PK\x03\x04fake")
+      file.rewind
+      upload = Rack::Test::UploadedFile.new(file.path, "application/zip", original_filename: "AppleJournalEntries.zip")
+
+      expect {
+        put :update, params: { type: "apple_journal", zip_file: upload }
+      }.to have_enqueued_job(ImportAppleJournalJob).with(paid_user.id, %r{\Aexports/imports/test/apple_journal/})
+
+      expect(response).to redirect_to(entries_path)
+      expect(flash[:notice]).to match(/Apple Journal import has started/)
+    ensure
+      file.close!
+    end
+
+    it "rejects a PDF" do
+      sign_in paid_user
+      file = Tempfile.new(["journal", ".pdf"])
+      upload = Rack::Test::UploadedFile.new(file.path, "application/pdf", original_filename: "Journal.pdf")
+
+      put :update, params: { type: "apple_journal", zip_file: upload }
+
+      expect(response).to redirect_to(import_path(type: "apple_journal"))
+      expect(flash[:alert]).to match(/Only \.zip/)
+      expect(ImportAppleJournalJob).not_to have_been_enqueued
+    ensure
+      file.close!
+    end
+
+    it "is for PRO members" do
+      sign_in user
+
+      put :update, params: { type: "apple_journal" }
+
+      expect(response).to redirect_to(import_path)
+      expect(ImportAppleJournalJob).not_to have_been_enqueued
     end
   end
 

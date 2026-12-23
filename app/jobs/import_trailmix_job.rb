@@ -1,11 +1,9 @@
 class ImportTrailmixJob < ActiveJob::Base
   queue_as :default
 
-  def perform(user_id, stored_path)
+  def perform(user_id, upload_key)
     @user = User.find(user_id)
-    import_trailmix_entries(stored_path)
-  ensure
-    ImportUploadStore.cleanup!(stored_path)
+    ImportUploadStore.open(upload_key) { |path| import_trailmix_entries(path) }
   end
 
   # Imports one Trailmix entry; returns an error to report, or nil. A day already in the journal
@@ -51,7 +49,7 @@ class ImportTrailmixJob < ActiveJob::Base
       to: @user.email,
       subject: "Import of Trailmix.life entries is complete",
       content_type: "text/html",
-      body: "Import of Trailmix.life entries is complete. You can view them at #{::Rails.application.routes.url_helpers.entries_url}. #{errors_for_mailer}"
+      body: "Import of Trailmix.life entries is complete. You can view them at #{::Rails.application.routes.url_helpers.entries_url(ActionMailer::Base.default_url_options)}. #{errors_for_mailer}"
     ).deliver_later
   rescue JSON::ParserError, NoMethodError => e
     Sentry.capture_exception(e)

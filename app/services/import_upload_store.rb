@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
-# Stores import uploads outside of public/ with server-generated names.
-# Paths are under tmp/imports and are never web-served.
+# Hands an import upload from the web server to the job that reads it. The two
+# run on different machines with no shared disk, so the file goes through the
+# private storage exports use, under a server-generated name. It sits below
+# exports/ so the storage rule that expires exports also catches a leftover.
 class ImportUploadStore
-  BASE_DIR = Rails.root.join("tmp", "imports").freeze
+  PREFIX = "#{ExportStore::PREFIX}/imports".freeze
+
+  # Cloudflare refuses bigger requests before they reach the app. The import
+  # page checks this first, so people get an explanation and not a bare 413.
+  MAX_UPLOAD_BYTES = 100_000_000
 
   ZIP_CONTENT_TYPES = %w[
     application/zip
@@ -11,15 +17,12 @@ class ImportUploadStore
     application/octet-stream
   ].freeze
 
+  ZIP = { extensions: %w[.zip].freeze, content_types: ZIP_CONTENT_TYPES }.freeze
+
   ALLOWED = {
-    "ohlife" => {
-      extensions: %w[.zip].freeze,
-      content_types: ZIP_CONTENT_TYPES
-    }.freeze,
-    "day_one" => {
-      extensions: %w[.zip].freeze,
-      content_types: ZIP_CONTENT_TYPES
-    }.freeze,
+    "ohlife" => ZIP,
+    "day_one" => ZIP,
+    "apple_journal" => ZIP,
     "trailmix" => {
       extensions: %w[.json].freeze,
       content_types: %w[
@@ -33,29 +36,47 @@ class ImportUploadStore
 
   class Error < StandardError; end
 
-  def self.store!(uploaded_file:, user_key:, kind:)
-    new(uploaded_file: uploaded_file, user_key: user_key, kind: kind).store!
+  # Checks the upload and stores it. Returns the key to give the job.
+  def self.store!(uploaded_file:, kind:)
+    new(uploaded_file: uploaded_file, kind: kind).store!
   end
 
-  def self.cleanup!(path)
-    return if path.blank?
+  # Yields the path of a local copy, then deletes the copy and the stored file.
+  # A job stopped by a deploy (Sidekiq raises an Interrupt) runs again, so then
+  # the stored file stays.
+  def self.open(key)
+    raise ArgumentError, "Not an import upload" unless key.to_s.start_with?("#{PREFIX}/")
 
-    upload_dir = Pathname.new(path).dirname
-    return unless upload_dir.to_s.start_with?(BASE_DIR.to_s)
-
-    FileUtils.rm_rf(upload_dir)
+    keep = false
+    begin
+      Dir.mktmpdir("import_upload") do |dir|
+        path = File.join(dir, "upload#{File.extname(key)}")
+        ExportStore.new.download(key, path)
+        yield path
+      end
+    rescue Interrupt
+      keep = true
+      raise
+    ensure
+      delete(key) unless keep
+    end
   end
 
-  def initialize(uploaded_file:, user_key:, kind:)
+  def self.delete(key)
+    ExportStore.new.delete(key)
+  rescue StandardError => e
+    Sentry.capture_exception(e, extra: { key: key })
+  end
+  private_class_method :delete
+
+  def initialize(uploaded_file:, kind:)
     @uploaded_file = uploaded_file
-    @user_key = user_key.to_s
     @kind = kind.to_s
   end
 
   def store!
-    raise Error, "No file uploaded" if @uploaded_file.blank?
+    raise Error, "No file uploaded" unless @uploaded_file.respond_to?(:original_filename)
     raise Error, "Invalid import kind" unless ALLOWED.key?(@kind)
-    raise Error, "Invalid user" if @user_key.blank? || @user_key.include?("..") || @user_key.include?("/")
 
     ext = File.extname(@uploaded_file.original_filename.to_s).downcase
     allowed = ALLOWED[@kind]
@@ -68,14 +89,18 @@ class ImportUploadStore
       raise Error, "Invalid file type"
     end
 
-    upload_id = SecureRandom.uuid
-    dir = BASE_DIR.join(@kind, @user_key, upload_id)
-    FileUtils.mkdir_p(dir)
-    path = dir.join("upload#{ext}")
+    upload(ext)
+  end
 
-    FileUtils.mv(@uploaded_file.tempfile.path, path)
-    File.chmod(0o600, path)
+  private
 
-    path.to_s
+  def upload(ext)
+    environment = Rails.env.production? ? nil : Rails.env
+    key = [PREFIX, environment, @kind, "#{SecureRandom.uuid}#{ext}"].compact.join("/")
+    ExportStore.new.upload(key, @uploaded_file.tempfile.path)
+    key
+  rescue Excon::Error => e
+    Sentry.capture_exception(e, extra: { kind: @kind })
+    raise Error, "We couldn't save your upload. Please try again in a few minutes."
   end
 end

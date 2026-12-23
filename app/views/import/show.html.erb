@@ -2,6 +2,7 @@
     chooser; each type shows its own form below it. %>
 <% sources = [
      { key: "day_one", name: "Day One", blurb: "The ZIP from Day One's JSON export, photos included." },
+     { key: "apple_journal", name: "Apple Journal", blurb: "The ZIP from Apple's Journal app, photos included." },
      { key: "ohlife", name: "OhLife", blurb: "Paste the text from your OhLife export." },
      { key: "photos", name: "OhLife photos", blurb: "A ZIP of the photos from your OhLife export." },
      { key: "ahhlife", name: "Ahhlife", blurb: "Paste your Ahhlife JSON." },
@@ -52,13 +53,38 @@
           </ol>
           <%= form_tag(import_process_path(type: "day_one"), multipart: true, method: :put, class: "mt-5") do %>
             <%= label_tag "zip_file", "Day One export (ZIP)", class: "field-label" %>
-            <%= file_field_tag "zip_file", accept: ".zip,application/zip", class: "field-input" %>
+            <%= file_field_tag "zip_file", accept: ".zip,application/zip", class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
             <%= submit_tag "Upload Day One ZIP", class: "button-primary mt-5" %>
           <% end %>
           <p class="mt-5 text-sm text-muted">
             The ZIP should hold a <code>.json</code> file and, if you included media, a <code>photos/</code> folder.
             Several entries on one day become one Dabble Me entry. Days you've already written here are left as they are.
           </p>
+
+        <% when "apple_journal" %>
+          <ol class="mt-4 list-decimal space-y-1 pl-5 text-muted">
+            <li>On your iPhone, open <strong class="text-primary">Settings → Apps → Journal</strong>.</li>
+            <li>Tap <strong class="text-primary">Export All Journal Entries</strong>, then Export, and save the file somewhere you'll find it.</li>
+            <li>Upload the <code>AppleJournalEntries</code> ZIP here, without unzipping it. You can do this step from your iPhone, too.</li>
+          </ol>
+          <%= form_tag(import_process_path(type: "apple_journal"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "zip_file", "Apple Journal export (ZIP)", class: "field-label" %>
+            <%= file_field_tag "zip_file", accept: ".zip,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= submit_tag "Upload Apple Journal ZIP", class: "button-primary mt-5" %>
+          <% end %>
+          <div class="mt-5 space-y-3 text-sm text-muted">
+            <p>
+              Your writing, titles, reflection prompts and photos come across. Videos, voice memos, locations and other attachments don't.
+              Several entries on one day become one Dabble Me entry, with up to <%= CollageGenerator::MAX_IMAGES %> photos as a collage.
+              Days you've already written here are left as they are, and nothing changes in Apple Journal.
+            </p>
+            <p>
+              <strong class="text-primary">Exported from a Mac?</strong> Journal saves a folder there. Right-click <code>AppleJournalEntries</code>, choose Compress, and upload that ZIP. A PDF won't work.
+            </p>
+            <p>
+              <strong class="text-primary">Over 100 MB?</strong> It's too big to upload. Unzip it on a computer, delete the videos and voice memos in its <code>Resources</code> folder, then compress the <code>AppleJournalEntries</code> folder again.
+            </p>
+          </div>
 
         <% when "photos" %>
           <%= form_tag(import_ohlife_images_path, multipart: true, class: "mt-5") do %>
