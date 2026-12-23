@@ -233,6 +233,14 @@ describe 'Pages' do
     expect(page).not_to have_content(/coming soon/i)
   end
 
+  it "shows the iPhone app beside the sample email, linked to its page" do
+    visit root_path
+    within("#email-preview") do
+      expect(page).to have_content("Inbox — Daily Emails")
+      expect(page).to have_css("a[href='#{journal_app_path}'] img[alt^='Dabble Me on iPhone']")
+    end
+  end
+
   it 'publishes a guide to starting a journal, with the prompts its title promises' do
     visit how_to_start_journaling_path
 

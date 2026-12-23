@@ -34,8 +34,8 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
   <div class="mx-auto">
     <div class="relative rounded-t-3xl sm:rounded-3xl bg-hero">
       <div class="bg-grain" style="background-image: url('data:image/svg+xml;charset=utf-8,%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22250%22%20height%3D%22250%22%20viewBox%3D%220%200%20100%20100%22%3E%20%3Cfilter%20id%3D%22n%22%3E%20%3CfeTurbulence%20type%3D%22turbulence%22%20baseFrequency%3D%221.4%22%20numOctaves%3D%221%22%20seed%3D%222%22%20stitchTiles%3D%22stitch%22%20result%3D%22n%22%20%2F%3E%20%3CfeComponentTransfer%20result%3D%22g%22%3E%20%3CfeFuncR%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3CfeFuncG%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3CfeFuncB%20type%3D%22linear%22%20slope%3D%224%22%20intercept%3D%221%22%20%2F%3E%20%3C%2FfeComponentTransfer%3E%20%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%20in%3D%22g%22%20%2F%3E%20%3C%2Ffilter%3E%20%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%20%2F%3E%20%3C%2Fsvg%3E%20');"></div>
-      <div class="px-4 sm:px-10 lg:px-12 pt-7 pb-7 sm:pt-16 sm:pb-14">
-        <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div class="px-4 sm:px-10 lg:px-12 pt-7 sm:pt-16 sm:pb-14">
+        <div class="grid lg:grid-cols-[5fr_7fr] xl:grid-cols-[5fr_6fr] gap-12 items-center">
           <!-- Hero Content -->
           <div class="text-center lg:text-left">
             <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-4 py-1.5 text-sm mb-6">
@@ -94,9 +94,9 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
             <p class="mt-4 text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · iPhone, iPad, email, and web</p>
           </div>
 
-          <!-- Hero Image: Email Preview -->
+          <!-- Hero Image: Email Preview, with the iPhone app beside it (under it on phones) -->
           <div class="relative -mx-2 sm:mx-0" id="email-preview">
-            <div class="bg-white border border-cream-300 rounded-xl shadow-xl overflow-hidden dark:bg-olive-950 dark:border-dark-700">
+            <div class="sm:mr-40 xl:mr-48 bg-white border border-cream-300 rounded-xl shadow-xl overflow-hidden dark:bg-olive-950 dark:border-dark-700">
               <!-- Email window header -->
               <div class="bg-surface-elevated px-4 py-3 border-b border-subtle flex items-center gap-2">
                 <div class="flex gap-1.5">
@@ -142,6 +142,15 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
                   </div>
                 </div>
               </div>
+            </div>
+
+            <%# On phones the hero's bottom edge cuts the iPhone off, so it adds less to scroll past. %>
+            <div class="mt-8 h-[28rem] overflow-hidden px-6 sm:mt-0 sm:h-auto sm:overflow-visible sm:p-0 sm:absolute sm:right-0 sm:-bottom-6">
+              <%= link_to journal_app_path, class: "block mx-auto w-64 sm:w-48 xl:w-56 rounded-[2.25rem] sm:rounded-[1.75rem] xl:rounded-[2rem] bg-olive-950 p-1.5 shadow-xl ring-1 ring-white/20" do %>
+                <%= image_tag "ios-app/today-small.webp", width: 480, height: 1044,
+                              alt: "Dabble Me on iPhone: a writing prompt for today, and an entry from this day a year ago with its photo",
+                              class: "block w-full h-auto rounded-[1.875rem] sm:rounded-[1.375rem] xl:rounded-[1.625rem]" %>
+              <% end %>
             </div>
           </div>
         </div>
