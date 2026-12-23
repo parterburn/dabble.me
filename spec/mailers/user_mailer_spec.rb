@@ -165,6 +165,15 @@ RSpec.describe UserMailer do
       expect(email.subject).to include("Passkey added")
       expect(email.body.encoded).to include("Work laptop")
     end
+
+    it "signs off with the support address and a link to the site" do
+      email = described_class.passkey_added(user, "Work laptop")
+      support = "hello@#{ENV['MAIN_DOMAIN']}"
+
+      expect(email.html_part.body.decoded).to include(%(href="mailto:#{support}"), 'href="http://localhost/"')
+      expect(email.text_part.body.decoded).to include("Dabble Me\n#{support}\nhttp://localhost/")
+      expect(email.body.encoded).not_to include("Thanks,")
+    end
   end
 
   describe "#oauth_app_connected" do
@@ -184,5 +193,49 @@ RSpec.describe UserMailer do
       expect(email.text_part.body.decoded).to include("attacker.example (unverified app)")
     end
   end
-end
 
+  describe "the advice when it wasn't you" do
+    let(:export) do
+      user.exports.create!.tap do |export|
+        export.update_columns(status: "ready", storage_key: "exports/x.zip", entry_count: 3, image_count: 0,
+                              expires_at: 7.days.from_now)
+      end
+    end
+    let(:emails) do
+      {
+        "Remove the passkey" => described_class.passkey_added(user, "Work laptop"),
+        "Remove the app" => described_class.oauth_app_connected(user, "Claude"),
+        "Remove any app you don't recognize" => described_class.oauth_refresh_token_reused(user, "Claude"),
+        nil => described_class.posting_address_changed(user),
+        "export" => described_class.export_ready(export)
+      }
+    end
+
+    def bodies(email)
+      [email.html_part, email.text_part].map { |part| CGI.unescapeHTML(part.body.decoded) }
+    end
+
+    it "sends an account with a password to Account Security to change it" do
+      emails.each do |first_step, email|
+        bodies(email).each do |body|
+          expect(body).to include("/security").and match(/change your password,? and sign out of all other devices\./i)
+          expect(body).to include("#{first_step}, change") if first_step.to_s.start_with?("Remove")
+          expect(body).not_to include("/users/edit")
+          expect(body).not_to include("your inbox")
+        end
+      end
+    end
+
+    it "tells an account with no password to protect its inbox instead" do
+      user.update_columns(encrypted_password: "")
+
+      emails.each_value do |email|
+        bodies(email).each do |body|
+          expect(body).to match(/sign out of all other devices\. You sign in with codes we email you/i)
+          expect(body).to include("make sure nobody else can get into your inbox")
+          expect(body).not_to include("change your password")
+        end
+      end
+    end
+  end
+end

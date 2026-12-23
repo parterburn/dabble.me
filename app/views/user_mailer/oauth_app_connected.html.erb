@@ -13,15 +13,9 @@
 <% end %>
 
 <p>
-  If you did not connect this app, remove it from
-  <%= link_to "Connected apps", security_url(anchor: "connected-apps") %>
-  and <%= link_to "change your password", edit_user_registration_url %>
-  right away.
+  If you did not connect this app, go to
+  <%= link_to "Account Security", security_url(anchor: "connected-apps") %>
+  right away. <%= secure_account_steps(@user, "remove the app") %>
 </p>
 
-<p>
-  <br>
-  Thanks,
-  <br>
-  Dabble Me
-</p>
+<%= render "shared/email_sign_off" %>

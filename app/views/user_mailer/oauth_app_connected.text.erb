@@ -6,9 +6,7 @@ Hey <%= @user.first_name_or_fallback %>,
 This app signs in through <%= @redirect_host %><%= " (unverified app)" unless @verified %>.
 <% end %>
 
-If you did not connect this app, remove it from Connected apps and change your password right away:
+If you did not connect this app, go to Account Security right away. <%= secure_account_steps(@user, "remove the app") %>
 <%= security_url(anchor: "connected-apps") %>
-<%= edit_user_registration_url %>
 
-Thanks,
-Dabble Me
+<%= render "shared/email_sign_off" %>

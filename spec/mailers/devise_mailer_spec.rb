@@ -35,8 +35,8 @@ RSpec.describe DeviseMailer do
       expect(email[:from].value).to eq(support_from)
       expect(email[:reply_to].value).to eq(support_from)
       expect(email.to).to eq(['ada@example.com'])
-      expect(html).to include('Hey Ada,', "If this wasn't you", 'Change my password', 'Thanks,', 'Dabble Me', 'ada@example.com')
-      expect(text).to include("Hey Ada,\n", "If this wasn't you", "Thanks,\nDabble Me", 'ada@example.com')
+      expect(html).to include('Hey Ada,', "If this wasn't you", 'Change my password', 'Dabble Me', %(href="mailto:hello@#{ENV['MAIN_DOMAIN']}"), 'href="http://localhost/"', 'ada@example.com')
+      expect(text).to include("Hey Ada,\n", "If this wasn't you", "Dabble Me\nhello@#{ENV['MAIN_DOMAIN']}\nhttp://localhost/", 'ada@example.com')
       expect(html).to include('reset_password_token=reset-token')
       expect(text).to include('reset_password_token=reset-token')
     end
@@ -58,8 +58,8 @@ RSpec.describe DeviseMailer do
 
       expect(email[:from].value).to eq(support_from)
       expect(email[:reply_to].value).to eq(support_from)
-      expect(html).to include('Hey Ada,', "If this wasn't you", 'Unlock my account', 'Thanks,', 'Dabble Me')
-      expect(text).to include("Hey Ada,\n", "If this wasn't you", "Thanks,\nDabble Me")
+      expect(html).to include('Hey Ada,', "If this wasn't you", 'Unlock my account', 'Dabble Me', %(href="mailto:hello@#{ENV['MAIN_DOMAIN']}"), 'href="http://localhost/"')
+      expect(text).to include("Hey Ada,\n", "If this wasn't you", "Dabble Me\nhello@#{ENV['MAIN_DOMAIN']}\nhttp://localhost/")
       expect(html).to include('unlock_token=unlock-token')
       expect(text).to include('unlock_token=unlock-token')
     end

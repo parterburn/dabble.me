@@ -10,4 +10,5 @@ Your account is being deleted, and this export goes with it. Signing in to downl
 You'll be asked to sign in first, so this email alone can't be used to get your journal. The link works until <%= @export.expires_at.strftime("%B %-d, %Y") %>. After that the file is deleted. If you delete your account, the export is deleted with it, so download it first.
 <% end -%>
 
-If you didn't ask for this, reply to this email and change your password.
+If you didn't ask for this, reply to this email and go to Account Security right away. <%= secure_account_steps(@user) %>
+<%= security_url %>

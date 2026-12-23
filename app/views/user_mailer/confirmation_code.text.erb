@@ -8,5 +8,4 @@ It works once, for the next <%= EmailCode::LIFETIME.in_minutes.to_i %> minutes.
 
 If you didn't ask for this, someone else may be signed in to your account. Reply to this email and we'll help.
 
-Thanks,
-Dabble Me
+<%= render "shared/email_sign_off" %>
