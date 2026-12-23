@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_171500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -400,6 +400,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
     t.string "pending_email"
     t.datetime "pro_trial_ends_at"
     t.datetime "pro_trial_reminded_at"
+    t.string "signup_campaign"
+    t.string "signup_landing_page"
     t.datetime "payment_failed_at"
     t.string "payment_failed_invoice_id"
     t.text "payment_failed_url"

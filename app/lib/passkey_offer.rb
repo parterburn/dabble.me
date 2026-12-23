@@ -5,8 +5,8 @@
 # long-lived cookie named for the account, so another person's visit on the same browser
 # doesn't quiet it for them, and it never shows again on that browser whatever they picked.
 #
-# Not shown after sign-up, to admins (AdminAccess makes them add one), or when the sign-in is on
-# its way somewhere that shouldn't be interrupted: connecting an app (OAuth), a gift link, or
+# Not shown after sign-up, to admins (the admin pages have them add one, with their
+# password), or when the sign-in is on its way somewhere that shouldn't be interrupted: connecting an app (OAuth), a gift link, or
 # the passkey pages themselves. Account Security keeps its Add Passkey button for later.
 # The iOS app asks in its own way after a password sign-in (PasskeyPrompt.swift).
 module PasskeyOffer

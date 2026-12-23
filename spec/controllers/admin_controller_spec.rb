@@ -333,6 +333,14 @@ RSpec.describe AdminController, type: :controller do
       expect(response.body).to have_content('Connected now')
     end
 
+    it 'lists sign-up sources and landing pages' do
+      create(:user, referrer: 'hackernews', signup_landing_page: '/day-one-alternative')
+      sign_in_admin superuser
+      get :stats
+      expect(response.body).to have_css('td', text: 'hackernews')
+      expect(response.body).to have_css('td', text: '/day-one-alternative')
+    end
+
     it 'does not call Mailgun while rendering the page' do
       expect(BusinessMetrics::MailgunStats).not_to receive(:fetch)
       sign_in_admin superuser

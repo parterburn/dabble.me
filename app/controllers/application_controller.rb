@@ -6,8 +6,8 @@ class ApplicationController < ActionController::Base
   before_action :set_user_today
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :identify_current_user_to_sentry
-  before_action :require_admin_passkey
   before_action :show_goodbye_when_closed
+  before_action :remember_sign_up_source
   after_action :set_webmcp_discovery_headers
   helper_method :webmcp_catalog, :site_closure
 
@@ -22,11 +22,12 @@ class ApplicationController < ActionController::Base
     session[:return_to] = request.referrer
   end
 
+  # Admins only, and after a recent passkey check (require_admin_passkey).
   def authenticate_admin!
-    unless current_user.admin?
-      flash[:alert] = "Not authorized"
-      redirect_to entries_path
-    end
+    return require_admin_passkey if current_user.admin?
+
+    flash[:alert] = "Not authorized"
+    redirect_to entries_path
   end
 
   def identify_current_user_to_sentry
@@ -63,25 +64,23 @@ class ApplicationController < ActionController::Base
     @js_action = [controller_path.camelize.gsub('::', '_'), action_name].join('_')
   end
 
-  # Admin sessions need a passkey check every AdminAccess::PASSKEY_FRESHNESS,
-  # whichever way the admin signed in. An admin without a passkey can only
-  # reach the page that adds one.
+  # The admin pages need a passkey check every AdminAccess::PASSKEY_FRESHNESS,
+  # whichever way the admin signed in; an admin without a passkey is sent to add
+  # one. authenticate_admin! runs this, so every admin page has it. So does
+  # adding another passkey (Passkeys::RegistrationsController), or a session
+  # without the check could add its own and pass. The rest of the site doesn't ask.
   def require_admin_passkey
     return unless user_signed_in? && AdminAccess.passkey_required?(current_user)
     return if AdminAccess.passkey_fresh?(session, current_user)
-    return if admin_passkey_exempt?
-
-    has_passkey = current_user.webauthn_credentials.exists?
-    return if !has_passkey && adding_first_passkey?
 
     AdminAccess.remember_return_to!(session, request.fullpath) if request.get? && request.format.html?
 
     respond_to do |format|
       format.html do
-        if has_passkey
+        if current_user.webauthn_credentials.exists?
           redirect_to new_passkeys_verification_path
         else
-          redirect_to security_path, alert: "Admin accounts need a passkey. Add one to continue."
+          redirect_to security_path, alert: "The admin pages need a passkey. Add one to continue."
         end
       end
       format.any { render json: { errors: ["Confirm your passkey to continue."] }, status: :forbidden }
@@ -151,6 +150,12 @@ class ApplicationController < ActionController::Base
     AdminAccounts.protected?(current_user) && !current_user.webauthn_credentials.exists?
   end
 
+  # Adding another passkey takes a recent passkey check from an admin (require_admin_passkey).
+  def admin_passkey_check_needed?
+    current_user.admin? && !admin_adding_first_passkey? && !AdminAccess.passkey_fresh?(session, current_user)
+  end
+  helper_method :admin_passkey_check_needed?
+
   def admin_first_passkey_proof_valid?(password)
     current_user.has_password? && current_user.valid_password?(password.to_s)
   end
@@ -159,21 +164,19 @@ class ApplicationController < ActionController::Base
     redirect_to goodbye_path if site_closure
   end
 
-  def admin_passkey_exempt?
-    controller_path == "passkeys/verifications" ||
-      (controller_path == "sessions" && action_name == "destroy")
-  end
-
-  def adding_first_passkey?
-    controller_path == "passkeys/registrations" ||
-      (controller_path == "registrations" && action_name == "security")
-  end
-
   def handle_timeout(exception)
     Sentry.capture_message("Timeout error", level: :error, extra: { params: filtered_params_for_sentry, url: request.url })
     # No closing banner lookup on the way out: the database may be why it timed out.
     @site_closure = nil unless defined?(@site_closure)
     render "errors/timeout", layout: "marketing", status: 504
+  end
+
+  # Keeps where a signed-out visitor came from until they sign up (SignUpSource).
+  def remember_sign_up_source
+    return unless request.get? && request.format&.html? && !request.xhr?
+    return if controller_path == "errors" || user_signed_in?
+
+    SignUpSource.remember(request, cookies)
   end
 
   def set_user_today

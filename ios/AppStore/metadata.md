@@ -14,7 +14,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 | Secondary category | Productivity |
 | Content rights | Contains, shows, or accesses third-party content, with the necessary rights: Journal > Songs plays an entry's songs in Spotify's own embedded player. Everything else is the account holder's own writing and photos |
 | Age rating | 4+ (no objectionable content; entries are private and never shared with other users) |
-| Copyright | 2026 Dabble Dev LLC |
+| Copyright | 2027 Dabble Dev LLC |
 
 ## Version 1.3
 
@@ -210,6 +210,8 @@ In `ios/AppStore/Screenshots/` (`iPhone 6.3in`, `iPad 13in`, and the header and 
 8. Journal > Stats
 9. Journal > Songs
 10. Search results for #hiking
+
+On the iPad and the open iPhone Duo, Today is split, and with nothing open its right half is blank. So their Today shot is one with the "Bruges!" memory open beside it: on the iPad that's what `ScreenshotTests` saves as `04-on-this-day`, saved here as `01-today` with the On This Day caption, and the iPad set has nine shots, with no 04. On the open Duo, take it by hand, and check 04: the test's scroll didn't take there on 2026-12-23, so that one was retaken by hand too.
 
 The calendar events in 6 are made up (`-DabbleDebugCalendar YES`), like the rest of the demo account.
 

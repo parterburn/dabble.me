@@ -27,6 +27,9 @@ module Admin
       nil => "Unknown (before tracking)"
     }.freeze
 
+    # Long enough for a source that brings a few sign-ups a month to show a pattern.
+    SOURCE_WINDOW = 90.days
+
     attr_reader :now, :as_of, :revenue
 
     def initialize(now: Time.current)
@@ -200,11 +203,21 @@ module Admin
       @loyalty ||= AdminStats.new.active_users_breakdown(since: 1.year.ago)
     end
 
+    # Where sign-ups came from (SignUpSource), with what each source brings in now. A source with
+    # no recent sign-ups still shows while its people pay.
     def sources
       @sources ||= begin
-        rows = live_source_rows
-        rows.sort_by { |row| [-row[:upgrades_30d], -row[:mrr_cents], -row[:signups_30d]] }.first(20)
+        groups = sign_up_groups(SignUpSource::CHANNEL_SQL)
+        mrr = revenue.recurring.group_by(&:channel).transform_values { |subs| subs.sum { |s| revenue.mrr_cents_for(s) } }
+        rows = (groups.keys | mrr.keys).map { |name| (groups[name] || sign_up_group(name)).merge(mrr_cents: mrr[name].to_i) }
+        rows.sort_by { |row| [-row[:signups], -row[:previous_signups], -row[:mrr_cents]] }.first(25)
       end
+    end
+
+    # The first page those visitors saw.
+    def landing_pages
+      @landing_pages ||= sign_up_groups("users.signup_landing_page", users: User.not_deleted.where.not(signup_landing_page: nil))
+                         .values.sort_by { |row| [-row[:signups], -row[:previous_signups]] }.first(15)
     end
 
     # Where accounts were made (users.signup_platform): the last 30 days, with how many wrote a
@@ -532,32 +545,33 @@ module Admin
       ActiveRecord::Base.connection.select_value(sql).to_i
     end
 
-    def live_source_rows
-      users_30d = User.not_deleted.where(created_at: (as_of - 30.days)..as_of)
-      first_entry_user_ids = Entry.unscoped.where(user_id: users_30d.select(:id)).distinct.pluck(:user_id)
-      signups = users_30d.group("COALESCE(NULLIF(referrer, ''), 'direct')").count
-      upgrades = users_30d.paid_pro.group("COALESCE(NULLIF(referrer, ''), 'direct')").count
-      firsts = users_30d.where(id: first_entry_user_ids).group("COALESCE(NULLIF(referrer, ''), 'direct')").count
-      mrr_by_source = Hash.new(0)
-      revenue.recurring.each do |subscriber|
-        source = subscriber.referrer.presence || "direct"
-        mrr_by_source[source] += revenue.mrr_cents_for(subscriber)
-      end
+    # Sign-ups grouped by an SQL expression: the last SOURCE_WINDOW against the one before it,
+    # and how many of the latest wrote an entry and pay now.
+    def sign_up_groups(group_sql, users: User.not_deleted)
+      recent = User.sanitize_sql_array(["users.created_at > ?", as_of - SOURCE_WINDOW])
+      wrote = "EXISTS (SELECT 1 FROM entries WHERE entries.user_id = users.id)"
+      counts = [
+        "COUNT(*) FILTER (WHERE #{recent})",
+        "COUNT(*) FILTER (WHERE NOT (#{recent}))",
+        "COUNT(*) FILTER (WHERE #{recent} AND #{wrote})",
+        "COUNT(*) FILTER (WHERE #{recent} AND #{User::PAID_PRO_SQL})"
+      ]
+      users.where(created_at: (as_of - (SOURCE_WINDOW * 2))..as_of).group(Arel.sql(group_sql))
+           .pluck(*[group_sql, *counts].map { |sql| Arel.sql(sql) })
+           .to_h { |name, *numbers| [name, sign_up_group(name, numbers)] }
+    end
 
-      (signups.keys + mrr_by_source.keys).uniq.map do |source|
-        signups_count = signups[source].to_i
-        firsts_count = firsts[source].to_i
-        upgrades_count = upgrades[source].to_i
-        {
-          source: source,
-          signups_30d: signups_count,
-          first_entries_30d: firsts_count,
-          upgrades_30d: upgrades_count,
-          mrr_cents: mrr_by_source[source].to_i,
-          activation_rate: rate(firsts_count, signups_count),
-          conversion_rate: rate(upgrades_count, signups_count)
-        }
-      end
+    def sign_up_group(name, numbers = [0, 0, 0, 0])
+      signups, previous, wrote, paying = numbers
+      {
+        name: name,
+        signups: signups,
+        previous_signups: previous,
+        first_entries: wrote,
+        paying: paying,
+        activation_rate: rate(wrote, signups),
+        conversion_rate: rate(paying, signups)
+      }
     end
 
     def snapshot_series
