@@ -22,6 +22,7 @@
 //= link oauth/openai.png
 
 //= link logos/me-avatar.png
+//= link logos/app-store-badge.svg
 
 // The iOS app's screenshots, for /journal-app.
 //= link_tree ../images/ios-app
