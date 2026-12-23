@@ -48,7 +48,7 @@ RSpec.describe AppleJournalImporter do
     Zip::File.open(path, create: true) do |zip|
       files.each { |name, bytes| zip.get_output_stream("AppleJournalEntries/#{name}") { |f| f.write(bytes) } }
     end
-    described_class.new(user: paid_user, zip_path: path).import!
+    described_class.new(user: paid_user, path: path).import!
   end
 
   it "imports the title, prompt and formatted writing on the day it was written" do

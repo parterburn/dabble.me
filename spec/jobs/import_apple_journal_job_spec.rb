@@ -30,8 +30,8 @@ RSpec.describe ImportAppleJournalJob, type: :job do
     described_class.perform_now(paid_user.id, upload_key)
 
     expect(paid_user.existing_entry("2025-06-09").body).to eq("<p>Hello</p>")
-    expect(sent_mail.subject).to eq("Import of Apple Journal entries is complete")
-    expect(sent_mail.body.to_s).to include("Finished importing 1 entry from Apple Journal. You can view them at http://localhost/entries.")
+    expect(sent_mail.subject).to eq("Apple Journal import is complete")
+    expect(sent_mail.body.to_s).to include("Your Apple Journal import is finished: 1 entry added. See your journal at http://localhost/entries.")
     expect(sent_mail.body.to_s).to include("&lt;b&gt;x.html")
     expect(ExportStore.new.exist?(upload_key)).to eq(false)
   end

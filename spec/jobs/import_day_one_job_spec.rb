@@ -32,7 +32,7 @@ RSpec.describe ImportDayOneJob, type: :job do
     expect {
       described_class.perform_now(paid_user.id, upload_key)
     }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with { |*args|
-      expect(args.to_s).to include("Import of Day One entries is complete")
+      expect(args.to_s).to include("Day One import is complete")
     }
 
     entry = paid_user.existing_entry("2018-05-05")

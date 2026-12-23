@@ -20,7 +20,7 @@ Everything else in the codebase is in service of those three loops.
 
 Dabble Me was built as a **direct replacement for OhLife** — a much-loved email-based journaling service that shut down. The product still treats this as a load-bearing audience:
 
-- There's a dedicated `OhLife` import flow ([entries/import/ohlife](app/controllers/import_controller.rb)) including image-archive upload.
+- OhLife exports import as plain text, with their photo archive as a ZIP of dated photos ([entries/import](app/controllers/import_controller.rb)). The old `/entries/import/ohlife` link leads there.
 - There's an SEO landing page at `/ohlife-alternative` ([welcome_controller.rb](app/controllers/welcome_controller.rb)).
 - There's a Day One migration page at `/day-one-alternative` (import + email journaling), kept separate from the MCP comparison at `/dabble-me-vs-day-one-ai-journaling`.
 - Imported entries are tagged with `Inspiration.category = "OhLife"` (and similarly Day One / Ahhlife / Trailmix) so they're identifiable forever.
@@ -70,7 +70,7 @@ These aren't written down anywhere but the code clearly reflects them.
 - **The bad-request guard middleware is installed twice** ([config/application.rb](config/application.rb)): once before `Rack::MethodOverride`, which parses POST bodies ahead of Rails' error handling, and once around Rack::Attack / Rack::Affiliates. Both are needed to turn malformed-request errors into 400s.
 - **Rubocop config exists but rubocop is not in the Gemfile.** Not part of the workflow ([AGENTS.md](AGENTS.md)).
 - **Hourly worker's cron schedule is duplicated** in both [config/sidekiq_cron_schedule.yml](config/sidekiq_cron_schedule.yml) and [the worker file itself](app/workers/send_hourly_entries_worker.rb) (for Sentry monitor registration). Keep them in sync.
-- **`Inspiration` row with category "OhLife"** is load-bearing for the OhLife importer — it's the FK target for imported entries.
+- **`Inspiration` rows named for import sources** ("OhLife", "Day One"…) are the FK target for imported entries. Keep them, including those of retired importers.
 - **Body field stores HTML.** It's only ever the writer's own words: AI reflections are shown, never saved into the body.
 - **Default S3 image domain in the model is a CloudFront URL** (`d10r8m94hrfowu.cloudfront.net`). That's a real prod CDN — don't accidentally hardcode it elsewhere.
 

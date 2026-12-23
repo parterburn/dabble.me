@@ -1,5 +1,5 @@
 class Inspiration < ActiveRecord::Base
-  IMPORT_CATEGORIES = ["OhLife", "Ahhlife", "Email", "Seed", "Trailmix", "Day One", "Apple Journal"].freeze
+  IMPORT_CATEGORIES = ["OhLife", "Ahhlife", "Email", "Seed", "Trailmix", "Day One", "Apple Journal", "Plain text", "JSON"].freeze
 
   has_many :entries
   scope :without_imports_or_email, -> { where("category NOT IN (?)", IMPORT_CATEGORIES) }

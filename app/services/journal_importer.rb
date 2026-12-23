@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# What the importers of another app's ZIP export share: the tally of what
-# happened, and saving one day's writing with its photos. A subclass names its
-# SOURCE, reads the ZIP in #import!, and calls #save_day.
-class ZipJournalImporter
+# What the importers of another app's export share: the tally of what happened,
+# and saving one day's writing with its photos. A subclass names its SOURCE,
+# reads the uploaded file in #import!, and calls #save_day.
+class JournalImporter
   Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
 
-  def initialize(user:, zip_path:)
+  def initialize(user:, path:)
     @user = user
-    @zip_path = zip_path
+    @path = path
     @imported = 0
     @skipped = []
     @errors = []

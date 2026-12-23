@@ -20,10 +20,14 @@ class ImportUploadStore
   ZIP = { extensions: %w[.zip].freeze, content_types: ZIP_CONTENT_TYPES }.freeze
 
   ALLOWED = {
-    "ohlife" => ZIP,
     "day_one" => ZIP,
     "apple_journal" => ZIP,
-    "trailmix" => {
+    "photos" => ZIP,
+    "text" => {
+      extensions: %w[.txt .text .md .markdown].freeze,
+      content_types: %w[text/plain text/markdown text/x-markdown application/octet-stream].freeze
+    }.freeze,
+    "json" => {
       extensions: %w[.json].freeze,
       content_types: %w[
         application/json
@@ -39,6 +43,18 @@ class ImportUploadStore
   # Checks the upload and stores it. Returns the key to give the job.
   def self.store!(uploaded_file:, kind:)
     new(uploaded_file: uploaded_file, kind: kind).store!
+  end
+
+  # Stores pasted text the way an uploaded text file is.
+  def self.store_text!(text)
+    raise Error, "Nothing to import. Choose a file or paste your entries." if text.blank?
+
+    Tempfile.create("import_text") do |file|
+      file.write(text)
+      file.close
+      upload = ActionDispatch::Http::UploadedFile.new(filename: "pasted.txt", type: "text/plain", tempfile: file)
+      store!(uploaded_file: upload, kind: "text")
+    end
   end
 
   # Yields the path of a local copy, then deletes the copy and the stored file.

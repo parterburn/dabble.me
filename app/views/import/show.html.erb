@@ -1,15 +1,18 @@
-<%# Sources entries can be imported from. The page with no type is the
-    chooser; each type shows its own form below it. %>
+<%# What entries can be imported from: apps with an importer of their own, then
+    formats that work for any app. The page with no type is the chooser; each
+    type shows its own form below it. %>
 <% sources = [
      { key: "day_one", name: "Day One", blurb: "The ZIP from Day One's JSON export, photos included." },
      { key: "apple_journal", name: "Apple Journal", blurb: "The ZIP from Apple's Journal app, photos included." },
-     { key: "ohlife", name: "OhLife", blurb: "Paste the text from your OhLife export." },
-     { key: "photos", name: "OhLife photos", blurb: "A ZIP of the photos from your OhLife export." },
-     { key: "ahhlife", name: "Ahhlife", blurb: "Paste your Ahhlife JSON." },
-     { key: "trailmix", name: "Trailmix.life", blurb: "Upload your Trailmix JSON file." }
+     { key: "text", name: "Plain text", heading: "Import plain text", blurb: "A text file, or pasted entries, with a date above each one." },
+     { key: "json", name: "JSON", heading: "Import JSON", blurb: "A list of dated entries, or a Dabble Me export." },
+     { key: "photos", name: "Photos", heading: "Import photos", blurb: "A ZIP of photos to add to entries you already have here." }
    ] %>
+<% support_email = "hello@#{ENV.fetch('MAIN_DOMAIN', 'dabble.me')}" %>
+<% request_link = "mailto:#{support_email}?#{{ subject: 'Import request', body: "I'd like to import my journal from this app:\n\n\nHow it exports entries, if you know (a file type, or a link to its help page):\n\n" }.map { |k, v| "#{k}=#{ERB::Util.url_encode(v.gsub("\n", "\r\n"))}" }.join('&')}" %>
 <% source = sources.find { |s| s[:key] == params[:type].to_s.downcase } %>
-<% title source ? "Import from #{source[:name]} — Dabble me." : "Import entries — Dabble me." %>
+<% heading = source && (source[:heading] || "Import from #{source[:name]}") %>
+<% title "#{heading || 'Import entries'} — Dabble me." %>
 <% content_for :tailwind, true %>
 <% free = current_user.is_free? %>
 
@@ -37,13 +40,17 @@
             <span class="mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
           <% end %>
         <% end %>
+        <%= link_to request_link, class: "card block border-dashed p-4 no-underline transition-colors hover:bg-surface-elevated" do %>
+          <span class="block font-medium text-primary">Request an app</span>
+          <span class="mt-1 block text-sm text-muted">Don't see yours? Tell us at <%= support_email %>.</span>
+        <% end %>
       </div>
     </section>
 
     <% if source %>
       <%# inert keeps a free account from using a form it can only look at. %>
       <section id="import-form" class="card p-6 sm:p-8 <%= 'opacity-50' if free %>" <%= "inert" if free %>>
-        <h2 class="font-serif text-2xl text-primary">Import from <%= source[:name] %></h2>
+        <h2 class="font-serif text-2xl text-primary"><%= heading %></h2>
 
         <% case source[:key] %>
         <% when "day_one" %>
@@ -52,8 +59,8 @@
             <li>Upload the ZIP Day One creates, without unzipping it.</li>
           </ol>
           <%= form_tag(import_process_path(type: "day_one"), multipart: true, method: :put, class: "mt-5") do %>
-            <%= label_tag "zip_file", "Day One export (ZIP)", class: "field-label" %>
-            <%= file_field_tag "zip_file", accept: ".zip,application/zip", class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= label_tag "file", "Day One export (ZIP)", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".zip,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
             <%= submit_tag "Upload Day One ZIP", class: "button-primary mt-5" %>
           <% end %>
           <p class="mt-5 text-sm text-muted">
@@ -68,8 +75,8 @@
             <li>Upload the <code>AppleJournalEntries</code> ZIP here, without unzipping it. You can do this step from your iPhone, too.</li>
           </ol>
           <%= form_tag(import_process_path(type: "apple_journal"), multipart: true, method: :put, class: "mt-5") do %>
-            <%= label_tag "zip_file", "Apple Journal export (ZIP)", class: "field-label" %>
-            <%= file_field_tag "zip_file", accept: ".zip,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= label_tag "file", "Apple Journal export (ZIP)", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".zip,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
             <%= submit_tag "Upload Apple Journal ZIP", class: "button-primary mt-5" %>
           <% end %>
           <div class="mt-5 space-y-3 text-sm text-muted">
@@ -86,45 +93,47 @@
             </p>
           </div>
 
+        <% when "text" %>
+          <%= form_tag(import_process_path(type: "text"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "file", "Text file", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".txt,.text,.md,.markdown,text/plain", class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= label_tag "text", "Or paste your entries", class: "field-label mt-5" %>
+            <%= text_area_tag "text", nil, rows: 10, placeholder: "2014-10-02\n\nHere's my first entry!\n\n2014-10-03\n\nAnd the next day's.", class: "field-input font-mono text-sm" %>
+            <%= submit_tag "Import Entries", class: "button-primary mt-5" %>
+          <% end %>
+          <p class="mt-5 text-sm text-muted">
+            Put each entry's date on a line of its own, as <code>YYYY-MM-DD</code>, with the text below it.
+            Several entries on one day become one. Days you've already written here are left as they are.
+            Have photos too? Import the text first, then add a <%= link_to "ZIP of photos", import_path("photos"), class: "text-link" %>.
+          </p>
+
+        <% when "json" %>
+          <%= form_tag(import_process_path(type: "json"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "file", "JSON file", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".json,application/json", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
+            <%= submit_tag "Upload JSON File", class: "button-primary mt-5" %>
+          <% end %>
+          <div class="mt-5 space-y-3 text-sm text-muted">
+            <p>
+              The file should look like this:
+              <code class="mt-1 block break-all">[{"date": "2014-10-02", "body": "Your entry here..."}]</code>
+            </p>
+            <p>
+              The <code>entries.json</code> in a Dabble Me export works as it is, without its photos.
+              Several entries on one day become one. Days you've already written here are left as they are.
+            </p>
+          </div>
+
         <% when "photos" %>
-          <%= form_tag(import_ohlife_images_path, multipart: true, class: "mt-5") do %>
-            <%= label_tag "zip_file", "ZIP file of photos", class: "field-label" %>
-            <%= file_field_tag "zip_file", class: "field-input" %>
+          <%= form_tag(import_process_path(type: "photos"), multipart: true, method: :put, class: "mt-5") do %>
+            <%= label_tag "file", "ZIP file of photos", class: "field-label" %>
+            <%= file_field_tag "file", accept: ".zip,application/zip", required: true, class: "field-input", data: { max_bytes: ImportUploadStore::MAX_UPLOAD_BYTES } %>
             <%= submit_tag "Upload ZIP File", class: "button-primary mt-5" %>
           <% end %>
           <p class="mt-5 text-sm text-muted">
-            This works best with ZIP files under 20 MB holding fewer than 20 photos, so you may need to split the ZIP from OhLife into smaller ones.
-            Filenames should look like <code>img_2014-10-22-0.jpg</code>.
+            Each photo's file name needs its date as <code>YYYY-MM-DD</code>, like <code>2014-10-22 beach.jpg</code>.
+            A photo is added to that day's entry if there is one and it has no photo yet, one photo a day.
           </p>
-
-        <% when "trailmix" %>
-          <%= form_tag(import_process_path(type: "trailmix"), multipart: true, method: :put, class: "mt-5") do %>
-            <%= label_tag "json_file", "JSON file of entries", class: "field-label" %>
-            <%= file_field_tag "json_file", class: "field-input" %>
-            <%= submit_tag "Upload JSON File", class: "button-primary mt-5" %>
-          <% end %>
-          <p class="mt-5 text-sm text-muted">
-            The file should look like this:
-            <code class="mt-1 block break-all">[{"body": "Your entry here...", "date": "YYYY-MM-DD"}]</code>
-          </p>
-
-        <% else %>
-          <% placeholder = if source[:key] == "ahhlife"
-                             '{"Jul-2015": {"-JtqbI_fF_2348SFrMqPQ": {"content": "Your entry here...","timestamp": 1436486400000}}}'
-                           else
-                             "2014-10-02\n\nHere's my first entry!\n\nYYYY-MM-DD\n\nEntry text exactly 2 line-breaks after date."
-                           end %>
-          <%= form_for :entry, url: import_process_path(type: source[:key]), method: :put, html: { class: "mt-5" } do |f| %>
-            <%= f.label :text, (source[:key] == "ahhlife" ? "Your Ahhlife JSON" : "Your OhLife export"), class: "field-label" %>
-            <%= f.text_area :text, rows: 10, placeholder: placeholder, class: "field-input font-mono text-sm" %>
-            <%= f.submit "Import Entries", class: "button-primary mt-5" %>
-          <% end %>
-          <% if source[:key] == "ohlife" %>
-            <p class="mt-5 text-sm text-muted">
-              Each entry starts with its date as <code>YYYY-MM-DD</code>, then a blank line, then the text.
-              Have photos too? Use the <%= link_to "OhLife photo importer", import_path("photos"), class: "text-link" %>.
-            </p>
-          <% end %>
         <% end %>
       </section>
     <% end %>

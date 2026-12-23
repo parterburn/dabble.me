@@ -39,7 +39,7 @@ RSpec.describe DayOneImporter do
         }
       ])
 
-      result = described_class.new(user: paid_user, zip_path: zip).import!
+      result = described_class.new(user: paid_user, path: zip).import!
 
       expect(result.imported).to eq(1)
       expect(result.errors).to be_empty
@@ -67,7 +67,7 @@ RSpec.describe DayOneImporter do
         }
       ])
 
-      result = described_class.new(user: paid_user, zip_path: zip).import!
+      result = described_class.new(user: paid_user, path: zip).import!
 
       expect(result.imported).to eq(1)
       entry = paid_user.existing_entry("2021-01-02")
@@ -86,7 +86,7 @@ RSpec.describe DayOneImporter do
         }
       ])
 
-      result = described_class.new(user: paid_user, zip_path: zip).import!
+      result = described_class.new(user: paid_user, path: zip).import!
 
       expect(result.imported).to eq(0)
       expect(result.skipped.join).to match(/already exists/)
@@ -112,7 +112,7 @@ RSpec.describe DayOneImporter do
       allow_any_instance_of(ImageUploader).to receive(:cache!)
       allow_any_instance_of(ImageUploader).to receive(:store!)
 
-      result = described_class.new(user: paid_user, zip_path: zip).import!
+      result = described_class.new(user: paid_user, path: zip).import!
 
       expect(result.imported).to eq(1)
       expect(result.errors).to be_empty
@@ -142,7 +142,7 @@ RSpec.describe DayOneImporter do
         archive.get_output_stream("audios/memo.m4a") { |f| f.write("0" * 50_000) }
       end
 
-      result = described_class.new(user: paid_user, zip_path: zip).import!
+      result = described_class.new(user: paid_user, path: zip).import!
 
       expect(result.imported).to eq(1)
       expect(paid_user.existing_entry("2021-05-06").body).to include("With a long video")
@@ -155,7 +155,7 @@ RSpec.describe DayOneImporter do
       end
 
       expect {
-        described_class.new(user: paid_user, zip_path: path.to_s).import!
+        described_class.new(user: paid_user, path: path.to_s).import!
       }.to raise_error(ArgumentError, /No JSON/)
     end
 
@@ -180,7 +180,7 @@ RSpec.describe DayOneImporter do
           photos: { "#{md5}.x/keep" => "placeholder" }
         )
 
-        result = described_class.new(user: paid_user, zip_path: zip).import!
+        result = described_class.new(user: paid_user, path: zip).import!
 
         expect(result.imported).to eq(1)
         entry = paid_user.existing_entry("2021-03-04")

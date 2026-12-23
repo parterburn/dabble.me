@@ -408,7 +408,7 @@ module ApplicationHelper
           },
           {
             q: "Can I import from Day One, Apple Journal or other services?",
-            a: "Yes! PRO members can visit <a href='#{routes.import_path}' class='#{link}'>Import Entries</a> to bring in entries from Day One, Apple Journal, OhLife, Ahhlife, and Trailmix.life. Coming from one of those? See how Dabble Me compares as an <a href='#{routes.ohlife_alternative_path}' class='#{link}'>OhLife alternative</a> or a <a href='#{routes.day_one_alternative_path}' class='#{link}'>Day One alternative</a>."
+            a: "Yes! PRO members can visit <a href='#{routes.import_path}' class='#{link}'>Import Entries</a> to bring in entries from Day One and Apple Journal, or from any app that can export plain text or JSON. Don't see yours? You can request it there. See how Dabble Me compares as a <a href='#{routes.day_one_alternative_path}' class='#{link}'>Day One alternative</a>."
           },
           {
             q: "Can I get a refund?",

@@ -13,7 +13,7 @@ require "zip"
 # were written. Days already written in Dabble Me are skipped. Photos and Live
 # Photos come across, up to CollageGenerator::MAX_IMAGES a day as one collage.
 # Videos, audio, maps and the other attachments are never extracted or read.
-class AppleJournalImporter < ZipJournalImporter
+class AppleJournalImporter < JournalImporter
   SOURCE = "Apple Journal"
 
   PHOTO_EXTENSIONS = %w[.jpeg .jpg .png .gif .heic .heif .webp].freeze
@@ -37,7 +37,7 @@ class AppleJournalImporter < ZipJournalImporter
   private
 
   def extract_zip(tmpdir)
-    SafeZipExtractor.new(@zip_path).extract(to: tmpdir) do |entry|
+    SafeZipExtractor.new(@path).extract(to: tmpdir) do |entry|
       name = utf8(entry.name)
       File.join(tmpdir, name) if extract_entry?(name)
     end

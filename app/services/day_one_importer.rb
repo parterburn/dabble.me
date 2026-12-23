@@ -13,7 +13,7 @@ require "zip"
 # entry (Dabble Me is one-entry-per-day). Existing Dabble entries for a date
 # are skipped. At most one image is attached per day (single photo, or a
 # collage of up to CollageGenerator::MAX_IMAGES photos).
-class DayOneImporter < ZipJournalImporter
+class DayOneImporter < JournalImporter
   SOURCE = "Day One"
 
   MOMENT_EMBED = /!\[.*?\]\(dayone-moment:\/\/[^)]+\)/i
@@ -46,7 +46,7 @@ class DayOneImporter < ZipJournalImporter
   private
 
   def extract_zip!(tmpdir)
-    SafeZipExtractor.new(@zip_path).extract(to: tmpdir) do |entry|
+    SafeZipExtractor.new(@path).extract(to: tmpdir) do |entry|
       File.join(tmpdir, entry.name) if extract_entry?(entry.name)
     end
   end

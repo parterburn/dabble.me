@@ -142,7 +142,7 @@ The Export page is `/entries/export` (`ExportsController#new`, linked from the a
 
 ### Imports
 
-`/entries/import` takes uploads from Day One, Apple Journal, OhLife (photos) and Trailmix. The web server and the Sidekiq worker are separate machines with no shared disk, so never pass a job a local path: `ImportUploadStore.store!` puts the file in the private exports storage (under `exports/imports/`) and returns a key, and the job reads it with `ImportUploadStore.open(key) { |path| … }`, which deletes it afterwards. ZIP importers inherit from `ZipJournalImporter` and their jobs from `ZipImportJob`. Cloudflare refuses requests over 100 MB, so bigger exports can't be uploaded.
+`/entries/import` takes Day One and Apple Journal exports, plus formats any app can produce: plain text, JSON, and a ZIP of dated photos. Closed services (OhLife, Ahhlife, Trailmix) have no importer of their own; `ImportController::RETIRED_TYPES` sends their old links to the matching format, and their `Inspiration` categories stay because old entries carry them. The web server and the Sidekiq worker are separate machines with no shared disk, so never pass a job a local path: `ImportUploadStore.store!` puts the file in the private exports storage (under `exports/imports/`) and returns a key, and the job reads it with `ImportUploadStore.open(key) { |path| … }`, which deletes it afterwards. Importers inherit from `JournalImporter` and their jobs from `ImportUploadJob`. Cloudflare refuses requests over 100 MB, so bigger exports can't be uploaded.
 
 ### Newsletters
 

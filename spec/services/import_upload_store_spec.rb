@@ -30,17 +30,17 @@ RSpec.describe ImportUploadStore do
     it "does not use the client-supplied filename" do
       upload = uploaded_file(filename: "../../../etc/evil.html.json", content_type: "application/json")
 
-      key = described_class.store!(uploaded_file: upload, kind: "trailmix")
+      key = described_class.store!(uploaded_file: upload, kind: "json")
 
-      expect(key).to match(%r{\Aexports/imports/test/trailmix/[0-9a-f-]{36}\.json\z})
+      expect(key).to match(%r{\Aexports/imports/test/json/[0-9a-f-]{36}\.json\z})
     end
 
     it "rejects files of the wrong type" do
       html = uploaded_file(filename: "xss.html", content_type: "text/html")
       exe = uploaded_file(filename: "photos.exe", content_type: "application/octet-stream")
 
-      expect { described_class.store!(uploaded_file: html, kind: "trailmix") }.to raise_error(described_class::Error, /Only \.json/)
-      expect { described_class.store!(uploaded_file: exe, kind: "ohlife") }.to raise_error(described_class::Error, /Only \.zip/)
+      expect { described_class.store!(uploaded_file: html, kind: "json") }.to raise_error(described_class::Error, /Only \.json/)
+      expect { described_class.store!(uploaded_file: exe, kind: "photos") }.to raise_error(described_class::Error, /Only \.zip/)
       expect { described_class.store!(uploaded_file: exe, kind: "apple_journal") }.to raise_error(described_class::Error, /Only \.zip/)
     end
 
@@ -53,6 +53,19 @@ RSpec.describe ImportUploadStore do
       allow_any_instance_of(ExportStore).to receive(:upload).and_raise(Excon::Error::Socket.new(StandardError.new("down")))
 
       expect { store_zip }.to raise_error(described_class::Error, /try again/)
+    end
+  end
+
+  describe ".store_text!" do
+    it "stores pasted text as a text file" do
+      key = described_class.store_text!("2014-10-02\n\nHi é")
+
+      expect(key).to match(%r{\Aexports/imports/test/text/[0-9a-f-]{36}\.txt\z})
+      described_class.open(key) { |path| expect(File.read(path)).to eq("2014-10-02\n\nHi é") }
+    end
+
+    it "rejects a blank paste" do
+      expect { described_class.store_text!(" ") }.to raise_error(described_class::Error, /Nothing to import/)
     end
   end
 

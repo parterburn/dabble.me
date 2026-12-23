@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
-# Runs an importer over an uploaded ZIP and emails the person how it went. A
+# Runs an importer over an uploaded file and emails the person how it went. A
 # subclass names its SOURCE, its IMPORTER and the EXPORT_NAME to ask for when
-# the ZIP can't be read.
-class ZipImportJob < ActiveJob::Base
+# the file can't be read.
+class ImportUploadJob < ActiveJob::Base
+  NOUN = "entry"
+
   queue_as :default
 
   def perform(user_id, upload_key)
     @user = User.find(user_id)
     result = ImportUploadStore.open(upload_key) do |path|
-      self.class::IMPORTER.new(user: @user, zip_path: path).import!
+      self.class::IMPORTER.new(user: @user, path: path).import!
     end
     deliver_completion_email(result)
   rescue StandardError => e
@@ -25,12 +27,12 @@ class ZipImportJob < ActiveJob::Base
 
   def deliver_completion_email(result)
     parts = []
-    parts << "Finished importing #{ActionController::Base.helpers.pluralize(result.imported, 'entry')} from #{source}."
-    parts << "You can view them at #{::Rails.application.routes.url_helpers.entries_url(ActionMailer::Base.default_url_options)}."
+    parts << "Your #{source} import is finished: #{ActionController::Base.helpers.pluralize(result.imported, self.class::NOUN)} added."
+    parts << "See your journal at #{::Rails.application.routes.url_helpers.entries_url(ActionMailer::Base.default_url_options)}."
     parts << report(result.skipped, "Skipped", "import skipped entries")
     parts << report(result.errors, "Errors", "import errors")
 
-    deliver("Import of #{source} entries is complete", parts.compact.join(" "))
+    deliver("#{source} import is complete", parts.compact.join(" "))
   end
 
   # Messages can hold file names, which the person's entry titles go into, so

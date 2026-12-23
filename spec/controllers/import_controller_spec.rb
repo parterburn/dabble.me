@@ -12,138 +12,104 @@ RSpec.describe ImportController, type: :controller do
   include ActiveJob::TestHelper
   include_context "with export storage"
 
-  describe "PUT #update trailmix" do
-    it "rejects non-json uploads for trailmix" do
-      sign_in paid_user
-      file = Tempfile.new(["xss", ".html"])
-      file.write("<script>alert(1)</script>")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "text/html", original_filename: "xss.html")
-
-      put :update, params: { type: "trailmix", json_file: upload }
-
-      expect(response).to redirect_to(import_path(type: "trailmix"))
-      expect(flash[:alert]).to match(/Only \.json/)
-      expect(ImportTrailmixJob).not_to have_been_enqueued
-    ensure
-      file.close!
-    end
-
-    it "enqueues a job with the stored upload's key" do
-      sign_in paid_user
-      file = Tempfile.new(["entries", ".json"])
-      file.write('[{"body":"hello","date":"2020-01-01"}]')
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/json", original_filename: "entries.json")
-
-      expect {
-        put :update, params: { type: "trailmix", json_file: upload }
-      }.to have_enqueued_job(ImportTrailmixJob).with { |_user_id, key|
-        expect(key).to match(%r{\Aexports/imports/test/trailmix/[0-9a-f-]{36}\.json\z})
-        expect(ExportStore.new.exist?(key)).to eq(true)
-      }
-
-      expect(response).to redirect_to(entries_path)
-    ensure
-      file.close!
-    end
+  def upload(filename, content_type, content: "contents")
+    file = Tempfile.new("upload")
+    file.write(content)
+    file.close
+    Rack::Test::UploadedFile.new(file.path, content_type, original_filename: filename)
   end
 
-  describe "PUT #update day_one" do
-    it "rejects non-zip uploads for day_one" do
-      sign_in paid_user
-      file = Tempfile.new(["not", ".json"])
-      file.write("{}")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/json", original_filename: "Journal.json")
+  describe "PUT #update" do
+    {
+      "day_one" => [ImportDayOneJob, "Journal.zip", "application/zip"],
+      "apple_journal" => [ImportAppleJournalJob, "AppleJournalEntries.zip", "application/zip"],
+      "photos" => [ImportPhotosJob, "photos.zip", "application/zip"],
+      "text" => [ImportTextJob, "journal.txt", "text/plain"],
+      "json" => [ImportJsonJob, "entries.json", "application/json"]
+    }.each do |type, (job, filename, content_type)|
+      it "stores a #{type} upload and hands the job its key" do
+        sign_in paid_user
 
-      put :update, params: { type: "day_one", zip_file: upload }
+        put :update, params: { type: type, file: upload(filename, content_type) }
 
-      expect(response).to redirect_to(import_path(type: "day_one"))
-      expect(flash[:alert]).to match(/Only \.zip/)
-      expect(ImportDayOneJob).not_to have_been_enqueued
-    ensure
-      file.close!
+        expect(job).to have_been_enqueued.with(paid_user.id, %r{\Aexports/imports/test/#{type}/})
+        expect(ExportStore.new.exist?(enqueued_jobs.last["arguments"].last)).to eq(true)
+        expect(response).to redirect_to(entries_path)
+        expect(flash[:notice]).to match(/import has started/)
+      end
+
+      it "rejects a PDF as a #{type} upload" do
+        sign_in paid_user
+
+        put :update, params: { type: type, file: upload("Journal.pdf", "application/pdf") }
+
+        expect(response).to redirect_to(import_path(type))
+        expect(flash[:alert]).to match(/\AOnly \./)
+        expect(job).not_to have_been_enqueued
+      end
     end
 
-    it "enqueues ImportDayOneJob with the stored upload's key" do
+    it "takes pasted text when no file is chosen" do
       sign_in paid_user
-      file = Tempfile.new(["journal", ".zip"])
-      file.write("PK\x03\x04fake")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/zip", original_filename: "Journal.zip")
 
-      expect {
-        put :update, params: { type: "day_one", zip_file: upload }
-      }.to have_enqueued_job(ImportDayOneJob).with { |_user_id, key|
-        expect(key).to match(%r{\Aexports/imports/test/day_one/[0-9a-f-]{36}\.zip\z})
-        expect(ExportStore.new.exist?(key)).to eq(true)
-      }
+      put :update, params: { type: "text", text: "2014-10-02\n\nHello" }
 
-      expect(response).to redirect_to(entries_path)
-      expect(flash[:notice]).to match(/Day One import has started/)
-    ensure
-      file.close!
-    end
-  end
-
-  describe "PUT #update apple_journal" do
-    it "enqueues ImportAppleJournalJob with the stored upload's key" do
-      sign_in paid_user
-      file = Tempfile.new(["AppleJournalEntries", ".zip"])
-      file.write("PK\x03\x04fake")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "application/zip", original_filename: "AppleJournalEntries.zip")
-
-      expect {
-        put :update, params: { type: "apple_journal", zip_file: upload }
-      }.to have_enqueued_job(ImportAppleJournalJob).with(paid_user.id, %r{\Aexports/imports/test/apple_journal/})
-
-      expect(response).to redirect_to(entries_path)
-      expect(flash[:notice]).to match(/Apple Journal import has started/)
-    ensure
-      file.close!
+      expect(ImportTextJob).to have_been_enqueued.with(paid_user.id, %r{\Aexports/imports/test/text/})
     end
 
-    it "rejects a PDF" do
+    it "asks for something to import when the text form is empty" do
       sign_in paid_user
-      file = Tempfile.new(["journal", ".pdf"])
-      upload = Rack::Test::UploadedFile.new(file.path, "application/pdf", original_filename: "Journal.pdf")
 
-      put :update, params: { type: "apple_journal", zip_file: upload }
+      put :update, params: { type: "text", text: "" }
 
-      expect(response).to redirect_to(import_path(type: "apple_journal"))
-      expect(flash[:alert]).to match(/Only \.zip/)
-      expect(ImportAppleJournalJob).not_to have_been_enqueued
-    ensure
-      file.close!
+      expect(response).to redirect_to(import_path("text"))
+      expect(flash[:alert]).to match(/Nothing to import/)
     end
 
     it "is for PRO members" do
       sign_in user
 
-      put :update, params: { type: "apple_journal" }
+      put :update, params: { type: "apple_journal", file: upload("a.zip", "application/zip") }
 
       expect(response).to redirect_to(import_path)
       expect(ImportAppleJournalJob).not_to have_been_enqueued
     end
+
+    it "sends an unknown type back to the chooser" do
+      sign_in paid_user
+
+      put :update, params: { type: "ahhlife" }
+
+      expect(response).to redirect_to(import_path)
+    end
   end
 
-  describe "POST #process_ohlife_images" do
-    it "rejects non-zip uploads" do
-      sign_in paid_user
-      file = Tempfile.new(["photos", ".txt"])
-      file.write("not a zip")
-      file.rewind
-      upload = Rack::Test::UploadedFile.new(file.path, "text/plain", original_filename: "photos.txt")
+  describe "GET #show" do
+    render_views
 
-      post :process_ohlife_images, params: { zip_file: upload }
+    before { sign_in paid_user }
 
-      expect(response).to redirect_to(import_path(type: "photos"))
-      expect(flash[:alert]).to match(/Only \.zip/)
-      expect(ImportJob).not_to have_been_enqueued
-    ensure
-      file.close!
+    it "leads old links for closed services to the format that reads their exports" do
+      { "ohlife" => "text", "trailmix" => "json", "ahhlife" => nil }.each do |old, format|
+        get :show, params: { type: old }
+        expect(response).to redirect_to(import_path(format))
+      end
+    end
+
+    it "shows a form for every type" do
+      described_class::JOBS.each_key do |type|
+        get :show, params: { type: type }
+        expect(response.body).to include(%(action="#{import_process_path(type)}"))
+      end
+    end
+
+    it "offers an email to request an app" do
+      get :show
+
+      link = Nokogiri::HTML5(response.body).at_css("a[href^='mailto:hello@']")
+      expect(link.text).to include("Request an app")
+      expect(link["href"]).to include("?subject=Import%20request&body=I%27d%20like%20to%20import")
+      expect(link["href"]).to include("%0D%0A")
     end
   end
 end
