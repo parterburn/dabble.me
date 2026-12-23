@@ -1,0 +1,24 @@
+<p>Hey <%= @user.first_name_or_fallback %>,</p>
+
+<% if @last_try_on %>
+  <p>
+    Your Dabble Me PRO renewal still hasn't gone through. We'll try one last time on <%= @last_try_on %>.
+    If that doesn't work, your subscription ends and your account moves to the Free plan.
+  </p>
+<% else %>
+  <p>
+    We tried to renew your Dabble Me PRO subscription, and the payment didn't go through.
+    You still have PRO, and we'll try again over the next three weeks.
+  </p>
+<% end %>
+
+<p>
+  To keep PRO, <%= link_to "pay with a different card", @pay_url %><%= " before then" if @last_try_on %>.
+  It takes a minute, and you don't need to log in.
+</p>
+
+<% if @last_try_on %>
+  <p>Your entries are safe either way.</p>
+<% end %>
+
+<%= render "user_mailer/from_paul" %>

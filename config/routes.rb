@@ -267,6 +267,7 @@ Rails.application.routes.draw do
   get "billing", to: "payments#billing", as: "billing"
   get "billing/cancel", to: "payments#cancel", as: "cancel_subscription"
   post "billing/cancel", to: "payments#confirm_cancel"
+  get "billing/pay", to: "failed_payments#show", as: "failed_payment"
   mount StripeEvent::Engine, at: "/stripe_events"
   # App Store Server Notifications V2 (AppStore::Notification).
   post 'app_store/notifications', to: 'app_store/notifications#create', as: 'app_store_notifications'

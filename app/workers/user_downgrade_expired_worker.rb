@@ -82,6 +82,10 @@ class UserDowngradeExpiredWorker
   end
 
   def downgrade(user, gift: false, skip_ids: [])
+    # Stripe is still retrying the renewal, for up to three weeks: PRO stays until it gives up
+    # (customer.subscription.deleted), as the emails about it say.
+    return if user.payment_failed?
+
     if user.has_active_stripe_subscription?
       unless user.id.in?(skip_ids)
         Sentry.set_user(id: user.id, email: user.email)

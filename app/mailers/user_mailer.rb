@@ -44,6 +44,29 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = {tag: 'Trial Ending'}
   end
 
+  # A PRO renewal didn't go through (FailedPayment). Sent at the first failure, and again before
+  # Stripe's last try (last_try: true). Not sent if it was paid while this waited in the queue.
+  def payment_failed(user, last_try: false)
+    return unless user.payment_failed?
+
+    @user = user
+    @last_try_on = FailedPayment.last_try_on(user) if last_try
+    @pay_url = failed_payment_url(token: user.failed_payment_token)
+    @user.increment!(:emails_sent)
+    subject = "Your Dabble Me payment didn't go through"
+    subject = "Your Dabble Me PRO ends #{@last_try_on} unless it's paid" if @last_try_on
+    email = mail(to: user.cleaned_to_address, subject: subject)
+    email.mailgun_options = { tag: "Payment Failed" }
+  end
+
+  # Stripe gave up on the renewal and cancelled the subscription: the account is now Free.
+  def payment_failed_downgrade(user)
+    @user = user
+    @user.increment!(:emails_sent)
+    email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me PRO has ended: the payment didn't go through")
+    email.mailgun_options = { tag: "Downgraded" }
+  end
+
   # gift: true when the year of PRO that ended was a gift (Gift), not a subscription; trial: true
   # for a sign-up's two-week trial (ProTrial) that ended without its reminder going out;
   # lifetime: true when a Lifetime payment was refunded or disputed (StripeLifetime).

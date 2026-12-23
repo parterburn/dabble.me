@@ -8,6 +8,10 @@ Reply to this email with your entry for <%= @send_day.strftime("%B %-d") %>. You
 Reply to this email with your entry for <%= @send_day.strftime("%B %-d") %>.
 <% end %>
 
+<% if @user.payment_failed? %>
+<%= FailedPayment.notice(@user) %> Update your payment method: <%= failed_payment_url(token: @user.failed_payment_token) %>
+
+<% end %>
 <% if @reminder_template_mailto.present? %>
 Write with <%= @reminder_template_name %> (opens a new email with your template filled in): <%= @reminder_template_mailto %>
 

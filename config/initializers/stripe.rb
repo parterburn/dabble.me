@@ -73,6 +73,7 @@ StripeEvent.configure do |events|
         user.with_lock { user.update(plan: "PRO #{frequency} PayHere") unless user.lifetime_pro? }
 
         previous_plan = user.plan_previous_change&.first
+        FailedPayment.clear!(user)
         # From Free, or from a gift or trial (Gift, ProTrial) that nobody paid for. Only Free
         # cut the email days; after a gift or trial the schedule is the person's own (possibly
         # paused), so it stays as it is.
@@ -99,6 +100,8 @@ StripeEvent.configure do |events|
     if user.present?
       Sentry.set_user(id: user.id, email: user.email)
       Sentry.set_tags(plan: user.plan)
+      # Emails them, and puts a notice on the site and in the daily email.
+      FailedPayment.record!(user, invoice)
     end
     Sentry.capture_message("Failed payment", level: :info, extra: { invoice: invoice })
   end
@@ -167,13 +170,15 @@ StripeEvent.configure do |events|
     stripe_customer_id = subscription.customer
     if stripe_customer_id.present?
       user = User.where(stripe_id: stripe_customer_id).first
+      # Over, whatever the reason: there's nothing left to pay for.
+      FailedPayment.clear!(user) if user.present?
       if user.present? && !user.has_active_stripe_subscription?
         if subscription.cancellation_details&.reason == "payment_failed"
           # Under the account's lock (as Lifetime is granted), so a Lifetime purchase committed
           # since this account was loaded is seen and kept.
           downgraded = user.with_lock { !user.lifetime_pro? && user.update(plan: "Free") }
           # An App Store subscription still paid for takes over (User#resume_apple_subscription).
-          UserMailer.downgraded(user).deliver_now if downgraded && user.reload.is_free?
+          UserMailer.payment_failed_downgrade(user).deliver_now if downgraded && user.reload.is_free?
         end
 
         Sentry.set_user(id: user.id, email: user.email)

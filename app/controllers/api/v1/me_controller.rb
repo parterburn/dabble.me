@@ -64,6 +64,8 @@ module Api
           # Purchases already made are still reported and restored.
           can_buy_in_app: !SiteClosure.announced?,
           **AppleSubscriptionsController.status_json(user).slice(:lifetime, :pro_source, :apple_subscription, :apple_subscription_to_cancel),
+          # A web renewal that didn't go through and is still being retried (FailedPayment), or nil.
+          failed_payment: failed_payment_json(user),
           settings_url: "#{ApplicationHelper.site_public_base_url}/settings",
           security_url: "#{ApplicationHelper.site_public_base_url}/security",
           # The app offers to add a passkey until there is one (Api::V1::PasskeysController).
@@ -80,6 +82,15 @@ module Api
             # Dabble Me for iOS 1.0 decodes this as a required Bool.
             requires_security_setup: false
           }
+        }
+      end
+
+      def failed_payment_json(user)
+        return unless user.payment_failed?
+
+        {
+          notice: FailedPayment.notice(user),
+          url: "#{ApplicationHelper.site_public_base_url}#{failed_payment_path(token: user.failed_payment_token)}"
         }
       end
     end

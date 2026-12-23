@@ -1,0 +1,13 @@
+Hey <%= @user.first_name_or_fallback %>,
+
+We tried several times to renew your Dabble Me PRO subscription, but the payment never went through. Your subscription has ended, and your account at <%= @user.email %> is now on the Free plan.
+
+Your entries are all still here. On Free:
+* Journal emails drop to every other Sunday
+* No photos, search, editing on the web, or On This Day
+* AI connectors (Claude, ChatGPT) disconnect
+
+To get PRO back, subscribe again with a different card: https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+Your old email schedule comes back with it.
+
+<%= render "user_mailer/from_paul" %>
