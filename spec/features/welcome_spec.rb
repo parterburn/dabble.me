@@ -207,9 +207,9 @@ describe 'Pages' do
     expect(page).to have_link('Download on the App Store', href: ApplicationHelper::IOS_APP_STORE_URL, count: 2)
     expect(page).to have_link('Start free', href: new_user_registration_path, count: 2)
     expect(page.html).not_to match(/coming soon|testflight|no purchases inside/i)
-    # Seven screens, each with a description for people who can't see it and its size (no layout shift).
+    # Seven screens and two of the widgets, each with a description for people who can't see it and its size (no layout shift).
     shots = page.all('main img')
-    expect(shots.size).to eq 7
+    expect(shots.size).to eq 9
     expect(shots).to all(satisfy { |img| img[:alt].length > 40 && img[:width].present? && img[:height].present? })
     # The first is the page's main picture; the rest wait until they're scrolled to.
     expect(shots.first[:fetchpriority]).to eq 'high'
