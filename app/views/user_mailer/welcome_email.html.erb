@@ -56,6 +56,12 @@
         <%= link_to("subscribe", "https://#{ENV['MAIN_DOMAIN']}/subscribe") %>.
       </li>
     <% end %>
+    <% if @user.gifted_pro? %>
+      <li>
+        You have Dabble Me PRO as a gift: a journal email every day, plus photos, search, and On This Day. It <%= @user.gift_term %>.
+        <%= link_to "Change your email days", settings_url(token: @user.email_settings_token) %> any time.
+      </li>
+    <% end %>
     <% if @user.is_free? %>
       <li>
         <% if @user.signed_up_in_app? %>

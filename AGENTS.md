@@ -150,6 +150,7 @@ Letters to subscribers live in `newsletters/<name>/`: one Markdown `letter.md`, 
 
 - `newsletter.yml` lists the audiences, `pro`, `free` or both. Everyone needs `users.send_updates` true ("Send me updates about Dabble Me" in email settings); journal prompts (`frequency`) are a separate setting. Free accounts must also have no bounces and, with `active_within_months`, a recent sign-in or entry. An audience can send from its own address and Mailgun domain.
 - `rake 'newsletter:preview[name,email]'` emails every variant to one account. `rake 'newsletter:send[name]'` prints who would get what and sends only with `SEND=yes`; `PLAN=` limits it to one plan and `LIMIT=` to a number of emails. A send is refused while a letter contains `TODO` or `MAILING_ADDRESS` is unset.
+- A letter's `{{gift_url}}` and `{{gift_name}}` come from the `Gift` named by `NEWSLETTER_GIFT_CODE`. This repository is public, so never commit a gift code. The send is refused unless that code is listed in `GIFT_CODES`, capped and not used up.
 - The unsubscribe link (`/updates/unsubscribe`, `EmailUpdatesController`) takes the same signed token as the settings links and accepts a one-click POST without CSRF.
 
 ### Service notices

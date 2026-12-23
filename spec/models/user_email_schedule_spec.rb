@@ -59,4 +59,13 @@ RSpec.describe "Settings link schedule update", type: :request do
     expect(CGI.unescapeHTML(hint)).to include("&lt;i&gt;x&lt;/i&gt;")
     expect(CGI.unescapeHTML(hint)).not_to include("<i>x</i>")
   end
+
+  it "keeps the email days saved at a downgrade through later saves, so coming back to PRO restores them" do
+    user = FactoryBot.create(:user, plan: "PRO Monthly PayHere", frequency: %w[Mon Thu])
+    user.update!(plan: "Free")
+    expect(user.reload).to have_attributes(frequency: ["Sun"], previous_frequency: %w[Mon Thu])
+
+    user.update!(first_name: "Ann")
+    expect(user.reload).to have_attributes(frequency: ["Sun"], previous_frequency: %w[Mon Thu])
+  end
 end

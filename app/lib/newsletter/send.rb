@@ -45,7 +45,8 @@ class Newsletter
       blockers = []
       blockers << "letter.md still has a TODO in it" if @newsletter.letter.unfinished?
       blockers << "MAILING_ADDRESS is not set; the footer needs a postal address" if ENV["MAILING_ADDRESS"].blank?
-      blockers
+      blockers << gift_blocker if @newsletter.letter.uses?("gift_url")
+      blockers.compact
     end
 
     # Queues one job per person, spaced so at most `per_minute` go out a minute.
@@ -56,6 +57,17 @@ class Newsletter
       queue.each_with_index do |user_id, index|
         NewsletterDeliveryJob.set(wait: (index * gap).seconds).perform_later(user_id, @newsletter.key)
       end.size
+    end
+
+    private
+
+    # The gift link reaches everyone who gets the letter, and whoever they pass it to.
+    def gift_blocker
+      gift = Newsletter.gift
+      return "NEWSLETTER_GIFT_CODE is not a code in GIFT_CODES" unless gift
+      return "the gift code in NEWSLETTER_GIFT_CODE has no cap; add one in GIFT_CODES" unless gift.limit
+
+      "the gift code in NEWSLETTER_GIFT_CODE is used up" unless gift.available?
     end
   end
 end

@@ -6,6 +6,7 @@ class UserDowngradeExpiredWorker
   def perform
     downgrade_yearly
     downgrade_monthly
+    remind_gifts
     downgrade_gifts
     remind_trials
     downgrade_trials
@@ -33,7 +34,31 @@ class UserDowngradeExpiredWorker
         .each { |user| downgrade(user, skip_ids: [16094, 10763]) }
   end
 
-  # A gifted year (Gift) has no payments; it ends at the redemption's expires_at. A lifetime
+  # A gift that ends (Gift): one email a week ahead. The "has ended" email still follows.
+  def remind_gifts
+    User.gifted.pro_only.not_forever.not_deleted.joins(:gift_redemption)
+        .where(gift_redemptions: { reminded_at: nil, expires_at: Time.current..Gift::REMINDER_BEFORE.from_now })
+        .find_each { |user| remind_gift(user) }
+  end
+
+  def remind_gift(user)
+    # Claimed first, so a retried or doubled run never sends it twice.
+    claimed = GiftRedemption.where(user_id: user.id, reminded_at: nil).update_all(reminded_at: Time.current)
+    return unless claimed == 1
+
+    user.reload
+    # Paid, or on a lifetime gift, since the query: there's nothing ending.
+    return if !user.gifted_pro? || user.lifetime_gift? || AppStore::Entitlement.active_subscription(user)
+
+    UserMailer.gift_ending(user).deliver_now
+  rescue StandardError => e
+    # Not sent: free the claim so the next run tries again.
+    GiftRedemption.where(user_id: user.id).update_all(reminded_at: nil)
+    Sentry.set_user(id: user.id, email: user.email)
+    Sentry.capture_exception(e, extra: { email_type: "gift_ending" })
+  end
+
+  # A gift has no payments; it ends at the redemption's expires_at. A lifetime
   # gift has none (and a "Forever" plan), so it never ends.
   def downgrade_gifts
     User.gifted.pro_only.not_forever.joins(:gift_redemption)

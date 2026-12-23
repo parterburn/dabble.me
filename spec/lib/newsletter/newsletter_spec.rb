@@ -6,6 +6,10 @@ RSpec.describe Newsletter do
   let(:newsletter) { Newsletter.find('sample') }
   let(:pro) { FactoryBot.create(:user, plan: 'PRO Monthly PayHere', first_name: 'Ann') }
 
+  around do |example|
+    with_env('GIFT_CODES' => 'pals:3months:300', 'NEWSLETTER_GIFT_CODE' => 'pals') { example.run }
+  end
+
   def write_entries(user, count, year: 2026)
     count.times { |day| FactoryBot.create(:entry, user: user, body: 'text', date: Time.utc(year, 3, day + 1, 12)) }
   end
@@ -169,6 +173,42 @@ RSpec.describe Newsletter do
     end
   end
 
+  describe 'a letter with a gift link' do
+    let(:rewind) do
+      stub_const('Newsletter::ROOT', Rails.root.join('newsletters'))
+      described_class.find('2026-rewind')
+    end
+
+    def blockers
+      with_env('MAILING_ADDRESS' => '1 Main St, Denver, CO') { Newsletter::Send.new(rewind).blockers }
+    end
+
+    it 'is ready with a capped code that has places left' do
+      expect(blockers).to be_empty
+    end
+
+    it 'is held back without a listed code, without a cap, or once it is used up' do
+      with_env('NEWSLETTER_GIFT_CODE' => nil) { expect(blockers).to include(/not a code in GIFT_CODES/) }
+      with_env('GIFT_CODES' => 'pals:3months') { expect(blockers).to include(/no cap/) }
+      with_env('GIFT_CODES' => 'pals:3months:1') do
+        GiftRedemption.create!(user: pro, code: 'pals', expires_at: 1.month.from_now)
+        expect(blockers).to include(/used up/)
+        # Letters already queued still go out.
+        expect(rewind.values_for(pro)).to include('gift_url' => 'https://test/gift/pals')
+      end
+    end
+
+    it 'fails rather than go out with no link' do
+      with_env('NEWSLETTER_GIFT_CODE' => nil) do
+        expect { rewind.letter.render(rewind.values_for(pro), variant: 'rewind') }.to raise_error(Newsletter::Error, /nothing fills/)
+      end
+    end
+
+    it 'has no gift code written in the letter, because the repository is public' do
+      expect(Rails.root.join('newsletters/2026-rewind/letter.md').read).not_to match(%r{/gift/\w})
+    end
+  end
+
   it 'writes the 2026 Rewind with the entry count for writers and without the Rewind for everyone else' do
     stub_const('Newsletter::ROOT', Rails.root.join('newsletters'))
     rewind = described_class.find('2026-rewind')
@@ -183,7 +223,7 @@ RSpec.describe Newsletter do
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
-    expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 📱 iPhone app")
+    expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
@@ -199,10 +239,14 @@ RSpec.describe Newsletter do
     expect(plain.subject).to eq("What's new in Dabble Me")
     expect(plain.text).to include('See it for yourself: write a line about today (https://test/write)', 'Subscribe to PRO (https://test/subscribe)')
     expect(plain.text).not_to include('You wrote')
+    # Only PRO members, who pay already, are asked to pass on a gift.
+    [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
+    [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
     letters = [writer, quiet, waiting, plain]
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
+      expect(letter.text).to include('think your followers might too', 'dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # No jargon in the words people read; a link's URL can say mcp.

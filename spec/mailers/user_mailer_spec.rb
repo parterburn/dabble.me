@@ -43,8 +43,8 @@ RSpec.describe UserMailer do
       expect(described_class.downgraded(user).subject).to eq("Account Downgraded")
     end
 
-    it "says the gift year ended for a gift" do
-      expect(described_class.downgraded(user, gift: true).subject).to eq("Your gift year of Dabble Me PRO has ended")
+    it "says the gift ended for a gift" do
+      expect(described_class.downgraded(user, gift: true).subject).to eq("Your gift of Dabble Me PRO has ended")
     end
   end
 

@@ -116,6 +116,12 @@ class Newsletter
     NewsletterDelivery.where(newsletter: key).pluck(:user_id)
   end
 
+  # The gift a letter's {{gift_url}} gives. Its code comes from the environment, because
+  # anyone can read this repository and a code works for whoever has it.
+  def self.gift
+    Gift.listed(ENV.fetch("NEWSLETTER_GIFT_CODE", nil))
+  end
+
   # What the letter is given to fill its {{placeholders}}.
   def values_for(user, entries_in_year: entries_in_year(user))
     host = ENV.fetch("MAIN_DOMAIN")
@@ -129,10 +135,18 @@ class Newsletter
       "export_url" => "https://#{host}/entries/export",
       "security_url" => "https://#{host}/security",
       "settings_url" => "https://#{host}/settings?token=#{CGI.escape(user.email_settings_token)}"
-    }
+    }.merge(gift_values(host))
   end
 
   private
+
+  # Left out without a gift, so a letter that needs one fails rather than go out with a dead link.
+  def gift_values(host)
+    gift = self.class.gift
+    return {} unless gift
+
+    { "gift_url" => "https://#{host}/gift/#{ERB::Util.url_encode(gift.code)}", "gift_name" => gift.name }
+  end
 
   def year_range
     Time.utc(year).all_year

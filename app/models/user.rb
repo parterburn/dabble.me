@@ -98,7 +98,7 @@ class User < ActiveRecord::Base
   scope :without_entries, -> { includes(:entries).where("entries.id IS null").references(:entries) }
   scope :free_only, -> { where("plan ILIKE '%free%' OR plan IS null") }
   scope :pro_only, -> { where("plan ILIKE '%pro%'") }
-  # PRO that someone pays for: everything but a gifted year (Gift) and a web sign-up's two-week
+  # PRO that someone pays for: everything but a gift (Gift) and a web sign-up's two-week
   # trial (ProTrial). Business metrics count these.
   scope :gifted, -> { where("plan ILIKE '%gift%'") }
   scope :trialing, -> { where("plan ILIKE '%trial%'") }
@@ -452,7 +452,7 @@ class User < ActiveRecord::Base
     is_pro? && plan.to_s.match?(/forever/i)
   end
 
-  # On a gift of PRO (Gift), a year's or a lifetime's, as opposed to a paid plan.
+  # On a gift of PRO (Gift), for a time or for life, as opposed to a paid plan.
   def gifted_pro?
     is_pro? && plan.to_s.match?(/gift/i)
   end
@@ -472,7 +472,7 @@ class User < ActiveRecord::Base
     is_pro? && ProTrial.plan?(plan)
   end
 
-  # PRO that nobody pays for and that ends (a year's gift or a trial): subscribing replaces it.
+  # PRO that nobody pays for and that ends (a gift for a year or some months, or a trial): subscribing replaces it.
   # A lifetime gift never ends, so it isn't one.
   def complimentary_pro?
     (gifted_pro? && !lifetime_gift?) || trial_pro?
@@ -685,6 +685,8 @@ class User < ActiveRecord::Base
 
   def restrict_free_frequency
     return unless is_free? && frequency.present?
+    # Already cut to Sunday: keep the days saved then. This runs on every save, signing in included.
+    return if frequency == ["Sun"]
     # A still-paid App Store subscription is about to take this plan back (resume_apple_subscription).
     # Collapsing the email days here would stick if that handoff skipped the upgrade email.
     return if AppStore::Entitlement.active_subscription(self)

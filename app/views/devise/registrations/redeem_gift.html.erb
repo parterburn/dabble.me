@@ -8,9 +8,9 @@
 
     <div class="card p-6 sm:p-8 text-center">
       <p class="text-muted">
-        This adds <%= current_gift.lifetime? ? "PRO for life" : "the year of PRO" %> to <span class="font-medium text-primary"><%= current_user.email %></span>.
+        This adds <%= current_gift.lifetime? ? "PRO for life" : "the #{current_gift.length} of PRO" %> to <span class="font-medium text-primary"><%= current_user.email %></span>.
       </p>
-      <%= button_to (current_gift.lifetime? ? "Add PRO for life" : "Add my year of PRO"), redeem_gift_path(current_gift.code), method: :post,
+      <%= button_to (current_gift.lifetime? ? "Add PRO for life" : "Add my #{current_gift.length} of PRO"), redeem_gift_path(current_gift.code), method: :post,
             class: "mt-5 w-full px-6 py-3 text-sm font-medium rounded-lg bg-olive-900 text-white hover:bg-olive-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-olive-500 cursor-pointer transition-colors" %>
     </div>
   </div>
