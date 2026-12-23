@@ -48,6 +48,19 @@ RSpec.describe UserMailer do
     end
   end
 
+  describe "the emails signed by Paul" do
+    it "gives the support address as plain text in the text part" do
+      user.update_columns(pro_trial_ends_at: 3.days.from_now)
+
+      %i[thanks_for_paying pro_trial_ending downgraded].each do |name|
+        text = described_class.public_send(name, user).text_part.body.decoded
+
+        expect(text).to include("For support, email hello@#{ENV['MAIN_DOMAIN']}\n")
+        expect(text).not_to include("<a ")
+      end
+    end
+  end
+
   describe "#no_user_here" do
     let(:notification) { { "email" => "buyer@example.com", "purchaser_id" => "4444" } }
 
