@@ -61,6 +61,14 @@ RSpec.describe "Time zone at sign-up", type: :request do
       expect(User.find_by!(email: "other@example.com").send_timezone).to eq "Tokyo"
     end
 
+    it "sets it when the app's first calls arrive together" do
+      token = app_sign_up
+      # Another call has made its row but not claimed the token yet (AppSessions.link_new_session).
+      UserSession.start!(account, kind: "ios_app", request: ActionDispatch::TestRequest.create)
+      app_call(token, "Asia/Tokyo")
+      expect(account.reload.send_timezone).to eq "Tokyo"
+    end
+
     it "sets it once, so a later choice or a second sign-in stands" do
       token = app_sign_up
       app_call(token, "Asia/Tokyo")

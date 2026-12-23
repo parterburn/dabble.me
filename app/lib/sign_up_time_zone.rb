@@ -17,10 +17,10 @@ module SignUpTimeZone
   end
 
   # The app's sign-up requests don't carry the phone's zone, but every signed-in call does. So an
-  # account made in the app gets it on its first one (AppSessions), before anyone has had the
-  # chance to pick a zone. Later sign-ins, on this phone or another, change nothing.
+  # account made in the app gets it on the first one (AppSessions, once per account), before
+  # anyone has had the chance to pick a zone. Later sign-ins change nothing.
   def set_from_app(user, identifier)
-    return unless user.signed_up_in_app? && user.created_at > 1.hour.ago && user.user_sessions.one?
+    return unless user.signed_up_in_app? && user.created_at > 1.hour.ago
 
     set(user, identifier)
     user.update_column(:send_timezone, user.send_timezone) if user.send_timezone_changed?
