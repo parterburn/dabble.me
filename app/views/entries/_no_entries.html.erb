@@ -8,7 +8,6 @@
           <h4 style="line-height: 1.5;">Welcome! <strong>Check your email at <%= current_user.email %></strong> and reply to the email from Dabble Me to create your first entry.</h4>
           <h5 style="color: #7C7C67; margin-bottom: 0;">After you've replied, refresh this page to see your entry.</h5>
         </div>
-        <%= render "entries/get_the_app" %>
         <%= image_tag "tom-hanks-nice.gif", width: "351", height: "200", style: "max-width: 100%; border-radius: 30px; margin: 20px auto;" %>
         <p style="color: #7C7C67;">
           You can post entries anytime by emailing
@@ -25,9 +24,16 @@
         You can post entries by emailing
         <%= mail_to("#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}", encode: "hex", target: "_blank", subject: "#{Time.now.in_time_zone(current_user.send_timezone).strftime('%A, %b %-d')}", body: "My first Dabble Me entry!") %>.
       </p>
-      <%= render "entries/get_the_app" %>
     <% end %>
     <div class="clearfix"></div>
+    <%# The iOS app, for someone who'd rather write there than by email. %>
+    <div style="max-width: 500px; margin: 10px auto 24px; padding: 18px 20px; border-radius: 16px; background: #F3F2EC;">
+      <p style="margin: 0 0 12px;">
+        <strong>On an iPhone or iPad?</strong>
+        Read and write your journal in the free Dabble Me app.
+      </p>
+      <%= link_to "Get the iOS app", ApplicationHelper::IOS_APP_STORE_URL, class: "btn btn-primary", target: "_blank", rel: "noopener noreferrer" %>
+    </div>
     <div class="s-no-entries-cta">
       <% if current_user.is_pro? %>
         <%= link_to "Write your first entry", new_entry_path, class: "btn btn-primary btn-lg" %>

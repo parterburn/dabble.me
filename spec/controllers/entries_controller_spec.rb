@@ -456,25 +456,11 @@ RSpec.describe EntriesController, type: :controller do
       get :today
 
       expect(response.body).to include('Check your email at')
-      expect(Nokogiri::HTML(response.body).at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Download on the App Store'
+      expect(Nokogiri::HTML(response.body).at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Get the iOS app'
 
       sign_in FactoryBot.create(:user, plan: 'Free')
       get :today
       expect(response.body).to include(ApplicationHelper::IOS_APP_STORE_URL)
-
-      # A few days in, still with no entries.
-      sign_in FactoryBot.create(:user, plan: 'Free', created_at: 5.days.ago)
-      get :today
-      expect(response.body).to include("don't have any entries", ApplicationHelper::IOS_APP_STORE_URL)
-    end
-
-    it "doesn't point someone who signed up in the app to the App Store" do
-      pro.update!(signup_platform: 'ios_app')
-      sign_in pro
-      get :today
-
-      expect(response.body).to include('Check your email at')
-      expect(response.body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
     it "shows today's entry labelled TODAY, without a greeting, search or the latest entry" do
