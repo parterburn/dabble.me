@@ -140,6 +140,7 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
 
             <%= link_to journal_app_path, class: "block absolute right-0 top-10 sm:top-auto sm:-bottom-6 w-36 sm:w-48 xl:w-56 rounded-[1.375rem] sm:rounded-[1.75rem] xl:rounded-[2rem] bg-olive-950 p-1 sm:p-1.5 shadow-xl ring-1 ring-white/20" do %>
               <picture>
+                <source srcset="<%= image_path("ios-app/today-small-dark.webp") %>" media="(prefers-color-scheme: dark)">
                 <%= image_tag "ios-app/today-small.webp", width: 480, height: 1044,
                               alt: "Dabble Me on iPhone: a writing prompt for today, and an entry from this day a year ago with its photo",
                               class: "block w-full h-auto rounded-[1.125rem] sm:rounded-[1.375rem] xl:rounded-[1.625rem]" %>

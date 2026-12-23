@@ -238,6 +238,7 @@ describe 'Pages' do
     within("#email-preview") do
       expect(page).to have_content("Inbox — Daily Emails")
       expect(page).to have_css("a[href='#{journal_app_path}'] img[alt^='Dabble Me on iPhone']")
+      expect(page).to have_css("picture source[media='(prefers-color-scheme: dark)'][srcset*='today-small-dark']", visible: :all)
     end
   end
 
