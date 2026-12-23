@@ -179,11 +179,12 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > - After the purchase, Settings > Plan shows PRO, and Search and Stats open.
 > - Purchases are verified on our server with the App Store Server API before PRO turns on.
 > - Accounts that subscribed on our website before keep PRO in the app; purchases in the app are In-App Purchase only.
+> - If one of those website renewals can't be charged, Today shows a card saying so. On the US storefront the card links to our payment page in the browser (guideline 3.1.1(a)); on other storefronts it has no link. The demo account doesn't show it.
 >
 > 4. EXTERNAL SERVICES
 > - dabble.me: our server, for accounts, sign-in (emailed code, password or passkey, over HTTPS) and journal storage.
 > - Amazon S3 and CloudFront: photo storage. Mailgun: sign-in codes and the daily email.
-> - Stripe: purchases on the website only, never in the app.
+> - Stripe: purchases and renewals on the website only, never inside the app.
 > - Spotify: songs on an entry play in Spotify's embedded player.
 > - Apple Intelligence: reflections, prompts and hashtag suggestions run on the device. No journal text goes to any AI service.
 > No analytics, advertising or tracking SDKs.
