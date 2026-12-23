@@ -164,7 +164,9 @@ struct TodayView: View {
                         rewindDays[year] = Set(entries.compactMap { $0.day?.iso })
                     }
                 }
-                .frame(maxWidth: 680)
+                // A readable width on its own; beside the pane, the whole column, so the open row's
+                // tint runs edge to edge as on the Journal.
+                .frame(maxWidth: showsPane ? .infinity : 680)
                 .frame(maxWidth: .infinity)
                 .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
                 .navigationTitle("Today") // back-button label on entries opened from here
