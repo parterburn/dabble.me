@@ -1,7 +1,5 @@
 <% content_for :full_title, "Dabble Me — Your Private Daily Journal & Life Timeline" %>
 <% content_for :description, "Your life, written down and remembered. Write a few lines a day by app, email, or web, add photos, and Rewind past memories. Free forever." %>
-<%# Apple asks for this line wherever its App Store badge is shown. %>
-<% content_for :legal_credit, "Apple and the Apple Logo are trademarks of Apple Inc., registered in the U.S. and other countries." %>
 <% content_for :head do %>
   <%= json_ld_script_tag organization_json_ld, website_json_ld, web_application_json_ld %>
 <% end %>
@@ -87,12 +85,9 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
               </a>
             </div>
             <p class="mt-3 sm:mt-4 text-xs sm:text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · iOS, email, and web</p>
-            <%# Apple's own badge, unaltered: its guidelines ask for 40px or taller, clear space around it, and one per page.
-                Under the line above, because the 2 weeks of PRO come with a web sign-up, not one in the app. %>
+            <%# Under the line above, because the 2 weeks of PRO come with a web sign-up, not one in the app. %>
             <div class="mt-4 sm:mt-5 flex justify-center lg:justify-start">
-              <%= link_to ApplicationHelper::IOS_APP_STORE_URL, class: "inline-block", target: "_blank", rel: "noopener noreferrer" do %>
-                <%= image_tag "logos/app-store-badge.svg", alt: "Download on the App Store", width: 132, height: 44, class: "h-11 w-auto" %>
-              <% end %>
+              <%= render "welcome/app_store_badge", size: "h-11" %>
             </div>
           </div>
 
