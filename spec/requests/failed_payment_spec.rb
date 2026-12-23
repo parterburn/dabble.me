@@ -39,8 +39,8 @@ RSpec.describe "Failed PRO renewals", type: :request do
     user.reload
   end
 
-  def cancel(reason: "payment_failed")
-    deliver("customer.subscription.deleted", { id: "sub_fail", customer: "cus_fail", latest_invoice: "in_renewal",
+  def cancel(reason: "payment_failed", invoice: "in_renewal")
+    deliver("customer.subscription.deleted", { id: "sub_fail", customer: "cus_fail", latest_invoice: invoice,
                                                cancellation_details: { reason: reason } })
     user.reload
   end
@@ -156,6 +156,13 @@ RSpec.describe "Failed PRO renewals", type: :request do
       # Stripe delivers an earlier failure again.
       expect { fail_payment }.not_to have_enqueued_mail(UserMailer, :payment_failed)
       expect(user).not_to be_payment_failed
+    end
+
+    it "stays when another, earlier subscription is what ended" do
+      fail_payment
+      cancel(reason: "cancellation_requested", invoice: "in_older")
+      expect(user).to be_payment_failed
+      expect(user.payment_failed_invoice_id).to eq("in_renewal")
     end
   end
 

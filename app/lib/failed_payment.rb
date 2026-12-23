@@ -54,12 +54,15 @@ module FailedPayment
   end
 
   # The subscription is over. Its last invoice's ID stays, with no failure time, so a failure of
-  # it that Stripe delivers late isn't taken for a new one (see retrying?).
+  # it that Stripe delivers late isn't taken for a new one (see retrying?). An unpaid renewal of
+  # another subscription (someone who cancelled and subscribed again) is left alone.
   def ended!(user, subscription)
+    invoice = subscription.try(:latest_invoice)
     user.with_lock do
+      next if user.payment_failed_at.present? && user.payment_failed_invoice_id != invoice
+
       clear!(user)
-      invoice = subscription.try(:latest_invoice)
-      user.update_columns(payment_failed_invoice_id: invoice) if invoice.is_a?(String)
+      user.update_columns(payment_failed_invoice_id: invoice)
     end
   end
 
