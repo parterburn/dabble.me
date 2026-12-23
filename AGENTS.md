@@ -124,6 +124,14 @@ Log in and Sign up ask only for an email (web: `EmailCodesController`; app: `Api
 - An account made this way has no password (`User#has_password?`). Wherever the password is asked for (Account Security, the delete page, adding a passkey, the app's Delete Account and Add a Passkey) it gets "Email me a code" instead: an `EmailCode` with purpose `confirm`, tied to the account. On the web delete-account page (`/settings/delete-account`), accounts *with* a password can also confirm deletion with a passkey or an emailed `confirm` code. Setting a password later works as usual, and so does Forgot password.
 - Accounts with a password keep it. Nothing forces anyone off passwords.
 
+### Where sign-ups come from
+
+`SignUpSource` records it for web sign-ups, on our own server with no script. A signed-out visitor's first page sets an encrypted first-party cookie (30 days) with the source (`?ref=`, else `utm_source`, else the referring site), the `utm_campaign` and the landing page's route; the new account takes them as `users.referrer`, `signup_campaign` and `signup_landing_page`. The first named source wins, and `direct` means the browser named none. Admin Stats groups accounts by `SignUpSource::CHANNEL_SQL`.
+
+- Tag links you post with `?ref=name` (`https://dabble.me/?ref=producthunt`); a new name needs no code. Add a site's hosts to `SignUpSource::NAMES` when it shows up under several.
+- Any new way to make an account on the web should call `SignUpSource.set`. App sign-ups have no source, because the App Store doesn't pass one on.
+- Never store the full referring address or our own full path: they can hold search words and tokens. The privacy policy describes what is kept, so change it along with this.
+
 ### Exports
 
 The Export page is `/entries/export` (`ExportsController#new`, linked from the account menu); with `.md` it streams the journal as Markdown on the spot (`ExportMarkdown`). Its form posts back to the same path (`#create`): `download=markdown` streams the Markdown, anything else starts an `Export`, for everything or for one year or search. `ExportEntriesJob` builds a ZIP with `ExportArchive` (`journal.html` from `ExportHtml`, `journal.md`, `entries.json`, `images/`), `ExportStore` uploads it privately, and `UserMailer.export_ready` emails a link. Asking for the same thing again within `Export::LIMIT_PERIOD` (12 hours) downloads the last export; `exports.scope` says what an export holds (`all`, `year:2021`, or `search:` with a keyed digest). The search words are kept in `exports.search_term`, encrypted, only to name the file and title its documents. A person can start `Export::HOURLY_LIMIT` (10) exports an hour.
@@ -162,6 +170,15 @@ Letters to subscribers live in `newsletters/<name>/`: one Markdown `letter.md`, 
 - **Once the last day has ended:** `ApplicationController#show_goodbye_when_closed` redirects the marketing pages and the journal (`PAGES_CLOSED_WITH_THE_SITE`) to `/goodbye`, and `SendHourlyEntriesWorker` sends nothing. Sign-in, exports, account settings, `/privacy`, `/terms` and the admin pages keep working, and admins still see the journal. The API, MCP and inbound email are left alone.
 - The banner reads `site_closure` (memoized on the controller). The admin form uses its own unsaved `SiteClosure`, never that record, and the error pages skip the lookup so they render with the database down.
 - It emails nobody (send a service notice), cancels no Stripe subscriptions and deletes no data. The pages tell people journals are deleted `SiteClosure::DELETION_DELAY` (30 days) after the last day; that is done by hand.
+
+### Failed renewals
+
+`FailedPayment` (`app/lib/failed_payment.rb`) covers a Stripe PRO renewal that couldn't be charged. Stripe tries `FailedPayment::TRIES` (5) times over about three weeks, then cancels. That schedule is a Stripe setting (Billing > Revenue recovery > Retries): change both together, because the last-try email is sent on the second-to-last failure.
+
+- `invoice.payment_failed` stores the failure on the user (`payment_failed_*`, `payment_last_try_at`) and sends `UserMailer.payment_failed` at the first failure and before the last try, once each per invoice. `invoice.payment_succeeded` and `customer.subscription.deleted` clear it.
+- While `User#payment_failed?`, the site (`shared/_failed_payment_banner`), the daily email and `/api/v1/me` (`failed_payment`) show a notice, and `UserDowngradeExpiredWorker` leaves PRO on.
+- When Stripe gives up, the account goes Free and gets `UserMailer.payment_failed_downgrade`.
+- Every link goes to `/billing/pay` (`FailedPaymentsController`): a signed token, no login, straight to Stripe's page for that invoice. Once it's paid or cancelled, it shows a page instead; paying the invoice of a cancelled subscription would not restart it.
 
 ### iOS app
 

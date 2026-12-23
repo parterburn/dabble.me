@@ -63,7 +63,7 @@
             <% user_ai_cost = @ai_costs[user.id] %>
             <td data-value="<%= user_ai_cost.to_f %>"><%= ai_cost(user_ai_cost) %></td>
             <td title="<%= user.frequencies %>"><%= user.plan %></td>
-            <td><%= user.referrer %></td>
+            <td title="<%= [user.signup_landing_page, user.signup_campaign].compact.join(" · ") %>"><%= user.referrer %></td>
           </tr>
         <% end %>
       </tbody>

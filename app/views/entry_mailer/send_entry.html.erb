@@ -73,6 +73,12 @@
         Reply to this email with your entry for <%= link_to @send_day.strftime("%B %-d"), new_entry_url(day: @send_day.strftime('%Y-%m-%d')), class: "hover-line" %>.
       </p>
     <% end %>
+    <% if @user.payment_failed? %>
+      <p>
+        <%= FailedPayment.notice(@user) %>
+        <%= link_to "Update your payment method →", failed_payment_url(token: @user.failed_payment_token), class: "hover-line" %>
+      </p>
+    <% end %>
     <%# Only a link, never the headings: answers typed into a reply's quoted text are trimmed away. %>
     <% if @reminder_template_mailto.present? %>
       <p>

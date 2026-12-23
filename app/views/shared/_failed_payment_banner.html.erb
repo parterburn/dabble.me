@@ -1,0 +1,8 @@
+<%# On every app page while a PRO renewal is unpaid (FailedPayment). %>
+<% if current_user&.payment_failed? %>
+  <div class="col-md-8 col-md-offset-2 alert alert-warning" role="status">
+    <%= FailedPayment.notice(current_user) %>
+    <%= link_to "Update your payment method", failed_payment_path(token: current_user.failed_payment_token), class: "alert-link" %>
+  </div>
+  <div class="clearfix"></div>
+<% end %>
