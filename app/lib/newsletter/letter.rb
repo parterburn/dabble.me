@@ -49,6 +49,10 @@ class Newsletter
       [@subject, @preview, @body].any? { |part| part.to_s.include?("TODO") }
     end
 
+    def uses?(placeholder)
+      [@subject, @preview, @body].any? { |part| part.to_s.scan(PLACEHOLDER).flatten.include?(placeholder) }
+    end
+
     def self.markdown_to_html(markdown)
       # hard_wrap keeps the line breaks of a sign-off written on separate lines.
       renderer = Redcarpet::Render::HTML.new(filter_html: true, safe_links_only: true, hard_wrap: true)

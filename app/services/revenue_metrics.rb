@@ -170,7 +170,7 @@ class RevenueMetrics
   private
 
   def load_subscribers
-    # Gifted years (Gift) bring in no revenue, so they aren't subscribers here.
+    # Gifts (Gift) bring in no revenue, so they aren't subscribers here.
     pro_users = User.not_deleted.paid_pro.select(:id, :plan, :created_at, "#{SignUpSource::CHANNEL_SQL} AS channel").to_a
     return [] if pro_users.empty?
 

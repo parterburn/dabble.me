@@ -1,0 +1,14 @@
+Hey <%= @user.first_name_or_fallback %>,
+
+<% if @entry_count.positive? %>You've written <%= pluralize(@entry_count, "entry") %> in Dabble Me, and they're yours to keep whatever happens next. <% end %>Your gift of PRO ends on <%= @ends_on %>.
+
+To keep it, subscribe for $40 a year (or $4 a month): https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+Your emails keep coming on the days you chose, with nothing to set up.
+
+Otherwise your account moves to the Free plan:
+* Journal emails drop to every other Sunday
+* No photos, search, editing on the web, or On This Day
+* AI connectors (Claude, ChatGPT) disconnect
+
+If Free suits you, you don't need to do anything.
+<%= render "user_mailer/from_paul" %>

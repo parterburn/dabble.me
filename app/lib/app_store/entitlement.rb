@@ -94,7 +94,7 @@ module AppStore
       raise TransientError, "Stripe couldn't be asked for a subscription to fall back to (#{e.class})"
     end
 
-    # A gifted year that Lifetime replaced and that hasn't run out: it comes back.
+    # A gift that Lifetime replaced and that hasn't run out: it comes back.
     def unexpired_gift_plan(user)
       expires_at = user.gift_redemption&.expires_at
       Gift::PLAN if expires_at && expires_at > Time.current

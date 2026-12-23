@@ -59,7 +59,7 @@ class RegistrationsController < Devise::RegistrationsController
 
     if current_gift.redeem!(current_user)
       redirect_to edit_user_registration_path,
-                  notice: "Enjoy! Your gift of PRO #{current_user.gift_term}."
+                  notice: "Enjoy! Your gift of PRO #{current_user.gift_term}. Choose your email days below."
     else
       redirect_to root_path, alert: "This account can't take this gift."
     end

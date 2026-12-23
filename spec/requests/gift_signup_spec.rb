@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-# dabble.me/gift/<code>: a free year of PRO, or PRO for life, for a code listed in GIFT_CODES (Gift).
+# dabble.me/gift/<code>: PRO free for a year, some months or life, for a code listed in GIFT_CODES (Gift).
 RSpec.describe 'Gift links', type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -8,7 +8,7 @@ RSpec.describe 'Gift links', type: :request do
 
   around do |example|
     previous = ENV['GIFT_CODES']
-    ENV['GIFT_CODES'] = 'Family2026, friends:2, Forever:lifetime, crew:lifetime:1'
+    ENV['GIFT_CODES'] = 'Family2026, friends:2, Forever:lifetime, crew:lifetime:1, pals:3months:300'
     example.run
   ensure
     ENV['GIFT_CODES'] = previous
@@ -36,7 +36,7 @@ RSpec.describe 'Gift links', type: :request do
       get gift_path('family2026')
 
       expect(response.body).to include(%(<meta content="You&#39;ve been given a year of Dabble Me PRO" property="og:title">))
-      expect(response.body).to include('A free year of Dabble Me PRO, a $40 value. No card needed.')
+      expect(response.body).to include('Dabble Me PRO, free for a year, a $40 value. No card needed.')
       expect(response.body).to include('/og/dabble-og-gift-3.jpg" property="og:image"')
     end
 
@@ -79,6 +79,7 @@ RSpec.describe 'Gift links', type: :request do
       expect(user.gift_expires_at).to be_within(1.minute).of(1.year.from_now)
       expect(user.gift_redemption.code).to eq('family2026')
       expect(user.payments).to be_empty
+      expect(user.frequency).to eq(User::EMAIL_DAYS)
       expect(flash[:notice]).to include('Your gift of PRO runs until')
     end
 
@@ -164,6 +165,55 @@ RSpec.describe 'Gift links', type: :request do
       expect(Gift.all.map { |g| [g.code, g.limit, g.lifetime?] }).to eq(
         [['year', 5, false], ['life', nil, true], ['capped', 10, true], ['flipped', 10, true]]
       )
+    end
+  end
+
+  describe 'a code for some months' do
+    it 'reads the months, alone or with a cap in either order, and skips a length it does not know' do
+      ENV['GIFT_CODES'] = 'one:1month, three:3months:300, flipped:300:3Months, year:12months, ' \
+                          'long:13months, zero:0months, both:3months:lifetime, twice:3months:6months, typo:3month5'
+
+      expect(Gift.all.map { |g| [g.code, g.limit, g.months, g.name, g.value] }).to eq(
+        [['one', nil, 1, 'one month of PRO', '$4'], ['three', 300, 3, 'three months of PRO', '$12'],
+         ['flipped', 300, 3, 'three months of PRO', '$12'], ['year', nil, 12, 'a year of PRO', '$40']]
+      )
+    end
+
+    it 'says how long it lasts on the page and in the link preview' do
+      get gift_path('pals')
+
+      expect(response.body).to include("You've been given three months of PRO</h1>", 'a $12 value', 'After three months your account moves to the free plan',
+                                       'Claim my three months of PRO', 'You&#39;ve been given three months of Dabble Me PRO',
+                                       '/og/dabble-og-gift-three-months.jpg" property="og:image"')
+      expect(response.body).not_to include('a year of PRO')
+    end
+
+    it 'gives a new account three months of PRO with an email every day' do
+      sign_up('pal@example.com', gift_code: 'pals')
+
+      user = User.find_by(email: 'pal@example.com')
+      expect(user.plan).to eq(Gift::PLAN)
+      expect(user.gift_expires_at).to be_within(1.minute).of(3.months.from_now)
+      expect(user.frequency).to eq(User::EMAIL_DAYS)
+    end
+
+    it 'gives an existing Free account the same three months, keeping its own email days' do
+      user = FactoryBot.create(:user, frequency: ['Sun'], previous_frequency: %w[Mon Thu])
+      sign_in user
+
+      get gift_path('pals')
+      expect(response.body).to include('This adds the three months of PRO to', 'Add my three months of PRO')
+
+      post redeem_gift_path('pals')
+      expect(flash[:notice]).to end_with('Choose your email days below.')
+      expect(user.reload.gift_expires_at).to be_within(1.minute).of(3.months.from_now)
+      expect(user.frequency).to eq(%w[Mon Thu])
+    end
+
+    it 'has a link preview picture in the repository for each length that names one' do
+      %w[dabble-og-gift-three-months.jpg dabble-og-gift-3.jpg].each do |name|
+        expect(Rails.public_path.join('og', name)).to exist
+      end
     end
   end
 
@@ -259,7 +309,7 @@ RSpec.describe 'Gift links', type: :request do
 
       post redeem_gift_path('forever')
       expect(response).to redirect_to(edit_user_registration_path)
-      expect(flash[:notice]).to eq('Enjoy! Your gift of PRO is yours for life.')
+      expect(flash[:notice]).to eq('Enjoy! Your gift of PRO is yours for life. Choose your email days below.')
       expect(user.reload.plan).to eq(Gift::LIFETIME_PLAN)
       expect(user.gift_redemption.reload).to have_attributes(code: 'forever', expires_at: nil)
       expect(GiftRedemption.where(user: user).count).to eq(1)
@@ -307,7 +357,63 @@ RSpec.describe 'Gift links', type: :request do
     end
   end
 
-  describe 'when the year is up' do
+  describe 'a week before it ends' do
+    def gifted(expires_at:, **attrs)
+      FactoryBot.create(:user, plan: Gift::PLAN, **attrs).tap do |user|
+        GiftRedemption.create!(user: user, code: 'pals', expires_at: expires_at)
+      end
+    end
+
+    def reminders
+      ActionMailer::Base.deliveries.select { |mail| mail.subject.start_with?('Your gift of Dabble Me PRO ends') }
+    end
+
+    before { ActionMailer::Base.deliveries.clear }
+
+    it 'emails once, with how much they have written' do
+      due = gifted(expires_at: 6.days.from_now)
+      2.times { |n| FactoryBot.create(:entry, user: due, date: n.days.ago) }
+      later = gifted(expires_at: 8.days.from_now)
+
+      2.times { UserDowngradeExpiredWorker.new.perform }
+
+      expect(reminders.map(&:to)).to eq([[due.email]])
+      expect(reminders.first.text_part.body.to_s).to include("You've written 2 entries", "ends on #{due.gift_expires_on}", 'https://test/subscribe')
+      expect(due.gift_redemption.reload.reminded_at).to be_present
+      expect(due.reload.plan).to eq(Gift::PLAN)
+      expect(later.gift_redemption.reload.reminded_at).to be_nil
+    end
+
+    it 'says nothing about entries to someone who has written none' do
+      gifted(expires_at: 6.days.from_now)
+      UserDowngradeExpiredWorker.new.perform
+      expect(reminders.first.text_part.body.to_s).not_to include('written')
+    end
+
+    it 'leaves out lifetime gifts, people who subscribed and accounts being deleted' do
+      life = FactoryBot.create(:user, plan: Gift::LIFETIME_PLAN)
+      GiftRedemption.create!(user: life, code: 'forever', expires_at: nil)
+      gifted(expires_at: 6.days.from_now).update!(plan: 'PRO Yearly PayHere')
+      gifted(expires_at: 6.days.from_now, deleted_at: Time.current)
+
+      UserDowngradeExpiredWorker.new.perform
+
+      expect(reminders).to be_empty
+    end
+
+    it "tries again on the next run when the email couldn't be sent" do
+      user = gifted(expires_at: 6.days.from_now)
+      allow(UserMailer).to receive(:gift_ending).and_raise(Net::ReadTimeout)
+      UserDowngradeExpiredWorker.new.perform
+      expect(user.gift_redemption.reload.reminded_at).to be_nil
+
+      allow(UserMailer).to receive(:gift_ending).and_call_original
+      UserDowngradeExpiredWorker.new.perform
+      expect(reminders.size).to eq(1)
+    end
+  end
+
+  describe 'when the gift is over' do
     it 'moves the account back to Free, leaving gifts still running and paid plans alone' do
       lapsed = FactoryBot.create(:user, plan: Gift::PLAN)
       GiftRedemption.create!(user: lapsed, code: 'family2026', expires_at: 1.hour.ago)
@@ -321,7 +427,7 @@ RSpec.describe 'Gift links', type: :request do
       UserDowngradeExpiredWorker.new.perform
 
       expect(lapsed.reload.plan).to eq('Free')
-      expect(ActionMailer::Base.deliveries.map(&:subject)).to include('Your gift year of Dabble Me PRO has ended')
+      expect(ActionMailer::Base.deliveries.map(&:subject)).to include('Your gift of Dabble Me PRO has ended')
       expect(running.reload.plan).to eq(Gift::PLAN)
       expect(subscribed.reload.plan).to eq('PRO Yearly PayHere')
     end

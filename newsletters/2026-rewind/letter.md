@@ -5,8 +5,8 @@ subject:
   rewind_free: Your 2026 Rewind is waiting
   whats_new_free: What's new in Dabble Me
 preview:
-  rewind: Plus an iPhone app, AI assistance, and a new look.
-  whats_new: An iPhone app, AI assistance, and a new look.
+  rewind: Plus a gift for a friend, an iPhone app, and AI assistance.
+  whats_new: A gift for a friend, an iPhone app, and AI assistance.
   rewind_free: Plus an iPhone app, AI assistance, and a new look.
   whats_new_free: An iPhone app, AI assistance, and a new look.
 ---
@@ -31,6 +31,16 @@ Dabble Me turned twelve this year, and it changed more in 2026 than in the previ
 See it for yourself: **[write a line about today]({{write_url}})**. One sentence counts.
 
 {{/whats_new,whats_new_free}}
+{{#rewind,whats_new}}
+## 🎁 Give someone {{gift_name}}
+
+Think of one person who'd be glad, years from now, that they wrote 2027 down. A new parent, maybe, or a friend starting over somewhere new.
+
+Send them this link, and it's on me: **[{{gift_url}}]({{gift_url}})**
+
+They don't need a card, and it works for a free account they already have. There's a limited number, first come, first served.
+
+{{/rewind,whats_new}}
 ## 📱 iPhone app
 
 Dabble Me now has an app for iPhone and iPad, free on the App Store. **[Get the app](https://apps.apple.com/app/id6832151292)**
@@ -68,6 +78,8 @@ PRO is $4 a month or $40 a year. It lets you choose which days your emails arriv
 ## Thank you
 
 Dabble Me has no investors and no ads. It exists because of its paying users, which is why I work to keep it secure and running for all of us who still want a place to remember our days.
+
+If you've enjoyed using Dabble Me and think your followers might too, I'd love for you to share it: [dabble.me](https://dabble.me/?ref=rewind). A single post once brought in five months' worth of sign-ups.
 
 If something is broken, confusing, or missing, reply to this email. It comes straight to me.
 

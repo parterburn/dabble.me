@@ -78,7 +78,7 @@ module StripeLifetime
 
     # Takes back the Lifetime a returned payment bought; returns whether it did. The account goes
     # to whatever else it still has (an App Store purchase, a Stripe subscription Lifetime had set
-    # to end, a gifted year), else Free. Its Payment drops to $0, so it counts neither as revenue
+    # to end, a gift), else Free. Its Payment drops to $0, so it counts neither as revenue
     # nor, in UserDowngradeExpiredWorker, as a recent payment for that older subscription. Call
     # inside the account's lock.
     def revoke(user, session)
