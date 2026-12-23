@@ -1,7 +1,7 @@
 require 'webauthn'
 
-# Confirms a passkey for the account that is already signed in. Admin
-# sessions need this every AdminAccess::PASSKEY_FRESHNESS (see
+# Confirms a passkey for the account that is already signed in. The admin
+# pages need this every AdminAccess::PASSKEY_FRESHNESS (see
 # ApplicationController#require_admin_passkey). Only the signed-in user's
 # own passkeys are accepted.
 class Passkeys::VerificationsController < ApplicationController
@@ -14,6 +14,9 @@ class Passkeys::VerificationsController < ApplicationController
 
   def new
     return redirect_to(security_path) unless current_user.webauthn_credentials.exists?
+
+    # Account Security's Add Passkey, which needs the check first.
+    AdminAccess.remember_return_to!(session, security_path(anchor: "passkeys")) if params[:adding] == "passkey"
   end
 
   def options
