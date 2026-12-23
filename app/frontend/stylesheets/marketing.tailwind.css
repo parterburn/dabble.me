@@ -152,8 +152,8 @@
     --slab-icon: url("/icons/slab/arrows-rotate.svg");
   }
 
-  .slab-icon--calendar {
-    --slab-icon: url("/icons/slab/calendar.svg");
+  .slab-icon--plus {
+    --slab-icon: url("/icons/slab/plus.svg");
   }
 
   .slab-icon--clipboard {

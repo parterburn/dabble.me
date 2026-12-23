@@ -238,7 +238,7 @@ module ApplicationHelper
       },
       {
         q: "How do I write entries?",
-        a: "However feels easiest that day. Open the <a href='#{routes.journal_app_path}' class='#{link}'>iPhone &amp; iPad app</a> (or tap a Lock Screen widget), or reply to a prompt email from any device. With PRO, you can also write on the web, or talk out an entry through <a href='#{routes.mcp_server_docs_path}' class='#{link}'>Claude or ChatGPT</a>."
+        a: "However feels easiest that day. Open the <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>iPhone &amp; iPad app</a> (or tap a Lock Screen widget), or reply to a prompt email from any device. With PRO, you can also write on the web, or talk out an entry through <a href='#{routes.mcp_server_docs_path}' class='#{link}'>Claude or ChatGPT</a>."
       },
       {
         q: "Is this really free?",
