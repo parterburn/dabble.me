@@ -215,6 +215,10 @@ describe 'Pages' do
     expect(shots.first[:fetchpriority]).to eq 'high'
     expect(shots.first[:loading]).to be_blank
     expect(shots.drop(1).map { |img| img[:loading] }).to all(eq 'lazy')
+    # Visitors in dark mode get a dark twin of each, but the Lock Screen, which is dark already.
+    dark = page.all("main picture source[media='(prefers-color-scheme: dark)']", visible: :all)
+    expect(dark.map { |source| source[:srcset] }).to all(match(/-dark/))
+    expect(dark.size).to eq 8
     expect(page.find('main').text.split.size).to be >= 600
     expect(page.html).to include('"@type":"MobileApplication"', '"@type":"FAQPage"')
   end

@@ -4,7 +4,8 @@
 <% content_for :keywords, "journal app,journal app for iPhone,private journal app,diary app iPhone,daily journal app,iPad journal app,photo journal app,Dabble Me iOS" %>
 
 <%
-# What each screen is for, beside a picture of it (the App Store's screenshots, from a demo journal).
+# What each screen is for, beside a picture of it (simulator screenshots of a demo journal). Each has a
+# dark twin, named the same with -dark, for visitors in dark mode.
 screens = [
   {
     image: "ios-app/today.webp", title: "Today",
@@ -22,7 +23,7 @@ screens = [
     image: "ios-app/journal.webp", title: "Journal",
     heading: "Your whole journal, one scroll",
     text: "Every entry in order with its photo, grouped by month. Drag the side of the screen to move through years in a second, or jump straight to a day from a calendar that marks the days you wrote.",
-    alt: "The Journal timeline in the Dabble Me app, listing entries by date under November 2026 with a photo of Yosemite"
+    alt: "The Journal timeline in the Dabble Me app, listing entries by date under December 2026 with a photo of Yosemite"
   },
   {
     image: "ios-app/entry.webp", title: "Read",
@@ -46,7 +47,7 @@ screens = [
     image: "ios-app/search.webp", title: "Search",
     heading: "Find the day you're thinking of",
     text: "Search for a word, a phrase or a #hashtag and get every entry that mentions it, newest first.",
-    alt: "Search results in the Dabble Me app for the hashtag hiking, showing two matching entries"
+    alt: "Search results in the Dabble Me app for the hashtag hiking, showing the newest of three matching entries with its photo"
   },
   {
     image: "ios-app/widget-home.webp", title: "Home Screen widgets",
@@ -55,8 +56,8 @@ screens = [
     alt: "An iPhone Home Screen with three Dabble Me widgets: a writing prompt, a year-old entry over its photo of a canal, and a small one with today's date"
   },
   {
-    # Only the top of the Lock Screen: the rest is wallpaper.
-    image: "ios-app/widget-lock.webp", title: "Lock Screen widgets", height: 360,
+    # Only the top of the Lock Screen: the rest is wallpaper. (It's dark whatever the visitor's theme.)
+    image: "ios-app/widget-lock.webp", title: "Lock Screen widgets", cropped: true,
     heading: "A quiet nudge under the clock",
     text: "Today's date and whether you've written yet, or a small round count of your entries this year. Your writing never shows on these, so they're safe to leave out in the open.",
     alt: "An iPhone Lock Screen with two Dabble Me widgets under the clock: one with the date and New entry, and one counting 19 entries this year"
@@ -148,8 +149,7 @@ structured_data = [
       </div>
       <%# The page's main picture: loaded first, with its size given so nothing shifts. %>
       <div class="flex justify-center">
-        <%= image_tag screens.first[:image], alt: screens.first[:alt], width: 330, height: 718, fetchpriority: "high",
-                      class: "w-64 sm:w-72 h-auto rounded-[2rem] border border-subtle shadow-xl" %>
+        <%= render "welcome/iphone", screen: screens.first, size: "w-64 sm:w-72", main: true %>
       </div>
     </header>
 
@@ -163,8 +163,7 @@ structured_data = [
         <% screens.drop(1).each_with_index do |screen, index| %>
           <div class="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
             <div class="flex justify-center <%= index.odd? ? 'md:order-2' : '' %>">
-              <%= image_tag screen[:image], alt: screen[:alt], width: 330, height: screen.fetch(:height, 718), loading: "lazy",
-                            class: "w-60 sm:w-64 h-auto rounded-[2rem] border border-subtle shadow-lg" %>
+              <%= render "welcome/iphone", screen: screen, size: "w-60 sm:w-64" %>
             </div>
             <div>
               <p class="text-sm font-semibold tracking-wide text-accent uppercase"><%= screen[:title] %></p>
