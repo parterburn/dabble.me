@@ -16,9 +16,9 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 | Age rating | 4+ (no objectionable content; entries are private and never shared with other users) |
 | Copyright | 2026 Dabble Dev LLC |
 
-## Version 1.2
+## Version 1.3
 
-1.0 was submitted and never released. The copy below describes build 92.
+1.2 (build 175) is the first version released, in December 2026. The copy below describes 1.3, the first with PRO Lifetime, the Share Sheet and Siri.
 
 **Promotional text (170)**
 
@@ -33,13 +33,15 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > REWIND
 > • On This Day: what you wrote on today's date in past years, waiting for you on the Today screen
 > • Nothing from this date? Another past entry comes back instead
-> • Your year in review, from November to January: your biggest month, the people and places you wrote about most, your photos, your songs, and a line of the year in your own words
+> • Your year in review: your biggest month, the people and places you wrote about most, your photos and songs, and how the year went
 > • Shake your phone, or keep pulling at the bottom of Today, for a random memory you'd forgotten
 >
 > A FEW LINES A DAY
 > • Bold, italic and underline, lists that start as you type "- " or "1.", and links (paste a web address and it's a link)
 > • Add up to 8 photos. Several become a collage automatically
-> • Your own template: the headings or questions you answer each day
+> • Your own templates: the headings or questions you like to answer, or one from the library
+> • Send a photo, a song or a web page to today's entry from the Share Sheet
+> • "Hey Siri, add to my Dabble Me journal"
 > • Stuck? See a prompt and what was on your calendar that day, and tap one to write about it
 > • Your #hashtags finish as you type, and Auto Tag tags words you've already written
 > • Edit entries later: the words, the photos, even the date
@@ -47,7 +49,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 >
 > A NUDGE WHEN YOU WANT ONE
 > • One notification a day, at the time and on the days you choose, skipped once you've written. It can bring a past entry with it, photo and all
-> • Home Screen and Lock Screen widgets with today's date, a way straight into writing, and today's prompt or a past entry: your choice, with a live preview
+> • Home Screen and Lock Screen widgets with today's date and today's prompt or a past entry: your choice
 > • A New Entry button for Control Center, the Lock Screen or the Action button
 >
 > YOUR WHOLE JOURNAL, ONE SCROLL AWAY
@@ -55,13 +57,12 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > • Photos: every day you captured, in one grid
 > • Songs: the ones you saved with your entries, ready to play, and a player under any entry that has one
 > • Stats, a year at a time: your writing days at a glance, your entries by month, and your most-used hashtags
-> • Search every word you've ever written, or tap your #hashtags
+> • Search every word you've ever written, by date or by #hashtag
 > • Give a #hashtag a date (a birthday, an anniversary) and see how old your kids were, or how long it had been, in every entry
 > • Share an entry's words and photo, or send it to Accessibility Reader to hear it
-> • Photos full screen with pinch to zoom; save them, or share one as a card that says how long ago it was
 >
 > APPLE INTELLIGENCE, ON YOUR DEVICE
-> On supported iPhones and iPads, Dabble Me responds to an entry with a warm, thoughtful reflection and a question to keep you writing (just pull down on it), then lets you answer and talk it through; the conversation is never saved, unless you add what you said to the entry. It also suggests which of your hashtags fit as you write, writes each day's prompt from your recent days, and adds a few lines of its own to your year in review. It all runs on your device; your journal isn't sent anywhere for it.
+> On supported iPhones and iPads, Dabble Me responds to an entry with a warm, thoughtful reflection and a question to keep you writing (just pull down on it), then lets you answer and talk it through; the conversation is never saved, unless you add what you said to the entry. It also suggests which of your hashtags fit as you write, writes each day's prompt from your recent days, reads a search like "camping trips in 2019", and adds a few lines of its own to your year in review. It all runs on your device; your journal isn't sent anywhere for it.
 >
 > ASK AI ABOUT YOUR JOURNAL
 > Connect Claude or ChatGPT to your journal and ask things like "What made me happiest this year?" or "When did I last go camping?" You approve access, and you can remove it any time.
@@ -86,20 +87,20 @@ The description must end with those two links: App Review requires a working Ter
 diary,memories,on this day,rewind,reflection,gratitude,photo,writing,prompts,email,ai,one,line,year
 ```
 
-**What's New (4,000)**: a first version doesn't show one, so leave it blank if nothing has been released yet. If an earlier version is live, use the lines below. For the version that first sells PRO in the app (build 116 or later), put this line first:
+**What's New (4,000)**: what changed since 1.2 (build 175). In the App Store build Siri answers only to its set phrases (free-form Siri AI requests are a Developer Preview that Apple turns on for internal TestFlight only), so don't promise more than the phrases.
 
-> • Get Dabble Me PRO right in the app, monthly or yearly, with a free trial for new subscribers
-
-> • Your own entry template, for the headings or questions you answer each day
-> • Writing ideas while you write: a prompt, and what was on your calendar that day
-> • Auto Tag: the words you've written become the hashtags you already use
-> • Share an entry's words and photo, or send it to Accessibility Reader to hear it
-> • A New Entry button for Control Center, the Lock Screen and the Action button
-> • Hashtags finish as you type them, in the capitals you typed
-> • Select words and Bold, Italic, Underline and Link are right there; Bold is always a tap away
-> • Touch and hold an entry, or swipe it, to see how long ago it was
-> • A calmer editor, with text the same size as when you read it back
-> • Entry text sizes closer together, with the default in the middle
+> Your 2026 Rewind is ready. Look for it on Today until January 10, or open any year from Stats.
+>
+> • Share Sheet: send a photo, a song or a web page to today's entry from Photos, Spotify, Safari and more
+> • Siri: say "Hey Siri, add to my Dabble Me journal" or "Hey Siri, search Dabble Me"
+> • Search by date, or ask in your own words, like "camping trips in 2019" (asking needs Apple Intelligence)
+> • Several entry templates, with a library to start from
+> • Entries, Photos, Songs and Stats are now one tap apart in your journal
+> • Songs play right from an entry; touch and hold one to open it in Spotify
+> • Places, songs and podcasts from Journaling Suggestions now come with links
+> • Starting a new entry on a day you've already written opens that day's entry
+> • More room to write on iPad
+> • PRO Lifetime: pay once and keep Dabble Me PRO, with no subscription
 
 | Field | Value |
 |---|---|
@@ -150,22 +151,19 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 ## App Review information
 
 - **Sign-in required:** yes. The production demo account (`demo@dabble.ex`) is on the **Free** plan, so the reviewer can buy PRO with it in the sandbox. It has a few entries with photos and hashtags, and a password (no 2FA) so the reviewer can sign in with "Use Password Instead". It must have no real journal content, since it appears in the demo video. Put the demo email and password in App Review Information's username and password fields too; reviewers read those first.
-- **Demo video:** record it on a physical iPhone with the TestFlight build (TestFlight purchases are sandbox). A simulator recording buys against the local `.storekit` file, so the server never verifies the purchase. Show, in one take: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, then a new account (sign-up by code), Restore Purchases (before buying: the button goes once the account is PRO), buying PRO Monthly, PRO unlocking, and Settings → Account → Delete Account. One clean take only: afterwards that Apple Account's subscription belongs to the deleted account.
-- **Notes for the reviewer** (the six answers App Review asked for under guideline 2.1, led by what changed for a resubmission; fill in the bracketed lines):
+- **Demo video:** made for 1.2's review; an update doesn't need a new one unless App Review asks. If it does, record it on a physical iPhone with the TestFlight build (TestFlight purchases are sandbox). A simulator recording buys against the local `.storekit` file, so the server never verifies the purchase. Show, in one take: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, then a new account (sign-up by code), Restore Purchases (before buying: the button goes once the account is PRO), buying PRO Monthly, PRO unlocking, and Settings → Account → Delete Account. One clean take only: afterwards that Apple Account's subscription belongs to the deleted account.
+- **Notes for the reviewer** (the answers App Review asked for under guideline 2.1, led by what's new in this version):
 
-> RESUBMISSION: WHAT CHANGED
-> - Terms of Use (3.1.2): every localization's App Store description now ends with working links to our Terms of Use (EULA), https://dabble.me/terms, and Privacy Policy, https://dabble.me/privacy. The Terms cover App Store subscriptions (billing, auto-renewal, cancelling in Settings, refunds through Apple). Both links are also on the Plan screen in the app.
-> - Subscription details (3.1.2(c)): Settings > Plan now lists what Dabble Me PRO includes (search, On This Day, Stats and the year in review, photos, editing and links, the daily email on chosen days, AI assistant connections) above the plans. Each plan shows its title, price, and length ("PRO Yearly: 2 weeks free, then $39.99 a year, 1-year subscription, renews automatically"), and the full auto-renewal terms show under them, no longer cut off on iPad.
-> - China (5): we have removed China mainland from this app's availability.
+> NEW IN VERSION 1.3
+> - New in-app purchase: PRO Lifetime (me.dabble.ios.pro.lifetime), a one-time non-consumable, submitted with this version. It is in Settings > Plan on a Free account, beside PRO Yearly and PRO Monthly.
+> - Share extension: adds a photo, link or song to today's entry. Open the app and sign in once first, then share from Photos or Safari and pick Dabble Me.
+> - Siri and Shortcuts: "Add to my Dabble Me journal" and "Search Dabble Me" (search needs PRO). Entries are not indexed in Spotlight.
 >
-> 1. SCREEN RECORDING
-> One video is attached to this submission ([length]), recorded on an iPhone [model], iOS [version], version 1.2 ([N]). It shows, in order:
-> - 0:00 Sign-in: signing in to the demo account with its password.
-> - 0:40 Subscription: creating a new account, viewing the plans, buying PRO in the sandbox, and PRO features unlocking.
-> - 1:25 Account deletion: deleting that new account in the app, from Settings > Account > Delete Account.
+> 1. SIGN-IN
+> Sign-in and account deletion work as they did in version 1.2; the steps are under 3.
 >
 > 2. PURPOSE AND AUDIENCE
-> Dabble Me is a private daily journal for adults. It asks "How was your day?" once a day, by notification or email, and shows past entries back (On This Day). There is no social feed; each person sees only their own journal. The app is free to download; Dabble Me PRO is an auto-renewable subscription sold in the app with Apple's In-App Purchase.
+> Dabble Me is a private daily journal for adults. It asks "How was your day?" once a day, by notification or email, and shows past entries back (On This Day). There is no social feed; each person sees only their own journal. The app is free to download; Dabble Me PRO is sold in the app with Apple's In-App Purchase, as an auto-renewable subscription or a one-time Lifetime purchase.
 >
 > 3. ACCESS
 > Demo account (Free plan, no two-factor): demo@dabble.ex, password in Sign-In Information.
@@ -177,15 +175,15 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > PAID FEATURES
 > Dabble Me PRO: PRO Monthly (me.dabble.ios.pro.monthly) and PRO Yearly (me.dabble.ios.pro.yearly), one subscription group, each with a 2-week free trial for new subscribers; and PRO Lifetime (me.dabble.ios.pro.lifetime), a one-time non-consumable purchase that never renews.
 > The demo account is on the Free plan, so you can buy PRO with it in the sandbox:
-> - Settings > Plan, or tap Search or Journal > Stats. Both plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
+> - Settings > Plan, or tap Search or Journal > Stats. All three plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
 > - After the purchase, Settings > Plan shows PRO, and Search and Stats open.
 > - Purchases are verified on our server with the App Store Server API before PRO turns on.
-> - Accounts that subscribed on our website before keep PRO in the app; new subscriptions in the app are In-App Purchase only.
+> - Accounts that subscribed on our website before keep PRO in the app; purchases in the app are In-App Purchase only.
 >
 > 4. EXTERNAL SERVICES
 > - dabble.me: our server, for accounts, sign-in (emailed code, password or passkey, over HTTPS) and journal storage.
 > - Amazon S3 and CloudFront: photo storage. Mailgun: sign-in codes and the daily email.
-> - Stripe: subscriptions on the website only, never in the app.
+> - Stripe: purchases on the website only, never in the app.
 > - Spotify: songs on an entry play in Spotify's embedded player.
 > - Apple Intelligence: reflections, prompts and hashtag suggestions run on the device. No journal text goes to any AI service.
 > No analytics, advertising or tracking SDKs.
@@ -209,8 +207,8 @@ In `ios/AppStore/Screenshots/` (`iPhone 6.3in`, `iPad 13in`, and the header and 
 5. Writing an entry: the keyboard up, with its photos and the editor bar
 6. Writing ideas: a prompt over the day's calendar events (the lightbulb button)
 7. Journal > Photos
-8. Journal > Stats (the 2026 Rewind card shows in its season, November to January)
-9. Search: your hashtags this year
+8. Journal > Stats
+9. Journal > Songs
 10. Search results for #hiking
 
 The calendar events in 6 are made up (`-DabbleDebugCalendar YES`), like the rest of the demo account.
