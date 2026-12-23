@@ -165,6 +165,15 @@ RSpec.describe UserMailer do
       expect(email.subject).to include("Passkey added")
       expect(email.body.encoded).to include("Work laptop")
     end
+
+    it "signs off with the support address and a link to the site" do
+      email = described_class.passkey_added(user, "Work laptop")
+      support = "hello@#{ENV['MAIN_DOMAIN']}"
+
+      expect(email.html_part.body.decoded).to include(%(href="mailto:#{support}"), 'href="http://localhost/"')
+      expect(email.text_part.body.decoded).to include("Dabble Me\n#{support}\nhttp://localhost/")
+      expect(email.body.encoded).not_to include("Thanks,")
+    end
   end
 
   describe "#oauth_app_connected" do

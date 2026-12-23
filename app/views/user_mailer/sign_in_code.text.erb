@@ -6,5 +6,4 @@ Enter it where you asked for it. It works once, for the next <%= EmailCode::LIFE
 
 If you didn't ask for this, you can ignore this email. Nobody can <%= @new_account ? "make an account with this address" : "get into your account" %> without the code.
 
-Thanks,
-Dabble Me
+<%= render "shared/email_sign_off" %>
