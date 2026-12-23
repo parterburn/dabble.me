@@ -3,12 +3,8 @@
 require "rails_helper"
 
 # Covers the Rack-level middleware in config/application.rb: the bad-request
-# guard (malformed bodies/params become a 400, not a 500) and rack-affiliates.
+# guard (malformed bodies/params become a 400, not a 500).
 RSpec.describe "Rack middleware", type: :request do
-  def set_cookie_header
-    Array(response.headers["set-cookie"]).join("\n")
-  end
-
   describe "bad request guard" do
     it "returns 400 for a truncated multipart body" do
       post "/", params: "--abc123\r\ncontent-disposition: form-data; name=\"x\"\r\n\r\nval",
@@ -30,23 +26,6 @@ RSpec.describe "Rack middleware", type: :request do
 
       expect(response).to have_http_status(:bad_request)
       expect(response.media_type).to eq("text/plain")
-    end
-  end
-
-  describe "rack-affiliates" do
-    it "stores the ?ref= tag in a cookie" do
-      get "/?ref=friend"
-
-      expect(set_cookie_header).to match(/^aff_tag=friend;/)
-    end
-
-    it "records the referrer on sign-up" do
-      password = "correct-horse-battery"
-      post "#{user_registration_path}?ref=friend", params: {
-        user: { email: "ref-#{SecureRandom.hex(4)}@example.com", password: password, password_confirmation: password }
-      }
-
-      expect(User.order(:id).last.referrer).to eq("friend")
     end
   end
 end

@@ -124,6 +124,14 @@ Log in and Sign up ask only for an email (web: `EmailCodesController`; app: `Api
 - An account made this way has no password (`User#has_password?`). Wherever the password is asked for (Account Security, the delete page, adding a passkey, the app's Delete Account and Add a Passkey) it gets "Email me a code" instead: an `EmailCode` with purpose `confirm`, tied to the account. On the web delete-account page (`/settings/delete-account`), accounts *with* a password can also confirm deletion with a passkey or an emailed `confirm` code. Setting a password later works as usual, and so does Forgot password.
 - Accounts with a password keep it. Nothing forces anyone off passwords.
 
+### Where sign-ups come from
+
+`SignUpSource` records it for web sign-ups, on our own server with no script. A signed-out visitor's first page sets an encrypted first-party cookie (30 days) with the source (`?ref=`, else `utm_source`, else the referring site), the `utm_campaign` and the landing page's route; the new account takes them as `users.referrer`, `signup_campaign` and `signup_landing_page`. The first named source wins, and `direct` means the browser named none. Admin Stats groups accounts by `SignUpSource::CHANNEL_SQL`.
+
+- Tag links you post with `?ref=name` (`https://dabble.me/?ref=producthunt`); a new name needs no code. Add a site's hosts to `SignUpSource::NAMES` when it shows up under several.
+- Any new way to make an account on the web should call `SignUpSource.set`. App sign-ups have no source, because the App Store doesn't pass one on.
+- Never store the full referring address or our own full path: they can hold search words and tokens. The privacy policy describes what is kept, so change it along with this.
+
 ### Exports
 
 The Export page is `/entries/export` (`ExportsController#new`, linked from the account menu); with `.md` it streams the journal as Markdown on the spot (`ExportMarkdown`). Its form posts back to the same path (`#create`): `download=markdown` streams the Markdown, anything else starts an `Export`, for everything or for one year or search. `ExportEntriesJob` builds a ZIP with `ExportArchive` (`journal.html` from `ExportHtml`, `journal.md`, `entries.json`, `images/`), `ExportStore` uploads it privately, and `UserMailer.export_ready` emails a link. Asking for the same thing again within `Export::LIMIT_PERIOD` (12 hours) downloads the last export; `exports.scope` says what an export holds (`all`, `year:2021`, or `search:` with a keyed digest). The search words are kept in `exports.search_term`, encrypted, only to name the file and title its documents. A person can start `Export::HOURLY_LIMIT` (10) exports an hour.

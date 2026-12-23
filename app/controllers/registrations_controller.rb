@@ -16,8 +16,6 @@ class RegistrationsController < Devise::RegistrationsController
   def create
     gift_redeemed = false
     super do
-      resource.referrer = request.env['affiliate.tag']
-      resource.save
       if resource.persisted? && resource.welcome_email_after_gift
         gift_redeemed = current_gift.redeem!(resource)
         UserMailer.welcome_email(resource).deliver_later
@@ -245,6 +243,7 @@ class RegistrationsController < Devise::RegistrationsController
   def build_resource(hash = {})
     super
     resource.signup_platform ||= 'web'
+    SignUpSource.set(resource, request, cookies)
     if current_gift
       resource.welcome_email_after_gift = true
     else
