@@ -211,6 +211,8 @@ In `ios/AppStore/Screenshots/` (`iPhone 6.3in`, `iPad 13in`, and the header and 
 9. Journal > Songs
 10. Search results for #hiking
 
+On the iPad and the open iPhone Duo, Today is split, and with nothing open its right half is blank. So their Today shot is one with the "Bruges!" memory open beside it: on the iPad that's what `ScreenshotTests` saves as `04-on-this-day`, saved here as `01-today` with the On This Day caption, and the iPad set has nine shots, with no 04. On the open Duo, take it by hand, and check 04: the test's scroll didn't take there on 2026-12-23, so that one was retaken by hand too.
+
 The calendar events in 6 are made up (`-DabbleDebugCalendar YES`), like the rest of the demo account.
 
 `bundle exec rails ios:demo_account` seeds that account locally, downloading its photos from Unsplash and storing them in the dev bucket (development serves them straight from S3: Cloudflare's resizing only takes the production bucket). It needs valid AWS credentials in `.env` to store them. It also replaces db:seed's Faker writing prompts with real ones, so Today's prompt reads like one. A different `AWS_ACCESS_KEY_ID` set in the shell wins over `.env`, so run it as `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY bundle exec rails ios:demo_account`; the last line it prints should say how many entries have photos.
