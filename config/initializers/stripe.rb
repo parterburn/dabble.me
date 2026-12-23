@@ -171,7 +171,7 @@ StripeEvent.configure do |events|
     if stripe_customer_id.present?
       user = User.where(stripe_id: stripe_customer_id).first
       # Over, whatever the reason: there's nothing left to pay for.
-      FailedPayment.clear!(user) if user.present?
+      FailedPayment.ended!(user, subscription) if user.present?
       if user.present? && !user.has_active_stripe_subscription?
         if subscription.cancellation_details&.reason == "payment_failed"
           # Under the account's lock (as Lifetime is granted), so a Lifetime purchase committed

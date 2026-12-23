@@ -53,6 +53,16 @@ module FailedPayment
     user.with_lock { clear!(user) if user.payment_failed_invoice_id == invoice.id }
   end
 
+  # The subscription is over. Its last invoice's ID stays, with no failure time, so a failure of
+  # it that Stripe delivers late isn't taken for a new one (see retrying?).
+  def ended!(user, subscription)
+    user.with_lock do
+      clear!(user)
+      invoice = subscription.try(:latest_invoice)
+      user.update_columns(payment_failed_invoice_id: invoice) if invoice.is_a?(String)
+    end
+  end
+
   def clear!(user)
     return if user.payment_failed_at.nil?
 
@@ -75,8 +85,10 @@ module FailedPayment
 
   # Only renewals: someone whose first payment fails is still on Stripe's checkout page. No next
   # try means Stripe is about to cancel, which sends its own email. An event that arrives late,
-  # after the invoice was paid, is ignored.
+  # after the invoice was paid or its subscription ended, is ignored.
   def retrying?(user, invoice)
+    return false if user.payment_failed_invoice_id == invoice.id && user.payment_failed_at.nil?
+
     subscriber?(user) && invoice.billing_reason == "subscription_cycle" && invoice.next_payment_attempt.present? &&
       invoice.hosted_invoice_url.present? && !user.payments.exists?(stripe_invoice_id: invoice.id)
   end
