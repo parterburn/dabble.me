@@ -82,6 +82,7 @@ RSpec.describe UserMailer do
 
       welcome_text(user).each do |body|
         expect(body).to include("Just reply to this email with your answer")
+        expect(body).to include("Have an iPhone or iPad?", ApplicationHelper::IOS_APP_STORE_URL, "sign in with #{user.email}")
         expect(body).not_to include("Open the Dabble Me app")
       end
     end
@@ -94,6 +95,7 @@ RSpec.describe UserMailer do
         expect(body).to include("Settings → Reminders")
         expect(body).to include("Prefer email? Reply to this one")
         expect(body).not_to include("Just reply to this email with your answer")
+        expect(body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
       end
       text = described_class.welcome_email(user).text_part.body.decoded
       expect(text).to match(/^4\. Turn on a daily reminder/)
