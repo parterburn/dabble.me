@@ -80,6 +80,10 @@ class SafeZipExtractor
       end
     end
     bytes
+  rescue Zip::EntrySizeError
+    # rubyzip 3.9 stops reading once an entry inflates past the size its header gives.
+    FileUtils.rm_f(dest)
+    raise LimitExceeded, "#{File.basename(entry.name)} is larger than the ZIP says it is"
   rescue StandardError
     FileUtils.rm_f(dest)
     raise
