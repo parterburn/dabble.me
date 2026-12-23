@@ -201,11 +201,11 @@ module ApplicationHelper
     Jekyll::Timeago.timeago(earlier_date, later_date, depth: 2, threshold: 0.05).gsub(" ago", "").gsub("in ", "").gsub("tomorrow", "1 day")
   end
 
-  # "Home to 9,400+ journals since 2014", rounded down so it's always true.
-  def journals_since_launch(count)
-    rounded = "#{number_with_delimiter(count.floor(-2))}+ " if count >= 100
+  # "Home to 473,000+ entries since 2014", rounded down so it's always true.
+  def entries_since_launch(count)
+    rounded = "#{number_with_delimiter(count.floor(-3))}+ " if count >= 1000
 
-    "Home to #{rounded}journals since #{LAUNCH_DATE.year}"
+    "Home to #{rounded}entries since #{LAUNCH_DATE.year}"
   end
 
   def format_number(number)

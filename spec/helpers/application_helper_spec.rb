@@ -10,10 +10,10 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
   end
 
-  describe "#journals_since_launch" do
-    it "rounds down to the hundred, and leaves out a number too small to show" do
-      expect(helper.journals_since_launch(9_499)).to eq("Home to 9,400+ journals since 2014")
-      expect(helper.journals_since_launch(99)).to eq("Home to journals since 2014")
+  describe "#entries_since_launch" do
+    it "rounds down to the thousand, and leaves out a number too small to show" do
+      expect(helper.entries_since_launch(473_999)).to eq("Home to 473,000+ entries since 2014")
+      expect(helper.entries_since_launch(999)).to eq("Home to entries since 2014")
     end
   end
 
