@@ -144,7 +144,7 @@ structured_data = [
         </div>
         <p class="mt-4 text-sm text-subtle">For iOS 18 or later. Already journaling by email or on the web? Sign in, and it's all there.</p>
         <% unless user_signed_in? %>
-          <p class="mt-1 text-sm text-subtle">No iPhone or iPad? <a href="<%= new_user_registration_path %>" class="underline hover:text-primary">Write on the web or by email instead</a>.</p>
+          <p class="mt-1 text-sm text-subtle">No iPhone or iPad? <a href="<%= new_user_registration_path %>" class="underline hover:text-primary">Write on the web or by email</a>.</p>
         <% end %>
       </div>
       <%# The page's main picture: loaded first, with its size given so nothing shifts. %>
