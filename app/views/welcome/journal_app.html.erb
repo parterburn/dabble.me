@@ -78,9 +78,8 @@ screens = [
     alt: "An iPhone Lock Screen with two Dabble Me widgets under the clock: one with the date and New entry, and one counting 19 entries this year"
   }
 ]
-# The app sells the two subscriptions; Lifetime is only on the web until the version with it is out.
-pro_purchase = "You can subscribe in the app or on dabble.me, and PRO works in both."
-pro_purchase += " Lifetime is sold on dabble.me." if StripeLifetime.available?
+# The app and the web sell the same plans: monthly, yearly and Lifetime.
+pro_purchase = "You can buy PRO in the app or on dabble.me, and it works in both."
 faq_items = [
   {
     question: "Is the Dabble Me app free?",
