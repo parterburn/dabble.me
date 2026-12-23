@@ -37,7 +37,7 @@ RSpec.describe JsonImporter do
   end
 
   it "explains files it can't read" do
-    expect { import("{nope") }.to raise_error(ArgumentError, "The file isn't valid JSON")
+    expect { import("{nope") }.to raise_error(ArgumentError, "The file isn't valid JSON") { |error| expect(error.cause).to be_nil }
     expect { import({ a: 1 }) }.to raise_error(ArgumentError, /isn't a list/)
   end
 end

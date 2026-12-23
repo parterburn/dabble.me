@@ -69,8 +69,8 @@ class DayOneImporter < JournalImporter
     grouped.each do |date, day_entries|
       import_day(date, day_entries, tmpdir)
     end
-  rescue JSON::ParserError => e
-    @errors << "#{File.basename(path)}: invalid JSON (#{e.message})"
+  rescue JSON::ParserError
+    @errors << "#{File.basename(path)}: invalid JSON"
   end
 
   def import_day(date, day_entries, tmpdir)

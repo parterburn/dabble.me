@@ -41,7 +41,8 @@ class JsonImporter < DatedEntriesImporter
   def parse_json(text)
     JSON.parse(text)
   rescue JSON::ParserError
-    raise ArgumentError, "The file isn't valid JSON"
+    # The parser's error quotes the journal, and a cause is reported to Sentry.
+    raise ArgumentError, "The file isn't valid JSON", cause: nil
   end
 
   def to_html(body)
