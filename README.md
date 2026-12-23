@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  Featured in <a href="https://www.nytimes.com/wirecutter/reviews/best-journaling-apps/">Wirecutter: The Best Journaling Apps</a> · Open source (AGPL-3.0) · No ads, no tracking, no social feed
+  Featured in Wirecutter · Open source (AGPL-3.0) · No ads, no tracking, no social feed
 </p>
 
 ---

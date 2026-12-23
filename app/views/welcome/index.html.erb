@@ -38,21 +38,41 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
         <div class="grid lg:grid-cols-2 gap-12 items-center">
           <!-- Hero Content -->
           <div class="text-center lg:text-left">
-            <!-- Wirecutter Badge - styled like Oatmeal with divider -->
-            <a href="https://www.nytimes.com/wirecutter/reviews/best-journaling-apps/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-4 py-1.5 text-sm mb-6 hover:bg-olive-950/30 transition-colors">
+            <!-- Wirecutter quote: no link, the article now redirects to a Day One review -->
+            <div class="inline-flex items-center gap-2 rounded-full bg-olive-950/20 px-3 py-1.5 text-xs lg:text-sm mb-6">
               <svg class="h-4 w-4 text-hero-accent" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" />
               </svg>
-              <span class="text-hero block leading-none">Wirecutter: The Best Journaling Apps</span>
-            </a>
+              <span class="text-hero block leading-none">Wirecutter: "can aid you in building a journaling habit"</span>
+            </div>
 
             <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight text-hero">
               Your life, written down and remembered.
             </h1>
             
             <p class="mt-6 text-lg text-hero-muted max-w-xl mx-auto lg:mx-0">
-              A private timeline of your life. Simple to start, easy to keep going: write a few lines your way, add some photos, and Rewind past days back to you.
+              A private timeline of your life. Simple to start, easy to keep going.
             </p>
+
+            <!-- Quick value props -->
+            <div class="mt-6 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-hero-muted">
+              <div class="flex items-center gap-2">
+                <svg class="h-5 w-5 text-hero-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                </svg>
+                <div>Write a few lines a day</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="h-5 w-5 text-hero-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+                <div>Add up to <%= CollageGenerator::MAX_IMAGES %> photos</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="slab-icon slab-icon--backward h-5 w-5 text-hero-accent shrink-0" aria-hidden="true"></span>
+                <div>Rewind years back</div>
+              </div>
+            </div>
 
             <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <a href="<%= new_user_registration_path %>" class="inline-flex items-center justify-center px-6 py-3 font-medium rounded-full transition-colors duration-200 bg-white text-olive-800 hover:bg-cream-100">
@@ -72,32 +92,11 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
                 </svg>
               </a>
             </div>
-            <p class="mt-4 text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · Always private · iPhone, iPad, email, and web</p>
-
-            <!-- Quick value props -->
-            <p class="mt-10 text-sm font-medium text-hero">A few lines today. A memory years from now.</p>
-            <div class="pl-3 sm:pl-0 mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-hero-muted" id="email-preview">
-              <div class="flex items-center gap-2">
-                <svg class="h-5 w-5 text-hero-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                </svg>
-                <div class="grow">Write a few lines a day</div>
-              </div>
-              <div class="flex items-center gap-2">
-                <svg class="h-5 w-5 text-hero-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                </svg>
-                <div class="grow">Add up to <%= CollageGenerator::MAX_IMAGES %> photos</div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="slab-icon slab-icon--backward h-5 w-5 text-hero-accent shrink-0" aria-hidden="true"></span>
-                <div class="grow">Rewind years back</div>
-              </div>
-            </div>
+            <p class="mt-4 text-sm text-hero-muted">Free forever, with 2 weeks of PRO to start · iPhone, iPad, email, and web</p>
           </div>
 
           <!-- Hero Image: Email Preview -->
-          <div class="relative -mx-2 sm:mx-0">
+          <div class="relative -mx-2 sm:mx-0" id="email-preview">
             <div class="bg-white border border-cream-300 rounded-xl shadow-xl overflow-hidden dark:bg-olive-950 dark:border-dark-700">
               <!-- Email window header -->
               <div class="bg-surface-elevated px-4 py-3 border-b border-subtle flex items-center gap-2">
@@ -153,7 +152,7 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
     <!-- As Featured In Section -->
     <section class="pt-8">
       <div class="mx-auto px-4 sm:px-6 lg:px-8">
-        <p class="text-center text-sm text-subtle uppercase tracking-wider mb-5">Featured in</p>
+        <p class="text-center text-sm text-subtle uppercase tracking-wider mb-5">Home to journals since <%= ApplicationHelper::LAUNCH_DATE.year %></p>
         <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-10 sm:gap-x-16 lg:gap-x-20 mb-8">
           <!-- TIME -->
           <a href="https://time.com/6266437/journaling-routine-health-benefits/" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300" aria-label="TIME Magazine">
@@ -167,15 +166,15 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
             </div>
           </a>
           
-          <!-- NYT Wirecutter -->
-          <a href="https://www.nytimes.com/wirecutter/reviews/best-journaling-apps/" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300" aria-label="The New York Times Wirecutter">
+          <!-- NYT Wirecutter: no link, the article now redirects to a Day One review -->
+          <div>
             <div class="flex flex-col items-center text-center">
               <div class="text-olive-800 dark:text-olive-100 mt-0.5">
                 <svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 41.76" class="fill-current h-4 sm:h-6" fill="currentColor" aria-labelledby="wirecutter_logo_title"><title id="wirecutter_logo_title">Wirecutter</title><path d="M31.59,25.56a12.44,12.44,0,0,1-7,7.37V25.56l4-3.63-4-3.58V13.28A6.36,6.36,0,0,0,30.82,7c0-4.35-4.14-5.88-6.49-5.88a7.18,7.18,0,0,0-1.9.2v.2c.31,0,.77-.05.92-.05,1.64,0,2.87.77,2.87,2.25A2.36,2.36,0,0,1,23.66,6c-4,0-8.8-3.28-14-3.28-4.6,0-7.77,3.43-7.77,6.91s2,4.55,4.09,5.32l0-.21a2.45,2.45,0,0,1-1.12-2.25A3,3,0,0,1,8.16,9.65c4.35,0,11.36,3.63,15.71,3.63h.41V18.4l-4.05,3.53,4.05,3.63V33a15.22,15.22,0,0,1-5.22.87C12.3,33.9,8,29.81,8,23a16.54,16.54,0,0,1,.66-4.76l3.38-1.48v15l6.85-3V13.38L8.82,17.89a11,11,0,0,1,5.63-6.35l0-.15C7.65,12.87,1.1,18,1.1,25.66c0,8.85,7.47,15,16.17,15,9.21,0,14.42-6.14,14.47-15.09Z"></path><path d="M122.4,32.24V21h-2.05V14.32H134v3.79c2.2-2.35,4.66-4.35,8.09-4.35a13.67,13.67,0,0,1,1.43.05v8.5a20.92,20.92,0,0,0-5.48.41,5.35,5.35,0,0,0-3.43,2.36c-.46.87-.61,1.89-.61,4.71v2.45h2.76V38.9H120.35V32.24Z"></path><path d="M158.75,39.41c-3.69,0-7.79-.77-10.65-3.33a12.44,12.44,0,0,1-4.25-9.57c0-8,6.4-12.7,14-12.7,8.29,0,13.77,5.84,13.77,12.9,0,.82-.05,1.59-.1,2.41H155.47c.31,2.87,1.84,4.15,4.2,4.15a4.55,4.55,0,0,0,3.84-2.15h8C169.86,36.75,164.69,39.41,158.75,39.41Zm-3.33-14.08h6v-.61c0-2.1-.51-4.25-3-4.25a2.8,2.8,0,0,0-2.76,1.94A7.91,7.91,0,0,0,155.42,25.33Z"></path><path d="M184.35,13.81c2.61,0,4.71.62,6,2.1V14.32h7.37V23.9h-7.37c0-2.25-1-3.43-2.46-3.43-1.84,0-3.07,2-3.07,4.81,0,4.66,2.92,6.91,7,6.91a21,21,0,0,0,5.94-.92v6.4a24,24,0,0,1-9.52,1.74,16.1,16.1,0,0,1-8.5-1.94,13.21,13.21,0,0,1-6.45-11.63C173.29,18.88,178,13.81,184.35,13.81Z"></path><path d="M210.46,39.41c-5.48,0-8.86-3.17-8.86-8.29V21h-2.15V14.32h13.72V29.07c0,2.05.87,3.17,2.61,3.17,1.54,0,2.46-1.12,2.46-3.17V21h-2.3V14.32h13.87V32.24h2.05V38.9H218.24V36C216.4,37.47,213.58,39.41,210.46,39.41Z"></path><path d="M232.38,21V14.32h2.31V6.64h11.57v7.68h3.43V21h-3.43V32.24h3.43V38.9h-15V21Z"></path><path d="M251.17,21V14.32h2.31V6.64h11.57v7.68h3.43V21h-3.43V32.24h3.43V38.9h-15V21Z"></path><path d="M285,39.41c-3.68,0-7.78-.77-10.65-3.33a12.48,12.48,0,0,1-4.25-9.57c0-8,6.4-12.7,14-12.7,8.3,0,13.78,5.84,13.78,12.9,0,.82-.05,1.59-.1,2.41H281.74c.3,2.87,1.84,4.15,4.2,4.15a4.57,4.57,0,0,0,3.84-2.15h8C296.13,36.75,291,39.41,285,39.41Zm-3.32-14.08h6v-.61c0-2.1-.51-4.25-3-4.25a2.81,2.81,0,0,0-2.77,1.94A8,8,0,0,0,281.69,25.33Z"></path><path d="M301.81,32.24V21h-2.05V14.32h13.62v3.79c2.2-2.35,4.66-4.35,8.09-4.35a13.67,13.67,0,0,1,1.43.05v8.5a20.92,20.92,0,0,0-5.48.41A5.35,5.35,0,0,0,314,25.08c-.46.87-.61,1.89-.61,4.71v2.45h2.76V38.9H299.76V32.24Z"></path><path d="M105,32.28V21.09h-2V14.48h13.53v17.8h2.13v6.61H102.94V32.28Zm11.5-29v8.69H105V3.24Z"></path><path d="M52.3,10.43V3.24H69.24v7.19H66.9l3.58,14.41h0L76,3.24h8.82l5.42,22.3h.09l3.91-15.11H90.58V3.24h12.3v7.19h-1.4l-8,28.47H82.2l-4-16.11h-.1L74,38.9H62.64L54.57,10.43Z"></path><rect width=".94" height="35.54" x="41.15" y="3.44"></rect></svg>
               </div>
               <p class="hidden md:block text-xs lg:text-sm text-subtle italic mt-2.5 max-w-[150px] lg:max-w-[300px]">"can aid you in building a journaling habit"</p>
             </div>
-          </a>
+          </div>
           
           <!-- Zapier -->
           <a href="https://zapier.com/blog/best-journaling-apps/" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300" aria-label="Zapier">
