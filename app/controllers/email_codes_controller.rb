@@ -70,6 +70,7 @@ class EmailCodesController < ApplicationController
 
     result = EmailSignIn.complete!(email_code, email, referrer: request.env['affiliate.tag']) do |new_user|
       EmailSignIn.set_platform(new_user, 'web')
+      SignUpTimeZone.set(new_user, params[:time_zone])
       if current_gift
         new_user.welcome_email_after_gift = true
       else

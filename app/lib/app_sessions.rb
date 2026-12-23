@@ -32,11 +32,21 @@ module AppSessions
     session, = UserSession.start!(user, kind: 'ios_app', request: request)
     linked = Doorkeeper::AccessToken.where(id: token.id, user_session_id: nil)
                                     .update_all(user_session_id: session.id)
-    return session.tap { token.user_session_id = session.id } if linked == 1
+    if linked == 1
+      SignUpTimeZone.set_from_app(user, request.headers['X-Time-Zone']) if first_token?(token)
+      return session.tap { token.user_session_id = session.id }
+    end
 
     session.destroy
     token.reload
     UserSession.ios_app.find_by(id: token.user_session_id, user_id: user.id)
+  end
+
+  # The account's first sign-in to the app. Goes by tokens, which are kept when revoked, not by
+  # rows here: the app's first calls go out together, and each one briefly has its own row.
+  def first_token?(token)
+    Doorkeeper::AccessToken.where(application_id: token.application_id, resource_owner_id: token.resource_owner_id)
+                           .minimum(:id) == token.id
   end
 
   # Called after a refresh: the new token stays on the old one's row.
