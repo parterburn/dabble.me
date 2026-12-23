@@ -32,7 +32,10 @@ module AppSessions
     session, = UserSession.start!(user, kind: 'ios_app', request: request)
     linked = Doorkeeper::AccessToken.where(id: token.id, user_session_id: nil)
                                     .update_all(user_session_id: session.id)
-    return session.tap { token.user_session_id = session.id } if linked == 1
+    if linked == 1
+      SignUpTimeZone.set_from_app(user, request.headers['X-Time-Zone'])
+      return session.tap { token.user_session_id = session.id }
+    end
 
     session.destroy
     token.reload

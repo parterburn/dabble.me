@@ -38,13 +38,43 @@ RSpec.describe "Time zone at sign-up", type: :request do
     expect(account.send_timezone).to eq "Hawaii"
   end
 
-  it "uses the phone's in the app, by code or by password" do
-    headers = { "X-Time-Zone" => "Asia/Tokyo" }
-    post "/api/v1/session/code", params: { email: email }, as: :json
-    post "/api/v1/session/code/verify", params: { email: email, code: last_code }, headers: headers, as: :json
-    expect(account.send_timezone).to eq "Tokyo"
+  # What the iOS app does: no zone on the sign-up itself, then X-Time-Zone on every call.
+  describe "in the app" do
+    def app_sign_up
+      post "/api/v1/session/code", params: { email: email }, as: :json
+      post "/api/v1/session/code/verify", params: { email: email, code: last_code }, as: :json
+      response.parsed_body["access_token"]
+    end
 
-    post "/api/v1/registration", params: { email: "other@example.com", password: "a-good-password" }, headers: headers, as: :json
-    expect(User.find_by!(email: "other@example.com").send_timezone).to eq "Tokyo"
+    def app_call(token, time_zone)
+      get "/api/v1/me", headers: { "Authorization" => "Bearer #{token}", "X-Time-Zone" => time_zone }.compact
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "uses the phone's from the first signed-in call, after a code or a password" do
+      app_call(app_sign_up, "Asia/Tokyo")
+      expect(account.send_timezone).to eq "Tokyo"
+      expect(response.body).to include("Tokyo")
+
+      post "/api/v1/registration", params: { email: "other@example.com", password: "a-good-password" }, as: :json
+      app_call(response.parsed_body["access_token"], "Asia/Tokyo")
+      expect(User.find_by!(email: "other@example.com").send_timezone).to eq "Tokyo"
+    end
+
+    it "sets it once, so a later choice or a second sign-in stands" do
+      token = app_sign_up
+      app_call(token, "Asia/Tokyo")
+      account.update!(send_timezone: "Hawaii")
+      app_call(token, "Asia/Tokyo")
+      EmailCode.delete_all
+      app_call(app_sign_up, "Asia/Tokyo")
+      expect(account.reload.send_timezone).to eq "Hawaii"
+    end
+
+    it "leaves a web account alone when it first signs in to the app" do
+      FactoryBot.create(:user, email: email, signup_platform: "web", send_timezone: "Hawaii")
+      app_call(app_sign_up, "Asia/Tokyo")
+      expect(account.send_timezone).to eq "Hawaii"
+    end
   end
 end

@@ -2,7 +2,7 @@
 
 # Starts a new account on its owner's own time zone, so the daily email arrives in their evening
 # and "today" is their day. The code page sends the browser's zone (devise/sessions/code) and the
-# iOS app sends the phone's (X-Time-Zone). Without one the column's default stands, Mountain Time.
+# iOS app the phone's (X-Time-Zone). Without one the column's default stands, Mountain Time.
 #
 # Both send tz database names ("America/Detroit"). Accounts keep the names on the Settings menu
 # ("Eastern Time (US & Canada)"), so this picks the menu's zone for the same place, or else one
@@ -14,6 +14,16 @@ module SignUpTimeZone
   def set(user, identifier)
     zone = menu_zone(identifier)
     user.send_timezone = zone.name if zone
+  end
+
+  # The app's sign-up requests don't carry the phone's zone, but every signed-in call does. So an
+  # account made in the app gets it on its first one (AppSessions), before anyone has had the
+  # chance to pick a zone. Later sign-ins, on this phone or another, change nothing.
+  def set_from_app(user, identifier)
+    return unless user.signed_up_in_app? && user.created_at > 1.hour.ago && user.user_sessions.one?
+
+    set(user, identifier)
+    user.update_column(:send_timezone, user.send_timezone) if user.send_timezone_changed?
   end
 
   def menu_zone(identifier)

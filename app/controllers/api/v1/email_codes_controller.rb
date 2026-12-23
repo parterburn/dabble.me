@@ -37,10 +37,7 @@ module Api
           return if otp_failed?(user, email_code)
         end
 
-        result = EmailSignIn.complete!(email_code, email) do |new_user|
-          EmailSignIn.set_platform(new_user, app_signup_platform)
-          SignUpTimeZone.set(new_user, Current.time_zone&.name)
-        end
+        result = EmailSignIn.complete!(email_code, email) { |new_user| EmailSignIn.set_platform(new_user, app_signup_platform) }
         case result
         when nil then invalid_code
         when :signups_closed

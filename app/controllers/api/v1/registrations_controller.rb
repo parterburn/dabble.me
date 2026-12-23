@@ -24,7 +24,6 @@ module Api
           first_name: params[:first_name].to_s.strip.presence,
           signup_platform: app_signup_platform
         )
-        SignUpTimeZone.set(user, Current.time_zone&.name)
         unless user.save
           return render_error(:unprocessable_entity, 'invalid_account', user.errors.full_messages.first,
                               details: user.errors.full_messages)
