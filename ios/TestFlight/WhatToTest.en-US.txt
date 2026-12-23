@@ -1,11 +1,9 @@
-Version 1.3: the App Store candidate
-No new features in this build. It has everything since 1.2 (175) under a new version number. A last pass before review:
-- Settings, at the bottom: the version reads 1.3.
-- Settings > Plan on a Free account: PRO Yearly, PRO Monthly and PRO Lifetime all show with prices. Lifetime reads "once" and "Never renews". Buying in TestFlight is free. A Lifetime bought this way stays on that account.
-- Update over the App Store's 1.2, rather than installing fresh: you should still be signed in, with your drafts and templates.
-- Open the app once, then share a photo from Photos and a page from Safari to Dabble Me. Both should land in today's entry.
-- "Hey Siri, add to my Dabble Me journal": Siri asks for the words, then saves them to today's entry.
-- Today: the Rewind card shows until January 10 (5 or more entries this year). Tap it and go through to the last card.
-- Search: "camping trips in 2019" with Apple Intelligence on, then a plain word with the Date chip set to Last Month.
-- New Entry: start one from a template, and check that a day you already wrote opens that day's entry.
-- iPad: New Entry opens page-sized, with the keyboard and the buttons in view.
+Today opens entries beside it on iPad and iPhone Duo
+On a wide screen, Today is now split like the Journal: Today on the left, the entry you pick on the right. iPhones (and the Duo closed) are unchanged.
+- iPad: on Today, tap a memory under On This Day. It opens on the right, and its row on the left is tinted. Tap another and it takes its place.
+- Tap today's own entry, once it's written: it opens on the right too.
+- Write a new entry from Today: when the composer closes, the entry is open on the right.
+- With nothing to open yet (a new journal, or a Free account before today's entry), Today keeps the whole width.
+- iPhone Duo: open a memory with the phone open, then close it. The entry should still be open, over Today. Open it again and it goes back to the right.
+- iPad in Split View: narrow the window until Today is alone, then widen it. An open entry should stay open.
+- Entries opened from the Journal and Search should behave as before.
