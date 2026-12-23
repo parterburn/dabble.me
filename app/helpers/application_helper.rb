@@ -16,11 +16,8 @@ module ApplicationHelper
     "https://claude.ai/customize/plugins/id/6b2f67b8-6341-42d1-a2f1-d63df3107efe%40anthropic-plugin-directory"
   end
 
-  # The iOS app's beta (TestFlight), until it's in the App Store. Only PRO members are sent it
-  # (the web footer, the empty journal, the thank-you email): a TestFlight purchase is free.
-  def self.ios_testflight_url
-    "https://testflight.apple.com/join/mYj4vrFZ"
-  end
+  # The iOS app's App Store page. No country in it, so Apple opens each person's own store.
+  IOS_APP_STORE_URL = "https://apps.apple.com/app/id6832151292".freeze
 
   def self.chatgpt_plugin_directory_url
     "https://chatgpt.com/plugins/plugin_asdk_app_6ac8451cdf78819190a3a26f21bfe561"
@@ -302,7 +299,7 @@ module ApplicationHelper
           },
           {
             q: "Is there a mobile app?",
-            a: "<span class='font-semibold'>For iPhone and iPad, coming soon to the App Store.</span> <a href='#{routes.journal_app_path}' class='#{link}'>See what the app does</a>. PRO members can try the beta now. Write with your own daily template, Home Screen and Lock Screen widgets, prompts from your calendar, and a daily nudge that skips itself once you've written. Photos, editing, search and On This Day are part of PRO.<div class='mt-2'>There's no Android app yet. On any phone you can still write by replying to the daily email from your mail app, and the website works well on a small screen. PRO members can also <a href='#{routes.mcp_server_docs_path}' class='#{link}'>connect Dabble Me to Claude or ChatGPT</a> and journal from those apps, by voice if you like. If you'd like an Android app, email #{ActionController::Base.helpers.mail_to("hello@#{main_domain}", "hello@#{main_domain}", subject: "Android app", class: link)} and let us know.</div>"
+            a: "<span class='font-semibold'>Yes, for iPhone and iPad.</span> <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>Download it free on the App Store</a>, or <a href='#{routes.journal_app_path}' class='#{link}'>see what the app does</a> first. Write with your own daily template, Home Screen and Lock Screen widgets, prompts from your calendar, and a daily nudge that skips itself once you've written. Photos, editing, search and On This Day are part of PRO.<div class='mt-2'>There's no Android app yet. On any phone you can still write by replying to the daily email from your mail app, and the website works well on a small screen. PRO members can also <a href='#{routes.mcp_server_docs_path}' class='#{link}'>connect Dabble Me to Claude or ChatGPT</a> and journal from those apps, by voice if you like. If you'd like an Android app, email #{ActionController::Base.helpers.mail_to("hello@#{main_domain}", "hello@#{main_domain}", subject: "Android app", class: link)} and let us know.</div>"
           },
           {
             q: "How is Dabble Me different from Apple's Journal app?",

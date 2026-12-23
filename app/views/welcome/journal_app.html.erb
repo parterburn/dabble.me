@@ -1,6 +1,6 @@
 <% content_for :title, "Dabble Me Journal App for iPhone and iPad" %>
 <% content_for :social_title, "Dabble Me for iPhone and iPad: a private journal app" %>
-<% content_for :description, "A private journal app for iPhone and iPad. Write a few lines a day, add photos, and see what you wrote on this day in past years. Coming soon to the App Store." %>
+<% content_for :description, "A private journal app for iPhone and iPad. Write a few lines a day, add photos, and see what you wrote on this day in past years. Free on the App Store." %>
 <% content_for :keywords, "journal app,journal app for iPhone,private journal app,diary app iPhone,daily journal app,iPad journal app,photo journal app,Dabble Me iOS" %>
 
 <%
@@ -49,14 +49,17 @@ screens = [
     alt: "Search results in the Dabble Me app for the hashtag hiking, showing two matching entries"
   }
 ]
+# The app sells the two subscriptions; Lifetime is only on the web until the version with it is out.
+pro_purchase = "You can subscribe in the app or on dabble.me, and PRO works in both."
+pro_purchase += " Lifetime is sold on dabble.me." if StripeLifetime.available?
 faq_items = [
   {
     question: "Is the Dabble Me app free?",
-    answer: "Yes. The app is free to download. On a free account you can read your journal, write and delete entries, set a daily reminder and use the Home Screen widget. Photos, editing, search, Stats and On This Day are part of Dabble Me PRO, which is #{ApplicationHelper.pro_prices}."
+    answer: "Yes. The app is free to download. On a free account you can read your journal, write and delete entries, set a daily reminder and use the Home Screen widget. Photos, editing, search, Stats and On This Day are part of Dabble Me PRO, which is #{ApplicationHelper.pro_prices}. #{pro_purchase}"
   },
   {
     question: "Is it in the App Store?",
-    answer: "Not yet, but it's coming soon. Until then, Dabble Me PRO members can try the beta: sign in, and a Get the iOS app button appears at the top of this page."
+    answer: "Yes. Search the App Store for Dabble Me, or use the Download on the App Store button at the top of this page. If you already have a Dabble Me account, sign in with the same email and your journal is there."
   },
   {
     question: "Do I have to use the app to keep a Dabble Me journal?",
@@ -84,7 +87,7 @@ structured_data = [
     headline: "Dabble Me Journal App for iPhone and iPad",
     path: journal_app_path,
     published: "2026-11-14",
-    modified: "2026-11-14",
+    modified: "2026-12-23",
     about: ["Journal app", "iPhone journal app", "Private journaling"]
   ),
   {
@@ -94,6 +97,7 @@ structured_data = [
     applicationCategory: "LifestyleApplication",
     description: content_for(:description),
     url: "#{structured_data_base_url}#{journal_app_path}",
+    installUrl: ApplicationHelper::IOS_APP_STORE_URL,
     offers: { "@type": "Offer", price: "0.00", priceCurrency: "USD" }
   },
   {
@@ -113,7 +117,7 @@ structured_data = [
   <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
     <header class="grid lg:grid-cols-2 gap-10 items-center">
       <div class="text-center lg:text-left">
-        <p class="text-sm font-semibold tracking-wide text-accent uppercase">iPhone &amp; iPad · Coming soon</p>
+        <p class="text-sm font-semibold tracking-wide text-accent uppercase">iPhone &amp; iPad · Free on the App Store</p>
         <h1 class="mt-4 font-serif text-4xl sm:text-5xl tracking-tight">
           A daily journal app for iPhone and iPad
         </h1>
@@ -122,18 +126,12 @@ structured_data = [
           rewind to any of it later. The app is the quickest way to do all three.
         </p>
         <div class="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
-          <%# The TestFlight beta is for PRO members only: a purchase made in it is free. %>
-          <% if current_user&.is_pro? %>
-            <a href="<%= ApplicationHelper.ios_testflight_url %>" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Get the iOS app (beta)</a>
-          <% else %>
-            <a href="<%= new_user_registration_path %>" class="btn btn-primary">Create a free account</a>
+          <a href="<%= ApplicationHelper::IOS_APP_STORE_URL %>" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+          <% unless user_signed_in? %>
+            <a href="<%= new_user_registration_path %>" class="btn btn-secondary">Start free</a>
           <% end %>
         </div>
-        <% if current_user&.is_pro? %>
-          <p class="mt-4 text-sm text-subtle">Coming soon to the App Store. As a PRO member, you can use the beta now; it installs through Apple's TestFlight.</p>
-        <% else %>
-          <p class="mt-4 text-sm text-subtle">Coming soon to the App Store. Start your journal by email today, and it'll be waiting in the app.</p>
-        <% end %>
+        <p class="mt-4 text-sm text-subtle">For iOS 18 or later. Already journaling by email or on the web? Sign in, and it's all there.</p>
       </div>
       <%# The page's main picture: loaded first, with its size given so nothing shifts. %>
       <div class="flex justify-center">
@@ -190,7 +188,7 @@ structured_data = [
         </div>
         <div class="card p-5">
           <h3 class="font-serif text-xl text-primary">Songs from the day</h3>
-          <p class="mt-2 text-sm leading-relaxed text-muted">Paste a Spotify link into an entry and it becomes part of the memory. The Playlist view collects them all.</p>
+          <p class="mt-2 text-sm leading-relaxed text-muted">Paste a Spotify link into an entry and it becomes part of the memory. The Songs view collects them all.</p>
         </div>
       </div>
     </section>
@@ -228,7 +226,7 @@ structured_data = [
         </div>
       </div>
       <p class="mt-4 text-sm text-subtle">
-        There are no purchases inside the app. <a href="<%= subscribe_path %>" class="underline hover:text-primary">See what PRO includes</a>.
+        <%= pro_purchase %> <a href="<%= subscribe_path %>" class="underline hover:text-primary">See what PRO includes</a>.
       </p>
     </section>
 
@@ -246,9 +244,12 @@ structured_data = [
 
     <section class="mt-16 card p-8 text-center">
       <h2 class="font-serif text-3xl text-primary">Start with today</h2>
-      <p class="mt-3 text-muted">Write a few lines tonight by email, and the app will bring them back to you when it arrives in the App Store.</p>
+      <p class="mt-3 text-muted">Write a few lines tonight, in the app or by email, and Dabble Me will bring them back to you.</p>
       <div class="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-        <a href="<%= new_user_registration_path %>" class="btn btn-primary">Create a free account</a>
+        <a href="<%= ApplicationHelper::IOS_APP_STORE_URL %>" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+        <% unless user_signed_in? %>
+          <a href="<%= new_user_registration_path %>" class="btn btn-secondary">Start free</a>
+        <% end %>
       </div>
     </section>
   </div>

@@ -108,22 +108,12 @@ RSpec.describe UserMailer do
       expect(body).not_to include("/settings/#{user.user_key}")
     end
 
-    it "doesn't send a new (free) account the iOS beta: a TestFlight purchase is free" do
-      email = described_class.welcome_email(user)
-
-      expect(email.html_part.body.decoded + email.text_part.body.decoded).not_to include(ApplicationHelper.ios_testflight_url)
-    end
-
-    it "gives a new PRO member the iOS beta, in both parts, and never an account that isn't PRO" do
+    it "gives a new PRO member the App Store link, in both parts" do
       user.update!(plan: "PRO Monthly PayHere")
       email = described_class.thanks_for_paying(user)
 
-      expect(email.html_part.body.decoded).to include(%(href="#{ApplicationHelper.ios_testflight_url}"))
-      expect(email.text_part.body.decoded).to include(ApplicationHelper.ios_testflight_url)
-
-      user.update!(plan: "Free")
-      email = described_class.thanks_for_paying(user)
-      expect(email.html_part.body.decoded + email.text_part.body.decoded).not_to include(ApplicationHelper.ios_testflight_url)
+      expect(email.html_part.body.decoded).to include(%(href="#{ApplicationHelper::IOS_APP_STORE_URL}"))
+      expect(email.text_part.body.decoded).to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
     it "skips the iPhone app pitch for an Apple plan, which was bought in the app" do
@@ -133,7 +123,7 @@ RSpec.describe UserMailer do
         body = email.html_part.body.decoded + email.text_part.body.decoded
 
         expect(body).to include("Thanks for subscribing to")
-        expect(body).not_to include(ApplicationHelper.ios_testflight_url)
+        expect(body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
         expect(body).not_to include("On an iPhone or iPad?")
       end
     end

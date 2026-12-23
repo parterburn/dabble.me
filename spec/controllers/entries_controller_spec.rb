@@ -451,20 +451,16 @@ RSpec.describe EntriesController, type: :controller do
     let(:pro) { FactoryBot.create(:user, plan: 'PRO Monthly PayHere') }
     let(:today) { Time.now.in_time_zone(pro.send_timezone).to_date }
 
-    it "points someone with no entries yet (the first page after signing up) to the iOS app's beta" do
+    it "points someone with no entries yet (the first page after signing up) to the App Store, free or PRO" do
       sign_in pro
       get :today
 
       expect(response.body).to include('Check your email at')
-      expect(Nokogiri::HTML(response.body).at_css(%(a[href="#{ApplicationHelper.ios_testflight_url}"])).text).to eq 'Get the iOS app'
-    end
+      expect(Nokogiri::HTML(response.body).at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Get the iOS app'
 
-    it "doesn't give a free account the iOS beta (a TestFlight purchase is free)" do
-      free = FactoryBot.create(:user, plan: 'Free')
-      sign_in free
+      sign_in FactoryBot.create(:user, plan: 'Free')
       get :today
-
-      expect(response.body).not_to include(ApplicationHelper.ios_testflight_url)
+      expect(response.body).to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
     it "shows today's entry labelled TODAY, without a greeting, search or the latest entry" do
