@@ -148,4 +148,4 @@ TEST_RUNNER_DABBLE_TOKEN=<token> xcodebuild test -project DabbleMe.xcodeproj -sc
 - [ ] Register the App ID `me.dabble.ios` under team B79A4CAS56 (Xcode's automatic signing does this on first device run or archive).
 - [ ] Create the App Store Connect record. Privacy labels: email address, user ID, other user content, photos. All are linked to the user, used for app functionality, and not used for tracking (matches `PrivacyInfo.xcprivacy`).
 - [ ] App Review notes: provide a demo PRO account. Explain that new accounts can be created on the sign-in page and deleted under Settings → Account → Delete Account.
-- [ ] Purchase links: only Settings → Plan, and only on the US App Store (`Storefront.current`); nowhere else in the app.
+- [ ] Links to pay on the web: only Today's failed-payment card (`FailedPaymentBanner`), and only on the US App Store (`Storefront.current`); nowhere else in the app.

@@ -45,6 +45,16 @@ struct TodayView: View {
 
     private var isWide: Bool { sizeClass == .regular }
 
+    private var failedPayment: Me.FailedPayment? {
+        #if DEBUG
+        // Screenshots: -DabbleDebugFailedPayment "<notice>" stands in for a failed renewal.
+        if let notice = UserDefaults.standard.string(forKey: "DabbleDebugFailedPayment") {
+            return Me.FailedPayment(notice: notice, url: AppConfig.webURL("billing/pay"))
+        }
+        #endif
+        return model.me?.failedPayment
+    }
+
     /// Entries open beside Today: a wide screen, once there's one to open (with nothing written
     /// yet, or On This Day still a PRO feature, Today keeps the whole width).
     private var showsPane: Bool {
@@ -94,6 +104,12 @@ struct TodayView: View {
                         }
                         .id(TodayFocus.top.anchor)
                         .plainRow()
+                        // First, since PRO ends if it's missed.
+                        if let failure = failedPayment {
+                            FailedPaymentBanner(failure: failure)
+                                .plainRow()
+                                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 12, trailing: 20))
+                        }
                         // Around the new year: the year's Rewind, above the day.
                         if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
                             RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),

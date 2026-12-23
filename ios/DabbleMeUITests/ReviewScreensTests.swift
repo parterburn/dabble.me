@@ -79,5 +79,17 @@ final class ReviewScreensTests: XCTestCase {
         let tip = app.buttons["Continue"] // a fresh simulator's "slide to type" tip
         if tip.waitForExistence(timeout: 2) { tip.tap() }
         shot("08-write")
+
+        // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
+        let arguments = app.launchArguments
+        for country in ["USA", "GBR"] {
+            app.terminate()
+            app.launchArguments = arguments + ["-DabbleDebugStorefront", country, "-DabbleDebugFailedPayment",
+                                               "Your PRO payment didn't go through, so PRO ends Friday, December 26 unless it's paid."]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["FailedPaymentNotice"].waitForExistence(timeout: 30))
+            XCTAssertEqual(app.buttons["Update your payment method"].waitForExistence(timeout: 3), country == "USA")
+            shot("09-failed-payment-\(country)")
+        }
     }
 }
