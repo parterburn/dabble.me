@@ -21,6 +21,7 @@ final class RemotePhoto {
 
     func load() async {
         guard image == nil else { return }
+        failed = false // a retry shows it's loading again
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
@@ -28,8 +29,9 @@ final class RemotePhoto {
             else { throw URLError(.cannotDecodeContentData) }
             self.data = data
             self.image = image
-            failed = false
         } catch is CancellationError {
+        } catch let error as URLError where error.code == .cancelled {
+            // Scrolled away before it loaded, not a failure: it loads when it's back on screen.
         } catch {
             failed = true
         }
@@ -190,7 +192,12 @@ struct PhotoViewer: View {
                     .accessibilityLabel("Entry photo")
                     .accessibilityHint("Pinch or double-tap to zoom")
             } else if photo.failed {
-                Label("Photo unavailable", icon: "slab-image").foregroundStyle(.white)
+                Button {
+                    Task { await photo.load() }
+                } label: {
+                    Label("Photo unavailable. Tap to retry.", icon: "slab-image")
+                }
+                .foregroundStyle(.white)
             } else {
                 ProgressView().tint(.white)
             }

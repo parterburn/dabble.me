@@ -215,7 +215,13 @@ struct SearchView: View {
         } else if (isSearching || isReading) && results.isEmpty {
             ProgressView()
         } else if let error, results.isEmpty {
-            ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(error))
+            ContentUnavailableView {
+                Label("Search failed", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Try Again") { Task { await run(submitted, page: 1) } }
+            }
         } else if results.isEmpty {
             ContentUnavailableView.search(text: submitted.summary)
         } else {
@@ -249,7 +255,7 @@ struct SearchView: View {
                     }
                 }
                 if nextPage != nil {
-                    ProgressView().frame(maxWidth: .infinity)
+                    NextPageRow(failed: error != nil && !isSearching) { Task { await search(reset: false) } }
                         .listRowSeparator(.hidden)
                 }
             }

@@ -76,8 +76,7 @@ struct PlaylistView: View {
                         }
                     }
                     if nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
+                        NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
                             .listRowSeparator(.hidden)
                     }
                 }

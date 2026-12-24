@@ -9,7 +9,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.3"
+    # Raise this in the first change after a version is released on the App Store: Apple takes no
+    # more builds for a released version.
+    MARKETING_VERSION: "1.3.1"
     # Local builds only. Xcode Cloud replaces this with its own build number when it archives
     # for TestFlight, so don't bump it per change (it never reaches TestFlight).
     CURRENT_PROJECT_VERSION: "126"

@@ -52,7 +52,8 @@ struct PhotoGridView: View {
                         }
                     }
                     if nextPage != nil {
-                        ProgressView().padding()
+                        NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
+                            .padding()
                     }
                 }
                 // The Journal's scrubber: drag to a month, tap for the calendar.

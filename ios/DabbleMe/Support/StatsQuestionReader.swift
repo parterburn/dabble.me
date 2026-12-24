@@ -23,7 +23,7 @@ enum StatsQuestionReader {
             prompt += "Question: \(text)"
             do {
                 let read = try await session.respond(to: prompt, generating: ReadQuestion.self,
-                                                     options: GenerationOptions(sampling: .greedy)).content
+                                                     options: GenerationOptions(samplingMode: .greedy)).content
                 return read.question
             } catch let error as LanguageModelSession.GenerationError {
                 switch error {

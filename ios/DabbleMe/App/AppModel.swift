@@ -213,11 +213,6 @@ final class AppModel {
         await didSignIn(with: session.tokens, passkeySetupToken: session.passkeySetupToken, asksForPasskey: true)
     }
 
-    func signUp(email: String, password: String, firstName: String?) async throws {
-        let session = try await NativeAuth.signUp(email: email, password: password, firstName: firstName)
-        await didSignIn(with: session.tokens, passkeySetupToken: session.passkeySetupToken)
-    }
-
     /// The system's passkey sheet, then the server checks the assertion. Throws
     /// `CancellationError` when the sheet is closed, else what the form should say.
     func signInWithPasskey() async throws {
@@ -485,7 +480,8 @@ final class AppModel {
             // changed them), or sent up if they were changed here.
             AccountSettings.sync(with: self)
             Task { await ReminderScheduler.shared.reschedule(for: self) }
-            var reloadNow = visibleMonths.intersection(staleMonths)
+            // On screen and out of date, or still blank because loading it failed.
+            var reloadNow = visibleMonths.filter { staleMonths.contains($0) || monthEntries[$0] == nil }
             if let newest = months.first { reloadNow.insert(newest.key) }
             await withTaskGroup(of: Void.self) { group in
                 for key in reloadNow {
