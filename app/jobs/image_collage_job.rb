@@ -15,6 +15,8 @@ class ImageCollageJob < ActiveJob::Base
   MAILGUN_INDEX_DELAY = 60.seconds
   MAILGUN_LOOKUP_JOB_ATTEMPTS = 10
   MAILGUN_LOOKUP_ROUNDS = 3
+  KEPT_PHOTO_MESSAGE = "We couldn't load the photo already on this entry, so we left it alone and didn't add the new one. " \
+                       "Please try adding it again. If that doesn't work, remove the old photo first.".freeze
 
   # Sidekiq will retry unhandled exceptions by default. We make timeouts explicit here
   # so we can control retry timing and attempts for transient network issues.
@@ -27,6 +29,14 @@ class ImageCollageJob < ActiveJob::Base
            wait: :polynomially_longer,
            attempts: MAILGUN_LOOKUP_JOB_ATTEMPTS do |job, error|
     record_mailgun_lookup_failure(job, error)
+  end
+
+  # Keep the entry's own photo and try again. If it never loads, say the new ones weren't added.
+  retry_on CollageGenerator::KeptPhotoUnavailable,
+           wait: :polynomially_longer,
+           attempts: 6 do |job, _error|
+    entry = Entry.find_by(id: job.arguments.first)
+    record_image_failure(entry, entry.user, [KEPT_PHOTO_MESSAGE]) if entry
   end
 
   # recipient_key is the posting address EmailProcessor accepted the email on.
@@ -97,7 +107,7 @@ class ImageCollageJob < ActiveJob::Base
     collage_url = if @message_id.present?
       collage_from_mailgun_attachments
     else
-      collage_from_urls(urls + [@existing_url])
+      collage_from_urls(urls, keep: @existing_url)
     end
 
     # Fetch the finished collage ourselves so CarrierWave never downloads a URL.
@@ -199,7 +209,7 @@ class ImageCollageJob < ActiveJob::Base
     @error = "No attachments found" unless owned_urls.any?
     return nil unless owned_urls.any?
 
-    collage_from_urls(owned_urls + [@existing_url])
+    collage_from_urls(owned_urls, keep: @existing_url)
   end
 
   def fetch_stored_mailgun_message(storage_url)
@@ -263,42 +273,42 @@ class ImageCollageJob < ActiveJob::Base
     UploadToS3.new(file_key: file_key, body: body).call.public_url
   end
 
-  def collage_from_urls(urls)
-    return nil unless urls.present?
-
-    urls.reject! { |url| url.is_a?(String) && url&.include?("googleusercontent.com/mail-sig/") }
-
-    urls = urls.map do |url|
-      next if url.blank?
-
-      if heic_like_url?(url)
-        begin
-          fetched = SafeRemoteFetch.fetch(url, open_timeout: 120, read_timeout: 120)
-          next unless fetched.ok?
-
-          ext = heic_temp_extension(url)
-          tempfile = Tempfile.new(['attachment', ext])
-          tempfile.binmode
-          tempfile.write(fetched.body)
-          tempfile.rewind
-          result = ImageConverter.new(tempfile: tempfile, width: 1200, user: @user).tmp_s3_url
-          tempfile.close
-          tempfile.unlink
-          result
-        rescue => e
-          Sentry.capture_exception(e)
-          nil
-        end
-      else
-        url
-      end
-    end.compact_blank
-
-    if urls.size == 1 && urls.first.starts_with?("http")
-      urls.first
-    elsif urls.any?
-      CollageGenerator.new(urls: urls, user: @user).tmp_s3_url
+  # keep: the photo already on the entry. Raises CollageGenerator::KeptPhotoUnavailable
+  # rather than build a collage without it.
+  def collage_from_urls(urls, keep: nil)
+    urls = Array(urls).reject { |url| url.blank? || url.to_s.include?("googleusercontent.com/mail-sig/") }
+    urls = urls.filter_map { |url| without_heic(url) }
+    if keep.present?
+      keep = without_heic(keep)
+      raise CollageGenerator::KeptPhotoUnavailable, "The photo already on this entry couldn't be converted" if keep.blank?
     end
+
+    all = [*urls, keep].compact
+    if all.size == 1 && all.first.starts_with?("http")
+      all.first
+    elsif all.any?
+      CollageGenerator.new(urls: urls, keep: keep, user: @user).tmp_s3_url
+    end
+  end
+
+  # The URL itself, or for HEIC the URL of a converted copy (nil if that fails).
+  def without_heic(url)
+    return url unless heic_like_url?(url)
+
+    fetched = SafeRemoteFetch.fetch(url, open_timeout: 120, read_timeout: 120)
+    return nil unless fetched.ok?
+
+    tempfile = Tempfile.new(['attachment', heic_temp_extension(url)])
+    tempfile.binmode
+    tempfile.write(fetched.body)
+    tempfile.rewind
+    ImageConverter.new(tempfile: tempfile, width: 1200, user: @user).tmp_s3_url
+  rescue StandardError => e
+    Sentry.capture_exception(e)
+    nil
+  ensure
+    tempfile&.close
+    tempfile&.unlink
   end
 
   private

@@ -19,6 +19,9 @@ require "uri"
 # tall row (e.g. a lone portrait) is capped via MAX_ROW_HEIGHT_RATIO and then
 # centered. Duplicate URLs are collapsed.
 class CollageGenerator
+  # The photo an entry already has couldn't be read. A collage without it would replace it for good.
+  class KeptPhotoUnavailable < StandardError; end
+
   MAX_IMAGES = 8
   DEFAULT_SIZE = 1200
   JPEG_QUALITY = 88
@@ -69,19 +72,24 @@ class CollageGenerator
     new(urls: []).send(:fetch_bytes, url)
   end
 
-  def initialize(urls:, size: DEFAULT_SIZE, user: nil, allow_local_paths: false)
-    @urls = Array(urls).compact_blank.uniq.first(MAX_IMAGES)
+  # keep: the photo already on the entry, when the collage will replace it. It is
+  # added on top of MAX_IMAGES, and #tempfile raises if it can't be read.
+  def initialize(urls:, keep: nil, size: DEFAULT_SIZE, user: nil, allow_local_paths: false)
+    @keep = keep.presence
+    @urls = (Array(urls).compact_blank.uniq - [@keep]).first(MAX_IMAGES) + [@keep].compact
     @size = size
     @user = user
     @allow_local_paths = allow_local_paths
   end
 
   # Builds the collage and returns a Tempfile. Caller must close/unlink.
-  # Returns nil if no usable source images.
+  # Returns nil if no usable source images. Raises KeptPhotoUnavailable (see #initialize).
   def tempfile
     return nil if @urls.empty?
 
-    images = @urls.map { |u| load_image(u) }.compact
+    images = @urls.filter_map do |url|
+      load_image(url) || (raise KeptPhotoUnavailable, "The photo already on this entry couldn't be loaded" if url == @keep)
+    end
     return nil if images.empty?
 
     grid = build_grid(images)
@@ -91,6 +99,8 @@ class CollageGenerator
     grid.jpegsave(tf.path, Q: JPEG_QUALITY, strip: true)
     tf.rewind
     tf
+  rescue KeptPhotoUnavailable
+    raise
   rescue StandardError => e
     Sentry.capture_exception(e, extra: { url_count: @urls.size })
     nil
@@ -98,7 +108,7 @@ class CollageGenerator
 
   # Builds the collage, uploads the JPEG under uploads/tmp/ on S3, and returns
   # its public URL. Callers must copy the image elsewhere; tmp objects expire.
-  # Returns nil on failure.
+  # Returns nil on failure. Raises KeptPhotoUnavailable (see #initialize).
   def tmp_s3_url
     tf = tempfile
     return nil unless tf
