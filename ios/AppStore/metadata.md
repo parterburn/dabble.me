@@ -108,6 +108,14 @@ diary,memories,on this day,rewind,reflection,gratitude,photo,writing,prompts,ema
 | Marketing URL | https://dabble.me |
 | Privacy Policy URL | https://dabble.me/privacy |
 
+## Version 1.3.1
+
+The listing above stays as it is; only What's New changes.
+
+**What's New (4,000)**: what changed since 1.3.
+
+> A fix for spotty connections: when part of your journal can't load, there's now a Try Again button on Today, Search, Photos and Songs, instead of a spinner that never stops or an error with no way forward.
+
 ## App Privacy ("nutrition label")
 
 Data used to track you: **none**. Data linked to you, all for **App Functionality** only:

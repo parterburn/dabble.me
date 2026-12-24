@@ -382,7 +382,7 @@ enum SearchQuestion {
             let session = LanguageModelSession(instructions: instructions(hashtags: hashtags, today: today))
             do {
                 let read = try await session.respond(to: "Search: \(text)", generating: ReadSearch.self,
-                                                     options: GenerationOptions(sampling: .greedy)).content
+                                                     options: GenerationOptions(samplingMode: .greedy)).content
                 let range = dates(question: text, fromYear: read.fromYear, toYear: read.toYear, month: read.month,
                                   season: read.season.rawValue, withinLastDays: read.withinLastDays, today: today)
                 return filters(question: text, words: read.words.map { ($0.word, $0.alsoMatch) }, dates: range,

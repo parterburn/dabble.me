@@ -69,12 +69,6 @@ enum NativeAuth {
         return try await post("api/v1/session", body, session: session)
     }
 
-    static func signUp(email: String, password: String, firstName: String?, session: URLSession = .shared) async throws -> Session {
-        var body = ["email": email, "password": password]
-        if let firstName, !firstName.isEmpty { body["first_name"] = firstName }
-        return try await post("api/v1/registration", body, session: session)
-    }
-
     /// GET /api/v1/session/passkey: the challenge (base64url) and its signed token, which goes
     /// back with the assertion.
     struct PasskeyChallenge: Decodable, Sendable {

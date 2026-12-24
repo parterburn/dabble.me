@@ -150,8 +150,16 @@ struct TodayView: View {
                         todaySection(today)
                         onThisDaySection(today)
                     } else if let error = model.timelineError {
-                        ContentUnavailableView("Couldn't load today", systemImage: "wifi.exclamationmark", description: Text(error))
-                            .plainRow()
+                        ContentUnavailableView {
+                            Label("Couldn't load today", systemImage: "wifi.exclamationmark")
+                        } description: {
+                            Text(error)
+                        } actions: {
+                            // (Borderless: in a list, the row would otherwise take the tap.)
+                            Button("Try Again") { Task { await model.refresh() } }
+                                .buttonStyle(.borderless)
+                        }
+                        .plainRow()
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 200)
                             .plainRow()

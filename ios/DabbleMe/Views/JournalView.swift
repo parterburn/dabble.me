@@ -280,9 +280,13 @@ struct JournalView: View {
         ScrollViewReader { proxy in
             List {
                 if let error = model.timelineError {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(error, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.secondary)
+                        Button("Try Again") { Task { await model.refresh() } }
+                            .buttonStyle(.borderless)
+                    }
+                    .font(.footnote)
                 }
                 ForEach(model.months) { month in
                     monthSections(month)
@@ -599,7 +603,8 @@ private struct JournalPills: View {
     @GestureState private var pressed: JournalMode?
     /// Each pill's place in the row, to find the one under the finger.
     @State private var frames: [JournalMode: CGRect] = [:]
-    private static let space = "JournalPills"
+    /// (nonisolated: `onGeometryChange` reads it off the main actor.)
+    private nonisolated static let space = "JournalPills"
 
     private var shown: JournalMode { pressed ?? selected }
 
@@ -688,7 +693,6 @@ private struct PillsAndPlusLayout: Layout {
         guard subviews.count == 2 else { return }
         let plus = subviews[1].sizeThatFits(.unspecified)
         let room = pillsProposal(bounds.width, plus: plus)
-        let pills = subviews[0].sizeThatFits(room)
         let plusX = bounds.maxX - plus.width
         // At the leading edge, under the tab bar's own (Paul: line up with the main nav).
         let pillsX = bounds.minX

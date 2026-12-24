@@ -1,14 +1,14 @@
-iPad: the open entry reaches the bottom of the screen again
-After turning an iPad on its side and writing an entry, the next entry opened on the right could stop two-thirds of the way down, its arrows floating mid-screen.
-- iPad: open the app upright, turn it on its side, write and save an entry on Today, then tap a different entry. It should fill the right side, with the arrows at the bottom.
-- The same on the Journal, and for an entry opened from On This Day inside the one on the right.
-- An entry with a song, on iPad and iPhone: the Spotify player sits at the bottom, its background reaching the screen's edge.
-- Search with the keyboard up while an entry is open on the right: its arrows are behind the keyboard, and back once it closes.
-Also new on iPad and iPhone Duo: Today opens entries beside it, on the right, as the Journal does. Fold the Duo with one open and it should stay open.
+Try Again when the connection drops
+On a poor connection, some screens could get stuck: a spinner that never stopped at the end of a list, or an error with no way to try again. Now each one has a Try Again button.
+Turn on Airplane Mode for each of these, then turn it off and tap Try Again:
+- Today: turn on Airplane Mode, force-quit the app and open it. "Couldn't load today" has the button, and it loads Today.
+- Search: search for something new. "Search failed" has the button, and it runs the same search.
+- Search, Photos and Songs, with enough entries to scroll: load the first ones, turn on Airplane Mode, then scroll to the end. It says "Couldn't load more." and the button loads the next ones.
+- Journal: pull down to refresh. The message at the top has the button, and it goes once the journal has loaded.
+- Journal: with Airplane Mode on, scroll quickly to a month that hasn't loaded, so it stays grey. Turn it off and pull down to refresh with a grey month on screen: it should fill in.
+- A photo in an entry: if it didn't load, tap it to try again. It should show that it's loading.
 
-A notice on Today when a PRO payment fails
-If a PRO renewal bought on dabble.me can't be charged, Today now says so in a card at the top. It stays until the payment goes through or PRO ends. You'll only see it if that has happened to your account; PRO bought in the App Store is handled by Apple, as before.
-- With the card showing, on the US App Store: tap "Update your payment method". The payment page should open in your browser, with no sign-in.
-- Pay, then come back to the app: the card should go away. (If it's still there, pull down on Today.)
-- On another country's App Store, the card has no link.
-- Without a failed payment, Today should look the same as before.
+Should be the same as before
+- The Journal's pills (Entries, Photos, Songs, Stats): tap them, and slide a finger along them. On iPad too.
+- With Apple Intelligence: search "camping trips in 2019", and ask a question in Stats. Both should answer as they did.
+- Sign out and sign in with an emailed code.
