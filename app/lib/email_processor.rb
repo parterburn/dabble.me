@@ -10,6 +10,11 @@ require 'timeout'
 class EmailProcessor
   ENTRY_NOT_SAVED_COOLDOWN = 24.hours
   ENTRY_FAILED_DAILY_LIMIT = 3
+  # Photo storage or the job queue couldn't be reached. Worth another try, unlike a photo we can't read.
+  NETWORK_ERRORS = [
+    Timeout::Error, SocketError, SystemCallError, EOFError, OpenSSL::SSL::SSLError,
+    Excon::Error::Socket, Excon::Error::Timeout, Excon::Error::Server, RedisClient::ConnectionError
+  ].freeze
   # How long EmailReplyTrimmer may spend on one body. See #trim_reply.
   TRIM_BUDGET = 2.seconds
 
@@ -110,12 +115,16 @@ class EmailProcessor
       end
 
       if existing_entry.present?
-        existing_entry.original_email = @inbound_email_params
+        text_already_added = saved_emails(existing_entry).include?(email_fingerprint)
+        existing_entry.original_email = original_email_for(existing_entry)
 
-        if existing_entry.body.present?
-          existing_entry.body += "<hr>#{@body}"
-        else
-          existing_entry.body = @body
+        # A retry of an email whose text saved before its photo failed: only the photo is left to do.
+        unless text_already_added
+          if existing_entry.body.present?
+            existing_entry.body += "<hr>#{@body}"
+          else
+            existing_entry.body = @body
+          end
         end
 
         existing_entry.body = existing_entry.sanitized_body if @user.is_free?
@@ -159,7 +168,7 @@ class EmailProcessor
         end
       else
         begin
-          params = { date: date, inspiration_id: inspiration_id, body: @body, original_email_body: @raw_body }
+          params = { date: date, inspiration_id: inspiration_id, body: @body, original_email_body: @raw_body, original_email: original_email_for(nil) }
           entry = @user.entries.create!(params)
           entry.save
           if best_attachment.present?
@@ -185,14 +194,16 @@ class EmailProcessor
           # The same race, caught by the database's one-entry-a-day index.
           raise "Day taken while saving; retry appends"
         rescue => error
+          # The text saved and its photo didn't: fail so Mailgun retries, and the retry adds only the photo.
+          raise if entry&.persisted? && NETWORK_ERRORS.any? { |type| error.is_a?(type) }
+
           @error = error
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
-          @body = @body.force_encoding('iso-8859-1').encode('utf-8')
-          @raw_body = @raw_body.force_encoding('iso-8859-1').encode('utf-8')
+          @body = repair_encoding(@body)
+          @raw_body = repair_encoding(@raw_body)
           # The entry may already be saved (a photo step failed after it): don't make a second one.
           entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body)) unless entry&.persisted?
         end
-        entry&.original_email = @inbound_email_params
         entry&.body = entry&.sanitized_body if @user.is_free?
         if entry&.save
           # all good
@@ -251,6 +262,35 @@ class EmailProcessor
     return false if user.deletion_pending? || user.emails_bounced.to_i.positive?
 
     Rails.cache.write("entry_not_saved_sent:#{user.id}", true, expires_in: ENTRY_NOT_SAVED_COOLDOWN, unless_exist: true)
+  end
+
+  # Text that is already valid stays as it is: reading it as ISO-8859-1 would turn "café" into "cafÃ©".
+  def repair_encoding(text)
+    return text if text.nil? || text.valid_encoding?
+
+    text.dup.force_encoding(Encoding::ISO_8859_1).encode(Encoding::UTF_8)
+  end
+
+  # Mailgun sends the same email again when a step after the text fails, such as
+  # the photo upload. Each entry remembers the emails whose text it holds, saved
+  # along with that text. The body counts too, for senders that reuse a Message-ID.
+  def email_fingerprint
+    return if @message_id.blank?
+
+    @email_fingerprint ||= Digest::SHA256.hexdigest("#{@message_id}\n#{@raw_body}")
+  end
+
+  def saved_emails(entry)
+    Array(entry&.original_email&.dig("saved_emails"))
+  end
+
+  def original_email_for(entry)
+    fingerprints = { saved_emails: saved_emails(entry) | [email_fingerprint].compact }
+    details = @inbound_email_params.merge(fingerprints)
+    details.to_json
+    details
+  rescue JSON::GeneratorError, EncodingError
+    fingerprints # a header with broken characters can't be stored, and mustn't cost the entry
   end
 
   # Mailgun retries a failed email for hours and each try lands here, so the

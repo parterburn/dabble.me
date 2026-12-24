@@ -156,6 +156,130 @@ describe EmailProcessor do
       expect(UserMailer).not_to have_received(:failed_entry)
     end
 
+    describe "when Mailgun retries an email whose photo failed" do
+      let(:today) { Time.now.in_time_zone(user.send_timezone).to_date }
+
+      before do
+        user.entries.destroy_all
+        allow_any_instance_of(User).to receive(:is_pro?).and_return(true)
+        allow_any_instance_of(EmailProcessor).to receive(:download_inline_image).and_return(Tempfile.new("photo"))
+      end
+
+      def photo_email(text, message_id)
+        FactoryBot.build(
+          :email,
+          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          subject: "Re: How was your day?",
+          body: text,
+          raw_body: text,
+          headers: { "Message-ID" => message_id },
+          vendor_specific: { stripped_html: "<p>#{text}</p><img src='https://example.com/a.png'>" }
+        )
+      end
+
+      def photo_fails
+        allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(Net::ReadTimeout)
+      end
+
+      def photo_works
+        @attached = 0
+        allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images) { @attached += 1 }
+      end
+
+      def send_email(...)
+        EmailProcessor.new(photo_email(...)).process
+      end
+
+      def times_saved(text)
+        user.entries.reload.sum { |entry| entry.body.scan(text).size }
+      end
+
+      it "adds the text to the day's entry once, and tries the photo again" do
+        FactoryBot.create(:entry, user: user, date: today, body: "<p>Morning</p>")
+        photo_fails
+        2.times { expect { send_email("Evening", "<one@example.com>") }.to raise_error(Net::ReadTimeout) }
+        photo_works
+        send_email("Evening", "<one@example.com>")
+
+        expect([times_saved("Morning"), times_saved("Evening"), @attached]).to eq([1, 1, 1])
+      end
+
+      it "still knows the email after another one was added in between" do
+        FactoryBot.create(:entry, user: user, date: today, body: "<p>Morning</p>")
+        photo_fails
+        expect { send_email("Evening", "<one@example.com>") }.to raise_error(Net::ReadTimeout)
+        photo_works
+        send_email("Night", "<two@example.com>")
+        send_email("Evening", "<one@example.com>")
+
+        expect([times_saved("Evening"), times_saved("Night")]).to eq([1, 1])
+      end
+
+      it "doesn't repeat the email that started the entry" do
+        # What a request timeout does: not a StandardError, so nothing here rescues it.
+        allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(Interrupt)
+        expect { send_email("Evening", "<one@example.com>") }.to raise_error(Interrupt)
+        photo_works
+        send_email("Evening", "<one@example.com>")
+
+        expect(times_saved("Evening")).to eq(1)
+      end
+
+      [Net::ReadTimeout, Excon::Error::Socket, Excon::Error::ServiceUnavailable, RedisClient::CannotConnectError].each do |error|
+        it "tries a new entry's photo again after #{error}" do
+          allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(error.new("unreachable"))
+          expect { send_email("Evening", "<one@example.com>") }.to raise_error(error)
+          photo_works
+          send_email("Evening", "<one@example.com>")
+
+          expect([times_saved("Evening"), @attached]).to eq([1, 1])
+          expect(user.reload.emails_received).to eq(1)
+        end
+      end
+
+      it "keeps a new entry without its photo, and doesn't retry, when the photo itself is bad" do
+        allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(ArgumentError, "not a photo")
+        send_email("Evening", "<one@example.com>")
+
+        expect(times_saved("Evening")).to eq(1)
+      end
+
+      it "still adds the same words from a different email, and different words under a reused Message-ID" do
+        photo_works
+        send_email("Walked the dog", "<one@example.com>")
+        send_email("Walked the dog", "<two@example.com>")
+        send_email("Fed the cat", "<two@example.com>")
+
+        expect([times_saved("Walked the dog"), times_saved("Fed the cat")]).to eq([2, 1])
+      end
+
+      it "keeps the email's headers when the first save fails for another reason" do
+        photo_works
+        calls = 0
+        allow_any_instance_of(Entry).to receive(:strip_out_base64) { raise "hiccup" if (calls += 1) == 1 }
+        send_email("Evening", "<one@example.com>")
+
+        expect(user.entries.reload.first.original_email.dig("headers", "Message-ID")).to eq("<one@example.com>")
+      end
+
+      it "saves the text even when the email's headers can't be stored" do
+        photo_works
+        email = photo_email("It’s a café — naïve evening", "<one@example.com>")
+        email.headers["X-Odd"] = "\xFF"
+
+        EmailProcessor.new(email).process
+        expect(times_saved("It’s a café — naïve evening")).to eq(1)
+        expect(user.entries.first.original_email_body).to eq("It’s a café — naïve evening")
+      end
+
+      it "still adds emails without a Message-ID" do
+        photo_works
+        2.times { send_email("Walked the dog", nil) }
+
+        expect(times_saved("Walked the dog")).to eq(2)
+      end
+    end
+
     describe "when an entry can't be saved" do
       let(:journal) { "Private journal line 7b2e that must not be mailed" }
       let(:email) do
