@@ -8,6 +8,7 @@ class SignedInDevicesController < ApplicationController
     session_row = current_user.user_sessions.find(params[:id])
     if session_row.id == Current.user_session&.id
       sign_out(current_user)
+      forget_browser_storage
       redirect_to new_user_session_path, notice: 'You signed out of this device.'
     else
       session_row.revoke!

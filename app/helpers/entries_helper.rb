@@ -28,6 +28,12 @@ module EntriesHelper
     "#{entry.date_format_short} • #{relative}"
   end
 
+  # For a form that keeps unsaved writing in the browser (drafts.js): which entry it's writing, and
+  # the key only its writer's pages have.
+  def draft_data(entry = nil)
+    { draft: entry ? "entry-#{entry.id}" : "new", draft_key: DraftKey.for(current_user) }
+  end
+
   def format_body(body)
     return nil unless body.present?
 

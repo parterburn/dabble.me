@@ -2,6 +2,7 @@
 class SessionsController < Devise::SessionsController
   layout 'marketing', only: [:new, :create]
   before_action :authenticate_user!, only: [:validate_otp]
+  before_action :forget_browser_storage, only: [:destroy]
 
   def validate_otp
     # The two-factor page asks for the emailed code first (ProvenEmailForOtp).

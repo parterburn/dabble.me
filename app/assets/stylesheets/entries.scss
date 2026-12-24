@@ -1005,3 +1005,48 @@ body:has(.s-reflection-dialog[open]) {
 .s-blurb:has(> .s-blurb__more[open]) > .s-blurb__text {
   display: none;
 }
+
+// Unsaved writing kept in the browser (drafts.js).
+.draft-restored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid $line;
+  color: $mid-gray;
+  font-size: 14px;
+  line-height: 1.4;
+
+  .tw & {
+    padding-left: 20px;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  > span {
+    padding: 6px 0;
+  }
+
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    background: none;
+    color: $olive;
+    font-weight: 600;
+  }
+}
+
+.draft-status {
+  display: block;
+  margin-top: 8px;
+  color: $mid-gray;
+  font-size: 14px;
+
+  .tw & {
+    margin: 0 0 0 auto;
+  }
+}

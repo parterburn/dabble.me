@@ -13,6 +13,7 @@ class TodayEntriesController < ApplicationController
       return
     end
 
+    flash[:entry_saved] = true
     date = Date.iso8601(result[:entry][:date])
     redirect_to day_entry_path(year: date.year, month: date.month, day: date.day), notice: saved_notice(first)
   end

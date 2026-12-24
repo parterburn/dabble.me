@@ -188,6 +188,7 @@ class EntriesController < ApplicationController
       end
       if @existing_entry.save
         flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime("%B %-d")}."
+        flash[:entry_saved] = true
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day)
       else
         render 'new'
@@ -211,6 +212,7 @@ class EntriesController < ApplicationController
 
       if @entry.save
         flash[:notice] = "Entry created successfully!"
+        flash[:entry_saved] = true
         redirect_to day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day)
       else
         render 'new'
@@ -267,6 +269,7 @@ class EntriesController < ApplicationController
       if @existing_entry.save
         @entry.finish_merge_into(@existing_entry, new_photo_urls: collage_urls, keep_photo: moves_photo)
         flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime('%B %-d')}."
+        flash[:entry_saved] = true
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day) and return
       else
         render 'edit'
@@ -296,6 +299,7 @@ class EntriesController < ApplicationController
           end
         end
         flash[:notice] = "Entry successfully updated!"
+        flash[:entry_saved] = true
         redirect_to day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day)
       else
         render 'edit'

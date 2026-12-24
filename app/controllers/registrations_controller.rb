@@ -133,6 +133,7 @@ class RegistrationsController < Devise::RegistrationsController
     when :ok
       schedule_user_deletion
       sign_out current_user
+      forget_browser_storage
       redirect_to root_path, notice: "Your account will be permanently deleted in 1 hour. Sign back in before then to cancel deletion."
     when :passkey
       redirect_to delete_account_path, alert: "That passkey couldn't be confirmed. Try again."

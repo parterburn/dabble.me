@@ -4,6 +4,8 @@
   DABBLE.pages = DABBLE.pages || {};
 
   DABBLE.init = function(){
+    DABBLE.drafts.clearSent();
+
     var didScroll = false;
     var lastScrollTop = 0;
     var delta = 20;

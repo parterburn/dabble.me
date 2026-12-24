@@ -20,7 +20,7 @@
         </h3>
       </div>
 
-      <%= form_for :entry, url: entry_path(@entry), method: :patch, html: { toolname: "update_journal_entry", tooldescription: "Update the signed-in user's private journal entry on this page. Fill the date and body, then leave the form for the user to review and submit." } do |f| %>
+      <%= form_for :entry, url: entry_path(@entry), method: :patch, html: { toolname: "update_journal_entry", tooldescription: "Update the signed-in user's private journal entry on this page. Fill the date and body, then leave the form for the user to review and submit.", data: (draft_data(@entry) if current_user.is_pro?) } do |f| %>
 
         <% if @entry.errors.any? %>
           <div id="error_explanation">
@@ -47,6 +47,7 @@
           <%= render "entries/photo_picker", f: f, entry: @entry %>
         </div>
 
+        <%= render "entries/draft_restored" %>
         <div class="<%= add_class %>"<%= " inert" if add_class %>>
           <%= f.label :entry, class: "sr-only" %>
           <%= f.text_area :entry, class: "form-control summernote", rows: 15, value: format_body(@entry.formatted_body), toolparamdescription: "Updated journal entry body." %>
@@ -54,6 +55,7 @@
 
         <div>
           <%= f.submit "Update Entry", class: "form-control btn btn-primary" %>
+          <%= render "entries/draft_status" %>
         </div>
       <% end %>
 

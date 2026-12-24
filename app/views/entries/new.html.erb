@@ -4,7 +4,7 @@
   <br>
   <div id="entry-<%= @entry&.id %>" class="col-md-8 col-md-offset-2 well s-new-edit-entry">
     <div>
-      <%= form_for :entry, url: entries_path, html: { toolname: "write_journal_entry", tooldescription: "Draft a new private journal entry on the signed-in user's Dabble Me write page. Fill the date and body, then leave the form for the user to review and submit." } do |f| %>
+      <%= form_for :entry, url: entries_path, html: { toolname: "write_journal_entry", tooldescription: "Draft a new private journal entry on the signed-in user's Dabble Me write page. Fill the date and body, then leave the form for the user to review and submit.", data: draft_data.merge(day_chosen: params[:day].present?) } do |f| %>
         <div class="s-entry-date s-new-entry">
           <div class="center s-inspiration">
             <% if @entry&.inspiration.present? %>
@@ -62,6 +62,7 @@
           </div>
         <% end %>
 
+        <%= render "entries/draft_restored" %>
         <div>
           <%= f.label :entry, class: "sr-only" %>
           <%= f.text_area :entry, :class => "form-control summernote", :rows => 15, toolparamdescription: "Journal entry body to save for the selected date." %>
@@ -69,6 +70,7 @@
 
         <div>
           <%= f.submit "Create Entry", :class => "form-control btn btn-primary" %>
+          <%= render "entries/draft_status" %>
         </div>
       <% end %>
     </div>

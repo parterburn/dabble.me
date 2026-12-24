@@ -1,0 +1,134 @@
+// Unsaved writing, kept in this browser until it's saved, so a closed tab or an expired sign-in
+// doesn't lose it (DraftStore does this in the iPhone app). It's encrypted with a key that only the
+// writer's signed-in pages have (DraftKey), and logging out deletes it (forget_browser_storage).
+// Photos aren't kept: they're too big for this kind of storage.
+(function(){
+  window.DABBLE = window.DABBLE || {};
+
+  var PREFIX = "draft:";
+  var SENT = "draft-sent";
+
+  function toBase64(bytes) {
+    return btoa(Array.from(bytes, function(byte) { return String.fromCharCode(byte); }).join(""));
+  }
+
+  function fromBase64(text) {
+    return Uint8Array.from(atob(text), function(character) { return character.charCodeAt(0); });
+  }
+
+  function lock(key, draft) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(draft)))
+      .then(function(locked) { return toBase64(iv) + "." + toBase64(new Uint8Array(locked)); });
+  }
+
+  // Resolves to null for anything this key didn't lock, such as another account's draft.
+  function unlock(key, name) {
+    return Promise.resolve().then(function() {
+      var parts = localStorage.getItem(name).split(".");
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(parts[0]) }, key, fromBase64(parts[1]));
+    }).then(function(plain) {
+      return { name: name, draft: JSON.parse(new TextDecoder().decode(plain)) };
+    }).catch(function() { return null; });
+  }
+
+  DABBLE.drafts = {
+    // Keeps what's written in a form with draft_data. The page's `editor` has:
+    //   read()          what's there to keep, or null when nothing's been written or changed
+    //   accepts(draft)  whether a draft belongs on this page
+    //   write(draft)    puts one back
+    //   reset()         puts the page back as it opened
+    // Returns a function to call after a change the form doesn't hear about.
+    keep: function(form, editor) {
+      if (!form.dataset.draftKey || !window.crypto || !crypto.subtle) { return function() {}; }
+
+      var isNew = form.dataset.draft === "new";
+      // Each new entry has its own name, so two in progress never replace each other.
+      var name = PREFIX + (isNew ? "new-" + Date.now().toString(36) : form.dataset.draft);
+      var restoredNote = form.querySelector(".j-draft-restored");
+      var status = form.querySelector(".j-draft-status");
+      var timer;
+      var saving = Promise.resolve();
+      var key = crypto.subtle.importKey("raw", fromBase64(form.dataset.draftKey), "AES-GCM", false, ["encrypt", "decrypt"]);
+
+      var save = function() {
+        clearTimeout(timer);
+        timer = null;
+        var draft = editor.read();
+        var to = name;
+        // One at a time, in order: an older one never lands on top of a newer one.
+        saving = saving.then(function() {
+          if (!draft) {
+            localStorage.removeItem(to);
+            status.hidden = true;
+            return;
+          }
+          draft.savedAt = Date.now();
+          return key.then(function(key) { return lock(key, draft); }).then(function(locked) {
+            localStorage.setItem(to, locked);
+            status.hidden = false;
+          });
+        }).catch(function() { status.hidden = true; }); // no room, or storage is turned off
+      };
+
+      var changed = function() {
+        clearTimeout(timer);
+        timer = setTimeout(save, 400);
+      };
+
+      var restore = function(found) {
+        var here = editor.read();
+        name = found.name;
+        // The browser put the words back itself, after a reload.
+        if (here && here.text === found.draft.text) { return; }
+
+        editor.write(found.draft);
+        restoredNote.hidden = false;
+        restoredNote.querySelector(".j-draft-photos").hidden = !found.draft.photos;
+      };
+
+      key.then(function(key) {
+        var names = Object.keys(localStorage).filter(function(other) {
+          return isNew ? other.indexOf(PREFIX + "new-") === 0 : other === name;
+        });
+        return Promise.all(names.map(function(name) { return unlock(key, name); }));
+      }).then(function(drafts) {
+        var here = editor.read();
+        var found = drafts.filter(function(found) {
+          return found && editor.accepts(found.draft) && (!here || here.text === found.draft.text);
+        }).sort(function(a, b) { return b.draft.savedAt - a.draft.savedAt; })[0];
+        if (found) { restore(found); }
+      }).catch(function() {});
+
+      restoredNote.querySelector(".j-draft-discard").addEventListener("click", function() {
+        if (!confirm("Delete this draft?")) { return; }
+        editor.reset();
+        restoredNote.hidden = true;
+        save();
+      });
+
+      form.addEventListener("input", changed);
+      form.addEventListener("change", changed);
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "hidden" && timer) { save(); }
+      });
+      form.addEventListener("submit", function(event) {
+        if (event.defaultPrevented) { return; }
+        save();
+        try { sessionStorage.setItem(SENT, name); } catch (error) { /* storage is turned off */ }
+      });
+
+      return changed;
+    },
+
+    // After a save, the server's next page says so (flash[:entry_saved]). Until then the draft stays,
+    // in case the save failed or the sign-in had expired.
+    clearSent: function() {
+      try {
+        var name = sessionStorage.getItem(SENT);
+        sessionStorage.removeItem(SENT);
+        if (name && document.querySelector("meta[name='entry-saved']")) { localStorage.removeItem(name); }
+      } catch (error) { /* storage is turned off */ }
+    }
+  };
+})();

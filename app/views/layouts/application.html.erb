@@ -7,6 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta content="IE=edge" http-equiv="X-UA-Compatible">
     <%= csrf_meta_tags %>
+    <% if flash[:entry_saved] %>
+      <%# The draft of what was just saved can go (drafts.js). %>
+      <meta name="entry-saved" content="true">
+    <% end %>
     <%= render "shared/web_app_class" %>
     <%= yield :head %>
     <%= render 'shared/favicons_and_metatags' %>
