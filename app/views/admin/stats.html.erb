@@ -435,7 +435,7 @@
           <tr>
             <th>Entries with photos</th>
             <td>
-              <%= link_to number_with_delimiter(inv[:photos]), admin_photos_path, class: "text-link" %>
+              <%= number_with_delimiter(inv[:photos]) %>
               <span class="<%= meta %>"><%= d.format_rate(d.share_rate(inv[:photos], inv[:entries])) %></span>
             </td>
           </tr>

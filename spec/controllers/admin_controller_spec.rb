@@ -63,35 +63,6 @@ RSpec.describe AdminController, type: :controller do
     end
   end
 
-  describe 'photos' do
-    before { sign_in_admin superuser }
-
-    def photo_entries(count, date: Date.new(2026, 1, 1))
-      Entry.insert_all(Array.new(count) { |i| { user_id: paid_user.id, date: date - i, image: "photo#{i}.jpg" } })
-    end
-
-    it 'shows up to 300 photos a page, past the usual 100-per-page cap' do
-      photo_entries(301)
-
-      get :photos
-      expect(response.body).to have_css('img[src*="photo"]', count: 300)
-      expect(response.body).to have_link(href: admin_photos_path(page: 2))
-    end
-
-    it 'shows the newest first, a page at a time' do
-      stub_const('AdminController::PHOTOS_PER_PAGE', 1)
-      photo_entries(1, date: Date.new(2026, 1, 1))
-      photo_entries(1, date: Date.new(2026, 2, 1))
-
-      get :photos
-      expect(response.body).to have_css('img[alt="February 1, 2026"]')
-      expect(response.body).not_to have_css('img[alt="January 1, 2026"]')
-
-      get :photos, params: { page: 2 }
-      expect(response.body).to have_css('img[alt="January 1, 2026"]')
-    end
-  end
-
   describe 'AI cost' do
     before do
       sign_in_admin superuser
