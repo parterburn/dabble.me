@@ -72,11 +72,16 @@ class CollageGenerator
     new(urls: []).send(:fetch_bytes, url)
   end
 
-  # keep: the photo already on the entry, when the collage will replace it. It is
-  # added on top of MAX_IMAGES, and #tempfile raises if it can't be read.
+  # New photos the last #tempfile left out because they couldn't be read.
+  attr_reader :skipped
+
+  # keep: photos that must not be lost, such as the one already on the entry, which the
+  # collage will replace. They are added on top of MAX_IMAGES, and #tempfile raises if
+  # one can't be read.
   def initialize(urls:, keep: nil, size: DEFAULT_SIZE, user: nil, allow_local_paths: false)
-    @keep = keep.presence
-    @urls = (Array(urls).compact_blank.uniq - [@keep]).first(MAX_IMAGES) + [@keep].compact
+    @keep = Array(keep).compact_blank.uniq
+    @urls = (Array(urls).compact_blank.uniq - @keep).first(MAX_IMAGES) + @keep
+    @skipped = 0
     @size = size
     @user = user
     @allow_local_paths = allow_local_paths
@@ -87,9 +92,7 @@ class CollageGenerator
   def tempfile
     return nil if @urls.empty?
 
-    images = @urls.filter_map do |url|
-      load_image(url) || (raise KeptPhotoUnavailable, "The photo already on this entry couldn't be loaded" if url == @keep)
-    end
+    images = @urls.filter_map { |url| load_image(url) || skip(url) }
     return nil if images.empty?
 
     grid = build_grid(images)
@@ -128,6 +131,13 @@ class CollageGenerator
   end
 
   private
+
+  def skip(url)
+    raise KeptPhotoUnavailable, "A photo that has to be kept couldn't be loaded" if @keep.include?(url)
+
+    @skipped += 1
+    nil
+  end
 
   def build_grid(images)
     plan = row_plan(images)

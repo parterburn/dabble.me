@@ -223,6 +223,11 @@ module Api
       # merges them, and its photo joins that entry's (a collage when both have one). This
       # entry is then gone; the response is the merged one.
       def merge_into(other)
+        # A photo on its way to this entry would have nowhere to land.
+        if @entry.uploading_image?
+          return render_error(:unprocessable_content, 'invalid', "This entry's photo is still being saved. Try again in a minute.")
+        end
+
         body = @entry.body
         if params.key?(:document)
           body = document_html
@@ -240,20 +245,17 @@ module Api
 
         keeps_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:remove_image])
         photos = keys.map { |key| Mcp::PresignedImageUpload.public_url(key) }
-        photos.unshift(@entry.image_url_cdn(cloudflare: false)) if keeps_photo
-        if photos.size + (other.image_stored? ? 1 : 0) > CollageGenerator::MAX_IMAGES
+        if photos.size + [keeps_photo, other.image_stored?].count(true) > CollageGenerator::MAX_IMAGES
           return render_error(:unprocessable_content, 'invalid',
                               "Together these entries would have more than #{CollageGenerator::MAX_IMAGES} photos. Remove some, then merge.")
         end
 
-        other.uploading_image = true if photos.any?
+        other.uploading_image = true if photos.any? || keeps_photo
         unless other.save
           return render_error(:unprocessable_content, 'invalid', 'Could not merge the entries.', details: other.errors.full_messages)
         end
 
-        # Not destroy: the photo's file stays for the collage job to fetch (as on the web).
-        @entry.delete
-        ImageCollageJob.perform_later(other.id, urls: photos) if photos.any?
+        @entry.finish_merge_into(other, new_photo_urls: photos, keep_photo: keeps_photo)
         render json: { entry: EntrySerializer.full(other.reload), merged: true }
       end
 

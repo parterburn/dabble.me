@@ -185,6 +185,125 @@ RSpec.describe ImageCollageJob, type: :job do
     end
   end
 
+  describe "adding to an entry's photo" do
+    let(:cdn) { ->(name) { "https://cdn.example.com/#{name}" } }
+    let(:photo) { jpeg_bytes(photo_like(1)) }
+    let(:unreadable) { [] }
+    let(:between) { [] }
+
+    before do
+      ActionMailer::Base.deliveries.clear
+      stub_stored_photos
+      paid_entry.update_columns(image: "old.jpg")
+      allow_any_instance_of(described_class).to receive(:sleep)
+      allow_any_instance_of(Entry).to receive(:image_url_cdn) { |entry, **| cdn.(entry[:image]) if entry.image_stored? }
+      allow(UploadToS3).to receive(:new).and_return(instance_double(UploadToS3, call: double(public_url: cdn.("collage.jpg"))))
+      allow(SafeRemoteFetch).to receive(:fetch) do |url, **|
+        between.shift&.call if url == cdn.("collage.jpg")
+        if unreadable.include?(url)
+          SafeRemoteFetch::Result.new(error: :http_error)
+        else
+          SafeRemoteFetch::Result.new(body: photo, content_length: photo.bytesize, content_type: "image/jpeg", final_url: url)
+        end
+      end
+    end
+
+    def add(*names, **options)
+      perform_enqueued_jobs { described_class.perform_later(paid_entry.id, urls: names.map(&cdn), **options) }
+      paid_entry.reload
+    end
+
+    it "starts over when another photo was saved while the collage was being made" do
+      between << -> { Entry.where(id: paid_entry.id).update_all(image: "other.jpg") }
+      kept = []
+      allow(CollageGenerator).to receive(:new).and_wrap_original do |original, **options|
+        kept << options[:keep] if options[:keep]
+        original.call(**options)
+      end
+
+      add("new.jpg")
+
+      expect(kept).to eq([[cdn.("old.jpg")], [cdn.("other.jpg")]])
+      expect(paid_entry[:image]).to include("collage")
+      expect(paid_entry.image_error).to be_blank
+    end
+
+    it "adds the photos it can read and tells the writer about the one it can't" do
+      unreadable << cdn.("bad.jpg")
+
+      add("bad.jpg", "good.jpg")
+
+      expect(paid_entry[:image]).to include("collage")
+      expect(paid_entry.image_error).to eq("We couldn't read one of the photos you added, so we left it out.")
+      expect(ActionMailer::Base.deliveries.map(&:to)).to eq([[paid_user.email]])
+      expect(paid_entry).not_to be_uploading_image
+    end
+
+    it "leaves the entry's photo as it is when none of the new ones can be read" do
+      unreadable.push(cdn.("bad.jpg"), cdn.("worse.jpg"))
+
+      add("bad.jpg", "worse.jpg")
+
+      expect(paid_entry[:image]).to eq("old.jpg")
+      expect(paid_entry.image_error).to eq("We couldn't read 2 of the photos you added, so we left them out.")
+    end
+
+    it "tells the writer when the collage can't be made" do
+      allow_any_instance_of(CollageGenerator).to receive(:build_grid).and_raise(Vips::Error, "bad")
+
+      add("new.jpg")
+
+      expect(paid_entry[:image]).to eq("old.jpg")
+      expect(paid_entry.image_error).to include("could not be generated or saved")
+    end
+
+    describe "with the photo of an entry merged into it" do
+      let(:moved_photo) { { date: "2025-03-04T00:00:00Z", image: "moved.jpg" } }
+      let(:old_day) { paid_user.reload.existing_entry("2025-03-04") }
+
+      it "deletes the moved file once the photo is saved here" do
+        add(moved_photo: moved_photo)
+
+        expect(paid_entry[:image]).to include("collage")
+        expect(paid_entry.image_error).to be_blank
+        expect(a_request(:delete, %r{2025-03-04/moved\.jpg})).to have_been_made.once
+        expect(old_day).to be_nil
+      end
+
+      it "puts the photo back on its own day and says so when it can't be loaded" do
+        unreadable << cdn.("moved.jpg")
+
+        add("new.jpg", moved_photo: moved_photo)
+
+        expect(old_day).to have_attributes(body: "<p></p>", image_stored?: true)
+        expect(old_day[:image]).to eq("moved.jpg")
+        expect(paid_entry[:image]).to eq("old.jpg")
+        expect(paid_entry.image_error).to eq("We moved your words here, but couldn't move the photo. It's back on your March 4, 2025 entry. " \
+                                             "The new photos weren't added either.")
+      end
+
+      it "puts it back beside words written on that day since" do
+        unreadable << cdn.("moved.jpg")
+        create(:entry, user: paid_user, date: Time.utc(2025, 3, 4), body: "<p>New words</p>")
+
+        add(moved_photo: moved_photo)
+
+        expect(old_day.body).to eq("<p>New words</p>")
+        expect(old_day[:image]).to eq("moved.jpg")
+      end
+
+      it "leaves a photo added to that day since alone" do
+        unreadable << cdn.("moved.jpg")
+        create(:entry, user: paid_user, date: Time.utc(2025, 3, 4)).update_columns(image: "newer.jpg")
+
+        add(moved_photo: moved_photo)
+
+        expect(old_day[:image]).to eq("newer.jpg")
+        expect(paid_entry.image_error).to include("Please add it again")
+      end
+    end
+  end
+
   describe 'retry_on MailgunStoredEventNotFound' do
     it 're-enqueues with polynomial backoff instead of raising on wait calculation' do
       allow_any_instance_of(described_class).to receive(:collage_from_mailgun_attachments)

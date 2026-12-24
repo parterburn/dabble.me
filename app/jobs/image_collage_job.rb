@@ -1,3 +1,5 @@
+require Rails.root.join("lib/sentry_sensitive_scrubber")
+
 class ImageCollageJob < ActiveJob::Base
   class MailgunStoredEventNotFound < StandardError
     attr_reader :message_id, :lookup_log
@@ -17,6 +19,7 @@ class ImageCollageJob < ActiveJob::Base
   MAILGUN_LOOKUP_ROUNDS = 3
   KEPT_PHOTO_MESSAGE = "We couldn't load the photo already on this entry, so we left it alone and didn't add the new one. " \
                        "Please try adding it again. If that doesn't work, remove the old photo first.".freeze
+  PHOTO_CHANGED_MESSAGE = "This entry's photo kept changing while we added yours, so yours wasn't added. Please try adding it again.".freeze
 
   # Sidekiq will retry unhandled exceptions by default. We make timeouts explicit here
   # so we can control retry timing and attempts for transient network issues.
@@ -31,12 +34,35 @@ class ImageCollageJob < ActiveJob::Base
     record_mailgun_lookup_failure(job, error)
   end
 
-  # Keep the entry's own photo and try again. If it never loads, say the new ones weren't added.
-  retry_on CollageGenerator::KeptPhotoUnavailable,
+  # Start over with the photo the entry has now, or keep trying to load it.
+  retry_on CollageGenerator::KeptPhotoUnavailable, Entry::PhotoChanged,
            wait: :polynomially_longer,
-           attempts: 6 do |job, _error|
+           attempts: 6 do |job, error|
     entry = Entry.find_by(id: job.arguments.first)
-    record_image_failure(entry, entry.user, [KEPT_PHOTO_MESSAGE]) if entry
+    options = job.arguments.last.is_a?(Hash) ? job.arguments.last : {}
+    message = error.is_a?(Entry::PhotoChanged) ? PHOTO_CHANGED_MESSAGE : KEPT_PHOTO_MESSAGE
+    record_not_added(entry, message, urls: options[:urls], moved_photo: options[:moved_photo]) if entry
+  end
+
+  # None of the photos were added. A moved one goes back to its own day, so it isn't lost.
+  def self.record_not_added(entry, message, urls: nil, moved_photo: nil, extra: {})
+    if moved_photo
+      photo = MovedPhoto.new(user: entry.user, **moved_photo)
+      day = photo.date.strftime("%B %-d, %Y")
+      message = if photo.restore
+        "We moved your words here, but couldn't move the photo. It's back on your #{day} entry."
+      else
+        "We moved your words here from #{day}, but couldn't move the photo. Please add it again."
+      end
+      message += " The new photos weren't added either." if urls.present?
+    end
+    record_image_failure(entry, entry.user, [message], extra)
+  end
+
+  def self.skipped_message(count)
+    return "We couldn't read one of the photos you added, so we left it out." if count == 1
+
+    "We couldn't read #{count} of the photos you added, so we left them out."
   end
 
   # recipient_key is the posting address EmailProcessor accepted the email on.
@@ -92,66 +118,75 @@ class ImageCollageJob < ActiveJob::Base
     end
   end
 
-  def perform(entry_id, urls: nil, message_id: nil, recipient_key: nil)
+  # moved_photo: the date and image of an entry merged into this one (see MovedPhoto).
+  def perform(entry_id, urls: nil, message_id: nil, recipient_key: nil, moved_photo: nil)
     entry = Entry.where(id: entry_id).first
     @error = nil
+    @skipped = 0
     return nil unless entry.present?
 
     @message_id = message_id
     @recipient_key = recipient_key
     @user = entry.user
+    @moved_photo = MovedPhoto.new(user: @user, **moved_photo) if moved_photo
 
-    @existing_url = entry.image.present? ? entry.image_url_cdn(cloudflare: false) : nil
+    replacing = entry[:image]
+    @kept_urls = [(entry.image_url_cdn(cloudflare: false) if entry.image.present?), @moved_photo&.url].compact
     entry.update(uploading_image: true)
     # Checked before the new photos are fetched and uploaded, so a retry doesn't repeat that work.
-    if @existing_url.present? && CollageGenerator.fetch(@existing_url).nil?
-      raise CollageGenerator::KeptPhotoUnavailable, "The photo already on this entry couldn't be loaded"
+    if @kept_urls.any? { |url| CollageGenerator.fetch(url).nil? }
+      raise CollageGenerator::KeptPhotoUnavailable, "A photo that has to be kept couldn't be loaded"
     end
 
     collage_url = if @message_id.present?
       collage_from_mailgun_attachments
     else
-      collage_from_urls(urls, keep: @existing_url)
+      collage_from_urls(urls, keep: @kept_urls)
     end
 
-    # Fetch the finished collage ourselves so CarrierWave never downloads a URL.
-    tempfile = nil
-    5.times do |attempt|
-      tempfile&.close
-      tempfile&.unlink
-      tempfile = fetch_collage_image(collage_url)
-      if tempfile
-        entry.image = tempfile
-        unless entry.save
-          @error = entry.errors.full_messages.to_sentence
-        end
-        entry.reload
-        break if entry.image.present?
-      end
-      sleep 5 unless attempt == 4
-    end
-    tempfile&.close
-    tempfile&.unlink
-
+    saved = collage_url.present? && save_collage(entry, collage_url, replacing: replacing)
+    @moved_photo&.delete_file if saved
     entry.reload
-    if entry.image.blank?
-      error_messages = if entry.errors.any?
-        entry.errors.full_messages
-      elsif @error.present?
-        [@error]
-      else
-        ['The images could not be generated or saved after several attempts. Please try uploading again via the web interface.']
-      end
-      sentry_extra = { url: sanitize_url(collage_url) }
-      sentry_extra[:mailgun_lookup_attempts] = @mailgun_event_lookup_log if @mailgun_event_lookup_log.present?
-      sentry_extra[:message_id] = @message_id if @message_id.present?
-      self.class.record_image_failure(entry, @user, error_messages, sentry_extra)
-    else
+
+    if !saved && (collage_url.present? || @collage_failed || (entry.image.blank? && @skipped.zero?))
+      message = @error.presence || 'The images could not be generated or saved after several attempts. Please try uploading again via the web interface.'
+      self.class.record_not_added(entry, message, urls: urls, moved_photo: moved_photo, extra: failure_extra)
+    elsif @skipped.positive?
+      self.class.record_image_failure(entry, @user, [self.class.skipped_message(@skipped)], failure_extra)
+    elsif entry.image_error.present?
       # Success — clear any leftover banner from a prior failed attempt so the
       # user isn't shown a stale error over their new collage.
-      entry.update(image_error: nil) if entry.image_error.present?
+      entry.update(image_error: nil)
     end
     entry.update(uploading_image: false) if entry.uploading_image?
+  end
+
+  # Fetches the finished collage ourselves so CarrierWave never downloads a URL.
+  # Returns the entry once it has the collage, or nil.
+  def save_collage(entry, collage_url, replacing:)
+    entry.reload
+    5.times do |attempt|
+      tempfile = fetch_collage_image(collage_url)
+      if tempfile
+        return entry if entry.save_photo(tempfile, replacing: replacing)
+
+        @error = entry.errors.full_messages.to_sentence
+        entry.reload
+      end
+      sleep 5 unless attempt == 4
+    ensure
+      tempfile&.close
+      tempfile&.unlink
+    end
+    nil
+  end
+
+  # No addresses: Sentry shouldn't hold a way to open someone's photo.
+  def failure_extra
+    extra = { photos_skipped: @skipped }
+    extra[:mailgun_lookup_attempts] = @mailgun_event_lookup_log if @mailgun_event_lookup_log.present?
+    extra[:message_id] = @message_id if @message_id.present?
+    extra
   end
 
   # Download the collage URL into a Tempfile. The URL is one this app stored
@@ -195,7 +230,8 @@ class ImageCollageJob < ActiveJob::Base
     message = fetch_stored_mailgun_message(last_message.dig("storage", "url"))
     @error = "No message found" unless message.present?
     @error = "Message not from user" unless message.present? && message_from_user?(message)
-    return unless message.present? && message_from_user?(message)
+    @collage_failed = @error.present?
+    return if @collage_failed
 
     # The same per-user skips EmailProcessor applied when it counted these.
     ignored_images = IgnoredEmailImage.matcher_for(@user)
@@ -204,16 +240,16 @@ class ImageCollageJob < ActiveJob::Base
       next if ignored_images.ignore?(name: att["name"]) { nil }
 
       downloaded = MailgunStorageClient.get(att["url"])
-      next unless downloaded&.ok?
+      next skip_photo unless downloaded&.ok?
       next if ignored_images.ignore?(name: att["name"]) { ImageFingerprint.from_bytes(downloaded.body) }
 
-      own_url_for_mailgun_attachment(att, downloaded.body)
+      own_url_for_mailgun_attachment(att, downloaded.body) || skip_photo
     end
 
     @error = "No attachments found" unless owned_urls.any?
     return nil unless owned_urls.any?
 
-    collage_from_urls(owned_urls, keep: @existing_url)
+    collage_from_urls(owned_urls, keep: @kept_urls)
   end
 
   def fetch_stored_mailgun_message(storage_url)
@@ -277,22 +313,29 @@ class ImageCollageJob < ActiveJob::Base
     UploadToS3.new(file_key: file_key, body: body).call.public_url
   end
 
-  # keep: the photo already on the entry. Raises CollageGenerator::KeptPhotoUnavailable
-  # rather than build a collage without it.
-  def collage_from_urls(urls, keep: nil)
+  # keep: photos already on an entry. Raises CollageGenerator::KeptPhotoUnavailable rather than
+  # build a collage without one. Returns nil when there's nothing to add to the entry's own photo.
+  def collage_from_urls(urls, keep: [])
     urls = Array(urls).reject { |url| url.blank? || url.to_s.include?("googleusercontent.com/mail-sig/") }
-    urls = urls.filter_map { |url| without_heic(url) }
-    if keep.present?
-      keep = without_heic(keep)
-      raise CollageGenerator::KeptPhotoUnavailable, "The photo already on this entry couldn't be converted" if keep.blank?
+    urls = urls.filter_map { |url| without_heic(url) || skip_photo }
+    keep = Array(keep).compact_blank.map do |url|
+      without_heic(url) || raise(CollageGenerator::KeptPhotoUnavailable, "A photo that has to be kept couldn't be converted")
     end
+    return nil if urls.empty? && @moved_photo.nil?
 
-    all = [*urls, keep].compact
-    if all.size == 1 && all.first.starts_with?("http")
-      all.first
-    elsif all.any?
-      CollageGenerator.new(urls: urls, keep: keep, user: @user).tmp_s3_url
-    end
+    all = urls + keep
+    return all.first if all.one? && all.first.starts_with?("http")
+
+    generator = CollageGenerator.new(urls: urls, keep: keep, user: @user)
+    collage_url = generator.tmp_s3_url
+    @skipped = @skipped.to_i + generator.skipped
+    @collage_failed = collage_url.nil?
+    collage_url unless generator.skipped == urls.size && @moved_photo.nil?
+  end
+
+  def skip_photo
+    @skipped = @skipped.to_i + 1
+    nil
   end
 
   # The URL itself, or for HEIC the URL of a converted copy (nil if that fails).

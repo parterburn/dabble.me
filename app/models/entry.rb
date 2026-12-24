@@ -46,6 +46,9 @@ class Entry < ActiveRecord::Base
   # in SQL; match text in Ruby (Entry::Matcher).
   encrypts :body, :original_email_body, :original_email
 
+  # Another photo was saved to the entry while a new one was being prepared from the old.
+  class PhotoChanged < StandardError; end
+
   belongs_to :user
   belongs_to :inspiration, optional: true
 
@@ -203,6 +206,30 @@ class Entry < ActiveRecord::Base
   # another, on every page that lists entries.
   def image_stored?
     self[:image].present?
+  end
+
+  # Saves a new photo, but only if the stored one is still +replacing+ (the image column when
+  # the new photo was prepared, nil for none), so photos added close together can't overwrite
+  # each other.
+  def save_photo(file, replacing:)
+    with_lock do
+      raise PhotoChanged, "The entry's photo changed in the meantime" if self[:image].presence != replacing.presence
+
+      self.image = file
+      save
+    end
+  end
+
+  # This entry's words are now part of +other+, another day's entry, so it goes. Its photo's
+  # file stays for ImageCollageJob, which adds it to +other+ along with any new ones.
+  def finish_merge_into(other, new_photo_urls: [], keep_photo: true)
+    if keep_photo && image_stored?
+      ImageCollageJob.perform_later(other.id, urls: new_photo_urls, moved_photo: { date: date.iso8601, image: self[:image] })
+      delete
+    else
+      ImageCollageJob.perform_later(other.id, urls: new_photo_urls) if new_photo_urls.any?
+      destroy!
+    end
   end
 
   # expires: how long the link lasts once photo links are signed (PhotoLink).

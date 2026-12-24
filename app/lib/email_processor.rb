@@ -713,16 +713,20 @@ class EmailProcessor
   # files are local downloads. existing_url, when present, is this entry's
   # own stored image, not a URL from the email.
   def attach_inline_images(entry, files, existing_url: nil)
+    return if entry.changed? # its words didn't save, so the email is about to be refused
+
+    replacing = entry[:image]
     image_file = nil
     extras = []
+    @unreadable_photos = 0
     image_file, content_type, extras = compose_inline_image(files, existing_url)
-    return if image_file.blank?
-
+    entry.save_photo(uploaded_image_file(image_file, content_type), replacing: replacing) if image_file.present?
     entry.uploading_image = false
-    entry.image = uploaded_image_file(image_file, content_type)
     entry.save
-  rescue CollageGenerator::KeptPhotoUnavailable
-    # The entry's own photo wouldn't load. ImageCollageJob retries, and tells the writer if it can't.
+    ImageCollageJob.record_image_failure(entry, @user, [ImageCollageJob.skipped_message(@unreadable_photos)]) if @unreadable_photos.positive?
+  rescue CollageGenerator::KeptPhotoUnavailable, Entry::PhotoChanged
+    # The entry's own photo wouldn't load, or another one just arrived. ImageCollageJob adds
+    # this one to it, and tells the writer if it can't.
     files.each(&:rewind)
     ImageCollageJob.perform_later(entry.id, urls: collage_from_attachments(files))
   ensure
@@ -754,20 +758,22 @@ class EmailProcessor
     inline_source = if files.size == 1
       files.first.path
     else
-      staged = CollageGenerator.new(urls: files.map(&:path), user: @user, allow_local_paths: true).tempfile
+      generator = CollageGenerator.new(urls: files.map(&:path), user: @user, allow_local_paths: true)
+      staged = generator.tempfile
+      @unreadable_photos = generator.skipped
       intermediates << staged if staged
       staged&.path
     end
     return [nil, nil, intermediates] if inline_source.blank?
     return [intermediates.first, "image/jpeg", intermediates] if existing_url.blank?
 
-    merged = CollageGenerator.new(
-      urls: [inline_source],
-      keep: existing_url,
-      user: @user,
-      allow_local_paths: true
-    ).tempfile
+    generator = CollageGenerator.new(urls: [inline_source], keep: existing_url, user: @user, allow_local_paths: true)
+    merged = generator.tempfile
     intermediates << merged if merged
+    if generator.skipped.positive? # the one new photo: leave the entry's own as it is
+      @unreadable_photos = 1
+      return [nil, nil, intermediates]
+    end
     [merged, "image/jpeg", intermediates]
   rescue CollageGenerator::KeptPhotoUnavailable
     intermediates.each { |file| close_tempfile(file) }

@@ -323,12 +323,11 @@ RSpec.describe EntriesController, type: :controller do
 
   describe "update with a date that already has an entry" do
     let(:other) { create(:entry, user: paid_user, date: Time.utc(2026, 8, 3), body: "Other day") }
-    let(:moved_photo) { "https://cdn.example.com/moved.jpg" }
 
     before do
       sign_in paid_user
+      stub_stored_photos
       paid_entry.update_columns(image: "moved.jpg")
-      allow_any_instance_of(Entry).to receive(:image_url_cdn) { |entry, **| moved_photo if entry.id == paid_entry.id }
       allow(ImageCollageJob).to receive(:perform_later)
     end
 
@@ -336,13 +335,17 @@ RSpec.describe EntriesController, type: :controller do
       patch :update, params: { id: paid_entry.id, entry: { entry: "Moved words", date: other.date, **changes } }
     end
 
+    let(:moved_photo) { { date: paid_entry.date.iso8601, image: "moved.jpg" } }
+
     it "takes the entry's photo along" do
+      moved_photo
       move
 
       expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(a_request(:delete, /moved\.jpg/)).not_to have_been_made
       expect(other.reload.body).to include("Other day", "Moved words")
       expect(other).to be_uploading_image
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo])
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_photo: moved_photo)
     end
 
     it "adds a newly picked photo to it" do
@@ -351,14 +354,59 @@ RSpec.describe EntriesController, type: :controller do
 
       move(image: [photo])
 
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo, "https://cdn.example.com/new.jpg"])
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: ["https://cdn.example.com/new.jpg"], moved_photo: moved_photo)
     end
 
-    it "leaves the photo behind when it's being removed" do
+    it "waits while the entry's own photo is still being saved" do
+      paid_entry.update!(uploading_image: true)
+
+      move
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(paid_entry.reload.body).not_to include("Moved words")
+      expect(other.reload.body).to eq("Other day")
+    end
+
+    it "says when a picked file isn't a photo" do
+      move(image: ["", Rack::Test::UploadedFile.new(StringIO.new("words"), "image/jpeg", original_filename: "notes.txt")])
+
+      expect(flash[:alert]).to include("couldn't read one of the photos")
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_photo: moved_photo)
+    end
+
+    it "deletes the photo with the entry when it's being removed" do
       move(remove_image: "1")
 
+      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(a_request(:delete, /moved\.jpg/)).to have_been_made.at_least_once
       expect(ImageCollageJob).not_to have_received(:perform_later)
       expect(other.reload).not_to be_uploading_image
+    end
+  end
+
+  it "adds only words to a day whose photo is still being saved, when no file was picked" do
+    sign_in paid_user
+    allow(ImageCollageJob).to receive(:perform_later)
+    paid_entry.update!(uploading_image: true)
+
+    post :create, params: { entry: { entry: "More words", date: paid_entry.date, image: [""] } }
+    patch :update, params: { id: paid_entry.id, entry: { entry: "Edited", date: paid_entry.date, image: [""] } }
+
+    expect(paid_entry.reload).to have_attributes(body: "Edited", uploading_image?: true)
+    expect(ImageCollageJob).not_to have_received(:perform_later)
+  end
+
+  describe "update on a free account" do
+    it "saves an entry that has a photo, and leaves the photo and words alone" do
+      stub_stored_photos
+      sign_in user
+      entry.update_columns(image: "photo.jpg")
+      words = entry.body
+
+      patch :update, params: { id: entry.id, entry: { entry: "Changed", date: "August 9, 2026", remove_image: "1" } }
+
+      expect(response).to redirect_to(day_entry_url(year: 2026, month: 8, day: 9))
+      expect(entry.reload).to have_attributes(body: words, image_stored?: true, uploading_image?: false)
     end
   end
 

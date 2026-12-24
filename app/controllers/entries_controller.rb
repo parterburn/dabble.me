@@ -7,6 +7,8 @@ class EntriesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_entry, :require_entry_permission, only: [:show, :edit, :update, :destroy, :reflection, :dismiss_image_error]
 
+  before_action :drop_blank_photos, only: [:create, :update]
+
   rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
 
   rescue_from InvalidDateError, with: :handle_invalid_date
@@ -176,6 +178,7 @@ class EntriesController < ApplicationController
             process_single_image(@existing_entry, best_attachment)
           else
             @existing_entry.uploading_image = false
+            tell_unreadable_photos(best_attachment)
           end
         end
       end
@@ -198,6 +201,7 @@ class EntriesController < ApplicationController
           process_single_image(@entry, best_attachment)
         else
           @entry.uploading_image = false
+          tell_unreadable_photos(best_attachment)
         end
       end
 
@@ -220,37 +224,44 @@ class EntriesController < ApplicationController
   def update
     if current_user.is_free?
       params[:entry][:entry] = @entry.body
-      params[:entry][:image] = @entry.image
+      params[:entry].delete(:image)
+      params[:entry].delete(:remove_image)
     end
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
     if @entry.present? && @existing_entry.present? && @entry != @existing_entry && params[:entry][:entry].present?
+      # A photo on its way to this entry would have nowhere to land.
+      if @entry.uploading_image?
+        @entry.body = params[:entry][:entry]
+        @entry.errors.add(:base, "This entry's photo is still being saved. Try moving it again in a minute.")
+        return render 'edit', status: :unprocessable_content
+      end
+
       # existing entry exists, so add to it
       @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
       @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
       # This entry's own photo goes along, unless it's being removed.
-      moved_photo = @entry.image_url_cdn(cloudflare: false) if @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
-      collage_urls = [moved_photo].compact
-      @existing_entry.uploading_image = true if moved_photo
+      moves_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+      collage_urls = []
+      @existing_entry.uploading_image = true if moves_photo
       if params[:entry][:image].present?
         @existing_entry.uploading_image = true
-        if moved_photo || @existing_entry.image_url_cdn.present? || params[:entry][:image].count > 1
-          collage_urls += collage_from_attachments(Array(params[:entry][:image]))
-          @existing_entry.uploading_image = collage_urls.any?
+        if moves_photo || @existing_entry.image_url_cdn.present? || params[:entry][:image].count > 1
+          collage_urls = collage_from_attachments(Array(params[:entry][:image]))
+          @existing_entry.uploading_image = moves_photo || collage_urls.any?
         else
           best_attachment = params[:entry][:image].first
           if acceptable_browser_image?(best_attachment)
             process_single_image(@existing_entry, best_attachment)
           else
             @existing_entry.uploading_image = false
+            tell_unreadable_photos(best_attachment)
           end
         end
       end
       if @existing_entry.save
-        # Not destroy: the photo's file stays for the collage job to fetch.
-        @entry.delete
-        ImageCollageJob.perform_later(@existing_entry.id, urls: collage_urls) if collage_urls.any?
+        @entry.finish_merge_into(@existing_entry, new_photo_urls: collage_urls, keep_photo: moves_photo)
         flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime('%B %-d')}."
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day) and return
       else
@@ -277,6 +288,7 @@ class EntriesController < ApplicationController
             process_single_image(@entry, best_attachment)
           else
             @entry.update(uploading_image: false)
+            tell_unreadable_photos(best_attachment)
           end
         end
         flash[:notice] = "Entry successfully updated!"
@@ -471,10 +483,22 @@ class EntriesController < ApplicationController
     false
   end
 
+  # The form sends a blank along with the files, or alone when none were picked.
+  def drop_blank_photos
+    photos = params.dig(:entry, :image)
+    params[:entry][:image] = photos.compact_blank if photos.is_a?(Array)
+  end
+
+  def tell_unreadable_photos(uploads)
+    count = [uploads].flatten.size
+    flash[:alert] = ImageCollageJob.skipped_message(count) if count.positive?
+  end
+
   def collage_from_attachments(attachments, existing_image_url: nil)
-    attachments = attachments.select do |att|
+    attachments, unreadable = attachments.partition do |att|
       Entry::ALLOWED_IMAGE_TYPES.include?(Marcel::MimeType.for(att))
     end
+    tell_unreadable_photos(unreadable)
 
     add_dev = "/development" unless Rails.env.production?
     folder = "uploads#{add_dev}/tmp/#{Date.today.strftime("%Y-%m-%d")}/"
