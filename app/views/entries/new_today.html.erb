@@ -23,7 +23,7 @@
         <p class="text-xs font-semibold tracking-wide text-accent uppercase">Writing idea</p>
         <div class="mt-0.5" aria-live="polite">
           <% @prompts.each do |prompt| %>
-            <p class="font-reading text-base/snug text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
+            <p class="font-reading text-base/snug text-balance text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
           <% end %>
         </div>
       </div>
