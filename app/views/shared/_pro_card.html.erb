@@ -1,0 +1,10 @@
+<%# What PRO would show a Free account on this page, led by their own journal where there's something
+    to say: title, body (text or HTML), and classes for the page's column. %>
+<% content_for :web_fonts, true %>
+<div class="<%= class_names("s-pro-card", local_assigns[:column]) %>">
+  <div class="s-pro-card__text">
+    <h2><%= title %></h2>
+    <p><%= body %> <span class="s-pro-card__price">$4 a month or $40 a year.</span></p>
+  </div>
+  <%= link_to "See PRO plans", subscribe_path, class: "s-pro-card__button" %>
+</div>

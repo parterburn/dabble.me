@@ -40,7 +40,23 @@ RSpec.describe UserMailer do
 
   describe "#downgraded" do
     it "has a plain subject for an ended subscription" do
-      expect(described_class.downgraded(user).subject).to eq("Account Downgraded")
+      expect(described_class.downgraded(user).subject).to eq("Your Dabble Me PRO has ended")
+    end
+
+    it "says what Free keeps and loses, and links to the plans" do
+      email = described_class.downgraded(user)
+      [email.html_part, email.text_part].each do |part|
+        expect(part.body.decoded.squish).to include("Your Dabble Me PRO subscription has ended, so your account at #{user.email}",
+                                                    "Journal emails drop to every other Sunday", "/subscribe")
+      end
+    end
+
+    it "says nothing about the email schedule to someone who turned the emails off" do
+      user.update_columns(frequency: [])
+      email = described_class.downgraded(user)
+      [email.html_part, email.text_part].each do |part|
+        expect(part.body.decoded).not_to match(/every other Sunday|email schedule/)
+      end
     end
 
     it "says the gift ended for a gift" do
@@ -112,7 +128,7 @@ RSpec.describe UserMailer do
       end
       text = described_class.welcome_email(user).text_part.body.decoded
       expect(text).to match(/^4\. Turn on a daily reminder/)
-      expect(text).to match(/^6\. Unlock premium features/)
+      expect(text).to match(/^6\. Want photos, search, editing, and On This Day/)
     end
 
     it "links to settings with a token instead of the posting address" do

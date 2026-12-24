@@ -1,51 +1,23 @@
 <p>Hey <%= @user.first_name_or_fallback %>,</p>
 
 <p>
-  <% if @gift %>
-    Your gift of Dabble Me PRO has ended, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here. With
-  <% elsif @trial %>
-    Your two-week trial of Dabble Me PRO has ended, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here. With
-  <% elsif @lifetime %>
-    Your one-time payment for Dabble Me PRO was returned, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here. With
-  <% else %>
-    Your Dabble Me account at <%= @user.email %> has been downgraded to Free since your subscription has ended. With
-  <% end %> this downgrade, your email frequency has been changed to at max once per week.
+  <% if @gift %>Your gift of Dabble Me PRO has ended<% elsif @trial %>Your two-week trial of Dabble Me PRO has ended<% elsif @lifetime %>Your one-time payment for Dabble Me PRO was returned<% else %>Your Dabble Me PRO subscription has ended<% end %>, so your account at <%= @user.email %> is now on the Free plan.
 </p>
 
-<p>
-  You can upgrade again if you'd like to continue receiving all of the features of PRO at
-  <% pricing_url = root_url(anchor: 'pricing') %>
-  <%= link_to(pricing_url, pricing_url)+"." %>
-</p>
+<p>Your entries are all still here, and you can keep writing by email or in the iPhone app. On Free:</p>
+<ul>
+  <% if @user.frequency.present? %>
+    <li>Journal emails drop to every other Sunday</li>
+  <% end %>
+  <li>No photos, search, editing on the web, or On This Day</li>
+  <li>AI connectors (Claude, ChatGPT) disconnect</li>
+</ul>
 
 <p>
-  Upgrade to PRO to have access to:
-  <ul>
-    <li>
-      <%= link_to "Change the frequency", settings_url(token: @user.email_settings_token) %>
-      of your emails
-    </li>
-    <li>Add/edit entries via the web</li>
-    <li>Attach photos to your entries</li>
-    <li>Rich text formatting through the web interface</li>
-    <li>
-      <%= link_to "Calendar View", entries_calendar_url %>
-      of your past entries to know you've written every day
-    </li>
-    <li>
-      <%= link_to "Search", search_url %>
-      all of your past entries with support for hashtags
-    </li>
-  </ul>
+  To get PRO back, <%= link_to "subscribe for $40 a year (or $4 a month)", subscribe_url %>.
+  <% if @user.frequency.present? %>
+    Your old email schedule comes back with it.
+  <% end %>
+  If Free suits you, you don't need to do anything.
 </p>
-<p>
-  <br>
-  Thanks,
-  <br>
-  <%= link_to "Paul Arterburn","https://paularterburn.com/" %>
-  <br>
-  Creator of Dabble Me
-  <br>
-  For support, email
-  <%= mail_to("hello@#{ENV['MAIN_DOMAIN']}", "hello@#{ENV['MAIN_DOMAIN']}") %>
-</p>
+<%= render "user_mailer/from_paul" %>

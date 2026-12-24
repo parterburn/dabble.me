@@ -28,10 +28,8 @@
 
   <div class="space-y-6">
     <% if free %>
-      <section class="card flex flex-wrap items-center justify-between gap-4 p-5">
-        <p class="text-primary"><strong>Dabble Me PRO</strong> ($4/mo) unlocks importing from other services.</p>
-        <%= link_to "Subscribe now", subscribe_path, class: "button-primary" %>
-      </section>
+      <%= render "shared/pro_card", title: "Bring your old journal with you",
+            body: "Importing from Day One, Apple Journal and the rest is part of PRO." %>
     <% end %>
 
     <section>

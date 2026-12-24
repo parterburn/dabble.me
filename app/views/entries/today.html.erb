@@ -59,15 +59,9 @@
 
     <% if @years_ago_count.to_i.positive? %>
       <%# A free account: that they're there, and what shows them. %>
-      <div class="col-md-8 col-md-offset-1 well entry s-on-this-day-pro">
-        <p style="margin: 0 0 8px;">
-          <strong>On This Day</strong>
-        </p>
-        <p style="margin: 0;">
-          You have <%= pluralize(@years_ago_count, "entry") %> from this day in past years.
-          <%= link_to "Dabble Me PRO", subscribe_path %> brings them back to you here each year.
-        </p>
-      </div>
+      <%= render "shared/pro_card", column: "col-md-8 col-md-offset-1",
+            title: "#{pluralize(@years_ago_count, 'entry')} from #{@user_today.strftime('%B %-d')}",
+            body: "You wrote on this day in past years. PRO brings #{@years_ago_count == 1 ? 'it' : 'them'} back to you here each year." %>
     <% end %>
 
     <% if current_user.is_pro? && @years_ago_entries.present? %>

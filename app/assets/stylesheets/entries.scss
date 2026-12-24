@@ -408,6 +408,11 @@ mark {
 .s-search-row--edge {
   margin-left: -15px;
   margin-right: -15px;
+  // On phones the wells sit in from the edge by the same 15px (application.scss).
+  @media screen and (max-width: 767px) {
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 .s-search-row__field {
@@ -578,10 +583,6 @@ mark {
   }
   p:last-child {
     margin-bottom: 0px;
-  }
-  @media screen and (max-width: 767px) {
-    border-left: 0px;
-    border-right: 0px;
   }
 }
 

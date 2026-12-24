@@ -50,6 +50,16 @@ hr {
     0 2px 8px rgba($olive-950, 0.08);  
 }
 
+// A well (or the PRO card) that is its own column would run to the screen's edges on a phone:
+// keep it in line with the text around it.
+@media screen and (max-width: 767px) {
+  #main-container > .row > .well,
+  #main-container > .row > .s-pro-card {
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+}
+
 .blur {
   -webkit-filter: blur(2px);
   filter: blur(2px);

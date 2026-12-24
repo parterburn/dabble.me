@@ -49,9 +49,9 @@
       <section class="card p-6 sm:p-8">
         <h2 class="font-serif text-2xl text-primary">Dabble Me PRO</h2>
         <p class="mt-2 text-muted">
-          For $4/mo<%= " (or #{StripeLifetime.display_price} once for life)" if StripeLifetime.available? %>, PRO unlocks premium features like changing the frequency of emails, adding and editing entries on the web, adding photos, rich formatting, and search.
+          Prompt emails on the days you pick, photos, search, On This Day, and writing and editing on the web. <%= ApplicationHelper.pro_prices %>.
         </p>
-        <%= link_to "Subscribe now", subscribe_path, class: "button-primary mt-5" %>
+        <%= link_to "See PRO plans", subscribe_path, class: "button-primary mt-5" %>
       </section>
     <% end %>
 
