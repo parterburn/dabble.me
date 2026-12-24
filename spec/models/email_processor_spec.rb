@@ -229,6 +229,22 @@ describe EmailProcessor do
           expect(writer_notices.size).to eq(2)
         end
 
+        # These raise instead of failing validation, so Mailgun retries quietly.
+        [ActiveRecord::ConnectionFailed, Net::ReadTimeout].each do |error|
+          it "stays silent on #{error}, which a retry can fix" do
+            email.raw_body = journal
+            allow_any_instance_of(Entry).to receive(:date_from_1900)
+            allow_any_instance_of(Entry).to receive(:set_word_count).and_raise(error)
+
+            expect { EmailProcessor.new(email).process }.to raise_error(error)
+            FactoryBot.build(:entry, user: user, date: Time.now.in_time_zone(user.send_timezone).to_date).tap do |entry|
+              allow_any_instance_of(User).to receive(:existing_entry).and_return(entry)
+            end
+            expect { EmailProcessor.new(email).process }.to raise_error(error)
+            expect(ActionMailer::Base.deliveries).to be_empty
+          end
+        end
+
         it "does not mail an account that bounces or is being deleted" do
           user.update!(emails_bounced: 1)
           fail_email("<one@example.com>")
