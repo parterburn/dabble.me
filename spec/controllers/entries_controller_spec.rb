@@ -384,6 +384,18 @@ RSpec.describe EntriesController, type: :controller do
     end
   end
 
+  it "adds only words to a day whose photo is still being saved, when no file was picked" do
+    sign_in paid_user
+    allow(ImageCollageJob).to receive(:perform_later)
+    paid_entry.update!(uploading_image: true)
+
+    post :create, params: { entry: { entry: "More words", date: paid_entry.date, image: [""] } }
+    patch :update, params: { id: paid_entry.id, entry: { entry: "Edited", date: paid_entry.date, image: [""] } }
+
+    expect(paid_entry.reload).to have_attributes(body: "Edited", uploading_image?: true)
+    expect(ImageCollageJob).not_to have_received(:perform_later)
+  end
+
   describe "update on a free account" do
     it "saves an entry that has a photo, and leaves the photo and words alone" do
       stub_stored_photos

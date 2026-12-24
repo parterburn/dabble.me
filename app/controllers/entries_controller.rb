@@ -7,6 +7,8 @@ class EntriesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_entry, :require_entry_permission, only: [:show, :edit, :update, :destroy, :reflection, :dismiss_image_error]
 
+  before_action :drop_blank_photos, only: [:create, :update]
+
   rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
 
   rescue_from InvalidDateError, with: :handle_invalid_date
@@ -482,8 +484,13 @@ class EntriesController < ApplicationController
   end
 
   # The form sends a blank along with the files, or alone when none were picked.
+  def drop_blank_photos
+    photos = params.dig(:entry, :image)
+    params[:entry][:image] = photos.compact_blank if photos.is_a?(Array)
+  end
+
   def tell_unreadable_photos(uploads)
-    count = [uploads].flatten.compact_blank.size
+    count = [uploads].flatten.size
     flash[:alert] = ImageCollageJob.skipped_message(count) if count.positive?
   end
 
