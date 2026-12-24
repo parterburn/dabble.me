@@ -12,7 +12,7 @@ RSpec.describe 'Privacy policy', type: :request do
   it "says a photo opens for anyone with its link, and that photos are checked for known abuse images" do
     get privacy_path
 
-    expect(response.body).to include("Anyone who has a photo’s link can open that photo.")
-    expect(response.body).to include("checked automatically against lists of known child sexual abuse images")
+    expect(response.body).to include("Anyone who has a photo’s link can open that photo")
+    expect(response.body).to include("may automatically check them against lists of known child sexual abuse images")
   end
 end
