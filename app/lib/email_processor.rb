@@ -769,6 +769,9 @@ class EmailProcessor
     ).tempfile
     intermediates << merged if merged
     [merged, "image/jpeg", intermediates]
+  rescue CollageGenerator::KeptPhotoUnavailable
+    intermediates.each { |file| close_tempfile(file) }
+    raise
   end
 
   def uploaded_image_file(file, content_type)

@@ -103,6 +103,10 @@ class ImageCollageJob < ActiveJob::Base
 
     @existing_url = entry.image.present? ? entry.image_url_cdn(cloudflare: false) : nil
     entry.update(uploading_image: true)
+    # Checked before the new photos are fetched and uploaded, so a retry doesn't repeat that work.
+    if @existing_url.present? && CollageGenerator.fetch(@existing_url).nil?
+      raise CollageGenerator::KeptPhotoUnavailable, "The photo already on this entry couldn't be loaded"
+    end
 
     collage_url = if @message_id.present?
       collage_from_mailgun_attachments

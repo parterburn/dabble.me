@@ -170,7 +170,9 @@ RSpec.describe ImageCollageJob, type: :job do
       expect(paid_entry[:image]).to eq("old.jpg")
       expect(paid_entry.image_error).to eq(described_class::KEPT_PHOTO_MESSAGE)
       expect(paid_entry).not_to be_uploading_image
-      expect(ActionMailer::Base.deliveries.map(&:to)).to include([paid_user.email])
+      mail = ActionMailer::Base.deliveries.find { |sent| sent.to == [paid_user.email] }
+      expect(mail.body.encoded).not_to include(old_url)
+      expect(SafeRemoteFetch).not_to have_received(:fetch).with(new_url, any_args)
     end
 
     it "is kept when it is a HEIC that can't be converted" do
