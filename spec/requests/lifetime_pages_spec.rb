@@ -17,7 +17,7 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
 
   it "shows Lifetime at the Stripe price on the pricing page" do
     get "/subscribe"
-    expect(response.body).to include("Get Lifetime").and include("$99").and include("Never renews")
+    expect(response.body).to include("Get Lifetime for $99").and include("never renews")
     expect(response.body).not_to include("PRO Lifetime")
   end
 

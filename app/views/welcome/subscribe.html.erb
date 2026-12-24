@@ -36,11 +36,13 @@ trust_line = "Keep all your entries · 30-day refund on web purchases"
       <% lifetime = StripeLifetime.display_price %>
       <%# Stripe checkout. Signed out, the plan waits for the sign-up (RegistrationsController#new).
           Gumroad and PayPal are closed to new subscribers. %>
-      <% plan_button = lambda do |label, plan, css|
+      <% plan_button = lambda do |plan, label, note: nil, style: "btn-secondary"|
+           css = "btn #{style} w-full flex-col"
+           text = safe_join([tag.span(label, class: "text-lg leading-6"), (tag.span(note, class: "text-sm leading-5 font-normal opacity-80") if note)].compact)
            if user_signed_in?
-             button_to label, checkout_path(plan: plan), method: "post", class: "#{css} w-full"
+             button_to checkout_path(plan: plan), method: "post", class: css do text end
            else
-             link_to label, new_user_registration_path(plan: plan), class: "#{css} w-full"
+             link_to text, new_user_registration_path(plan: plan), class: css
            end
          end %>
       <% if user_signed_in? %>
@@ -61,57 +63,25 @@ trust_line = "Keep all your entries · 30-day refund on web purchases"
         <% session["user_return_to"] = subscribe_path %>
       <% end %>
 
-      <div class="grid gap-6 mx-auto md:grid-cols-2 max-w-2xl">
-        <!-- Yearly Plan -->
-        <div class="card p-8 border-accent ring-2 ring-accent/20 relative">
-          <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-            <span class="badge badge-accent dark:text-olive-800">Most popular</span>
+      <div class="mx-auto max-w-md space-y-6">
+        <% unless user_signed_in? %>
+          <div class="px-8"><%= link_to "Start free", new_user_registration_path, class: "btn btn-secondary w-full text-lg" %></div>
+        <% end %>
+
+        <div class="card p-8 border-accent ring-2 ring-accent/20 text-center">
+          <h2 class="font-serif text-3xl text-primary">Dabble Me PRO</h2>
+          <div class="mt-6 space-y-3">
+            <%= plan_button.call("yearly", "$40/yr", note: "2 months free", style: "btn-primary") %>
+            <%= plan_button.call("monthly", "$4/mo") %>
           </div>
-          <p class="text-center">
-            <span class="font-serif text-5xl text-primary">$40</span>
-            <span class="text-muted">/year</span>
-          </p>
-          <p class="text-center text-sm text-accent font-medium mt-2">2 months free</p>
-          <div class="mt-6"><%= plan_button.call("Subscribe Yearly", "yearly", "btn btn-primary") %></div>
+          <p class="mt-4 text-sm text-muted">Cancel anytime</p>
         </div>
 
-        <!-- Monthly Plan -->
-        <div class="card p-8">
-          <p class="text-center">
-            <span class="font-serif text-5xl text-primary">$4</span>
-            <span class="text-muted">/month</span>
-          </p>
-          <p class="text-center text-sm text-accent font-medium mt-2">Cancel anytime</p>
-          <div class="mt-6"><%= plan_button.call("Subscribe Monthly", "monthly", "btn btn-secondary") %></div>
-        </div>
+        <% if lifetime %>
+          <%# One payment, at the Stripe price (StripeLifetime). %>
+          <div class="px-8"><%= plan_button.call("lifetime", "Get Lifetime for #{lifetime}", note: "Pay once, never renews") %></div>
+        <% end %>
       </div>
-
-      <% if lifetime %>
-        <!-- Lifetime: one payment (StripeLifetime). Same type as the plans, in a row under them rather than a third card. -->
-        <div class="card mx-auto mt-6 max-w-2xl p-8 sm:flex sm:items-center sm:justify-between sm:gap-8">
-          <div class="text-center sm:text-left">
-            <p>
-              <span class="font-serif text-5xl text-primary"><%= lifetime %></span>
-              <span class="text-muted">/once</span>
-            </p>
-            <p class="text-sm text-accent font-medium mt-2">Never renews</p>
-          </div>
-          <div class="mt-6 sm:mt-0 sm:w-60"><%= plan_button.call("Get Lifetime", "lifetime", "btn btn-secondary") %></div>
-        </div>
-      <% end %>
-
-      <% unless user_signed_in? %>
-        <div class="card mx-auto mt-6 max-w-2xl p-8 text-center sm:flex sm:items-center sm:justify-between sm:gap-8 sm:text-left">
-          <div>
-            <p>
-              <span class="font-serif text-5xl text-primary">Free</span>
-              <span class="text-muted">/forever</span>
-            </p>
-            <p class="text-sm text-accent font-medium mt-2">2 weeks of PRO included, no card</p>
-          </div>
-          <%= link_to "Start free", new_user_registration_path, class: "btn btn-secondary mt-6 w-full sm:mt-0 sm:w-60" %>
-        </div>
-      <% end %>
 
       <p class="mt-6 text-center text-sm text-muted"><%= trust_line %></p>
       <% if user_signed_in? %>
