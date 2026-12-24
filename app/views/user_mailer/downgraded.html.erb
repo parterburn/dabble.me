@@ -4,7 +4,7 @@
   <% if @gift %>Your gift of Dabble Me PRO has ended<% elsif @trial %>Your two-week trial of Dabble Me PRO has ended<% elsif @lifetime %>Your one-time payment for Dabble Me PRO was returned<% else %>Your Dabble Me PRO subscription has ended<% end %>, so your account at <%= @user.email %> is now on the Free plan.
 </p>
 
-<p>Your entries are all still here, and you can keep writing by email or in the iPhone app. On Free:</p>
+<p>Your entries are all still here, and you can keep writing by email, in the iPhone app, or on the web. On Free:</p>
 <ul>
   <% if @user.frequency.present? %>
     <li>Journal emails drop to every other Sunday</li>

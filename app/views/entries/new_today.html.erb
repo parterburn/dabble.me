@@ -1,0 +1,68 @@
+<%# Write, on a Free account: today's entry, as plain text. The form saves through
+    TodayEntriesController; pages/entries/new_today.js does the rest. PRO's page is new.html.erb. %>
+<% title "Write — Dabble me." %>
+<% content_for :tailwind, true %>
+<% posting_address = "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}" %>
+
+<div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8" id="today-entry">
+  <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">
+    <label for="today-entry-body"><%= @user_today.strftime("%A, %B %-d") %></label>
+  </h1>
+  <% if @today_written %>
+    <p class="mt-2 text-muted" id="today-entry-help">You've already written today. This goes at the end of that entry.</p>
+  <% end %>
+
+  <%= form_with url: today_entry_path, class: "card mt-6 focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form" do |f| %>
+    <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
+    <%# Shown by the light bulb. Only a prompt that's showing is saved with the entry. %>
+    <div class="flex items-center gap-3 border-b border-subtle py-2 pr-2 pl-5" id="today-entry-prompts" hidden>
+      <div class="flex-1" aria-live="polite">
+        <% @prompts.each do |prompt| %>
+          <p class="font-reading text-lg text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
+        <% end %>
+      </div>
+      <button type="button" class="button-quiet" id="today-entry-another">
+        <span class="slab-icon slab-icon--arrows-rotate" aria-hidden="true"></span> Another
+      </button>
+      <%= f.hidden_field :inspiration_id, id: "today-entry-prompt", disabled: true %>
+    </div>
+    <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
+                    class: "field-sizing-content block max-h-[60vh] min-h-56 w-full resize-y border-0 bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
+    <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">
+      <% if @prompts.any? %>
+        <button type="button" class="button-quiet min-w-11" id="today-entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="today-entry-prompts" hidden>
+          <span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span> <span class="sr-only">Writing prompt</span>
+        </button>
+      <% end %>
+      <% if @templates.any? %>
+        <%# Only while there's nothing written: a template never replaces words. %>
+        <div class="min-w-32 flex-1 sm:flex-none" id="today-entry-templates" hidden>
+          <label for="today-entry-template" class="sr-only">Start from a template</label>
+          <select id="today-entry-template" class="field-input">
+            <option value="">Templates</option>
+            <% @templates.each do |template| %>
+              <option value="<%= template["runs"].map { |run| run["text"] }.join %>"><%= template["name"] %></option>
+            <% end %>
+          </select>
+        </div>
+      <% end %>
+      <button type="submit" class="button-primary ml-auto min-h-11 px-6 text-base">Save</button>
+    </div>
+  <% end %>
+
+  <p class="mt-4 text-muted">
+    On this page, photos, formatting and other days come with PRO.
+    <%= link_to "See PRO plans", subscribe_path, class: "text-link font-medium" %>
+  </p>
+
+  <section class="card mt-10 p-6" aria-labelledby="today-entry-email">
+    <h2 class="font-serif text-2xl text-primary" id="today-entry-email">Or write by email</h2>
+    <p class="mt-1 text-muted">Email this address any time and it's saved as that day's entry. For another day, put its date in the subject, like <%= (@user_today - 1).iso8601 %>. Keep the address secret.</p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <code class="min-w-0 font-sans text-base font-medium break-all text-primary"><%= posting_address %></code>
+      <button type="button" class="button-secondary j-copy-to-clipboard" data-content="<%= posting_address %>">
+        <span class="slab-icon slab-icon--copy" aria-hidden="true"></span> Copy
+      </button>
+    </div>
+  </section>
+</div>

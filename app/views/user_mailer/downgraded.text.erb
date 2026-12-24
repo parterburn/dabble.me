@@ -3,7 +3,7 @@ Hey <%= @user.first_name_or_fallback %>,
 <% if @gift %>Your gift of Dabble Me PRO has ended<% elsif @trial %>Your two-week trial of Dabble Me PRO has ended<% elsif @lifetime %>Your one-time payment for Dabble Me PRO was returned<% else %>Your Dabble Me PRO subscription has ended<% end %>, so your account at <%= @user.email %> is now on the Free plan.
 
 
-Your entries are all still here, and you can keep writing by email or in the iPhone app. On Free:
+Your entries are all still here, and you can keep writing by email, in the iPhone app, or on the web. On Free:
 <% if @user.frequency.present? -%>
 * Journal emails drop to every other Sunday
 <% end -%>

@@ -1,5 +1,7 @@
 (function(){
   window.DABBLE.pages.Entries_new = window.DABBLE.pages.Entries_create = function(){
+    // Write on a Free account (entries/new_today) is a page of its own.
+    if (document.getElementById("today-entry")) { return DABBLE.todayEntry(); }
 
     DABBLE.photoPickers();
 

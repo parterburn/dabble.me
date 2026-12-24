@@ -184,7 +184,7 @@ RSpec.describe EntriesController, type: :controller do
     end
 
     it 'should let me create an entry' do
-      sign_in user
+      sign_in paid_user
       get :new
       expect(response.status).to eq 200
       expect(response.body).to have_content('NEW ENTRY')
@@ -193,10 +193,10 @@ RSpec.describe EntriesController, type: :controller do
     context 'in the morning (up to 10 AM in the journal\'s time zone)' do
       include ActiveSupport::Testing::TimeHelpers
 
-      let(:zone) { Time.find_zone(user.send_timezone) }
+      let(:zone) { Time.find_zone(paid_user.send_timezone) }
       let(:date_field) { Nokogiri::HTML(response.body).at_css('input[name="entry[date]"]')['value'] }
 
-      before { sign_in user }
+      before { sign_in paid_user }
 
       it 'dates the new entry yesterday when yesterday has no entry' do
         travel_to zone.local(2026, 6, 20, 8, 30) do
@@ -206,7 +206,7 @@ RSpec.describe EntriesController, type: :controller do
       end
 
       it 'dates it today when yesterday is written' do
-        create(:entry, user: user, date: Date.new(2026, 6, 19).to_s)
+        create(:entry, user: paid_user, date: Date.new(2026, 6, 19).to_s)
         travel_to zone.local(2026, 6, 20, 8, 30) do
           get :new
           expect(date_field).to eq 'June 20, 2026'
@@ -244,11 +244,11 @@ RSpec.describe EntriesController, type: :controller do
       expect(response).to redirect_to(new_user_session_url)
     end
 
-    it 'should not let me create an entry if free user' do
+    it "refuses PRO's form from a free user, and sends them to their own" do
       sign_in user
       expect { post :create, params: params }.not_to change { Entry.count }
-      expect(response.status).to eq 302
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(new_entry_path)
+      expect(flash[:alert]).to include("Subscribe to PRO")
     end
 
     it 'does not download remote_image_url posted by the browser' do
@@ -567,7 +567,7 @@ RSpec.describe EntriesController, type: :controller do
         page = Nokogiri::HTML(response.body)
 
         expect(page.at_css('h1').text.strip).to eq "How’s your day going?"
-        expect(page.at_css("form[action='#{first_entry_path}'] textarea[name='body']")).to be_present
+        expect(page.at_css("form[action='#{today_entry_path}'] textarea[name='body']")).to be_present
         expect(response.body).to include("We just emailed", user.email)
         expect(page.at_css(%(a[href="#{ApplicationHelper::IOS_APP_STORE_URL}"])).text).to eq 'Download on the App Store'
       end

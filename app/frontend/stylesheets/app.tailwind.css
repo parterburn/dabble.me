@@ -38,6 +38,7 @@
 @source "../../views/devise/registrations/posting_address.html.erb";
 @source "../../views/devise/registrations/email_change.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
+@source "../../views/entries/new_today.html.erb";
 @source "../../views/entry_templates/*.html.erb";
 @source "../../views/devise/otp_credentials/*.html.erb";
 @source "../../views/devise/otp_tokens/*.html.erb";
@@ -97,6 +98,8 @@
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
+  /* What entries are read and written in ($font-reading in _vars.scss). */
+  --font-reading: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 /* Marketing names whose text and border colors differ (text-subtle is olive,
@@ -146,6 +149,10 @@
 }
 @utility button-secondary {
   @apply button border border-subtle bg-surface text-primary hover:bg-surface-elevated hover:text-primary;
+}
+/* No outline or fill, for tools beside a page's main button. */
+@utility button-quiet {
+  @apply button min-h-11 bg-transparent px-3 text-accent hover:bg-surface-elevated hover:text-primary;
 }
 /* A square-ish secondary button holding just an icon. */
 @utility button-icon {
@@ -235,6 +242,12 @@
     background-repeat: no-repeat !important;
     background-position: right 0.875rem center !important;
     background-size: 1rem 1rem !important;
+  }
+}
+/* What the hidden attribute hides stays hidden, whatever `flex` or `grid` it has. */
+@layer utilities {
+  .tw [hidden] {
+    display: none !important;
   }
 }
 .tw :where(ul, ol) {
