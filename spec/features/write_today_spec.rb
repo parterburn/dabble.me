@@ -16,11 +16,10 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     visit new_entry_path
   end
 
-  it "saves today's entry with the prompt that's showing" do
-    expect(page).to have_no_button("Another")
+  it "shows another prompt each time the light bulb is opened, and saves the one that's showing" do
     click_button "Writing prompt"
     first = find("[data-prompt]").text
-    click_button "Another"
+    2.times { click_button "Writing prompt" }
     second = find("[data-prompt]").text
     expect(second).not_to eq first
 

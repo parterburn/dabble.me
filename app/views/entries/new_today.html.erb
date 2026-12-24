@@ -17,25 +17,20 @@
     <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
                     class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-y border-0 bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
-    <%# Opened by the light bulb and just above it, as in the iPhone app. Only a prompt that's showing
-        is saved with the entry. %>
-    <div class="flex items-center gap-3 border-t border-subtle py-2 pr-2 pl-5" id="today-entry-prompts" hidden>
-      <div class="flex-1">
+    <%# Opened by the light bulb and just above it, as in the iPhone app, with another prompt each
+        time. Only a prompt that's showing is saved with the entry. %>
+    <div aria-live="polite">
+      <div class="border-t border-subtle px-5 py-2" id="today-entry-prompts" hidden>
         <p class="text-xs font-semibold tracking-wide text-accent uppercase">Writing idea</p>
-        <div class="mt-0.5" aria-live="polite">
-          <% @prompts.each do |prompt| %>
-            <p class="font-reading text-base/snug text-balance text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
-          <% end %>
-        </div>
+        <% @prompts.each do |prompt| %>
+          <p class="mt-0.5 font-reading text-base/snug text-balance text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
+        <% end %>
+        <%= f.hidden_field :inspiration_id, id: "today-entry-prompt", disabled: true %>
       </div>
-      <button type="button" class="button-quiet" id="today-entry-another">
-        <span class="slab-icon slab-icon--arrows-rotate" aria-hidden="true"></span> Another
-      </button>
-      <%= f.hidden_field :inspiration_id, id: "today-entry-prompt", disabled: true %>
     </div>
     <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">
       <% if @prompts.any? %>
-        <button type="button" class="button-quiet min-w-11" id="today-entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="today-entry-prompts" hidden>
+        <button type="button" class="button-quiet min-w-11 aria-expanded:bg-accent/20" id="today-entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="today-entry-prompts" hidden>
           <span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span> <span class="sr-only">Writing prompt</span>
         </button>
       <% end %>

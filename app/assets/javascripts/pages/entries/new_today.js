@@ -10,20 +10,21 @@
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
 
-    // The light bulb shows a prompt, and Another the next one.
+    // The light bulb shows a prompt, and another one each time it's opened.
     var bulb = document.getElementById("today-entry-bulb");
     if (bulb) {
       var panel = document.getElementById("today-entry-prompts");
       var field = document.getElementById("today-entry-prompt");
-      var another = document.getElementById("today-entry-another");
       var prompts = Array.from(panel.querySelectorAll("[data-prompt]"));
-      var current = 0;
+      var current = -1;
       var show = function(open) {
         panel.hidden = !open;
         field.disabled = !open;
         bulb.setAttribute("aria-expanded", String(open));
-        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
-        field.value = prompts[current].getAttribute("data-prompt");
+        if (open) {
+          prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
+          field.value = prompts[current].getAttribute("data-prompt");
+        }
         changed();
       };
       // A draft's prompt, which may not be among today's.
@@ -39,11 +40,9 @@
         show(true);
       };
       bulb.hidden = false;
-      another.hidden = prompts.length < 2;
-      bulb.addEventListener("click", function() { show(panel.hidden); });
-      another.addEventListener("click", function() {
-        current = (current + 1) % prompts.length;
-        show(true);
+      bulb.addEventListener("click", function() {
+        if (panel.hidden) { current = (current + 1) % prompts.length; }
+        show(panel.hidden);
       });
     }
 
