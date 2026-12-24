@@ -1,10 +1,14 @@
-<%# /subscribe for an account that already has PRO: their plan, and a way into everything PRO opens. Trials and gifts that end see the plans instead (WelcomeController#subscribe). %>
+<%# /subscribe for an account that already has PRO: their plan, and a way into everything PRO opens.
+    Trials and gifts that end see the plans instead (WelcomeController#subscribe). %>
 <% title "Your PRO account — Dabble me." %>
 <% content_for :tailwind, true %>
 <%
 plan_label = current_user.lifetime_pro? ? "PRO Lifetime" : ["PRO", current_user.plan_frequency].compact.join(" ")
 billed_by = current_user.plan_type_unlinked
-plan_note = if current_user.lifetime_gift? then "Your gift of PRO is yours for life."
+# Lifetime, bought or gifted, doesn't stop an App Store subscription: it bills until it's cancelled there.
+still_renewing = AppStore::Entitlement.subscription_to_cancel(current_user)
+plan_note = if still_renewing then "PRO is yours for life, but your App Store subscription still renews. Cancel it on your iPhone in Settings → your name → Subscriptions."
+            elsif current_user.lifetime_gift? then "Your gift of PRO is yours for life."
             elsif current_user.lifetime_pro? then "Yours for life. Nothing to renew or cancel."
             elsif billed_by then "Dabble Me is funded by paying users like you. Thank you."
             else "Your PRO account is on the house."

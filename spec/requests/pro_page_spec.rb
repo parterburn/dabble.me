@@ -55,6 +55,16 @@ RSpec.describe "The PRO page", type: :request do
     end
   end
 
+  it "tells a Lifetime account whose App Store subscription still renews to cancel it" do
+    user.update_column(:plan, "PRO Forever PayHere")
+    allow(AppStore::Entitlement).to receive(:subscription_to_cancel).and_return(AppleSubscription.new)
+
+    get subscribe_path
+
+    expect(response.body).to include("your App Store subscription still renews")
+    expect(response.body).not_to include("Nothing to renew or cancel")
+  end
+
   it "leaves the iPhone app out on Android" do
     get subscribe_path, headers: { "User-Agent" => "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36" }
     expect(response.body).not_to include("Download on the App Store")
