@@ -74,10 +74,10 @@
       </li>
       <li>
         <% if @user.signed_up_in_app? %>
-          Unlock premium features like photos, editing entries, search, and On This Day with
+          Want photos, search, editing, and On This Day? They come with
           <%= link_to("Dabble Me PRO", "https://#{ENV['MAIN_DOMAIN']}/subscribe") %>, in the app's Settings or on the web.
         <% else %>
-          Unlock premium features like changing email frequency, editing entries, and attaching photos to your reply by subscribing to
+          Want an email every day, photos in your replies, search, and On This Day? They come with
           <%= link_to("Dabble Me PRO", "https://#{ENV['MAIN_DOMAIN']}/subscribe")+"." %>
         <% end %>
       </li>

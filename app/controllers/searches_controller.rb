@@ -3,7 +3,12 @@ class SearchesController < ApplicationController
 
   def show
     @search = Search.new(search_params)
-    @entries = @search.entries unless current_user.is_free?
+    # A Free account sees how many entries match, not the entries.
+    if current_user.is_free?
+      @entries_found = @search.entries.count if @search.term.present?
+    else
+      @entries = @search.entries
+    end
 
     if search_params[:term].blank?
       user_tags = current_user.used_hashtags(current_user.entries, false)

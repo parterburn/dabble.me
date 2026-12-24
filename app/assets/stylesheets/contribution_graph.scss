@@ -40,19 +40,36 @@
 
 @media (max-width: 768px) {
   .contribution-graph {
+    // The year's 53 or so weeks share whatever width the card has.
+    width: 100%;
+
     .month-labels {
-      grid-template-columns: repeat(12, 1fr); 
+      font-size: 9px !important; // over the inline size
+      grid-template-columns: repeat(12, minmax(0, 1fr));
     }
-    
+
     .box {
-      width: 5px;
+      width: 100%;
+      max-width: 5px;
       border-radius: 3px;
     }
     .graph {
-      grid-gap: 1.9px;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-gap: 1.5px;
+
+      > div {
+        width: 100%;
+      }
     }
     .day-label {
       display: none;
     }
+  }
+}
+
+// Today's card has no padding of its own at the sides (entries/today).
+@media (max-width: 768px) {
+  #year-in-review .table-container {
+    padding: 0 12px;
   }
 }

@@ -90,7 +90,7 @@ class UserMailer < ActionMailer::Base
     @trial = trial
     @lifetime = lifetime
     @user.increment!(:emails_sent)
-    subject = 'Account Downgraded'
+    subject = 'Your Dabble Me PRO has ended'
     subject = 'Your Dabble Me PRO trial has ended' if trial
     subject = 'Your gift of Dabble Me PRO has ended' if gift
     email = mail(to: user.cleaned_to_address, subject: subject)

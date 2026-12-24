@@ -4,18 +4,12 @@
 <%= stylesheet_link_tag "//cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.2.3/fullcalendar.min.css" %>
 
 <% if current_user.is_free? %>
+  <% entry_count = current_user.entries.count %>
   <div class="row">
-    <div class="col-md-8 col-md-offset-2">
-      <div class="alert alert-warning" style="min-height: 45px;">
-        <%= link_to subscribe_path, class: "float-left", style: "margin-top: -7px;" do %>
-          <button class="btn btn-warning">Subscribe Now</button>
-        <% end %>
-        <strong>Dabble Me PRO</strong>
-        for $4/mo unlocks the ability to see your entries on the calendar.
-      </div>
-    </div>
+    <%= render "shared/pro_card", column: "col-md-8 col-md-offset-2",
+          title: entry_count.positive? ? "#{pluralize(entry_count, 'entry')} on your calendar" : "Your journal, month by month",
+          body: "PRO shows the words and photos on each day, and opens an entry when you click it." %>
   </div>
-  <div class="clearfix"></div>
 <% end %>
 
 <div class="s-calendar-jump">
@@ -40,6 +34,11 @@
   }
   .fc-widget-content {
     cursor:pointer;
+  }
+
+  #calendar .fc-event {
+    background-color: #5C6654;
+    border-color: #5C6654;
   }
 
   #calendar .fc-button {

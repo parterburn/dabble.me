@@ -1,20 +1,14 @@
 Hey <%= @user.first_name_or_fallback %>,
 
-
-<% if @gift %>Your gift of Dabble Me PRO has ended, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here.<% elsif @trial %>Your two-week trial of Dabble Me PRO has ended, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here.<% elsif @lifetime %>Your one-time payment for Dabble Me PRO was returned, so your account at <%= @user.email %> is now on the Free plan. Your entries are all still here.<% else %>Your Dabble Me account at <%= @user.email %> has been downgraded to Free since your subscription has ended.<% end %> With this downgrade, your email frequency has been changed to at max once per week.
-
-You can upgrade again if you'd like to continue receiving all of the features of PRO at [https://<%= ENV['MAIN_DOMAIN'] %>/subscribe].
-
-Upgrade to PRO to have access to:
-* Change the frequency of your emails
-* Add/edit entries via the web
-* Attach photos with your entry (up to <%= CollageGenerator::MAX_IMAGES %> per entry)
-* Rich text formatting through the web interface
-* Calendar View of your past entries to know you've written every day
-* Search all of your past entries with support for hashtags
+<% if @gift %>Your gift of Dabble Me PRO has ended<% elsif @trial %>Your two-week trial of Dabble Me PRO has ended<% elsif @lifetime %>Your one-time payment for Dabble Me PRO was returned<% else %>Your Dabble Me PRO subscription has ended<% end %>, so your account at <%= @user.email %> is now on the Free plan.
 
 
-Thanks,
-Paul Arterburn
-Creator of Dabble Me
-For support, email hello@<%= ENV["MAIN_DOMAIN"] %>
+Your entries are all still here, and you can keep writing by email or in the iPhone app. On Free:
+* Journal emails drop to every other Sunday
+* No photos, search, editing on the web, or On This Day
+* AI connectors (Claude, ChatGPT) disconnect
+
+To get PRO back, subscribe for $40 a year (or $4 a month): https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
+
+Your old email schedule comes back with it. If Free suits you, you don't need to do anything.
+<%= render "user_mailer/from_paul" %>

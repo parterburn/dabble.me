@@ -416,7 +416,11 @@ class EntriesController < ApplicationController
   end
 
   def calendar_json(entries)
-    return false unless current_user.is_pro?
+    # A Free account sees which days have an entry, not what's in it.
+    unless current_user.is_pro?
+      return entries.pluck(:id, :date).map { |id, date| { id: id, title: "Entry", start: date.strftime("%Y-%m-%d"), allDay: "true" } }.to_json
+    end
+
     json_hash = []
     entries.each do |entry|
       if entry.image_stored?

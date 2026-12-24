@@ -201,7 +201,7 @@ describe 'Day Entries' do
       sign_in user
       visit edit_entry_url(entry)
 
-      expect(page).to have_content('to unlock the ability to edit entries')
+      expect(page).to have_css('.s-pro-card', text: "PRO lets you change the words and photos in anything you've written.")
       expect(page).to have_css('form + .delete-entry-action a.s-delete', text: 'Delete Entry')
     end
 

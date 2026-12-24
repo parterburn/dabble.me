@@ -51,16 +51,16 @@
           <%# Free accounts get Sundays only; other days stay as they are. %>
           <% locked = user.is_free? && !checked && day != "Sun" %>
           <%= hidden_field_tag "frequency[#{day}]", "0", id: "frequency_#{day}_hidden" %>
-          <%= tag.label for: "frequency_#{day}", title: (locked ? "Payment required" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-olive-900 has-checked:bg-olive-900 has-checked:text-white has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
-            <%= check_box_tag "frequency[#{day}]", (locked ? "0" : "1"), checked, disabled: locked, title: (locked ? "Payment required" : nil), class: "sr-only" %>
+          <%= tag.label for: "frequency_#{day}", title: (locked ? "Comes with PRO" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-olive-900 has-checked:bg-olive-900 has-checked:text-white has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
+            <%= check_box_tag "frequency[#{day}]", (locked ? "0" : "1"), checked, disabled: locked, title: (locked ? "Comes with PRO" : nil), class: "sr-only" %>
             <%= day %>
           <% end %>
         <% end %>
       </div>
       <% if user.is_free? %>
         <p class="field-help">
-          <%= link_to "Subscribe to PRO to change frequency.", subscribe_path, class: "text-link font-medium" %>
-          Free accounts are limited to 1 email every other week.
+          Free accounts get one email every other Sunday.
+          <%= link_to "Pick any days with PRO", subscribe_path, class: "text-link font-medium" %>
         </p>
       <% end %>
     </fieldset>
@@ -103,7 +103,7 @@
                 </p>
               <% end %>
             <% else %>
-              <%= f.text_field :past_filter, class: "field-input cursor-not-allowed bg-surface-elevated text-muted", placeholder: "Comma-separated words", readonly: "readonly", value: "", rel: "tooltip", title: "Upgrade to PRO for this feature." %>
+              <%= f.text_field :past_filter, class: "field-input cursor-not-allowed bg-surface-elevated text-muted", placeholder: "Comma-separated words", readonly: "readonly", value: "", rel: "tooltip", title: "Comes with PRO" %>
             <% end %>
           </div>
         <% end %>

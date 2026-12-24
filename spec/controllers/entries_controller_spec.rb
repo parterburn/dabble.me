@@ -376,6 +376,26 @@ RSpec.describe EntriesController, type: :controller do
     end
   end
 
+  describe "the calendar's entries" do
+    it "marks a free account's days, without what was written" do
+      sign_in user
+      entry.update!(body: "A secret about waffles")
+      day = entry.date.to_date
+      get :index, params: { start: day.to_s, end: (day + 1).to_s }, format: :json
+
+      expect(response.parsed_body).to eq([{ "id" => entry.id, "title" => "Entry", "start" => day.to_s, "allDay" => "true" }])
+    end
+
+    it "gives a PRO account the words and a link" do
+      sign_in paid_user
+      paid_entry.update!(body: "A secret about waffles")
+      day = paid_entry.date.to_date
+      get :index, params: { start: day.to_s, end: (day + 1).to_s }, format: :json
+
+      expect(response.parsed_body.first).to include("title" => "A secret about waffles", "url" => a_string_including("/entries/#{day.year}/"))
+    end
+  end
+
   describe 'calendar' do
     it 'should redirect to sign in if not logged in' do
       get :calendar
@@ -524,9 +544,9 @@ RSpec.describe EntriesController, type: :controller do
       write(free, 'Same year, other day', today - 40)
       allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
       get :today
-      note = Nokogiri::HTML(response.body).at_css('.s-on-this-day-pro')
+      note = Nokogiri::HTML(response.body).at_css('.s-pro-card')
 
-      expect(note.text.squish).to include('You have 2 entries from this day in past years. Dabble Me PRO brings them back to you here each year.')
+      expect(note.text.squish).to include("2 entries from #{today.strftime('%B %-d')}", 'PRO brings them back to you here each year.')
       expect(note.at_css('a')['href']).to eq(subscribe_path)
       expect(response.body).not_to include('One year back', 'Five years back')
     end

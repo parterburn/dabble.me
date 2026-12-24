@@ -40,16 +40,13 @@
   </div>
 
   <% if current_user.is_free? %>
-    <div class="col-md-8 col-md-offset-2">
-      <div class="alert alert-warning">
-        <%= link_to "Subscribe to PRO", subscribe_path, class: "alert-link" %>
-        to see the rest of your <%= @year %> Rewind.
-      </div>
-    </div>
+    <%= render "shared/pro_card", column: "col-md-8 col-md-offset-2",
+          title: "There's more to your #{@year}",
+          body: "PRO opens the rest of your Rewind: your busiest days and months, and the words and hashtags you used most." %>
   <% end %>
 
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="<%= add_class %>">
+    <div class="<%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>AI Reflection</h2>
         <h3>
@@ -84,7 +81,7 @@
 
   <% entry_dates = @entries.pluck(:date) %>
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>">
+    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>Days of Entries</h2>
         <% days = entry_dates.map { |d| d.strftime('%a') } %>
@@ -104,7 +101,7 @@
   </div>
 
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>">
+    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>Months of Entries</h2>
         <% months = entry_dates.map { |d| d.strftime('%b') }.sort %>
@@ -124,7 +121,7 @@
   </div>
 
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>">
+    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>Total Words</h2>
         <h3>
@@ -146,7 +143,7 @@
   </div>
 
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>">
+    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>Average Words per Post</h2>
         <h3>
@@ -180,7 +177,7 @@
   <% hashtags = Hash[*current_user.used_hashtags(@entries, false).inject(Hash.new(0)) { |h, v| h[v] += 1; h }.sort_by { |k, v| v }.reverse.flatten] %>
   <% if hashtags.present? %>
     <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-      <div class="center <%= add_class %>">
+      <div class="center <%= add_class %>"<%= " inert" if add_class %>>
         <div class="s-entry-date">
           <h2>Most Frequent Hashtags</h2>
         </div>
@@ -198,7 +195,7 @@
   <% end %>
 
   <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>">
+    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
       <div class="s-entry-date">
         <h2>Most Frequent Words</h2>
       </div>

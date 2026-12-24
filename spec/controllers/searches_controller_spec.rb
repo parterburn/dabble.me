@@ -20,9 +20,27 @@ RSpec.describe SearchesController, type: :controller do
       sign_in user
       get :show
       expect(response.status).to eq 200
-      expect(response.body).to have_content('Subscribe Now')
-      expect(response.body).to have_content('for $4/mo unlocks search and to see which tags are used most.')
-      expect(response.body).to have_content("Pro users can use")
+      expect(response.body).to have_link('See PRO plans', href: subscribe_path)
+      expect(response.body).to have_content('PRO searches every word and #hashtag in your journal. $4 a month or $40 a year.')
+      expect(response.body).to have_content("Use hashtags in your entries and they'll be listed here.")
+    end
+
+    it "tells a free user how many entries match, without showing them" do
+      entry.update!(body: "First snow of the year, and a sled.")
+      sign_in user
+      get :show, params: { search: { term: "snow" } }
+      expect(response.body).to have_css(".s-pro-card h2", text: "1 entry mentions “snow”")
+      expect(response.body).to have_link("See PRO plans", href: subscribe_path)
+      expect(response.body).not_to include("and a sled")
+
+      get :show, params: { search: { term: "volcano" } }
+      expect(response.body).to have_css(".s-pro-card h2", text: "Nothing mentions “volcano” yet")
+    end
+
+    it "escapes the search words in the PRO card" do
+      sign_in user
+      get :show, params: { search: { term: "<img src=x>" } }
+      expect(Nokogiri::HTML(response.body).css(".s-pro-card img")).to be_empty
     end
 
     it 'should allow search for a paid user' do
