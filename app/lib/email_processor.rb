@@ -202,8 +202,7 @@ class EmailProcessor
           @body = repair_encoding(@body)
           @raw_body = repair_encoding(@raw_body)
           # The entry may already be saved (a photo step failed after it): don't make a second one.
-          # Headers we can't store must not cost the entry, so this try leaves them out.
-          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body, original_email: { saved_emails: [email_fingerprint].compact })) unless entry&.persisted?
+          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body)) unless entry&.persisted?
         end
         entry&.body = entry&.sanitized_body if @user.is_free?
         if entry&.save
@@ -286,7 +285,12 @@ class EmailProcessor
   end
 
   def original_email_for(entry)
-    @inbound_email_params.merge(saved_emails: saved_emails(entry) | [email_fingerprint].compact)
+    fingerprints = { saved_emails: saved_emails(entry) | [email_fingerprint].compact }
+    details = @inbound_email_params.merge(fingerprints)
+    details.to_json
+    details
+  rescue JSON::GeneratorError, EncodingError
+    fingerprints # a header with broken characters can't be stored, and mustn't cost the entry
   end
 
   # Mailgun retries a failed email for hours and each try lands here, so the

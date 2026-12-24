@@ -30,6 +30,15 @@ RSpec.describe SentrySensitiveScrubber do
       expect(out["ok"]).to eq("plain")
     end
 
+    it "filters every part of an inbound email, in Sentry and in the logs" do
+      parts = %w[body-plain body-html stripped-html stripped-text stripped-signature message-headers]
+      input = parts.index_with("private journal text")
+      log_filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+      expect(described_class.scrub_value(input).values.uniq).to eq([described_class::FILTERED])
+      expect(log_filter.filter(input).values.uniq).to eq(["[FILTERED]"])
+    end
+
     it "filters private journal content keys including entry[entry]" do
       input = {
         "body" => "private journal text",

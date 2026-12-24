@@ -28,6 +28,10 @@ Rails.application.config.filter_parameters += [
   :original_email_body,
   :original_email,
   :text_body,
+  # Mailgun's names for an inbound email's parts.
+  "stripped-text",
+  "stripped-signature",
+  "message-headers",
   :entry_template,
   # Settings → Entry templates: the list (app), and a template's name (web form).
   :entry_templates,

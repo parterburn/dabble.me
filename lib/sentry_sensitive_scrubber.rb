@@ -30,6 +30,12 @@ module SentrySensitiveScrubber
     original_email_body
     original_email
     text_body
+    body-plain
+    body-html
+    stripped-html
+    stripped-text
+    stripped-signature
+    message-headers
     entry
     entry_template
     entry_templates

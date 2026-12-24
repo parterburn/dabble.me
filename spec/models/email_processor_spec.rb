@@ -253,6 +253,15 @@ describe EmailProcessor do
         expect([times_saved("Walked the dog"), times_saved("Fed the cat")]).to eq([2, 1])
       end
 
+      it "keeps the email's headers when the first save fails for another reason" do
+        photo_works
+        calls = 0
+        allow_any_instance_of(Entry).to receive(:strip_out_base64) { raise "hiccup" if (calls += 1) == 1 }
+        send_email("Evening", "<one@example.com>")
+
+        expect(user.entries.reload.first.original_email.dig("headers", "Message-ID")).to eq("<one@example.com>")
+      end
+
       it "saves the text even when the email's headers can't be stored" do
         photo_works
         email = photo_email("It’s a café — naïve evening", "<one@example.com>")
