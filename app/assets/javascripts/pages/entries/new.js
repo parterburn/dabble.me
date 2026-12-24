@@ -1,4 +1,61 @@
 (function(){
+  // What a draft keeps from the formatted editor, on the new and edit pages (drafts.js).
+  function keepDraft(form) {
+    var isNew = form.dataset.draft === "new";
+    var $text = $("#entry_entry");
+    var $date = $(form).find(".pickadate");
+    var picker = $date.pickadate("picker");
+    var inspiration = form.querySelector(".s-inspiration"); // a new entry's prompt, over the form
+    var photos = form.querySelector("input[type=file]");
+
+    var day = function() { return picker.get("select", "yyyy-mm-dd"); };
+    var prompt = function() {
+      var id = inspiration && inspiration.querySelector("input");
+      return id ? { id: id.value, text: inspiration.textContent.trim() } : null;
+    };
+    var show = function(html, date) {
+      $text.summernote("code", html);
+      if (date && date !== day()) { picker.set("select", date, { format: "yyyy-mm-dd" }); }
+    };
+    var outdated = function(draft) { return draft.version !== form.dataset.draftVersion; };
+    var opened = { text: $text.summernote("code"), date: day(), inspiration: inspiration && inspiration.innerHTML };
+
+    var changed = DABBLE.drafts.keep(form, {
+      read: function() {
+        var text = $text.summernote("code");
+        // After a save that failed, the page opens with words that aren't saved yet (draftUnsaved).
+        var untouched = isNew ? $text.summernote("isEmpty") : !form.dataset.draftUnsaved && text === opened.text && day() === opened.date;
+        if (untouched) { return null; }
+
+        // An edit keeps its day only when the writer moved it, so it can't undo a move made elsewhere.
+        var date = isNew || form.dataset.draftUnsaved || day() !== opened.date ? day() : null;
+        return { text: text, html: true, date: date, prompt: prompt(), photos: photos.files.length > 0, version: form.dataset.draftVersion };
+      },
+      // A new entry's comes back to Write, or to its own day. An edit's always does, unless the
+      // entry already says the same.
+      accepts: function(draft) {
+        if (isNew) { return form.dataset.dayChosen !== "true" || draft.date === opened.date; }
+        return !outdated(draft) || DABBLE.drafts.toText(draft) !== DABBLE.drafts.toText({ text: opened.text, html: true });
+      },
+      write: function(draft) {
+        // Both are kept when the entry has new words too, from an emailed reply or the phone.
+        var both = !isNew && outdated(draft);
+        show((both ? opened.text + "<hr>" : "") + DABBLE.drafts.toHtml(draft), draft.date);
+        form.querySelector(".j-draft-outdated").hidden = !both;
+        if (!inspiration) { return; }
+
+        inspiration.textContent = draft.prompt ? draft.prompt.text : "";
+        if (draft.prompt) { $("<input>", { type: "hidden", name: "entry[inspiration_id]", value: draft.prompt.id }).appendTo(inspiration); }
+      },
+      reset: function() {
+        show(opened.text, opened.date);
+        if (inspiration) { inspiration.innerHTML = opened.inspiration; }
+      }
+    });
+    $text.on("summernote.change", changed);
+    $date.on("change", changed); // the date picker's own event, which the form doesn't hear
+  }
+
   window.DABBLE.pages.Entries_new = window.DABBLE.pages.Entries_create = function(){
     // Write on a Free account (entries/new_today) is a page of its own.
     if (document.getElementById("today-entry")) { return DABBLE.todayEntry(); }
@@ -20,6 +77,8 @@
     });
 
     $('.pickadate').pickadate();  
+
+    keepDraft(document.getElementById("entry_entry").form);
 
     Offline.on("down", function () {
         $("form input[type=submit]").attr("disabled", "disabled").addClass("disabled");

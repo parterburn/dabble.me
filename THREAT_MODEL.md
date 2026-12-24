@@ -60,6 +60,7 @@ These are the places a journal is meant to go. Adding a row is a product decisio
 | Private storage | Exports, and imports waiting to run | Never under `uploads/`. Links expire within minutes, and the files are deleted |
 | A connected AI app | The writer approved it and it asks | We can revoke its access. We can't take back what it has read |
 | Anthropic | The writer opted in and asked for a reflection | That entry, its photo, and short excerpts of a few others. The reflection isn't saved |
+| The writer's browser | They wrote something on the website and haven't saved it | A draft in local storage, encrypted with a key that only their signed-in pages carry (`DraftKey`). Saving deletes it, and so does logging out (`forget_browser_storage`) |
 | The iPhone app | The writer signed in | Tokens stay in the Keychain on that device. Widgets and notifications can be seen by someone else |
 
 Journals must **not** reach logs, Sentry, Redis, analytics, or usage records such as `McpToolInvocation`.

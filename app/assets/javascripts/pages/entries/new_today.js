@@ -1,9 +1,11 @@
-// Write on a Free account (entries/new_today): the prompts, the templates, and one save at a time.
+// Write on a Free account (entries/new_today): the prompts, the templates, drafts, and one save at a
+// time.
 (function(){
   window.DABBLE.todayEntry = function(){
     var form = document.getElementById("today-entry-form");
     var body = document.getElementById("today-entry-body");
     var save = form.querySelector("button[type=submit]");
+    var changed = function() {}; // once drafts are kept, saves this one
 
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
@@ -15,16 +17,32 @@
       var field = document.getElementById("today-entry-prompt");
       var prompts = Array.from(panel.querySelectorAll("[data-prompt]"));
       var current = -1;
+      var show = function(open) {
+        panel.hidden = !open;
+        field.disabled = !open;
+        bulb.setAttribute("aria-expanded", String(open));
+        if (open) {
+          prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
+          field.value = prompts[current].getAttribute("data-prompt");
+        }
+        changed();
+      };
+      // A draft's prompt, which may not be among today's.
+      var showDrafted = function(drafted) {
+        current = prompts.findIndex(function(prompt) { return prompt.getAttribute("data-prompt") === drafted.id; });
+        if (current < 0) {
+          var added = prompts[0].cloneNode();
+          added.setAttribute("data-prompt", drafted.id);
+          added.textContent = drafted.text;
+          prompts[0].after(added);
+          current = prompts.push(added) - 1;
+        }
+        show(true);
+      };
       bulb.hidden = false;
       bulb.addEventListener("click", function() {
-        panel.hidden = !panel.hidden;
-        field.disabled = panel.hidden;
-        bulb.setAttribute("aria-expanded", String(!panel.hidden));
-        if (panel.hidden) { return; }
-
-        current = (current + 1) % prompts.length;
-        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
-        field.value = prompts[current].getAttribute("data-prompt");
+        if (panel.hidden) { current = (current + 1) % prompts.length; }
+        show(panel.hidden);
       });
     }
 
@@ -38,10 +56,44 @@
         body.value = picker.value;
         picker.selectedIndex = 0;
         offerTemplates();
+        changed();
         body.focus();
         body.setSelectionRange(0, 0);
       });
     }
+
+    // Yesterday's draft is still yesterday's entry, as it would be in a tab left open past midnight.
+    // An older one becomes today's.
+    var date = document.getElementById("today-entry-date");
+    var day = document.getElementById("today-entry-day");
+    var help = document.getElementById("today-entry-help");
+    var today = date.value;
+    var setDay = function(to) {
+      date.value = to;
+      day.textContent = new Date(to + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      if (help) { help.hidden = to !== today; }
+    };
+    changed = DABBLE.drafts.keep(form, {
+      read: function() {
+        if (!body.value.trim()) { return null; }
+        var prompt = bulb && !panel.hidden ? { id: field.value, text: prompts[current].textContent } : null;
+        return { text: body.value, date: date.value, prompt: prompt };
+      },
+      accepts: function() { return true; },
+      write: function(draft) {
+        body.value = DABBLE.drafts.toText(draft);
+        setDay(draft.date === form.dataset.yesterday ? draft.date : today);
+        if (bulb && draft.prompt) { showDrafted(draft.prompt); }
+        offerTemplates();
+      },
+      reset: function() {
+        body.value = "";
+        setDay(today);
+        if (bulb) { show(false); }
+        offerTemplates();
+        body.focus();
+      }
+    });
 
     body.addEventListener("input", function() {
       body.setCustomValidity("");

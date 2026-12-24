@@ -51,6 +51,11 @@ class ApplicationController < ActionController::Base
 
   protected
 
+  # Signing out here deletes the unsaved writing kept in this browser (drafts.js).
+  def forget_browser_storage
+    response.set_header("Clear-Site-Data", '"storage"')
+  end
+
   def configure_permitted_parameters
     # Sign-up asks for no name: the email is the account. A name, if any, is added in Settings.
     added_attrs = [:email, :password, :password_confirmation]

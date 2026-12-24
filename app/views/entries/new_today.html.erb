@@ -6,13 +6,14 @@
 
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8" id="today-entry">
   <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">
-    <label for="today-entry-body"><%= @user_today.strftime("%A, %B %-d") %></label>
+    <label for="today-entry-body" id="today-entry-day"><%= @user_today.strftime("%A, %B %-d") %></label>
   </h1>
   <% if @today_written %>
     <p class="mt-2 text-muted" id="today-entry-help">You've already written today. This goes at the end of that entry.</p>
   <% end %>
 
-  <%= form_with url: today_entry_path, class: "card mt-6 flex min-h-72 flex-col focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form" do |f| %>
+  <%= form_with url: today_entry_path, class: "card mt-6 flex min-h-72 flex-col focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form", data: draft_data.merge(yesterday: (@user_today - 1).iso8601) do |f| %>
+    <%= render "entries/draft_restored" %>
     <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
                     class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-none border-0 sm:resize-y bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
@@ -45,7 +46,8 @@
           </select>
         </div>
       <% end %>
-      <button type="submit" class="button-primary ml-auto min-h-11 px-6 text-base">Save</button>
+      <%= render "entries/draft_status" %>
+      <button type="submit" class="button-primary min-h-11 px-6 text-base">Save</button>
     </div>
   <% end %>
 

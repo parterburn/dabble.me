@@ -28,6 +28,17 @@ module EntriesHelper
     "#{entry.date_format_short} • #{relative}"
   end
 
+  # For a form that keeps unsaved writing in the browser (drafts.js): which entry it's writing, and
+  # the key only its writer's pages have. An edit also has the saved words' fingerprint, so a draft
+  # of older ones isn't put back, and whether the page shows words that didn't save.
+  def draft_data(entry = nil)
+    key = DraftKey.for(current_user)
+    return { draft: "new", draft_key: key } unless entry
+
+    { draft: "entry-#{entry.id}", draft_key: key, draft_version: Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16),
+      draft_unsaved: entry.has_changes_to_save? || nil }
+  end
+
   def format_body(body)
     return nil unless body.present?
 
