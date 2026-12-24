@@ -26,7 +26,7 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
   end
 
   def navbar_position
-    page.evaluate_script("getComputedStyle(document.querySelector('.navbar-fixed-top')).position")
+    page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).position")
   end
 
   before { sign_in paid_user }

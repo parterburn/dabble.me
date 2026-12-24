@@ -11,11 +11,11 @@ $gray-lighter: lighten($gray-base, 93.5%); // #eee
 
 $body-bg: #fff;
 $text-color: $gray-dark;
-$text-muted: $gray-light;
+$text-muted: $mid-gray;
 $link-color: $brand-primary;
 $link-hover-color: darken($link-color, 15%);
 
-$font-family-base: "Helvetica Neue", Helvetica, Arial, sans-serif;
+$font-family-base: $font-sans;
 $font-family-monospace: Menlo, Monaco, Consolas, "Courier New", monospace;
 $font-size-base: 14px;
 $font-size-large: ceil(($font-size-base * 1.25)); // 18px
@@ -51,9 +51,9 @@ $grid-gutter-width: 30px;
 $state-success-text: #3c763d;
 $state-success-bg: #dff0d8;
 $state-success-border: darken(adjust-hue($state-success-bg, -10), 5%);
-$state-info-text: #31708f;
-$state-info-bg: #d9edf7;
-$state-info-border: darken(adjust-hue($state-info-bg, -10), 7%);
+$state-info-text: $ink;
+$state-info-bg: $olive-tint;
+$state-info-border: $card-border;
 $state-warning-text: #8a6d3b;
 $state-danger-text: #a94442;
 $state-danger-bg: #f2dede;
@@ -62,11 +62,5 @@ $input-height-base: ($line-height-computed + ($padding-base-vertical * 2) + 2); 
 $input-height-large: (ceil($font-size-large * $line-height-large) + ($padding-large-vertical * 2) + 2); // 46px
 $input-border-focus: #66afe9;
 
-$navbar-height: 50px;
-$navbar-padding-horizontal: floor(($grid-gutter-width / 2));
-$navbar-padding-vertical: (($navbar-height - $line-height-computed) / 2);
-
-$zindex-dropdown: 1000;
-$zindex-navbar-fixed: 1030;
 $zindex-popover: 1060;
 $zindex-tooltip: 1070;

@@ -792,9 +792,18 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to have_content('A day with a photo')
     end
 
-    it 'sends someone with no photos back to the home page' do
+    it 'says so when there are no photos yet' do
       sign_in paid_user
       get :index, params: { group: 'photos' }
+
+      expect(response.status).to eq 200
+      expect(response.body).to include('Photos you add to your entries show up here.')
+    end
+
+    it 'sends a page past the last photo back to the home page' do
+      sign_in paid_user
+      photo_entry(paid_user, Date.new(2026, 3, 1))
+      get :index, params: { group: 'photos', page: 9 }
 
       expect(response).to redirect_to(today_path)
     end

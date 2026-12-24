@@ -52,7 +52,7 @@ RSpec.describe "Settings link schedule update", type: :request do
     user.update_columns(frequency: ["Sun", "<i>x</i>"])
     sign_in user
 
-    get "/entries"
+    get "/today"
 
     hint = response.body[/rel="popover_settings"[^>]*data-content="([^"]*)"/, 1]
     expect(hint).to be_present

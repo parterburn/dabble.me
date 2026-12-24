@@ -199,7 +199,7 @@ rake
 
 ### Administration portal
 
-The Admin emails are accounts that have access to the Admin Dropdown in the navbar (lock icon) that give you details into the number of entries and users in the system.
+The Admin emails are accounts that see an Admin group at the top of the Settings page, whose pages give you details into the number of entries and users in the system.
 
 ### Inspirations and importers
 

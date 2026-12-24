@@ -16,9 +16,6 @@
  *= require_tree .
  */
 
-@import url(https://fonts.googleapis.com/css?family=Raleway:400,700,200);
-@import url(https://fonts.googleapis.com/css?family=Instrument+Sans:400,700,200);
-@import url(https://fonts.googleapis.com/css?family=Instrument+Serif:400,700,200);
 @import 'vars';
 @import "summernote-lite";
 @import "contribution_graph";
@@ -27,27 +24,47 @@ html, body {
   height: 100%;
 }
 
+// Whatever takes focus or is linked to scrolls clear of the bars.
+html {
+  scroll-padding-top: $header-height;
+  @media (max-width: 767px) {
+    scroll-padding-top: $header-height-phone;
+    scroll-padding-bottom: $tab-bar-height;
+  }
+}
+
 body {
   background: $cream;
-  padding-top: 70px;
-  font-family: "Raleway", sans-serif;
+  color: $ink;
+  padding: calc(#{$header-height} + 24px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  font-family: $font-sans;
   font-weight: 400;
+  @media (max-width: 767px) {
+    padding-top: calc(#{$header-height-phone} + 16px);
+  }
+}
+
+// Phones: how far up the tabs along the bottom reach (signed-out pages have
+// none). The page ends above them, and so does anything stuck to the bottom.
+body {
+  --tab-bar: 0px;
+  padding-bottom: var(--tab-bar);
+  @media (max-width: 767px) {
+    &:has(.site-nav) {
+      --tab-bar: calc(#{$tab-bar-height} + env(safe-area-inset-bottom, 0px));
+    }
+  }
 }
 
 hr {
-  border-top: 2px solid whiteSmoke;
+  border-top: 1px solid $line;
 }
 
 .well {
   background-color: white;
-  // border-radius: 4px;
-  // border: 1px solid rgba(224, 224, 224, 0.6);
-
-  border: 1px solid rgba($olive-400, 0.45);
+  border: 1px solid $card-border;
   border-radius: 12px;
-  box-shadow:
-    0 1px 2px rgba($olive-950, 0.04),
-    0 2px 8px rgba($olive-950, 0.08);  
+  box-shadow: none;
 }
 
 // A well (or the PRO card) that is its own column would run to the screen's edges on a phone:
@@ -133,14 +150,14 @@ hr {
 
 .s-inspiration {
   font-style: italic;
-  color: #AAAAAA;
+  color: $mid-gray;
   margin-top: 0px;
   margin-bottom: 20px;
   margin-left: 45px;
   margin-right: 45px;
   margin-top: 0px;
   a {
-    color: #AAAAAA !important;
+    color: $mid-gray !important;
     text-decoration: underline !important;
     &:hover {
       color: #333333 !important;
@@ -204,25 +221,6 @@ label {
   color: #444444;
 }
 
-.popover-title {
-  background-color:whiteSmoke;
-  padding:10px 14px 0px 14px;
-  color:$mid-gray;
-  border:0px;
-}
-
-.popover, .popover-content {
-  background-color: whiteSmoke;
-}
-
-.popover.right > .arrow:after {
-  border-right-color:whiteSmoke;
-}
-
-.popover.bottom > .arrow:after {
- border-bottom-color:whiteSmoke;
-}
-
 .noline {
   text-decoration: none !important;
   &:hover {
@@ -244,32 +242,62 @@ label {
 
 .form-control {
   height: 45px;
-  border-radius: 4px;
+  border-radius: 10px;
   font-size: 16px;
-  border: 2px solid $light-gray;
+  border: 1px solid $field-border;
   box-shadow: none;
   outline: none;
   -webkit-transition: all 0.3s;
   transition: all 0.3s;
   &:hover {
-    border-color: #999999;
+    border-color: $mid-gray;
     box-shadow: none;
   }
   &:focus {
     border-color: $olive;
-    box-shadow: none;
+    box-shadow: 0 0 0 1px $olive;
   }
 }
 input[type="submit"].form-control {
   border: 0px;
 }
 
-.btn-lg, .btn-group-lg>.btn {
-  border-radius: 4px;
+// Buttons are pills, as in the iOS app.
+.btn,
+input[type="submit"].form-control {
+  border-radius: 24px;
+  font-weight: 600;
+}
+
+.btn-default {
+  border-color: $card-border;
+}
+
+.btn-link {
+  border-radius: 0;
 }
 
 .input-group-addon {
-  border-width: 2px;
+  border-color: $field-border;
+  border-radius: 10px;
+  background-color: $cream;
+}
+
+// The date picker adds a hidden field after its own, which would otherwise
+// count as the last one and take the rounded corners.
+.input-group .form-control.pickadate:not(:last-child) {
+  border-radius: 0 10px 10px 0;
+}
+
+.alert {
+  border-radius: 12px;
+}
+
+.label-default {
+  border-radius: 12px;
+  background-color: $olive-tint;
+  color: $olive;
+  font-weight: 600;
 }
 
 .flex-end {
@@ -473,6 +501,6 @@ a:focus, button:focus {
 }
 
 a:focus-visible, button:focus-visible {
-  outline: 2px solid #5B5B4B;
+  outline: 2px solid $olive;
   outline-offset: 2px;
 }

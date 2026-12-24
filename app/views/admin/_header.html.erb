@@ -1,6 +1,6 @@
 <%#
   Top of every admin page: title, optional intro, and tabs for the admin
-  sections (same order as the navbar's admin menu).
+  sections (NavigationHelper#admin_links, also listed under Settings).
   locals: title:, intro: (optional)
   Page buttons go in `content_for :admin_actions` before rendering this.
 %>
@@ -18,17 +18,9 @@
 </header>
 
 <nav class="mb-8 flex overflow-x-auto border-b border-subtle text-sm sm:gap-1" aria-label="Admin sections">
-  <% [
-    ["Closing", admin_closing_path, controller_name == "admin" && action_name.in?(%w[closing announce_closing])],
-    ["Inspirations", inspirations_path, controller_name == "inspirations"],
-    ["Notices", admin_notices_path, controller_name == "admin" && action_name.in?(%w[notices preview_notice create_notice])],
-    ["OAuth apps", admin_oauth_apps_path, controller_name == "admin" && action_name == "oauth_apps"],
-    ["Payments", payments_path, controller_name == "payments"],
-    ["Stats", admin_stats_path, controller_name == "admin" && action_name == "stats"],
-    ["Users", admin_users_path, controller_name == "admin" && action_name == "users"]
-  ].each do |label, path, active| %>
+  <% admin_links.each do |label, path, active| %>
     <%= link_to label, path,
           "aria-current": (active ? "page" : nil),
-          class: "-mb-px shrink-0 border-b-2 px-2 py-2 font-medium sm:px-3 #{active ? 'border-olive-900 text-primary' : 'border-transparent text-muted hover:text-primary'}" %>
+          class: "-mb-px shrink-0 border-b-2 px-2 py-2 font-medium sm:px-3 #{active ? 'border-brand text-primary' : 'border-transparent text-muted hover:text-primary'}" %>
   <% end %>
 </nav>

@@ -1,78 +1,10 @@
-// The few interactive pieces the app took from Bootstrap 3's JavaScript:
-// the phone menu (collapse), the navbar dropdowns, tooltips, and the
-// first-week settings hint (a popover). Markup and class names are unchanged.
+// The interactive pieces the app took from Bootstrap 3's JavaScript: tooltips,
+// and the first-week settings hint (a popover). Markup and class names are
+// unchanged.
 (function ($) {
   "use strict";
 
   var UI = window.UI = {};
-
-  // Collapse: [data-toggle="collapse"][data-target] shows and hides its target.
-  $(document).on("click", '[data-toggle="collapse"]', function (e) {
-    e.preventDefault();
-    var $toggle = $(this);
-    var $target = $($toggle.attr("data-target"));
-    var open = $target.hasClass("in");
-    $target.stop(true, true);
-    if (open) {
-      $target.slideUp(350, function () { $target.removeClass("in").css("display", ""); });
-    } else {
-      $target.addClass("in").hide().slideDown(350, function () { $target.css("display", ""); });
-    }
-    $toggle.attr("aria-expanded", String(!open)).toggleClass("collapsed", open);
-  });
-
-  // Dropdowns: [data-toggle="dropdown"] toggles .open on its parent. A click
-  // outside or Esc closes it. Opening fires "show.dropdown" on the parent.
-  function closeDropdowns($except) {
-    $('[data-toggle="dropdown"]').each(function () {
-      var $parent = $(this).parent();
-      if (!$parent.hasClass("open") || ($except && $parent.is($except))) return;
-      $parent.removeClass("open");
-      $(this).attr("aria-expanded", "false");
-    });
-  }
-
-  $(document).on("click", '[data-toggle="dropdown"]', function (e) {
-    e.preventDefault();
-    var $toggle = $(this);
-    var $parent = $toggle.parent();
-    var opening = !$parent.hasClass("open");
-    closeDropdowns($parent);
-    if (opening) {
-      $parent.trigger("show.dropdown");
-      $toggle.trigger("focus");
-    }
-    $parent.toggleClass("open", opening);
-    $toggle.attr("aria-expanded", String(opening));
-  });
-
-  $(document).on("click", function (e) {
-    if ($(e.target).closest('[data-toggle="dropdown"]').length) return;
-    closeDropdowns();
-  });
-
-  // Esc closes; up/down move through the open menu's links.
-  $(document).on("keydown", '[data-toggle="dropdown"], .dropdown-menu', function (e) {
-    if (!/^(27|38|40)$/.test(e.which)) return;
-    var $parent = $(this).closest(".dropdown");
-    var $toggle = $parent.find('[data-toggle="dropdown"]');
-    e.preventDefault();
-    if (e.which === 27) {
-      closeDropdowns();
-      $toggle.trigger("focus");
-      return;
-    }
-    if (!$parent.hasClass("open")) {
-      $toggle.trigger("click");
-    }
-    var $items = $parent.find(".dropdown-menu li:not(.disabled):visible a");
-    if (!$items.length) return;
-    var index = $items.index(e.target);
-    if (e.which === 38 && index > 0) index--;
-    if (e.which === 40 && index < $items.length - 1) index++;
-    if (index < 0) index = 0;
-    $items.eq(index).trigger("focus");
-  });
 
   // Place a tip above ("top") or below ("bottom") an element, centered on it.
   // This follows Bootstrap's tooltip.js step by step so tips land exactly

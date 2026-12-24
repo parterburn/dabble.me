@@ -372,7 +372,7 @@ module ApplicationHelper
           },
           {
             q: "How do I export my entries?",
-            a: "Visit <a href='#{routes.export_entries_path}' class='#{link}'>Export Entries</a>, under your account menu. Export everything or one year as a ZIP: a full backup of your entries and photos that you can browse offline. Or export a single Markdown file, easy to bring into other apps and AI assistants. Exporting is free on every plan."
+            a: "Visit <a href='#{routes.export_entries_path}' class='#{link}'>Export</a>, under Settings. Export everything or one year as a ZIP: a full backup of your entries and photos that you can browse offline. Or export a single Markdown file, easy to bring into other apps and AI assistants. Exporting is free on every plan."
           },
           {
             q: "What happens to my data if I cancel PRO?",
@@ -398,7 +398,7 @@ module ApplicationHelper
           },
           {
             q: "How do I write or edit entries on the web?",
-            a: "<a href='#{routes.subscribe_path}' class='#{link}'>PRO members</a> can write an entry for any date by clicking \"WRITE\" at the top of the page when signed in, with rich text and clickable links. To edit an entry, click the pencil icon at its top right; the delete button (trash icon) is on the edit page. In the iPhone app, touch and hold an entry to edit its words, photos, or date."
+            a: "<a href='#{routes.subscribe_path}' class='#{link}'>PRO members</a> can write an entry for any date with the Write button when signed in, with rich text and clickable links. To edit an entry, click the pencil icon at its top right; the delete button (trash icon) is on the edit page. In the iPhone app, touch and hold an entry to edit its words, photos, or date."
           },
           {
             q: "How do On This Day, Year in Review and #hashtag dates work?",

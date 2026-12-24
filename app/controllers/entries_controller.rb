@@ -54,7 +54,8 @@ class EntriesController < ApplicationController
       @entries = @entries.page(params[:page]).per(index_per_page)
     end
 
-    if @entries.empty? && params[:format] != "json"
+    # Photos is always in the navigation, so with none yet it says so on its own page.
+    if @entries.empty? && params[:format] != "json" && !(photo_grid && params[:page].blank?)
       flash[:alert] = "No entries found." if params[:group].present? || params[:subgroup].present?
       redirect_to today_path and return
     end

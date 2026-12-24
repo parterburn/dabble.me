@@ -4,7 +4,7 @@
     <title><%= yield_or_default :title, action_name.titlecase %></title>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta content="IE=edge" http-equiv="X-UA-Compatible">
     <%= csrf_meta_tags %>
     <%= render "shared/web_app_class" %>
@@ -14,14 +14,11 @@
     <% if controller_path == 'oauth/authorizations' %>
       <%= stylesheet_link_tag 'oauth_consent_bundle', media: 'all' %>
     <% end %>
-    <%# Pages restyled with Tailwind (content_for :tailwind) get the marketing
-        fonts and app-tailwind.css, after the app's own styles. A page with the
-        PRO card (shared/_pro_card) needs only the fonts (content_for :web_fonts). %>
-    <% if content_for?(:tailwind) || content_for?(:web_fonts) %>
-      <link rel="preconnect" href="https://fonts.googleapis.com">
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <% end %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <%# Pages restyled with Tailwind (content_for :tailwind) also get
+        app-tailwind.css, after the app's own styles. %>
     <% if content_for?(:tailwind) %>
       <link rel="stylesheet" href="/app-tailwind.css?v=<%= File.mtime(Rails.root.join('public', 'app-tailwind.css')).to_i rescue Time.now.to_i %>" media="all">
     <% end %>
@@ -37,6 +34,7 @@
       <%= render 'shared/navbar' %>
 
       <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %>">
+        <%= render 'shared/section_nav' %>
         <%= render 'shared/closing_banner' %>
         <%= render 'shared/failed_payment_banner' %>
         <%# A page can show the notice itself, in its own style (content_for :notice_in_page). %>

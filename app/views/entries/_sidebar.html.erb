@@ -1,7 +1,7 @@
 <% dashboard = local_assigns[:dashboard] || false %>
 
 <div class="col-md-8 col-md-offset-1">
-  <h3 class="visible-sm visible-xs">
+  <h3 class="visible-sm visible-xs" style="font-size: 18px;">
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <% if dashboard %>
         <span><%= @user_today.strftime("%A, %B %-d").upcase %></span>
@@ -10,7 +10,7 @@
       <% end %>
 
       <%= link_to "javascript:void(0);", onclick: "$('.j-calendar').slideToggle('fast');", class: "s-toggle-calendar", style: "text-decoration: none; flex-shrink: 0;" do %>
-        <span style="font-size: 13px; position: relative; top: -1px; ">FILTERS 🔽</span>
+        <span style="font-size: 13px; position: relative; top: -1px; ">FILTERS ▾</span>
       <% end %>
     </div>
   </h3>
@@ -24,7 +24,7 @@
     <% past_entry = on_this_day || @rewind_entry %>
     <% if past_entry %>
       <h4>
-        <%= link_to "#entry-#{past_entry.id}", "data-id": past_entry.id.to_s, class: "j-entry-link", style: "color: #a41100;" do %>
+        <%= link_to "#entry-#{past_entry.id}", "data-id": past_entry.id.to_s, class: "j-entry-link" do %>
           <div class="s-date-left">
             <span class="slab-icon slab-icon--backward" aria-hidden="true"></span>
             &nbsp;<%= on_this_day ? "ON THIS DAY" : "REWIND" %>
