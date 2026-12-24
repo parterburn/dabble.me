@@ -156,6 +156,50 @@ describe EmailProcessor do
       expect(UserMailer).not_to have_received(:failed_entry)
     end
 
+    describe "when an entry can't be saved" do
+      let(:journal) { "Private journal line 7b2e that must not be mailed" }
+      let(:email) do
+        FactoryBot.build(
+          :email,
+          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          subject: "Re: How was your day?",
+          body: journal
+        )
+      end
+
+      before { user.entries.destroy_all }
+
+      def expect_notice_without_entry_text
+        expect { EmailProcessor.new(email).process }
+          .to raise_error(RuntimeError, "Failed entry")
+          .and change { ActionMailer::Base.deliveries.size }.by(1)
+
+        notice = ActionMailer::Base.deliveries.last
+        expect(notice.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
+        [notice.html_part, notice.text_part].each do |part|
+          expect(part.body.decoded).to include(user.email, "Entry was refused", "Re: How was your day?")
+        end
+        expect(notice.to_s).not_to include("7b2e")
+      end
+
+      it "tells support about a new entry without its text" do
+        allow_any_instance_of(Entry).to receive(:date_from_1900) { |entry| entry.errors.add(:base, "Entry was refused") }
+
+        expect_notice_without_entry_text
+      end
+
+      it "tells support about an addition to a day's entry without its text" do
+        today = Time.now.in_time_zone(user.send_timezone).to_date
+        FactoryBot.create(:entry, user: user, date: today, body: "<p>Earlier 7b2e</p>")
+        allow_any_instance_of(Entry).to receive(:save).and_wrap_original do |original, *args|
+          original.receiver.errors.add(:base, "Entry was refused")
+          false
+        end
+
+        expect_notice_without_entry_text
+      end
+    end
+
     it "creates an entry based on the email token" do
       user.entries.destroy_all
       email = FactoryBot.build(

@@ -117,19 +117,18 @@ class UserMailer < ActionMailer::Base
     mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: '[REFUND REQUIRED] Lifetime bought in the app and on the web')
   end
 
-  def failed_entry(user, errors, date, body)
+  # Tells support that an emailed entry did not save. Never pass it the entry text.
+  def failed_entry(user, errors, subject)
     @user = user
     @errors = errors
-    @date = date
-    @body = body
-    # email = mail(to: user.cleaned_to_address, subject: 'Error saving entry for #{date}')
+    @subject = subject.presence || "(no subject)"
     email = mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: "Error saving entry for user #{user.id}")
     email.mailgun_options = {tag: 'EntryError'}
   end
 
   # The inbound email was dropped before it was associated to an account.
-  # This goes to the sender. It does not include the journal text, unlike
-  # failed_entry, which is the internal notice when a known user's save fails.
+  # This goes to the sender. Like failed_entry, the internal notice when
+  # a known user's save fails, it does not include the journal text.
   def entry_not_saved(user)
     @user = user
     email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me entry was not saved")
