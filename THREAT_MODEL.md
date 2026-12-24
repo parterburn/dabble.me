@@ -105,7 +105,6 @@ These are choices, not oversights:
 
 - **We can read journals.** Entries are encrypted in the database, but the servers hold the keys. Emailing past entries, searching, and saving replies all depend on that. The privacy policy says so.
 - **Email isn't sealed.** Prompts and replies pass through mail providers. A writer who needs end-to-end encryption needs a different app.
-- **Someone inside the writer's inbox can usually get into the journal.** A product that lives in email can't fully avoid that. Two-factor sign-in and the Sessions list limit it.
 - **An unlocked phone in the wrong hands.** The Face ID lock helps when it's on. We can't protect a device its owner doesn't control.
 - **What a connected AI app does with entries it was allowed to read.** That's between the writer and that company.
 - **Large denial-of-service attacks.** We rate-limit and rely on Cloudflare for the rest.
