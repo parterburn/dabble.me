@@ -544,6 +544,18 @@ mark {
 // Entries list and search results: an entry's header (date, day, actions)
 // sticks under the navbar while that entry scrolls past, then the next
 // entry's header takes over.
+//
+// The card rounds the header, not the header itself: at the top of the card its
+// corners are clipped, and once stuck they're square against the screen's edge.
+// clip, not hidden: hidden would stop the header from sticking.
+.entry--sticky-header {
+  overflow: clip;
+
+  .label-past-years {
+    border-radius: 0;
+  }
+}
+
 .entry--sticky-header .s-entry-header {
   position: sticky;
   top: 51px; // height of the fixed navbar
@@ -553,8 +565,6 @@ mark {
   // header keeps its spacing below the navbar instead of butting against it.
   display: flow-root;
   background-color: #fff;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
 
   @media screen and (max-width: 767px) {
     top: 0; // the navbar scrolls away on phones
