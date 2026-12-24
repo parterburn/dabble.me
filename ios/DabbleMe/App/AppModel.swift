@@ -213,6 +213,11 @@ final class AppModel {
         await didSignIn(with: session.tokens, passkeySetupToken: session.passkeySetupToken, asksForPasskey: true)
     }
 
+    func signUp(email: String, password: String, firstName: String?) async throws {
+        let session = try await NativeAuth.signUp(email: email, password: password, firstName: firstName)
+        await didSignIn(with: session.tokens, passkeySetupToken: session.passkeySetupToken)
+    }
+
     /// The system's passkey sheet, then the server checks the assertion. Throws
     /// `CancellationError` when the sheet is closed, else what the form should say.
     func signInWithPasskey() async throws {

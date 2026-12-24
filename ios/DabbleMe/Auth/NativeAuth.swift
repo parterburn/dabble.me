@@ -15,7 +15,7 @@ enum NativeAuthError: LocalizedError, Equatable {
 }
 
 /// The app's own sign-in and sign-up (`Api::V1::EmailCodesController`, `SessionsController`,
-/// `PasskeySessionsController`). They answer with tokens shaped like /oauth/token's, so the
+/// `PasskeySessionsController`, and `RegistrationsController` for older builds). They answer with tokens shaped like /oauth/token's, so the
 /// Keychain, refreshes and sign-out work as they did after the old web sign-in. Sign in with
 /// Apple, when it comes, is one more call here that hands Apple's identity token to the server.
 enum NativeAuth {
@@ -67,6 +67,12 @@ enum NativeAuth {
         var body = ["email": email, "password": password]
         if let code, !code.isEmpty { body["otp_code"] = code }
         return try await post("api/v1/session", body, session: session)
+    }
+
+    static func signUp(email: String, password: String, firstName: String?, session: URLSession = .shared) async throws -> Session {
+        var body = ["email": email, "password": password]
+        if let firstName, !firstName.isEmpty { body["first_name"] = firstName }
+        return try await post("api/v1/registration", body, session: session)
     }
 
     /// GET /api/v1/session/passkey: the challenge (base64url) and its signed token, which goes
