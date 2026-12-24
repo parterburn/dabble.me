@@ -1,0 +1,19 @@
+<%# Before two-factor can be turned on: a code emailed to an account that hasn't proven its
+    address (ProvenEmailForOtp). "Email me a code" belongs to its own form
+    (ConfirmationCodesController#create sends one and comes back here), so pressing Enter in the
+    code field confirms rather than sending another. %>
+<section class="card p-6 sm:p-8">
+  <h2 class="font-serif text-2xl text-primary">Confirm your email first</h2>
+  <p class="mt-1 text-sm text-muted">We'll send a code to <%= current_user.email %>. Once you enter it, you can set up two-factor authentication.</p>
+  <%= form_with url: verify_confirmation_code_path, method: :post, data: { turbo: false }, class: "mt-5 space-y-5" do %>
+    <div>
+      <%= label_tag "user_email_code", "Code from your email", class: "field-label" %>
+      <div class="flex flex-wrap gap-3">
+        <%= text_field_tag "user[email_code]", nil, id: "user_email_code", autocomplete: "one-time-code", inputmode: "numeric", maxlength: 7, placeholder: "123456", required: true, class: "field-input max-w-[12rem] font-mono tracking-widest" %>
+        <button type="submit" class="button-secondary" form="send-email-code">Email me a code</button>
+      </div>
+    </div>
+    <%= submit_tag "Confirm email", class: "button-primary w-full" %>
+  <% end %>
+  <%= form_with url: confirmation_code_path, method: :post, id: "send-email-code", data: { turbo: false } do %><% end %>
+</section>

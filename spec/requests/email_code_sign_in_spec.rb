@@ -290,12 +290,11 @@ RSpec.describe "Email-code sign-in and sign-up", type: :request do
       stub_const("EmailSignIn::UNCLAIMED_FROM", 1.day.ago)
       user.webauthn_credentials.create!(external_id: SecureRandom.hex(16), public_key: SecureRandom.hex(32),
                                         nickname: "Squatter's laptop", sign_count: 0)
-      user.generate_otp_secret
-      user.update!(otp_enabled: true, otp_enabled_on: Time.current, remember_created_at: Time.current)
-      squatter_token # after the 2FA change, which revokes tokens on its own
+      user.update!(remember_created_at: Time.current)
+      squatter_token
     end
 
-    it "wipes its password, passkeys, 2FA and sign-ins on the first code sign-in in the app" do
+    it "wipes its password, passkeys and sign-ins on the first code sign-in in the app" do
       old_salt = user.authenticatable_salt
       send_app_code(user.email)
       verify_app_code(user.email, last_code)
@@ -305,7 +304,6 @@ RSpec.describe "Email-code sign-in and sign-up", type: :request do
       expect(user.has_password?).to be(false)
       expect(user.valid_password?(password)).to be(false)
       expect(user.webauthn_credentials).to be_empty
-      expect(user.otp_enabled?).to be(false)
       expect(user.remember_created_at).to be_nil
       expect(user.authenticatable_salt).not_to eq(old_salt)
       expect(user.email_verified_at).to be_present
@@ -362,11 +360,108 @@ RSpec.describe "Email-code sign-in and sign-up", type: :request do
     it "leaves an account from before the cut-off alone" do
       stub_const("EmailSignIn::UNCLAIMED_FROM", 1.year.from_now)
       send_app_code(user.email)
-      verify_app_code(user.email, last_code, otp_code: ROTP::TOTP.new(user.reload.otp_auth_secret).now)
+      verify_app_code(user.email, last_code)
 
       expect(user.reload.valid_password?(password)).to be(true)
       expect(user.webauthn_credentials.count).to eq(1)
       expect(squatter_token.reload.revoked_at).to be_nil
+    end
+  end
+
+  describe "an account with 2FA on that never proved its address" do
+    before do
+      stub_const("EmailSignIn::UNCLAIMED_FROM", 1.day.ago)
+      user.webauthn_credentials.create!(external_id: SecureRandom.hex(16), public_key: SecureRandom.hex(32),
+                                        nickname: "Laptop", sign_count: 0)
+      user.generate_otp_secret
+      user.update!(otp_enabled: true, otp_enabled_on: Time.current)
+    end
+
+    def expect_nothing_wiped
+      user.reload
+      expect(user.otp_enabled?).to be(true)
+      expect(user.valid_password?(password)).to be(true)
+      expect(user.webauthn_credentials.count).to eq(1)
+    end
+
+    it "still asks for the authenticator code in the app, and wipes nothing" do
+      send_app_code(user.email)
+      code = last_code
+      verify_app_code(user.email, code)
+      expect(json["error"]).to eq("otp_required")
+      expect(json["access_token"]).to be_nil
+      expect_nothing_wiped
+
+      verify_app_code(user.email, code, otp_code: ROTP::TOTP.new(user.otp_auth_secret).now)
+      expect(response).to have_http_status(:ok)
+      expect_nothing_wiped
+    end
+
+    it "still asks for it on the web, wipes nothing, and isn't proven by the emailed code alone" do
+      post email_codes_path, params: { user: { email: user.email } }
+      post verify_email_code_path, params: { code: last_code }
+
+      expect(response.location).to include(user_otp_credential_path)
+      expect_nothing_wiped
+      expect(user.email_verified_at).to be_nil
+      get edit_user_registration_path
+      expect(response).not_to have_http_status(:ok)
+    end
+
+    it "asks for it after the account moved to another address without a code" do
+      stub_const("EmailSignIn::UNCLAIMED_FROM", 1.year.from_now)
+      user.update!(email: "moved@example.com")
+      send_app_code("moved@example.com")
+      verify_app_code("moved@example.com", last_code(to: "moved@example.com"))
+
+      expect(json["error"]).to eq("otp_required")
+      expect_nothing_wiped
+    end
+  end
+
+  describe "turning 2FA on" do
+    before { sign_in user }
+
+    def turn_on_two_factor?
+      user.reload
+      user.generate_otp_secret unless user.otp_auth_secret?
+      post validate_otp_path, params: { user: { token: ROTP::TOTP.new(user.otp_auth_secret).now } }
+      user.reload.otp_enabled?
+    end
+
+    it "needs the address proven first, with a code sent to it" do
+      stub_const("EmailSignIn::UNCLAIMED_FROM", 1.day.ago)
+      get user_otp_token_path
+      expect(response.body).to include("Confirm your email first")
+      expect(response.body).not_to include(validate_otp_path)
+      expect(turn_on_two_factor?).to be(false)
+
+      # devise-otp's own form, which the app doesn't link to.
+      put user_otp_token_path, params: { confirmation_code: ROTP::TOTP.new(user.otp_auth_secret).now }
+      expect(user.reload.otp_enabled?).to be(false)
+
+      post confirmation_code_path, headers: { "HTTP_REFERER" => user_otp_token_url }
+      expect(response).to redirect_to(user_otp_token_url)
+      code = ActionMailer::Base.deliveries.last.subject[/\A\d{6}/]
+
+      wrong = code == "000000" ? "111111" : "000000"
+      post verify_confirmation_code_path, params: { user: { email_code: wrong } }
+      expect(user.reload.email_verified_at).to be_nil
+      expect(turn_on_two_factor?).to be(false)
+
+      post verify_confirmation_code_path, params: { user: { email_code: code } }
+      expect(response).to redirect_to(user_otp_token_path)
+      expect(user.reload.email_verified_at).to be_present
+      expect(user.valid_password?(password)).to be(true)
+      get user_otp_token_path
+      expect(response.body).to include(validate_otp_path)
+      expect(turn_on_two_factor?).to be(true)
+    end
+
+    it "asks nothing extra of an account from before the cut-off" do
+      get user_otp_token_path
+      expect(response.body).not_to include("Confirm your email first")
+      expect(turn_on_two_factor?).to be(true)
     end
   end
 

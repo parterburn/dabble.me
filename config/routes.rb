@@ -156,6 +156,7 @@ Rails.application.routes.draw do
   # An emailed code for a signed-in account with no password, to confirm a change.
   # "Email me a code" submits the form it sits in (PUT on Account Security, DELETE on the delete page).
   match 'users/confirmation_code', to: 'confirmation_codes#create', as: 'confirmation_code', via: %i[post put patch delete]
+  post 'users/confirmation_code/verify', to: 'confirmation_codes#verify', as: 'verify_confirmation_code'
 
   namespace :passkeys do
     # Offered once per browser after a web sign-in (PasskeyOffer).

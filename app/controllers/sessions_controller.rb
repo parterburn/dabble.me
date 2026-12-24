@@ -4,6 +4,9 @@ class SessionsController < Devise::SessionsController
   before_action :authenticate_user!, only: [:validate_otp]
 
   def validate_otp
+    # The two-factor page asks for the emailed code first (ProvenEmailForOtp).
+    return redirect_to(user_otp_token_path) if EmailSignIn.unproven?(current_user)
+
     if current_user.validate_otp_token(params[:user][:token].gsub(/\D/, ''))
       current_user.update(otp_enabled: true, otp_enabled_on: Time.now)
     else

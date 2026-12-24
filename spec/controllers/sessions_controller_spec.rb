@@ -49,6 +49,7 @@ RSpec.describe 'OTP authentication flow', type: :request do
   end
 
   it 'allows enabling and resetting OTP from the custom token settings view' do
+    user.update_column(:email_verified_at, Time.current)
     sign_in user
 
     get user_otp_token_path
