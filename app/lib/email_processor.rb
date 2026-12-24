@@ -10,6 +10,11 @@ require 'timeout'
 class EmailProcessor
   ENTRY_NOT_SAVED_COOLDOWN = 24.hours
   ENTRY_FAILED_DAILY_LIMIT = 3
+  # Photo storage or the job queue couldn't be reached. Worth another try, unlike a photo we can't read.
+  NETWORK_ERRORS = [
+    Timeout::Error, SocketError, SystemCallError, EOFError, OpenSSL::SSL::SSLError,
+    Excon::Error::Socket, Excon::Error::Timeout, Excon::Error::Server, RedisClient::ConnectionError
+  ].freeze
   # How long EmailReplyTrimmer may spend on one body. See #trim_reply.
   TRIM_BUDGET = 2.seconds
 
@@ -189,6 +194,9 @@ class EmailProcessor
           # The same race, caught by the database's one-entry-a-day index.
           raise "Day taken while saving; retry appends"
         rescue => error
+          # The text saved and its photo didn't: fail so Mailgun retries, and the retry adds only the photo.
+          raise if entry&.persisted? && NETWORK_ERRORS.any? { |type| error.is_a?(type) }
+
           @error = error
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
           @body = @body.force_encoding('iso-8859-1').encode('utf-8')

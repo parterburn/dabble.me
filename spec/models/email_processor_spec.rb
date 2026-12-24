@@ -225,6 +225,25 @@ describe EmailProcessor do
         expect(times_saved("Evening")).to eq(1)
       end
 
+      [Net::ReadTimeout, Excon::Error::Socket, Excon::Error::ServiceUnavailable, RedisClient::CannotConnectError].each do |error|
+        it "tries a new entry's photo again after #{error}" do
+          allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(error.new("unreachable"))
+          expect { send_email("Evening", "<one@example.com>") }.to raise_error(error)
+          photo_works
+          send_email("Evening", "<one@example.com>")
+
+          expect([times_saved("Evening"), @attached]).to eq([1, 1])
+          expect(user.reload.emails_received).to eq(1)
+        end
+      end
+
+      it "keeps a new entry without its photo, and doesn't retry, when the photo itself is bad" do
+        allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images).and_raise(ArgumentError, "not a photo")
+        send_email("Evening", "<one@example.com>")
+
+        expect(times_saved("Evening")).to eq(1)
+      end
+
       it "still adds the same words from a different email, and different words under a reused Message-ID" do
         photo_works
         send_email("Walked the dog", "<one@example.com>")
