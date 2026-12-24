@@ -14,14 +14,18 @@ class ImportUploadJob < ActiveJob::Base
 
   def perform(user_id, upload_key)
     @user = User.find(user_id)
+    result = nil
     result = ImportUploadStore.open(upload_key) do |path|
       self.class::IMPORTER.new(user: @user, path: path).import!
     end
+    # The entries are saved and the upload is already deleted, so a mail error
+    # here must not be reported as a failed import.
     deliver_completion_email(result)
   rescue ImportUploadStore::Unavailable
     raise
   rescue StandardError => e
-    give_up(e)
+    give_up(e) unless result
+    Sentry.capture_exception(e, extra: { user_id: user_id }) if result
   end
 
   # Reports an import that won't be tried again.
