@@ -170,8 +170,11 @@ class Rack::Attack
     req.ip if req.post? && auth_path(req) == '/security/email'
   end
 
+  # Each one can open a Stripe Checkout Session: the pricing page's POST, and the GET a plan picked
+  # before signing in ends at (/checkout/yearly).
   throttle('checkout/ip', limit: 10, period: 10.minutes) do |req|
-    req.ip if auth_path(req) == '/checkout' && req.post?
+    path = auth_path(req)
+    req.ip if (path == '/checkout' && req.post?) || path.start_with?('/checkout/')
   end
 
   # Token requests. A refresh replayed after rotation walks its token chain (OauthRefreshReuse),
