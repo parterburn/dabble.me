@@ -141,7 +141,7 @@ class PaymentsController < ApplicationController
 
     apple = AppStore::Entitlement.active_subscription(current_user)
     if current_user.lifetime_pro?
-      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+      redirect_to settings_path, notice: "You have Dabble Me PRO for life, so there's nothing more to buy."
     elsif apple&.renewing?
       # Already paying through the App Store: a second subscription here would bill twice.
       # (Once it's cancelled there, with time left, switching to the web is allowed.)
@@ -195,7 +195,7 @@ class PaymentsController < ApplicationController
   end
 
   # Settings → Cancel subscription, for a dabble.me (Stripe) subscriber: before Stripe's cancel
-  # page, PRO Lifetime is offered once more. The subscription is cancelled on Stripe's page.
+  # page, Lifetime is offered once more. The subscription is cancelled on Stripe's page.
   def cancel
     @subscription = cancellable_subscription
     return redirect_to(billing_path) unless @subscription
@@ -269,7 +269,7 @@ class PaymentsController < ApplicationController
 
   def checkout_lifetime
     if current_user.lifetime_pro?
-      redirect_to settings_path, notice: "You have Dabble Me PRO Lifetime, so there's nothing more to buy."
+      redirect_to settings_path, notice: "You have Dabble Me PRO for life, so there's nothing more to buy."
     elsif !StripeLifetime.available?
       redirect_to subscribe_path, alert: "Lifetime isn't available right now. Please try again later."
     elsif current_user.email !~ User::VALID_EMAIL_REGEX
@@ -304,10 +304,10 @@ class PaymentsController < ApplicationController
     end
     unless user
       # Not paid yet (a slower payment method): the webhook grants it once Stripe has the money.
-      return redirect_to(settings_path, notice: "Thanks! PRO Lifetime turns on as soon as your payment clears.")
+      return redirect_to(settings_path, notice: "Thanks! Your Lifetime plan starts as soon as your payment clears.")
     end
 
-    notice = "Welcome to Dabble Me PRO Lifetime. No renewals, ever."
+    notice = "Welcome to Dabble Me PRO. It's yours for life, with no renewals."
     if (apple = AppStore::Entitlement.subscription_to_cancel(user))
       before = apple.expires_at && " before #{apple.expires_at.to_date.to_fs(:long)}"
       notice += " Your App Store subscription is still set to renew: cancel it on your iPhone in Settings → your name → Subscriptions#{before}."

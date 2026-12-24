@@ -12,7 +12,7 @@
       <section class="card p-6 sm:p-8">
         <p class="text-primary">
           <%= if current_user.gifted_pro? then "Enjoy your gift of" elsif current_user.trial_pro? then "You're trying" elsif current_user.lifetime_pro? then "Thanks for getting" else "Thanks for subscribing to" end %>
-          <%= link_to (current_user.lifetime_pro? && !current_user.gifted_pro? ? "PRO Lifetime" : "PRO"), subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
+          <%= link_to "PRO", subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-accent px-3 py-1 align-middle text-xs font-medium text-cream-100 no-underline hover:opacity-90" %>
         </p>
         <% if current_user.lifetime_gift? %>
           <p class="mt-2 text-sm text-muted">

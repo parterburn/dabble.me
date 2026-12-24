@@ -3,7 +3,7 @@
 <% title "Your PRO account — Dabble me." %>
 <% content_for :tailwind, true %>
 <%
-plan_label = current_user.lifetime_pro? ? "PRO Lifetime" : ["PRO", current_user.plan_frequency].compact.join(" ")
+plan_label = ["PRO", current_user.plan_frequency].compact.join(" ")
 billed_by = current_user.plan_type_unlinked
 # Lifetime, bought or gifted, doesn't stop an App Store subscription: it bills until it's cancelled there.
 still_renewing = AppStore::Entitlement.subscription_to_cancel(current_user)
