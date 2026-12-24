@@ -2,8 +2,8 @@
 
 # First-party Dabble Me iOS app. From build 109 it signs in natively: email, password and, with
 # 2FA on, the code (POST /api/v1/session), or a dabble.me passkey (/api/v1/session/passkey);
-# new accounts POST /api/v1/registration. It then calls /api/v1 with a token scoped to SCOPE,
-# renewed at /oauth/token with its refresh token. Builds before 109 signed in on the web through
+# new accounts come from an emailed code (/api/v1/session/code). It then calls /api/v1 with a
+# token scoped to SCOPE, renewed at /oauth/token with its refresh token. Builds before 109 signed in on the web through
 # /oauth/authorize; that path is gone (Oauth::AuthorizationsController refuses this client).
 #
 # Unlike MCP clients it is open to free and PRO users alike, and its tokens are kept when a user loses PRO —
@@ -46,7 +46,7 @@ module MobileApp
   end
 
   # A token for the app, as /oauth/token would answer a code exchange: what native sign-in
-  # and sign-up (Api::V1::SessionsController, RegistrationsController) hand back. Its refresh
+  # and sign-up (Api::V1::SessionsController, EmailCodesController) hand back. Its refresh
   # token renews at /oauth/token like any other. Sign in with Apple would issue one the same way.
   def issue_token!(user)
     Doorkeeper::AccessToken.create_for(

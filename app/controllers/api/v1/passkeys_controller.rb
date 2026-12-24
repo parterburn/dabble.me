@@ -11,7 +11,7 @@ module Api
     #
     # As on the web, adding one needs the password, except within SETUP_WINDOW of signing in
     # with it in the app: the sign-in answer carries a passkey_setup_token
-    # (SessionsController, RegistrationsController) that stands in for typing it again.
+    # (SessionsController, EmailCodesController) that stands in for typing it again.
     class PasskeysController < BaseController
       SETUP_WINDOW = 15.minutes
 

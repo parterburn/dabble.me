@@ -54,8 +54,8 @@ class User < ActiveRecord::Base
   normalizes :first_name, :last_name, with: ->(name) { name.strip.presence }
 
   # Where the account was made (the signup_platform column). NULL for accounts from before it
-  # was recorded. Set by whichever sign-up created the account: RegistrationsController (web)
-  # and Api::V1::RegistrationsController (the app).
+  # was recorded. Set by whichever sign-up created the account: EmailCodesController (web)
+  # and Api::V1::EmailCodesController (the app).
   SIGNUP_PLATFORMS = %w[web ios_app android_app].freeze
   APP_SIGNUP_PLATFORMS = %w[ios_app android_app].freeze
   validates :signup_platform, inclusion: { in: SIGNUP_PLATFORMS }, allow_nil: true
@@ -442,7 +442,7 @@ class User < ActiveRecord::Base
   end
 
   # Set on a gift sign-up (Gift): the gift goes on just after the account is created, and the
-  # welcome email's copy depends on the plan, so RegistrationsController sends it after that.
+  # welcome email's copy depends on the plan, so EmailCodesController sends it after that.
   attr_accessor :welcome_email_after_gift
 
   # PRO for good: Lifetime bought on the web ("PRO Forever PayHere") or in the app ("PRO Forever

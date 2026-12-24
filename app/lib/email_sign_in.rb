@@ -16,7 +16,7 @@ module EmailSignIn
 
   Completed = Struct.new(:user, :created, keyword_init: true)
 
-  # Accounts made from here on by password (the legacy sign-up forms, which don't check the
+  # Accounts made from here on by password (the old sign-up forms, now gone, didn't check the
   # address) count as unclaimed until an emailed code proves the inbox. Older accounts are left
   # alone: they predate users.email_verified_at.
   UNCLAIMED_FROM = Time.utc(2026, 11, 23)

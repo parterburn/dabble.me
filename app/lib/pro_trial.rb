@@ -3,7 +3,7 @@
 # Two weeks of PRO for a new account made on the web, with no card: the account starts on PLAN
 # with an email every day, so the first two weeks show what Dabble Me is like at full speed.
 #
-# Web sign-ups only (RegistrationsController, EmailCodesController). Accounts made in the iOS
+# Web sign-ups only (EmailCodesController). Accounts made in the iOS
 # app start on Free, since the app sells PRO with the App Store's own free trial (an
 # introductory offer), and a PRO account has nothing to buy there.
 #

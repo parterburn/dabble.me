@@ -23,11 +23,6 @@ RSpec.describe "Sign-up source", type: :request do
     post verify_email_code_path, params: { code: code, **params }
   end
 
-  def sign_up_by_password(path = user_registration_path)
-    password = "correct-horse-battery"
-    post path, params: { user: { email: email, password: password, password_confirmation: password } }
-  end
-
   it "saves the site that sent them and the page they landed on" do
     visit_from "/day-one-alternative", "https://www.google.co.uk/search?q=private+words"
     visit_from "/users/sign_up", "http://www.example.com/day-one-alternative"
@@ -36,22 +31,16 @@ RSpec.describe "Sign-up source", type: :request do
     expect(account).to have_attributes(referrer: "google", signup_landing_page: "/day-one-alternative", signup_campaign: nil)
   end
 
-  it "saves it for sign-ups by password too" do
-    visit_from "/", "https://news.ycombinator.com/"
-    sign_up_by_password
-
-    expect(account).to have_attributes(referrer: "hackernews", signup_landing_page: "/")
-  end
-
   it "takes a link's own tags over the referring site" do
     visit_from "/?utm_source=github&utm_campaign=cta_top", "https://www.reddit.com/"
     sign_up_by_code
     expect(account).to have_attributes(referrer: "github", signup_campaign: "cta_top")
   end
 
-  it "takes ?ref= first, even on the sign-up request of a browser with no cookie" do
-    sign_up_by_password "#{user_registration_path}?ref=friend&utm_source=github"
-    expect(account).to have_attributes(referrer: "friend", signup_landing_page: nil)
+  it "takes ?ref= first, over utm_source" do
+    visit_from "/?ref=friend&utm_source=github"
+    sign_up_by_code
+    expect(account).to have_attributes(referrer: "friend", signup_landing_page: "/")
   end
 
   it "keeps the first source, but lets a named one replace direct" do
@@ -68,7 +57,7 @@ RSpec.describe "Sign-up source", type: :request do
     expect(account.referrer).to eq("direct")
 
     reset!
-    post user_registration_path, params: { user: { email: "other@example.com", password: "correct-horse-battery" } }
+    sign_up_with_code("other@example.com")
     expect(User.find_by!(email: "other@example.com").referrer).to be_nil
   end
 
@@ -108,7 +97,7 @@ RSpec.describe "Sign-up source", type: :request do
 
   it "records no source for app sign-ups" do
     MobileApp.ensure_application!
-    post "/api/v1/registration", params: { email: email, password: "a-good-password" }, as: :json
+    app_sign_up_with_code(email)
     expect(account.referrer).to be_nil
   end
 

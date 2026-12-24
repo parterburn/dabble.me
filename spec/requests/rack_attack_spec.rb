@@ -195,19 +195,6 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
-  it "throttles the iOS app's native sign-ups by IP" do
-    statuses = Array.new(6) do |index|
-      post '/api/v1/registration',
-        params: { email: "signup-#{index}@example.com", password: 'short' }.to_json,
-        headers: { 'CONTENT_TYPE' => 'application/json' },
-        env: { 'REMOTE_ADDR' => '203.0.113.160' }
-      response.status
-    end
-
-    expect(statuses.first(5)).to all(be < 429)
-    expect(statuses.last).to eq(429)
-  end
-
   it "throttles emailed sign-in codes from one IP, whatever the address" do
     statuses = Array.new(4) do |index|
       post '/api/v1/session/code',
@@ -292,24 +279,6 @@ RSpec.describe 'Rack::Attack', type: :request do
                                                       'CONTENT_TYPE' => 'application/json')
 
     expect(Rack::Attack.submitted_email(Rack::Attack::Request.new(env))).to be_nil
-  end
-
-  it 'throttles signup posts from one IP' do
-    statuses = Array.new(6) do |index|
-      post '/users',
-        params: {
-          user: {
-            email: "signup-#{index}@example.com",
-            password: 'password1',
-            password_confirmation: 'password1'
-          }
-        },
-        env: { 'REMOTE_ADDR' => '203.0.113.30' }
-      response.status
-    end
-
-    expect(statuses.first(5)).to all(be < 429)
-    expect(statuses.last).to eq(429)
   end
 
   it 'throttles passkey sign-in posts from one IP' do

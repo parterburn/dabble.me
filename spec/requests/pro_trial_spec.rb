@@ -11,7 +11,6 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
 
   before { ActionMailer::Base.deliveries.clear }
 
-  let(:password) { "a long password" }
   let!(:mobile_app) { MobileApp.ensure_application! }
 
   def trial_user(ends_at: ProTrial::LENGTH.from_now, **attrs)
@@ -23,8 +22,8 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
   end
 
   describe "signing up" do
-    it "starts a web password sign-up on two weeks of PRO with an email every day" do
-      post user_registration_path, params: { user: { email: "new@example.com", password: password, password_confirmation: password } }
+    it "starts a web sign-up on two weeks of PRO with an email every day" do
+      sign_up_with_code("new@example.com")
 
       user = User.find_by(email: "new@example.com")
       expect(user.plan).to eq(ProTrial::PLAN)
@@ -40,19 +39,8 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
       expect(welcome.text_part.body.to_s).not_to include("As a free user")
     end
 
-    it "starts a web email-code sign-up on the trial" do
-      post email_codes_path, params: { user: { email: "coded@example.com" } }
-      code = ActionMailer::Base.deliveries.last.subject[/\A\d{6}/]
-      post verify_email_code_path, params: { code: code }
-
-      user = User.find_by(email: "coded@example.com")
-      expect(user).to be_trial_pro
-      expect(user.frequency).to eq(User::EMAIL_DAYS)
-      expect(flash[:notice]).to include("You have PRO free until")
-    end
-
     it "leaves an app sign-up on Free (the App Store has its own trial)" do
-      post "/api/v1/registration", params: { email: "app@example.com", password: "a-good-password" }, as: :json
+      app_sign_up_with_code("app@example.com")
 
       user = User.find_by(email: "app@example.com")
       expect(user.plan).to eq("Free")
@@ -63,8 +51,7 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
     it "gives a gift sign-up its gift, not a trial" do
       previous = ENV.fetch("GIFT_CODES", nil)
       ENV["GIFT_CODES"] = "family2026"
-      post user_registration_path, params: { gift_code: "family2026",
-                                             user: { email: "gifted@example.com", password: password, password_confirmation: password } }
+      sign_up_with_code("gifted@example.com", gift_code: "family2026")
 
       user = User.find_by(email: "gifted@example.com")
       expect(user.plan).to eq(Gift::PLAN)

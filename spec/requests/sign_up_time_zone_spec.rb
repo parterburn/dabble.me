@@ -51,14 +51,10 @@ RSpec.describe "Time zone at sign-up", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "uses the phone's from the first signed-in call, after a code or a password" do
+    it "uses the phone's from the first signed-in call, after sign-up" do
       app_call(app_sign_up, "Asia/Tokyo")
       expect(account.send_timezone).to eq "Tokyo"
       expect(response.body).to include("Tokyo")
-
-      post "/api/v1/registration", params: { email: "other@example.com", password: "a-good-password" }, as: :json
-      app_call(response.parsed_body["access_token"], "Asia/Tokyo")
-      expect(User.find_by!(email: "other@example.com").send_timezone).to eq "Tokyo"
     end
 
     it "sets it when the app's first calls arrive together" do

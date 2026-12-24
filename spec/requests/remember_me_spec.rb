@@ -66,9 +66,7 @@ RSpec.describe "Staying signed in (remember me)", type: :request do
   end
 
   it "remembers a new sign-up" do
-    post user_registration_path, params: {
-      user: { email: "new-#{SecureRandom.hex(4)}@example.com", password: password, password_confirmation: password }
-    }
+    sign_up_with_code("new-#{SecureRandom.hex(4)}@example.com")
 
     expect(response).to have_http_status(:found)
     expect(remember_cookie_set?).to be(true)

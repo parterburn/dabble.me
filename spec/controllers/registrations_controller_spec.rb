@@ -612,25 +612,17 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(response.status).to eq 200
     end
 
-    it 'rejects signup from a blocked email domain' do
-      new_password = Faker::Internet.password(min_length: 8)
+    it 'makes no account from the old password form' do
+      expect do
+        post :create, params: { user: { email: 'new@example.com', password: 'a long password', password_confirmation: 'a long password' } }
+      end.not_to change(User, :count)
 
-      expect {
-        post :create, params: { user: { email: 'probe@pentest2bot.ink', password: new_password, password_confirmation: new_password } }
-      }.not_to change(User, :count)
-
-      expect(response.status).to eq 200
-      expect(response.body).to include('is not allowed')
+      expect(response).to redirect_to(new_user_registration_path)
     end
 
     it 'should be able to create free user and send that user an email' do
       email = Faker::Internet.email
-      new_password = Faker::Internet.password(min_length: 8)
-      post :create, params: { user: { email: email, password: new_password, password_confirmation: new_password } }
-      expect(response.status).to eq 302
-      expect(response).to redirect_to(root_url)
-
-      new_free_user = User.last
+      new_free_user = User.create!(email: email, passwordless_signup: true)
 
       expect(ActionMailer::Base.deliveries.last.to).to eq [email]
       expect(ActionMailer::Base.deliveries.last.subject).to eq "Let's write your first Dabble Me entry"
@@ -674,9 +666,7 @@ RSpec.describe RegistrationsController, type: :controller do
 
     it 'should be able to create paid user and send that user an email with basic formatting' do
       email = Faker::Internet.email
-      new_password = Faker::Internet.password(min_length: 8)
-      post :create, params: { user: { email: email, password: new_password, password_confirmation: new_password } }
-      new_paid_user = User.last
+      new_paid_user = User.create!(email: email, passwordless_signup: true)
       new_paid_user.plan = 'PRO Monthly Gumroad'
       new_paid_user.save
       expect(ActionMailer::Base.deliveries.last.to).to eq [email]

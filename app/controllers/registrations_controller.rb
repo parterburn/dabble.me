@@ -2,7 +2,6 @@
 class RegistrationsController < Devise::RegistrationsController
   layout :choose_layout
   before_action :require_user, only: [:security, :delete_account, :update, :edit, :posting_address, :reset_posting_address]
-  prepend_before_action :check_captcha, only: [:create]
   # No new accounts once a closing is announced. Prepended last, so it runs first.
   prepend_before_action :refuse_when_closing, only: [:new, :create, :gift, :redeem_gift]
   before_action :require_gift, only: [:gift, :redeem_gift]
@@ -13,25 +12,11 @@ class RegistrationsController < Devise::RegistrationsController
     super
   end
 
+  # Accounts are made only by emailed code (EmailCodesController), so nobody gets one for an
+  # address they don't read. Devise's own sign-up form posts here; send it to the page that asks.
   def create
-    gift_redeemed = false
-    super do
-      if resource.persisted? && resource.welcome_email_after_gift
-        gift_redeemed = current_gift.redeem!(resource)
-        UserMailer.welcome_email(resource).deliver_later
-      end
-    end
-    return unless resource.persisted?
-
-    if gift_redeemed
-      flash[:notice] = "Welcome to Dabble Me! Your gift of PRO #{resource.gift_term}."
-    elsif params[:gift_code].present? && resource.trial_pro?
-      flash[:alert] = "That gift code is no longer valid, but you have PRO free until #{resource.pro_trial_ends_on}."
-    elsif params[:gift_code].present?
-      flash[:alert] = "That gift code is no longer valid, so your account is on the Free plan."
-    elsif resource.trial_pro?
-      flash[:notice] = "Welcome to Dabble Me! You have PRO free until #{resource.pro_trial_ends_on}."
-    end
+    code = current_gift&.code
+    redirect_to code ? gift_path(code) : new_user_registration_path
   end
 
   # dabble.me/gift/<code>. Signed out: the sign-up form, dressed as a gift.
@@ -221,14 +206,6 @@ class RegistrationsController < Devise::RegistrationsController
     redirect_to settings_path(token: user.email_settings_token)
   end
 
-  protected
-
-  # No passkey page straight after sign-up (PasskeyOffer).
-  def after_sign_up_path_for(resource)
-    skip_passkey_offer!
-    super
-  end
-
   private
 
   # Live iOS app tokens not yet tied to a Sessions row (AppSessions links them on first use).
@@ -238,20 +215,7 @@ class RegistrationsController < Devise::RegistrationsController
                                                      revoked_at: nil, user_session_id: nil).exists?
   end
 
-  # A gift sign-up holds the welcome email until the gift is on the account (see create). Any
-  # other web sign-up starts on the two-week PRO trial (ProTrial).
-  def build_resource(hash = {})
-    super
-    resource.signup_platform ||= 'web'
-    SignUpSource.set(resource, request, cookies)
-    if current_gift
-      resource.welcome_email_after_gift = true
-    else
-      ProTrial.start(resource)
-    end
-  end
-
-  # The gift on this page: from the link's code, or the code the gift sign-up form posts.
+  # The gift on this page: from the link's code, or one posted with the old sign-up form.
   def current_gift
     return @current_gift if defined?(@current_gift)
 
@@ -322,19 +286,6 @@ class RegistrationsController < Devise::RegistrationsController
     current_user.has_password? ? :password : :code
   rescue JSON::ParserError
     :passkey
-  end
-
-  def check_captcha
-    # Build the resource BEFORE the captcha check so that (a) the error we add
-    # below actually sticks to something the view can render and (b) the form
-    # re-renders with the values the user already typed.
-    build_resource(sign_up_params)
-    return true if valid_captcha?
-
-    resource.errors.add(:base, "Couldn't verify that you're a human. Please complete the captcha below and try again.")
-    clean_up_passwords(resource)
-    flash.now[:alert] = "Captcha verification failed. Please try again."
-    respond_with_navigational(resource) { render :new }
   end
 
   # check if we need password to update user data

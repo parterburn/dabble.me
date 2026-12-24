@@ -189,37 +189,11 @@ RSpec.describe "iOS app native sign-in, sign-up and account deletion", type: :re
     end
   end
 
-  describe "POST /api/v1/registration" do
-    it "creates the account and signs the app in" do
-      expect do
-        post "/api/v1/registration", params: { email: "New.Writer@example.com", password: "a-good-password", first_name: "Ada" }, as: :json
-      end.to change(User, :count).by(1)
-
-      expect(response).to have_http_status(:created)
-      created = User.find_by(email: "new.writer@example.com")
-      expect(created.first_name).to eq("Ada")
-      expect(created.valid_password?("a-good-password")).to be(true)
-
-      get "/api/v1/me", headers: bearer(json["access_token"])
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "says what's wrong with the account" do
-      post "/api/v1/registration", params: { email: user.email, password: "short" }, as: :json
-
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(json["error"]).to eq("invalid_account")
-      expect(json["details"]).to include(a_string_matching(/Email has already been taken/), a_string_matching(/Password is too short/))
-    end
-
-    it "takes no new accounts once a closing is announced" do
-      allow(SiteClosure).to receive(:current).and_return(double("closure", closed?: false))
-      expect do
-        post "/api/v1/registration", params: { email: "late@example.com", password: "a-good-password" }, as: :json
-      end.not_to change(User, :count)
-      expect(response).to have_http_status(:forbidden)
-      expect(json["error"]).to eq("signups_closed")
-    end
+  it "has no sign-up by password: accounts are made by emailed code" do
+    expect do
+      post "/api/v1/registration", params: { email: "new@example.com", password: "a-good-password" }, as: :json
+    end.to raise_error(ActionController::RoutingError)
+    expect(User.exists?(email: "new@example.com")).to be(false)
   end
 
   describe "/api/v1/account_deletion" do

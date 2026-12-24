@@ -1316,7 +1316,6 @@ Style/StringLiterals:
     - 'app/controllers/api/v1/passkey_sessions_controller.rb'
     - 'app/controllers/api/v1/passkeys_controller.rb'
     - 'app/controllers/api/v1/plans_controller.rb'
-    - 'app/controllers/api/v1/registrations_controller.rb'
     - 'app/controllers/api/v1/reminders_controller.rb'
     - 'app/controllers/api/v1/sessions_controller.rb'
     - 'app/controllers/app_links_controller.rb'
