@@ -20,6 +20,7 @@ class WelcomeController < ApplicationController
     # A gift that ends (Gift) or a trial (ProTrial) is PRO without a subscription, so it gets the
     # checkout buttons. A lifetime gift never ends, so it doesn't (complimentary_pro? is false).
     if user_signed_in? && current_user.is_pro? && !current_user.complimentary_pro?
+      @overview = ProOverview.new(current_user, today: @user_today)
       render "pro_subscribed", layout: 'application'
     else
       render "subscribe", layout: "marketing"

@@ -54,6 +54,7 @@
 @source "../../views/kaminari/tw/*.html.erb";
 @source "../../views/passkeys/verifications/*.html.erb";
 @source "../../views/passkeys/offers/*.html.erb";
+@source "../../views/welcome/pro_subscribed.html.erb";
 
 /* The marketing site's palette and fonts (marketing.tailwind.css). */
 @theme {

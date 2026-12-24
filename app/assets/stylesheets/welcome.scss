@@ -12,58 +12,6 @@
   }
 }
 
-.s-features {
-  font-size:16px;
-  i {
-    color:$light-gray;
-  }
-  ul {
-    padding-left: 0px;
-    list-style: none;
-    li {
-      margin:10px auto;
-      .s-good {
-        color: $olive;
-        margin-right: 5px;
-      }
-      .s-bad {
-        color: $red;
-        margin-right: 5px;
-      }
-    }
-    @media screen and (max-width: 767px) {
-      padding-left: 0px;
-    }    
-  }
-  &.top40 {
-    margin-top: 40px;
-    @media screen and (max-width: 767px) {
-      margin-top: 0px;
-    }    
-    ul {
-      padding-left: 40px;
-      @media screen and (max-width: 767px) {
-        padding-left: 0px;
-      }
-    }
-  }
-  &.top20 {
-    margin-top: 20px;
-    @media screen and (max-width: 767px) {
-      margin-top: 0px;
-    }    
-    ul {
-      padding-left: 20px;
-      @media screen and (max-width: 767px) {
-        padding-left: 0px;
-      }
-    }
-  }  
-  .s-more-info {
-    margin-bottom:70px;
-  }
-}
-
 $facebook: #5D77B4;
 $twitter: #0F1318;
 
