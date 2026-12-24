@@ -255,11 +255,12 @@ describe EmailProcessor do
 
       it "saves the text even when the email's headers can't be stored" do
         photo_works
-        email = photo_email("Evening", "<one@example.com>")
+        email = photo_email("It’s a café — naïve evening", "<one@example.com>")
         email.headers["X-Odd"] = "\xFF"
 
         EmailProcessor.new(email).process
-        expect(times_saved("Evening")).to eq(1)
+        expect(times_saved("It’s a café — naïve evening")).to eq(1)
+        expect(user.entries.first.original_email_body).to eq("It’s a café — naïve evening")
       end
 
       it "still adds emails without a Message-ID" do

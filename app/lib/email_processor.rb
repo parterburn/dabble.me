@@ -199,8 +199,8 @@ class EmailProcessor
 
           @error = error
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
-          @body = @body.force_encoding('iso-8859-1').encode('utf-8')
-          @raw_body = @raw_body.force_encoding('iso-8859-1').encode('utf-8')
+          @body = repair_encoding(@body)
+          @raw_body = repair_encoding(@raw_body)
           # The entry may already be saved (a photo step failed after it): don't make a second one.
           # Headers we can't store must not cost the entry, so this try leaves them out.
           entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body, original_email: { saved_emails: [email_fingerprint].compact })) unless entry&.persisted?
@@ -263,6 +263,13 @@ class EmailProcessor
     return false if user.deletion_pending? || user.emails_bounced.to_i.positive?
 
     Rails.cache.write("entry_not_saved_sent:#{user.id}", true, expires_in: ENTRY_NOT_SAVED_COOLDOWN, unless_exist: true)
+  end
+
+  # Text that is already valid stays as it is: reading it as ISO-8859-1 would turn "café" into "cafÃ©".
+  def repair_encoding(text)
+    return text if text.nil? || text.valid_encoding?
+
+    text.dup.force_encoding(Encoding::ISO_8859_1).encode(Encoding::UTF_8)
   end
 
   # Mailgun sends the same email again when a step after the text fails, such as
