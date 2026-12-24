@@ -110,12 +110,16 @@ class EmailProcessor
       end
 
       if existing_entry.present?
-        existing_entry.original_email = @inbound_email_params
+        text_already_added = saved_emails(existing_entry).include?(email_fingerprint)
+        existing_entry.original_email = original_email_for(existing_entry)
 
-        if existing_entry.body.present?
-          existing_entry.body += "<hr>#{@body}"
-        else
-          existing_entry.body = @body
+        # A retry of an email whose text saved before its photo failed: only the photo is left to do.
+        unless text_already_added
+          if existing_entry.body.present?
+            existing_entry.body += "<hr>#{@body}"
+          else
+            existing_entry.body = @body
+          end
         end
 
         existing_entry.body = existing_entry.sanitized_body if @user.is_free?
@@ -159,7 +163,7 @@ class EmailProcessor
         end
       else
         begin
-          params = { date: date, inspiration_id: inspiration_id, body: @body, original_email_body: @raw_body }
+          params = { date: date, inspiration_id: inspiration_id, body: @body, original_email_body: @raw_body, original_email: original_email_for(nil) }
           entry = @user.entries.create!(params)
           entry.save
           if best_attachment.present?
@@ -190,9 +194,9 @@ class EmailProcessor
           @body = @body.force_encoding('iso-8859-1').encode('utf-8')
           @raw_body = @raw_body.force_encoding('iso-8859-1').encode('utf-8')
           # The entry may already be saved (a photo step failed after it): don't make a second one.
-          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body)) unless entry&.persisted?
+          # Headers we can't store must not cost the entry, so this try leaves them out.
+          entry = @user.entries.create!(params.merge(body: @body, original_email_body: @raw_body, original_email: { saved_emails: [email_fingerprint].compact })) unless entry&.persisted?
         end
-        entry&.original_email = @inbound_email_params
         entry&.body = entry&.sanitized_body if @user.is_free?
         if entry&.save
           # all good
@@ -251,6 +255,23 @@ class EmailProcessor
     return false if user.deletion_pending? || user.emails_bounced.to_i.positive?
 
     Rails.cache.write("entry_not_saved_sent:#{user.id}", true, expires_in: ENTRY_NOT_SAVED_COOLDOWN, unless_exist: true)
+  end
+
+  # Mailgun sends the same email again when a step after the text fails, such as
+  # the photo upload. Each entry remembers the emails whose text it holds, saved
+  # along with that text. The body counts too, for senders that reuse a Message-ID.
+  def email_fingerprint
+    return if @message_id.blank?
+
+    @email_fingerprint ||= Digest::SHA256.hexdigest("#{@message_id}\n#{@raw_body}")
+  end
+
+  def saved_emails(entry)
+    Array(entry&.original_email&.dig("saved_emails"))
+  end
+
+  def original_email_for(entry)
+    @inbound_email_params.merge(saved_emails: saved_emails(entry) | [email_fingerprint].compact)
   end
 
   # Mailgun retries a failed email for hours and each try lands here, so the
