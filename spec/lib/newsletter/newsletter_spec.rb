@@ -231,7 +231,7 @@ RSpec.describe Newsletter do
     waiting = rewind.letter.render(rewind.values_for(free_writer), variant: rewind.variant_for(free_writer))
     expect(waiting.subject).to eq('Your 2026 Rewind is waiting')
     expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting:', 'PRO unlocks the rest (https://test/subscribe)',
-                                    opening, 'PRO is $4 a month or $40 a year.', 'Subscribe to PRO (https://test/subscribe)')
+                                    opening, 'PRO is $4 a month, $40 a year, or $99 once for life.', 'Subscribe to PRO (https://test/subscribe)')
     expect(waiting.text).not_to include('Rewind is ready', 'See it for yourself')
 
     free_quiet = FactoryBot.create(:user, plan: 'Free', first_name: 'Di')

@@ -73,7 +73,7 @@ You can now [export your whole journal]({{export_url}}): every entry and photo i
 {{#rewind_free,whats_new_free}}
 ## 👉 Dabble Me PRO
 
-PRO is $4 a month or $40 a year. It lets you choose which days your emails arrive, attach photos, search everything you've written, and see your full Rewind. **[Subscribe to PRO]({{subscribe_url}})**
+PRO is $4 a month, $40 a year, or $99 once for life. It lets you choose which days your emails arrive, attach photos, search everything you've written, and see your full Rewind. **[Subscribe to PRO]({{subscribe_url}})**
 
 {{/rewind_free,whats_new_free}}
 ## Thank you
