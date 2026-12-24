@@ -67,6 +67,7 @@ You can now [export your whole journal]({{export_url}}): every entry and photo i
 - **A fresh look.** A new logo, a cleaner design, and a site that's easier to find your way around.
 - **A new address for sending entries.** If the email address you send entries to ever gets out, you can swap it for a new one in Settings.
 - **Day One import.** PRO members can now bring their Day One journal over, photos included.
+- **Photo safety checks.** Photos may now be checked automatically against lists of known child sexual abuse images. The [privacy policy](https://dabble.me/privacy) has the details.
 - **Work behind the scenes.** I moved Dabble Me onto updated infrastructure and added new security measures to protect your entries.
 
 {{#rewind_free,whats_new_free}}
