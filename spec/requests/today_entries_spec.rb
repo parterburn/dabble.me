@@ -94,7 +94,7 @@ RSpec.describe "Today's entry", type: :request do
 
       expect(page.css("input[type=file], .summernote, .pickadate")).to be_empty
       expect(page.at_css("input[name='date']")["value"]).to eq today.iso8601
-      expect(page.at_css("#today-entry").text).to include("photos, formatting and other days come with PRO")
+      expect(page.at_css("#today-entry").text).to include("PRO adds photos, formatting and other days here")
     end
 
     it "says so when there's an entry already, and adds to the end of it" do
