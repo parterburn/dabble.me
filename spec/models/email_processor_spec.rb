@@ -1055,17 +1055,36 @@ describe EmailProcessor do
       merged = instance_double(Tempfile, path: "/tmp/merged.jpg")
       existing = "https://cdn.example.com/existing.jpg"
       calls = []
-      allow(CollageGenerator).to receive(:new) do |urls:, **|
-        calls << urls
-        instance_double(CollageGenerator, tempfile: urls.include?(existing) ? merged : staged)
+      allow(CollageGenerator).to receive(:new) do |urls:, keep: nil, **|
+        calls << [urls, keep]
+        instance_double(CollageGenerator, tempfile: keep ? merged : staged)
       end
 
       image, type, extras = processor.send(:compose_inline_image, files, existing)
 
-      expect(calls).to eq([files.map(&:path), ["/tmp/staged.jpg", existing]])
+      expect(calls).to eq([[files.map(&:path), nil], [["/tmp/staged.jpg"], existing]])
       expect(image).to eq(merged)
       expect(type).to eq("image/jpeg")
       expect(extras).to eq([staged, merged])
+    end
+  end
+
+  describe '#attach_inline_images' do
+    it "leaves the entry's photo alone and hands off to the collage job when that photo can't be loaded" do
+      processor = described_class.allocate
+      processor.instance_variable_set(:@user, paid_user)
+      file = Tempfile.new(["inline", ".jpg"], binmode: true)
+      file.write(jpeg_bytes(photo_like(1)))
+      file.rewind
+      allow(SafeRemoteFetch).to receive(:fetch).and_return(SafeRemoteFetch::Result.new(error: :http_error))
+      allow(UploadToS3).to receive(:new).and_return(instance_double(UploadToS3, call: double(public_url: "https://owned.example/new.jpg")))
+      allow(ImageCollageJob).to receive(:perform_later)
+      expect(paid_entry).not_to receive(:image=)
+
+      processor.send(:attach_inline_images, paid_entry, [file], existing_url: "https://cdn.example.com/old.jpg")
+
+      expect(ImageCollageJob).to have_received(:perform_later).with(paid_entry.id, urls: ["https://owned.example/new.jpg"])
+      expect(file).to be_closed
     end
   end
 

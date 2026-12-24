@@ -139,6 +139,52 @@ RSpec.describe ImageCollageJob, type: :job do
     end
   end
 
+  describe "a photo already on the entry" do
+    let(:old_url) { "https://cdn.example.com/old.jpg" }
+    let(:new_url) { "https://cdn.example.com/new.jpg" }
+
+    before do
+      paid_entry.update_column(:image, "old.jpg")
+      stub_request(:head, %r{amazonaws\.com/.*old\.jpg}).to_return(headers: { "Content-Type" => "image/jpeg", "Content-Length" => "5", "Last-Modified" => Time.current.httpdate, "ETag" => "abc" })
+      allow_any_instance_of(Entry).to receive(:image_url_cdn).and_return(old_url)
+      photo = jpeg_bytes(photo_like(1))
+      allow(SafeRemoteFetch).to receive(:fetch) do |url, **|
+        if url == old_url
+          SafeRemoteFetch::Result.new(error: :http_error)
+        else
+          SafeRemoteFetch::Result.new(body: photo, content_length: photo.bytesize, content_type: "image/jpeg", final_url: url)
+        end
+      end
+    end
+
+    it "is never replaced by the new photo when it can't be loaded: the job retries, then tells the writer" do
+      expect_any_instance_of(Entry).not_to receive(:image=)
+      ActionMailer::Base.deliveries.clear
+
+      described_class.perform_later(paid_entry.id, urls: [new_url])
+      perform_enqueued_jobs(only: described_class)
+      expect(enqueued_jobs.count { |job| job["job_class"] == described_class.name }).to eq(1)
+
+      perform_enqueued_jobs { described_class.perform_later(paid_entry.id, urls: [new_url]) }
+      paid_entry.reload
+      expect(paid_entry[:image]).to eq("old.jpg")
+      expect(paid_entry.image_error).to eq(described_class::KEPT_PHOTO_MESSAGE)
+      expect(paid_entry).not_to be_uploading_image
+      mail = ActionMailer::Base.deliveries.find { |sent| sent.to == [paid_user.email] }
+      expect(mail.body.encoded).not_to include(old_url)
+      expect(SafeRemoteFetch).not_to have_received(:fetch).with(new_url, any_args)
+    end
+
+    it "is kept when it is a HEIC that can't be converted" do
+      job = described_class.new
+      job.instance_variable_set(:@user, paid_user)
+      allow(SafeRemoteFetch).to receive(:fetch).and_return(SafeRemoteFetch::Result.new(error: :http_error))
+
+      expect { job.send(:collage_from_urls, [new_url], keep: "https://cdn.example.com/old.heic") }
+        .to raise_error(CollageGenerator::KeptPhotoUnavailable)
+    end
+  end
+
   describe 'retry_on MailgunStoredEventNotFound' do
     it 're-enqueues with polynomial backoff instead of raising on wait calculation' do
       allow_any_instance_of(described_class).to receive(:collage_from_mailgun_attachments)

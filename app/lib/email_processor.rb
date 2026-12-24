@@ -721,6 +721,10 @@ class EmailProcessor
     entry.uploading_image = false
     entry.image = uploaded_image_file(image_file, content_type)
     entry.save
+  rescue CollageGenerator::KeptPhotoUnavailable
+    # The entry's own photo wouldn't load. ImageCollageJob retries, and tells the writer if it can't.
+    files.each(&:rewind)
+    ImageCollageJob.perform_later(entry.id, urls: collage_from_attachments(files))
   ensure
     Array(extras).each { |file| close_tempfile(file) }
     Array(files).each { |file| close_tempfile(file) }
@@ -758,12 +762,16 @@ class EmailProcessor
     return [intermediates.first, "image/jpeg", intermediates] if existing_url.blank?
 
     merged = CollageGenerator.new(
-      urls: [inline_source, existing_url],
+      urls: [inline_source],
+      keep: existing_url,
       user: @user,
       allow_local_paths: true
     ).tempfile
     intermediates << merged if merged
     [merged, "image/jpeg", intermediates]
+  rescue CollageGenerator::KeptPhotoUnavailable
+    intermediates.each { |file| close_tempfile(file) }
+    raise
   end
 
   def uploaded_image_file(file, content_type)

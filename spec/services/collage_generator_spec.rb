@@ -73,6 +73,38 @@ RSpec.describe CollageGenerator do
     end
   end
 
+  describe "keep" do
+    let(:kept) { "https://cdn.example.com/kept.jpg" }
+    let(:urls) { Array.new(CollageGenerator::MAX_IMAGES) { |index| "https://cdn.example.com/#{index}.jpg" } }
+
+    it "adds the entry's own photo on top of the most new photos allowed" do
+      loaded = []
+      gen = described_class.new(urls: urls, keep: kept)
+      allow(gen).to receive(:load_image) do |url|
+        loaded << url
+        Vips::Image.black(40, 30, bands: 3).copy(interpretation: :srgb)
+      end
+
+      gen.tempfile.close!
+
+      expect(loaded).to eq(urls + [kept])
+    end
+
+    it "raises instead of building a collage without the entry's own photo" do
+      gen = described_class.new(urls: urls, keep: kept)
+      allow(gen).to receive(:load_image) { |url| Vips::Image.black(40, 30, bands: 3) unless url == kept }
+
+      expect { gen.tempfile }.to raise_error(described_class::KeptPhotoUnavailable)
+    end
+
+    it "still skips a new photo it can't read" do
+      gen = described_class.new(urls: urls, keep: kept)
+      allow(gen).to receive(:load_image) { |url| Vips::Image.black(40, 30, bands: 3).copy(interpretation: :srgb) unless url == urls.first }
+
+      expect(gen.tempfile.tap(&:close!)).to be_a(Tempfile)
+    end
+  end
+
   describe "load_image" do
     # A small JPEG whose SOF header is patched to claim width x height. The file
     # stays under a kilobyte; decoding it in full would need width*height*3 bytes.
