@@ -12,6 +12,10 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
     page.evaluate_script("Object.keys(localStorage).filter(function(name) { return name.startsWith('draft:'); }).map(function(name) { return localStorage.getItem(name); })")
   end
 
+  def editor_html
+    page.evaluate_script("document.querySelector('.note-editable').innerHTML")
+  end
+
   def start_writing(words)
     visit new_entry_path
     find_by_id("today-entry-body").set(words)
@@ -152,7 +156,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       user.update!(plan: "PRO Monthly PayHere")
       visit new_entry_path
       expect(page).to have_content("Restored your unsaved draft.")
-      expect(editor.native.attribute("innerHTML")).to eq "<p>One &lt;b&gt;line&lt;/b&gt;<br>and another</p><p>New paragraph</p>"
+      expect(editor_html).to eq "<p>One &lt;b&gt;line&lt;/b&gt;<br>and another</p><p>New paragraph</p>"
       expect(page).to have_field("entry[date]", with: today.strftime("%B %-d, %Y"))
       expect(page).to have_content("What surprised you today?")
       expect(find("input[name='entry[inspiration_id]']", visible: :hidden).value).to eq Inspiration.last.id.to_s
@@ -165,7 +169,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       expect(page).to have_content("What surprised you today?")
     end
 
-    it "keeps an edit, unless the entry has changed since" do
+    it "keeps an edit, and what the entry has gained since" do
       entry = FactoryBot.create(:entry, user: user, body: "<p>First words</p>", date: today - 1)
       visit edit_entry_path(entry)
       editor.send_keys([:control, :end], " and more")
@@ -177,8 +181,50 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
 
       entry.update!(body: "<p>Changed on the phone</p>")
       visit edit_entry_path(entry)
+      expect(page).to have_content("This entry has changed since, so your draft is below the line.")
+      expect(editor_html).to eq "<p>Changed on the phone</p><hr><p>First words and more</p>"
+      expect(page).to have_content("Draft saved")
+
+      visit edit_entry_path(entry)
+      expect(page).to have_content("Restored your unsaved draft.")
+      expect(page).to have_no_content("This entry has changed since")
+      expect(editor_html).to eq "<p>Changed on the phone</p><hr><p>First words and more</p>"
+    end
+
+    it "leaves an edited entry on the day it was moved to elsewhere" do
+      entry = FactoryBot.create(:entry, user: user, body: "<p>First words</p>", date: today - 1)
+      visit edit_entry_path(entry)
+      editor.send_keys([:control, :end], " and more")
+      expect(page).to have_content("Draft saved")
+
+      entry.update!(date: today - 5)
+      visit edit_entry_path(entry)
+      expect(editor).to have_content("First words and more")
+      expect(page).to have_field("entry[date]", with: (today - 5).strftime("%B %-d, %Y"))
+    end
+
+    it "doesn't put back an edit the entry already has" do
+      entry = FactoryBot.create(:entry, user: user, body: "<p>First words</p>", date: today - 1)
+      visit edit_entry_path(entry)
+      editor.send_keys([:control, :end], " and more")
+      expect(page).to have_content("Draft saved")
+
+      entry.update!(body: "<p>First words and more</p>")
+      visit edit_entry_path(entry)
       expect(page).to have_no_content("Restored your unsaved draft.", wait: 2)
-      expect(editor).to have_content("Changed on the phone")
+      expect(editor_html).to eq "<p>First words and more</p>"
+    end
+
+    it "keeps the lines and links of a formatted draft on a Free account" do
+      visit new_entry_path
+      page.execute_script("$('#entry_entry').summernote('code', arguments[0])",
+                          "<h2>Trip</h2><p>Read <a href='https://example.com/a'>this</a></p>Bring<ul><li>boots</li><li>tea</li></ul>")
+      expect(page).to have_content("Draft saved")
+
+      user.update!(plan: "Free")
+      visit new_entry_path
+      expect(page).to have_content("Restored your unsaved draft.")
+      expect(body.value).to eq "Trip\n\nRead this (https://example.com/a)\n\nBring\n\nboots\ntea"
     end
   end
 end

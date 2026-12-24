@@ -49,9 +49,18 @@
     toText: function(draft) {
       if (!draft.html) { return draft.text; }
 
-      var spaced = draft.text.replace(/<br[^>]*>|<\/li>/gi, "$&\n").replace(/<\/(p|div|ul|ol|blockquote)>/gi, "$&\n\n");
       // Parsed away from the page, so nothing in it loads or runs.
-      return new DOMParser().parseFromString(spaced, "text/html").body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+      var body = new DOMParser().parseFromString(draft.text, "text/html").body;
+      body.querySelectorAll("a[href]").forEach(function(link) {
+        var address = link.getAttribute("href");
+        if (link.textContent.trim() !== address) { link.append(" (" + address + ")"); }
+      });
+      body.querySelectorAll("br, li, tr").forEach(function(line) { line.after("\n"); });
+      body.querySelectorAll("p, div, ul, ol, table, blockquote, pre, hr, h1, h2, h3, h4, h5, h6").forEach(function(block) {
+        block.before("\n\n");
+        block.after("\n\n");
+      });
+      return body.textContent.replace(/\n{3,}/g, "\n\n").trim();
     },
 
     // Keeps what's written in a form with draft_data. The page's `editor` has:

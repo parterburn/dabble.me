@@ -17,6 +17,7 @@
       $text.summernote("code", html);
       if (date && date !== day()) { picker.set("select", date, { format: "yyyy-mm-dd" }); }
     };
+    var outdated = function(draft) { return draft.version !== form.dataset.draftVersion; };
     var opened = { text: $text.summernote("code"), date: day(), inspiration: inspiration && inspiration.innerHTML };
 
     var changed = DABBLE.drafts.keep(form, {
@@ -26,15 +27,21 @@
         var untouched = isNew ? $text.summernote("isEmpty") : !form.dataset.draftUnsaved && text === opened.text && day() === opened.date;
         if (untouched) { return null; }
 
-        return { text: text, html: true, date: day(), prompt: prompt(), photos: photos.files.length > 0, version: form.dataset.draftVersion };
+        // An edit keeps its day only when the writer moved it, so it can't undo a move made elsewhere.
+        var date = isNew || form.dataset.draftUnsaved || day() !== opened.date ? day() : null;
+        return { text: text, html: true, date: date, prompt: prompt(), photos: photos.files.length > 0, version: form.dataset.draftVersion };
       },
-      // A new entry's comes back to Write, or to its own day. An edit's comes back unless the entry
-      // has changed since.
+      // A new entry's comes back to Write, or to its own day. An edit's always does, unless the
+      // entry already says the same.
       accepts: function(draft) {
-        return isNew ? form.dataset.dayChosen !== "true" || draft.date === opened.date : draft.version === form.dataset.draftVersion;
+        if (isNew) { return form.dataset.dayChosen !== "true" || draft.date === opened.date; }
+        return !outdated(draft) || DABBLE.drafts.toText(draft) !== DABBLE.drafts.toText({ text: opened.text, html: true });
       },
       write: function(draft) {
-        show(DABBLE.drafts.toHtml(draft), draft.date);
+        // Both are kept when the entry has new words too, from an emailed reply or the phone.
+        var both = !isNew && outdated(draft);
+        show((both ? opened.text + "<hr>" : "") + DABBLE.drafts.toHtml(draft), draft.date);
+        form.querySelector(".j-draft-outdated").hidden = !both;
         if (!inspiration) { return; }
 
         inspiration.textContent = draft.prompt ? draft.prompt.text : "";
