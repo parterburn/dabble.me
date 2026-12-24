@@ -713,16 +713,20 @@ class EmailProcessor
   # files are local downloads. existing_url, when present, is this entry's
   # own stored image, not a URL from the email.
   def attach_inline_images(entry, files, existing_url: nil)
+    return if entry.changed? # its words didn't save, so the email is about to be refused
+
+    replacing = entry[:image]
     image_file = nil
     extras = []
     image_file, content_type, extras = compose_inline_image(files, existing_url)
     return if image_file.blank?
 
+    entry.save_photo(uploaded_image_file(image_file, content_type), replacing: replacing)
     entry.uploading_image = false
-    entry.image = uploaded_image_file(image_file, content_type)
     entry.save
-  rescue CollageGenerator::KeptPhotoUnavailable
-    # The entry's own photo wouldn't load. ImageCollageJob retries, and tells the writer if it can't.
+  rescue CollageGenerator::KeptPhotoUnavailable, Entry::PhotoChanged
+    # The entry's own photo wouldn't load, or another one just arrived. ImageCollageJob adds
+    # this one to it, and tells the writer if it can't.
     files.each(&:rewind)
     ImageCollageJob.perform_later(entry.id, urls: collage_from_attachments(files))
   ensure

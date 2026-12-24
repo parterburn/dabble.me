@@ -102,6 +102,7 @@ RSpec.describe CollageGenerator do
       allow(gen).to receive(:load_image) { |url| Vips::Image.black(40, 30, bands: 3).copy(interpretation: :srgb) unless url == urls.first }
 
       expect(gen.tempfile.tap(&:close!)).to be_a(Tempfile)
+      expect(gen.skipped).to eq(1)
     end
   end
 

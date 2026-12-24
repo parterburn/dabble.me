@@ -1086,6 +1086,24 @@ describe EmailProcessor do
       expect(ImageCollageJob).to have_received(:perform_later).with(paid_entry.id, urls: ["https://owned.example/new.jpg"])
       expect(file).to be_closed
     end
+
+    it "joins a photo that was saved while this one was being prepared" do
+      processor = described_class.allocate
+      processor.instance_variable_set(:@user, paid_user)
+      file = Tempfile.new(["inline", ".jpg"], binmode: true)
+      file.write(jpeg_bytes(photo_like(1)))
+      file.rewind
+      stub_stored_photos
+      allow(UploadToS3).to receive(:new).and_return(instance_double(UploadToS3, call: double(public_url: "https://owned.example/new.jpg")))
+      allow(ImageCollageJob).to receive(:perform_later)
+      paid_entry
+      Entry.where(id: paid_entry.id).update_all(image: "other.jpg")
+
+      processor.send(:attach_inline_images, paid_entry, [file])
+
+      expect(paid_entry.reload[:image]).to eq("other.jpg")
+      expect(ImageCollageJob).to have_received(:perform_later).with(paid_entry.id, urls: ["https://owned.example/new.jpg"])
+    end
   end
 
   describe '#ignored_attachment_domain?' do

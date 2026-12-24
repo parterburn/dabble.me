@@ -323,12 +323,11 @@ RSpec.describe EntriesController, type: :controller do
 
   describe "update with a date that already has an entry" do
     let(:other) { create(:entry, user: paid_user, date: Time.utc(2026, 8, 3), body: "Other day") }
-    let(:moved_photo) { "https://cdn.example.com/moved.jpg" }
 
     before do
       sign_in paid_user
+      stub_stored_photos
       paid_entry.update_columns(image: "moved.jpg")
-      allow_any_instance_of(Entry).to receive(:image_url_cdn) { |entry, **| moved_photo if entry.id == paid_entry.id }
       allow(ImageCollageJob).to receive(:perform_later)
     end
 
@@ -336,13 +335,13 @@ RSpec.describe EntriesController, type: :controller do
       patch :update, params: { id: paid_entry.id, entry: { entry: "Moved words", date: other.date, **changes } }
     end
 
-    it "takes the entry's photo along" do
+    it "takes the entry's photo along, and keeps it on its own day until then" do
       move
 
-      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(paid_entry.reload).to have_attributes(body: "<p></p>", image_stored?: true)
       expect(other.reload.body).to include("Other day", "Moved words")
       expect(other).to be_uploading_image
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo])
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_entry_id: paid_entry.id)
     end
 
     it "adds a newly picked photo to it" do
@@ -351,14 +350,30 @@ RSpec.describe EntriesController, type: :controller do
 
       move(image: [photo])
 
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo, "https://cdn.example.com/new.jpg"])
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: ["https://cdn.example.com/new.jpg"], moved_entry_id: paid_entry.id)
     end
 
-    it "leaves the photo behind when it's being removed" do
+    it "deletes the photo with the entry when it's being removed" do
       move(remove_image: "1")
 
+      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(a_request(:delete, /moved\.jpg/)).to have_been_made.at_least_once
       expect(ImageCollageJob).not_to have_received(:perform_later)
       expect(other.reload).not_to be_uploading_image
+    end
+  end
+
+  describe "update on a free account" do
+    it "saves an entry that has a photo, and leaves the photo and words alone" do
+      stub_stored_photos
+      sign_in user
+      entry.update_columns(image: "photo.jpg")
+      words = entry.body
+
+      patch :update, params: { id: entry.id, entry: { entry: "Changed", date: "August 9, 2026", remove_image: "1" } }
+
+      expect(response).to redirect_to(day_entry_url(year: 2026, month: 8, day: 9))
+      expect(entry.reload).to have_attributes(body: words, image_stored?: true, uploading_image?: false)
     end
   end
 

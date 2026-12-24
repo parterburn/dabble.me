@@ -13,32 +13,30 @@ class ProcessEntryImageJob < ActiveJob::Base
 
     if s3_file_key.present?
       # File was stored temporarily on s3
-      s3 = Fog::Storage.new({
-        provider:              "AWS",
-        aws_access_key_id:     ENV["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key: ENV["AWS_SECRET_ACCESS_KEY"],
-      })
-      bucket = s3.directories.new(key: ENV["AWS_BUCKET"])
+      bucket = upload_bucket
       s3_file = bucket.files.get(s3_file_key)
 
       return unless s3_file # Exit if file doesn't exist
 
-      jpeg_file = nil
+      # Another photo got here first: join it instead of replacing it.
+      return add_to_collage(entry, s3_file_key) if entry.image_stored?
+
+      photo = nil
       data = fog_bytes(s3_file)
       if data.nil?
         @error = "The image could not be read."
       elsif File.extname(s3_file.key).to_s.downcase.in?(%w[.heic .heif])
-        jpeg_file = assign_converted_heic(entry, data, s3_file.key)
+        photo = converted_heic(data, s3_file.key)
       else
         type = sniffed_image_type(data, s3_file.content_type)
         if type
-          entry.image = uploaded_image(data, stored_filename(s3_file.key, type), type)
+          photo = uploaded_image(data, stored_filename(s3_file.key, type), type)
         else
           @error = "The file was not an image."
         end
       end
 
-      unless entry.save
+      if photo && !entry.save_photo(photo, replacing: nil)
         @error = entry.errors.full_messages.to_sentence
       end
 
@@ -67,13 +65,13 @@ class ProcessEntryImageJob < ActiveJob::Base
         Rails.logger.error "Failed to delete S3 file: #{e.message}"
       end
 
-      if jpeg_file.present?
-        jpeg_file.tempfile.close
-        jpeg_file.tempfile.unlink rescue nil
-      end
+      photo&.tempfile&.close
+      photo&.tempfile&.unlink rescue nil
     else
       entry.update(uploading_image: false) if entry.uploading_image?
     end
+  rescue Entry::PhotoChanged
+    add_to_collage(entry, s3_file_key)
   rescue Net::ReadTimeout, Net::OpenTimeout, Faraday::TimeoutError => e
     Rails.logger.error "Error processing entry image: #{e.message}"
     clear_uploading_placeholder(entry_id)
@@ -85,6 +83,19 @@ class ProcessEntryImageJob < ActiveJob::Base
 
   private
 
+  def upload_bucket
+    s3 = Fog::Storage.new(
+      provider: "AWS",
+      aws_access_key_id: ENV["AWS_ACCESS_KEY_ID"],
+      aws_secret_access_key: ENV["AWS_SECRET_ACCESS_KEY"]
+    )
+    s3.directories.new(key: ENV["AWS_BUCKET"])
+  end
+
+  def add_to_collage(entry, s3_file_key)
+    ImageCollageJob.perform_later(entry.id, urls: [Mcp::PresignedImageUpload.public_url(s3_file_key)])
+  end
+
   def fog_bytes(s3_file)
     body = s3_file.body
     data = body.respond_to?(:read) ? body.read : body
@@ -94,22 +105,20 @@ class ProcessEntryImageJob < ActiveJob::Base
     nil
   end
 
-  def assign_converted_heic(entry, data, key)
+  def converted_heic(data, key)
     temp_file = nil
     temp_file = Tempfile.new(["heic_image", File.extname(key)])
     temp_file.binmode
     temp_file.write(data)
     temp_file.rewind
     converted = ImageConverter.new(tempfile: temp_file, width: 1200).call
-    uploaded = uploaded_image(converted, "#{File.basename(key, '.*')}.jpg", "image/jpeg")
-    entry.image = uploaded
-    uploaded
+    uploaded_image(converted, "#{File.basename(key, '.*')}.jpg", "image/jpeg")
   rescue StandardError => e
     Rails.logger.error "Failed to convert HEIC to JPEG: #{e.class}"
     type = sniffed_image_type(data, "image/heic")
     return nil unless type
 
-    uploaded_image(data, stored_filename(key, type), type).tap { |file| entry.image = file }
+    uploaded_image(data, stored_filename(key, type), type)
   ensure
     temp_file&.close
     temp_file&.unlink

@@ -843,9 +843,10 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       patch "/api/v1/entries/#{moved.id}", headers: auth(pro_user), as: :json,
                                            params: { date: "2025-03-06", merge: true, uploaded_image_keys: [key] }
       expect(response).to have_http_status(:ok)
-      expect(Entry.exists?(moved.id)).to be(false)
+      # It stays on its own day, as only a photo, until the job has saved the photo to the other.
+      expect(moved.reload).to have_attributes(body: "<p></p>", image_stored?: true)
       expect(json["entry"]["image_processing"]).to be(true)
-      expect(ImageCollageJob).to have_received(:perform_later).with(taken.id, urls: [a_string_including("existing.jpg"), Mcp::PresignedImageUpload.public_url(key)])
+      expect(ImageCollageJob).to have_received(:perform_later).with(taken.id, urls: [Mcp::PresignedImageUpload.public_url(key)], moved_entry_id: moved.id)
     end
 
     it "refuses more photos than the collage can hold" do

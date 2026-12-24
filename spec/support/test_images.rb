@@ -34,6 +34,14 @@ module TestImages
     Vips::Image.thumbnail_buffer(bytes, 1200, height: 1200, size: :down).jpegsave_buffer(Q: 90)
   end
 
+  # Answers the storage requests for photos that rows made with update_columns point to.
+  def stub_stored_photos
+    headers = { "Content-Type" => "image/jpeg", "Content-Length" => "5", "Last-Modified" => Time.current.httpdate, "ETag" => "abc" }
+    stub_request(:head, /amazonaws\.com/).to_return(headers: headers)
+    stub_request(:put, /amazonaws\.com/).to_return(headers: headers, body: "<CopyObjectResult><ETag>abc</ETag></CopyObjectResult>")
+    stub_request(:delete, /amazonaws\.com/).to_return(status: 204)
+  end
+
   def uploaded_image(bytes, filename:, content_type: "image/jpeg")
     file = Tempfile.new(["attachment", File.extname(filename)])
     file.binmode
