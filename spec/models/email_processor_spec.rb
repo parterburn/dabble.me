@@ -156,6 +156,32 @@ describe EmailProcessor do
       expect(UserMailer).not_to have_received(:failed_entry)
     end
 
+    describe "accents and other characters" do
+      before do
+        user.entries.destroy_all
+        allow_any_instance_of(User).to receive(:is_pro?).and_return(false)
+        allow_any_instance_of(User).to receive(:is_free?).and_return(true)
+      end
+
+      def saved_body(text)
+        email = FactoryBot.build(
+          :email,
+          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          body: text,
+          raw_body: text
+        )
+        EmailProcessor.new(email).process
+        user.entries.reload.first.body
+      end
+
+      # The first two are short enough that guessing their encoding got it wrong.
+      ["Evening at the café", "Heute war ein schöner Tag und ich bin müde", "It’s a good day 😊", "今日はいい日だった"].each do |text|
+        it "saves #{text.inspect} as written" do
+          expect(saved_body(text)).to include(text)
+        end
+      end
+    end
+
     describe "when an entry can't be saved" do
       let(:journal) { "Private journal line 7b2e that must not be mailed" }
       let(:email) do

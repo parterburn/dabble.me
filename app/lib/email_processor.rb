@@ -460,6 +460,9 @@ class EmailProcessor
   def to_utf8(content)
     return unless content.present?
     content = content.gsub("\0", "") # remove null characters
+    # Only guess when we have to: a short "café" can look like ISO-8859-1 and be saved as "cafÃ©".
+    return content if content.encoding == Encoding::UTF_8 && content.valid_encoding?
+
     begin
       detection = CharlockHolmes::EncodingDetector.detect(content)
       if detection[:confidence] > 95
