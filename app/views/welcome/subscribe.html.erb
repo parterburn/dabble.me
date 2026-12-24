@@ -65,21 +65,23 @@ trust_line = "Keep all your entries · 30-day refund on web purchases"
 
       <div class="mx-auto max-w-md space-y-6">
         <% unless user_signed_in? %>
-          <div class="px-8"><%= link_to "Start free", new_user_registration_path, class: "btn btn-secondary w-full text-lg" %></div>
+          <p class="text-center text-muted text-balance">
+            Our <%= link_to "Free Forever", new_user_registration_path, class: "text-accent hover:text-primary underline" %> plan starts with a <span class="whitespace-nowrap">2-week</span> trial of PRO (no credit card required).
+          </p>
         <% end %>
 
         <div class="card p-8 border-accent ring-2 ring-accent/20 text-center">
           <h2 class="font-serif text-3xl text-primary">Dabble Me PRO</h2>
           <div class="mt-6 space-y-3">
-            <%= plan_button.call("yearly", "$40/yr", note: "2 months free", style: "btn-primary") %>
-            <%= plan_button.call("monthly", "$4/mo") %>
+            <%= plan_button.call("yearly", "$40/year", note: "2 months free", style: "btn-primary") %>
+            <%= plan_button.call("monthly", "$4/month") %>
           </div>
           <p class="mt-4 text-sm text-muted">Cancel anytime</p>
         </div>
 
         <% if lifetime %>
           <%# One payment, at the Stripe price (StripeLifetime). %>
-          <div class="px-8"><%= plan_button.call("lifetime", "Get Lifetime for #{lifetime}", note: "Pay once, never renews") %></div>
+          <div class="px-8"><%= plan_button.call("lifetime", "Get Lifetime for #{lifetime}", note: "Pay once, never renews", style: "btn-secondary bg-surface") %></div>
         <% end %>
       </div>
 
@@ -115,7 +117,7 @@ trust_line = "Keep all your entries · 30-day refund on web purchases"
               <tr class="border-b border-subtle">
                 <th scope="col" class="p-4 font-semibold text-primary">Feature</th>
                 <th scope="col" class="p-4 font-semibold text-primary">Free <span class="font-normal text-muted">($0 forever)</span></th>
-                <th scope="col" class="p-4 font-semibold text-primary">PRO <span class="font-normal text-muted">($4/mo or $40/yr<%= ", or #{StripeLifetime.display_price} once" if StripeLifetime.available? %>)</span></th>
+                <th scope="col" class="p-4 font-semibold text-primary">PRO <span class="font-normal text-muted">($4/month or $40/year<%= ", or #{StripeLifetime.display_price} once" if StripeLifetime.available? %>)</span></th>
               </tr>
             </thead>
             <tbody>

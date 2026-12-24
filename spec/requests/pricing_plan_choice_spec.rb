@@ -39,12 +39,12 @@ RSpec.describe "Picking a plan before signing in", type: :request do
     get subscribe_path
 
     page = Capybara.string(response.body)
-    expect(page).to have_link("$40/yr", href: new_user_registration_path(plan: "yearly"))
-    expect(page).to have_link("$4/mo", href: new_user_registration_path(plan: "monthly"))
+    expect(page).to have_link("$40/year", href: new_user_registration_path(plan: "yearly"))
+    expect(page).to have_link("$4/month", href: new_user_registration_path(plan: "monthly"))
     expect(page).to have_link("Get Lifetime for $99", href: new_user_registration_path(plan: "lifetime"))
-    expect(page).to have_link("Start free", href: new_user_registration_path)
+    expect(page).to have_link("Free Forever", href: new_user_registration_path)
     expect(response.body).not_to include("Already have an account?")
-    expect(response.body).not_to match(/no card|2 weeks/i)
+    expect(page).to have_text("Our Free Forever plan starts with a 2-week trial of PRO (no credit card required).", normalize_ws: true)
   end
 
   { "yearly" => ["price_year", "PRO yearly, $40 a year"],
