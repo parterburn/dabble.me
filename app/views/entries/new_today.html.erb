@@ -15,7 +15,7 @@
   <%= form_with url: today_entry_path, class: "card mt-6 flex min-h-72 flex-col focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form" do |f| %>
     <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
-                    class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-y border-0 bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
+                    class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-none border-0 sm:resize-y bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
     <%# Opened by the light bulb and just above it, as in the iPhone app, with another prompt each
         time. Only a prompt that's showing is saved with the entry. %>
     <div aria-live="polite">
@@ -50,7 +50,7 @@
   <% end %>
 
   <p class="mt-4 text-muted">
-    On this page, photos, formatting and other days come with PRO.
+    PRO adds photos, formatting and other days here.
     <%= link_to "See PRO plans", subscribe_path, class: "text-link font-medium" %>
   </p>
 
