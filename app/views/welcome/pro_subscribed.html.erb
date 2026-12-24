@@ -1,3 +1,89 @@
-<br>
-<%= render "entries/premium_features", add_class: "col-md-8 entry col-md-offset-2" %>
-<br>
+<%# /subscribe for an account that already has PRO: their plan, and a way into everything PRO opens.
+    Trials and gifts that end see the plans instead (WelcomeController#subscribe). %>
+<% title "Your PRO account — Dabble me." %>
+<% content_for :tailwind, true %>
+<%
+plan_label = current_user.lifetime_pro? ? "PRO Lifetime" : ["PRO", current_user.plan_frequency].compact.join(" ")
+billed_by = current_user.plan_type_unlinked
+# Lifetime, bought or gifted, doesn't stop an App Store subscription: it bills until it's cancelled there.
+still_renewing = AppStore::Entitlement.subscription_to_cancel(current_user)
+plan_note = if still_renewing then "PRO is yours for life, but your App Store subscription still renews. Cancel it on your iPhone in Settings → your name → Subscriptions."
+            elsif current_user.lifetime_gift? then "Your gift of PRO is yours for life."
+            elsif current_user.lifetime_pro? then "Yours for life. Nothing to renew or cancel."
+            elsif billed_by then "Dabble Me is funded by paying users like you. Thank you."
+            else "Your PRO account is on the house."
+            end
+show_app = UserAgentLabel.parse(request.user_agent)[:os] != "Android"
+
+look_back = [
+  ["backward", "On This Day", today_path,
+   @on_this_day_count.positive? ? "#{pluralize(@on_this_day_count, 'past entry')} from #{@user_today.strftime('%B %-d')}" : "This date in past years"],
+  (["sparkles", "#{@rewind_year} Rewind", rewind_path(@rewind_year), "Your days, words and streaks"] if @rewind_year),
+  ["search", "Search", search_path, "Every word and #hashtag"],
+  ["calendar", "Calendar", entries_calendar_path, "Your whole journal, month by month"],
+  (["images", "Photos", group_entries_path("photos"), "Every photo you've kept, in one grid"] if @photos),
+  ["music", "Songs", spotify_path, "Spotify links from your entries"]
+].compact
+write = [
+  ["edit", "Write on the web", new_entry_path, "Any day, with formatting"],
+  ["image", "Add photos", new_entry_path, "Up to #{CollageGenerator::MAX_IMAGES} per entry"],
+  ["clipboard", "Edit entries", entries_path, "Change words, photos or the date"],
+  ["gear", "Email schedule", edit_user_registration_path,
+   current_user.frequency.present? ? "Now #{current_user.frequency.size == 7 ? 'every day' : current_user.frequencies} at #{current_user.send_time.strftime('%-I %P')}" : "Emails are off"],
+  ["arrow-down-to-line", "Import a journal", import_path, "Day One, Apple Journal and more"],
+  ["cloud", "Claude and ChatGPT", mcp_server_docs_path, "Ask about your own journal"]
+]
+%>
+
+<div class="tw mx-auto max-w-4xl pt-2 pb-16 sm:pt-6">
+  <section class="rounded-2xl bg-olive-900 px-6 py-8 text-white sm:flex sm:items-end sm:justify-between sm:gap-10 sm:px-10 sm:py-10">
+    <div>
+      <p class="inline-flex items-center rounded-full bg-olive-700 px-3 py-1 text-xs font-medium text-cream-100"><%= plan_label %></p>
+      <h1 class="mt-4 font-serif text-5xl leading-none tracking-tight text-balance text-white sm:text-6xl">Everything is unlocked.</h1>
+      <p class="mt-3 text-olive-300"><%= plan_note %></p>
+    </div>
+    <% if billed_by %>
+      <%= link_to (current_user.lifetime_pro? ? "See your receipts" : "Manage billing"), billing_path, class: "button mt-6 w-full shrink-0 bg-white px-6 py-3 text-base text-olive-950 hover:bg-cream-300 hover:text-olive-950 focus-visible:ring-white focus-visible:ring-offset-olive-900 sm:mt-0 sm:w-auto" %>
+    <% end %>
+  </section>
+
+  <div class="mt-10 grid gap-10 md:grid-cols-2 md:gap-6">
+    <% { "Look back" => look_back, "Make it yours" => write }.each do |heading, features| %>
+      <section>
+        <h2 class="font-serif text-3xl text-primary"><%= heading %></h2>
+        <ul class="card mt-4 divide-y divide-cream-300 overflow-hidden">
+          <% features.each do |icon, name, path, detail| %>
+            <li>
+              <%= link_to path, class: "flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-elevated focus-visible:bg-surface-elevated" do %>
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-accent" aria-hidden="true">
+                  <span class="slab-icon slab-icon--<%= icon %>"></span>
+                </span>
+                <span class="min-w-0 grow">
+                  <span class="block font-medium text-primary"><%= name %></span>
+                  <span class="block text-sm text-subtle"><%= detail %></span>
+                </span>
+                <svg class="size-4 shrink-0 text-olive-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <% if show_app %>
+    <%# The phone runs off the foot of the card. %>
+    <section class="card mt-10 grid items-center gap-x-10 overflow-hidden px-6 pt-8 sm:grid-cols-2 sm:px-10">
+      <div class="sm:pb-8">
+        <h2 class="font-serif text-3xl leading-tight text-balance text-primary">Your PRO works in the app, too</h2>
+        <p class="mt-3 text-muted">Sign in on your iPhone or iPad with this same email. Today opens with a prompt and what you wrote on this day in past years, and your whole journal is a tap away.</p>
+        <div class="mt-6"><%= render "welcome/app_store_badge", size: "h-12" %></div>
+      </div>
+      <div class="mt-8 flex justify-center sm:mt-0">
+        <div class="h-96 w-60 overflow-hidden rounded-t-4xl bg-olive-950 p-1.5 pb-0 sm:w-64">
+          <%= image_tag "ios-app/today.webp", alt: "The Today screen of the Dabble Me app: a writing prompt, a Write Today's Entry button, and an entry from this day a year ago with its photo", width: 330, height: 718, loading: "lazy", class: "block h-auto w-full rounded-t-3xl" %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+</div>

@@ -42,6 +42,10 @@
         </p>
       </div>
     </div>
+    <%# Set by a page that shows Apple's App Store badge (welcome/_app_store_badge). %>
+    <% if content_for?(:legal_credit) %>
+      <p class="muted" style="clear: both; margin-top: 12px; font-size: 12px; text-align: center;"><%= yield :legal_credit %></p>
+    <% end %>
   </div>
 </footer>
 
