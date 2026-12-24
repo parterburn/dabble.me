@@ -1,11 +1,9 @@
-<%# /subscribe for an account that already has PRO: what's in their journal, and a way into everything
-    PRO opens. Trials and gifts that end see the plans instead (WelcomeController#subscribe). %>
+<%# /subscribe for an account that already has PRO: their plan, and a way into everything PRO opens. Trials and gifts that end see the plans instead (WelcomeController#subscribe). %>
 <% title "Your PRO account — Dabble me." %>
 <% content_for :tailwind, true %>
 <%
 plan_label = current_user.lifetime_pro? ? "PRO Lifetime" : ["PRO", current_user.plan_frequency].compact.join(" ")
 billed_by = current_user.plan_type_unlinked
-billed_by = "the App Store" if billed_by == "Apple"
 plan_note = if current_user.lifetime_gift? then "Your gift of PRO is yours for life."
             elsif current_user.lifetime_pro? then "Yours for life. Nothing to renew or cancel."
             elsif billed_by then "Dabble Me is funded by paying users like you. Thank you."
@@ -13,14 +11,13 @@ plan_note = if current_user.lifetime_gift? then "Your gift of PRO is yours for l
             end
 show_app = UserAgentLabel.parse(request.user_agent)[:os] != "Android"
 
-on_this_day = @overview.on_this_day_count
 look_back = [
   ["backward", "On This Day", today_path,
-   on_this_day.positive? ? "#{pluralize(on_this_day, 'past entry')} from #{@user_today.strftime('%B %-d')}" : "This date in past years"],
-  (["sparkles", "#{@overview.rewind_year} Rewind", rewind_path(@overview.rewind_year), "Your days, words and streaks"] if @overview.rewind_year),
+   @on_this_day_count.positive? ? "#{pluralize(@on_this_day_count, 'past entry')} from #{@user_today.strftime('%B %-d')}" : "This date in past years"],
+  (["sparkles", "#{@rewind_year} Rewind", rewind_path(@rewind_year), "Your days, words and streaks"] if @rewind_year),
   ["search", "Search", search_path, "Every word and #hashtag"],
   ["calendar", "Calendar", entries_calendar_path, "Your whole journal, month by month"],
-  (["images", "Photos", group_entries_path("photos"), "Every photo you've kept, in one grid"] if @overview.photos.positive?),
+  (["images", "Photos", group_entries_path("photos"), "Every photo you've kept, in one grid"] if @photos),
   ["music", "Songs", spotify_path, "Spotify links from your entries"]
 ].compact
 write = [
@@ -35,41 +32,14 @@ write = [
 %>
 
 <div class="tw mx-auto max-w-4xl pt-2 pb-16 sm:pt-6">
-  <section class="overflow-hidden rounded-2xl bg-olive-900 text-white">
-    <div class="px-6 py-8 sm:px-10 sm:py-10">
+  <section class="rounded-2xl bg-olive-900 px-6 py-8 text-white sm:flex sm:items-end sm:justify-between sm:gap-10 sm:px-10 sm:py-10">
+    <div>
       <p class="inline-flex items-center rounded-full bg-olive-700 px-3 py-1 text-xs font-medium text-cream-100"><%= plan_label %></p>
       <h1 class="mt-4 font-serif text-5xl leading-none tracking-tight text-balance text-white sm:text-6xl">Everything is unlocked.</h1>
-      <p class="mt-3 text-olive-300">
-        <%= plan_note %>
-        <% if billed_by %>
-          <%= link_to (current_user.lifetime_pro? ? "See your receipts" : "Manage billing through #{billed_by}"), billing_path, class: "inline-block text-white underline underline-offset-2 hover:text-olive-300" %>
-        <% end %>
-      </p>
-
-      <% if @overview.any_entries? %>
-        <dl class="mt-8 flex flex-wrap gap-x-8 gap-y-4 sm:gap-x-14">
-          <% [["entry", @overview.entries], ["word", @overview.words], ["photo", @overview.photos]].each do |unit, count| %>
-            <% next if count.zero? %>
-            <div class="flex flex-col-reverse">
-              <dt class="text-sm font-normal text-olive-300"><%= unit.pluralize(count) %></dt>
-              <dd class="font-serif text-4xl leading-none text-white sm:text-5xl"><%= number_with_delimiter(count) %></dd>
-            </div>
-          <% end %>
-        </dl>
-        <p class="mt-4 text-sm text-olive-300">In your journal since <%= @overview.since.strftime("%B %Y") %>.</p>
-      <% end %>
+      <p class="mt-3 text-olive-300"><%= plan_note %></p>
     </div>
-
-    <%# Their newest photos along the foot, once there are enough for a row: three on a phone, six on a desktop. %>
-    <% photos = @overview.recent_photos %>
-    <% if photos.size >= 3 %>
-      <div class="grid grid-cols-3 gap-0.5 <%= 'sm:grid-cols-6' if photos.size >= 6 %>">
-        <% photos.first(photos.size >= 6 ? 6 : 3).each do |entry| %>
-          <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), class: "block aspect-square overflow-hidden focus-visible:opacity-80" do %>
-            <%= photo_thumbnail(entry, class: "size-full object-cover") %>
-          <% end %>
-        <% end %>
-      </div>
+    <% if billed_by %>
+      <%= link_to (current_user.lifetime_pro? ? "See your receipts" : "Manage billing"), billing_path, class: "button mt-6 w-full shrink-0 bg-white px-6 py-3 text-base text-olive-950 hover:bg-cream-300 hover:text-olive-950 focus-visible:ring-white focus-visible:ring-offset-olive-900 sm:mt-0 sm:w-auto" %>
     <% end %>
   </section>
 
@@ -102,12 +72,12 @@ write = [
     <section class="card mt-10 grid items-center gap-x-10 overflow-hidden px-6 pt-8 sm:grid-cols-2 sm:px-10">
       <div class="sm:pb-8">
         <h2 class="font-serif text-3xl leading-tight text-balance text-primary">Your PRO works in the app, too</h2>
-        <p class="mt-3 text-muted">Sign in on your iPhone or iPad with this same email. On This Day, search and your photos are all there, and your Rewind becomes a story to tap through.</p>
-        <%= link_to "Get the app", ApplicationHelper::IOS_APP_STORE_URL, class: "button-primary mt-5", target: "_blank", rel: "noopener noreferrer" %>
+        <p class="mt-3 text-muted">Sign in on your iPhone or iPad with this same email. Today opens with a prompt and what you wrote on this day in past years, and your whole journal is a tap away.</p>
+        <div class="mt-6"><%= render "welcome/app_store_badge", size: "h-12" %></div>
       </div>
       <div class="mt-8 flex justify-center sm:mt-0">
-        <div class="h-72 w-56 overflow-hidden rounded-t-4xl bg-olive-950 p-1.5 pb-0 sm:h-80 sm:w-60">
-          <%= image_tag "ios-app/rewind-cover.webp", alt: "The first card of a Rewind in the Dabble Me app, with the year's entries and photos counted", width: 330, height: 718, loading: "lazy", class: "block h-auto w-full rounded-t-3xl" %>
+        <div class="h-96 w-60 overflow-hidden rounded-t-4xl bg-olive-950 p-1.5 pb-0 sm:w-64">
+          <%= image_tag "ios-app/today.webp", alt: "The Today screen of the Dabble Me app: a writing prompt, a Write Today's Entry button, and an entry from this day a year ago with its photo", width: 330, height: 718, loading: "lazy", class: "block h-auto w-full rounded-t-3xl" %>
         </div>
       </div>
     </section>

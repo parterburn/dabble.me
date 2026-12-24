@@ -12,32 +12,26 @@ RSpec.describe "The PRO page", type: :request do
     Entry.create!(user: user, date: date, body: body)
   end
 
-  it "counts the person's own journal, and nobody else's" do
+  it "links to the features, with details from the person's own journal" do
     today = Time.now.in_time_zone(user.send_timezone).to_date
-    first = today.prev_year(2)
-    write(first)
-    write(today.prev_day)
-    Entry.create!(user: create(:user), date: today, body: "Someone else's day")
+    write(today.prev_year(2)).update_columns(image: "photo.jpg")
+    Entry.create!(user: create(:user), date: today.prev_year(1), body: "Someone else's day")
 
     get subscribe_path
 
     page = Capybara.string(response.body)
     expect(page).to have_css("h1", text: "Everything is unlocked.")
-    expect(page.all("dl dd").map(&:text)).to eq(%w[2 6])
-    expect(response.body).to include("since #{first.strftime('%B %Y')}", "1 past entry from #{today.strftime('%B %-d')}")
-    expect(page).to have_link("Manage billing through Stripe", href: billing_path)
-    expect(response.body).to include("Now Mon and Wed at")
-    expect(page).to have_no_link(href: group_entries_path("photos"))
+    expect(page).to have_link("Manage billing", href: billing_path)
+    expect(response.body).to include("1 past entry from #{today.strftime('%B %-d')}", "Now Mon and Wed at")
+    expect(page).to have_link(href: rewind_path(today.year - 2))
+    expect(page).to have_link(href: group_entries_path("photos"))
   end
 
-  it "shows the newest photos, linked to their days" do
-    4.times { |i| write(Date.new(2026, 1, i + 1)).update_columns(image: "photo#{i}.jpg") }
-
+  it "shows Apple's badge with the trademark line its rules ask for" do
     get subscribe_path
 
-    page = Capybara.string(response.body)
-    expect(page.all("a[href^='/entries/2026/1/'] img").size).to eq(3)
-    expect(page).to have_link(href: group_entries_path("photos"))
+    expect(Capybara.string(response.body)).to have_css("a[href='#{ApplicationHelper::IOS_APP_STORE_URL}'] img[alt='Download on the App Store']")
+    expect(response.body).to include("trademarks of Apple Inc.")
   end
 
   it "works for an empty journal" do
@@ -45,8 +39,8 @@ RSpec.describe "The PRO page", type: :request do
 
     expect(response).to have_http_status(:ok)
     page = Capybara.string(response.body)
-    expect(page).to have_no_css("dl")
-    expect(page).to have_no_text("Rewind", exact: true)
+    expect(page.find(".tw")).to have_no_text("Rewind")
+    expect(page).to have_no_link(href: group_entries_path("photos"))
     expect(page).to have_link(href: new_entry_path)
   end
 
@@ -63,6 +57,6 @@ RSpec.describe "The PRO page", type: :request do
 
   it "leaves the iPhone app out on Android" do
     get subscribe_path, headers: { "User-Agent" => "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36" }
-    expect(response.body).not_to include("Get the app")
+    expect(response.body).not_to include("Download on the App Store")
   end
 end

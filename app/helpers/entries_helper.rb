@@ -7,9 +7,9 @@ module EntriesHelper
   # A small square-friendly version of an entry's photo for grids. Cloudflare
   # resizes it on the way through, so a page of thumbnails isn't a page of
   # full-size photos.
-  def photo_thumbnail(entry, **)
+  def photo_thumbnail(entry)
     url = entry.display_image_url.to_s.sub(%r{/cdn-cgi/image/[^/]+/}, "/cdn-cgi/image/width=480,height=480,fit=cover,quality=80/")
-    image_tag url, alt: entry.date_format_short, loading: "lazy", **
+    image_tag url, alt: entry.date_format_short, loading: "lazy"
   end
 
   # "March 1, 2024 • 2 years and 8 months ago", for a photo's tooltip.

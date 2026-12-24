@@ -20,7 +20,7 @@ class WelcomeController < ApplicationController
     # A gift that ends (Gift) or a trial (ProTrial) is PRO without a subscription, so it gets the
     # checkout buttons. A lifetime gift never ends, so it doesn't (complimentary_pro? is false).
     if user_signed_in? && current_user.is_pro? && !current_user.complimentary_pro?
-      @overview = ProOverview.new(current_user, today: @user_today)
+      set_pro_page
       render "pro_subscribed", layout: 'application'
     else
       render "subscribe", layout: "marketing"
@@ -79,5 +79,17 @@ class WelcomeController < ApplicationController
 
   def ohlife_alternative
     # SEO landing page for OhLife users
+  end
+
+  private
+
+  # What the PRO page's links say about this journal. Dates only; no entry text is read.
+  def set_pro_page
+    entries = current_user.entries
+    @on_this_day_count = entries.where("extract(month from date) = ? AND extract(day from date) = ?", @user_today.month, @user_today.day)
+                                .where(date: ...@user_today.beginning_of_year).count
+    # The latest year with something to look back on.
+    @rewind_year = entries.where(date: ..@user_today.end_of_day).maximum(:date)&.year
+    @photos = entries.only_images.exists?
   end
 end
