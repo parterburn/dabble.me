@@ -100,6 +100,7 @@ RSpec.describe "PRO trial for web sign-ups", type: :request do
 
       get subscribe_path
       expect(response.body).to include(checkout_path(plan: "yearly"))
+      expect(response.body).to include("Your PRO trial ends #{user.pro_trial_ends_on}.", "Pick a plan to keep PRO.")
 
       get edit_user_registration_path
       expect(response.body).to include("Your free trial runs until #{user.pro_trial_ends_on}")

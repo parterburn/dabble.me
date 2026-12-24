@@ -235,6 +235,7 @@ RSpec.describe 'Gift links', type: :request do
       get subscribe_path
 
       expect(response.body).to include(checkout_path(plan: 'yearly'))
+      expect(response.body).to include("Your gift of PRO runs until #{user.gift_expires_on}.")
     end
 
     it "doesn't touch an account that already pays for PRO" do
