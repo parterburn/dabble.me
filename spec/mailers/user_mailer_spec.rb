@@ -51,6 +51,14 @@ RSpec.describe UserMailer do
       end
     end
 
+    it "says nothing about the email schedule to someone who turned the emails off" do
+      user.update_columns(frequency: [])
+      email = described_class.downgraded(user)
+      [email.html_part, email.text_part].each do |part|
+        expect(part.body.decoded).not_to match(/every other Sunday|email schedule/)
+      end
+    end
+
     it "says the gift ended for a gift" do
       expect(described_class.downgraded(user, gift: true).subject).to eq("Your gift of Dabble Me PRO has ended")
     end

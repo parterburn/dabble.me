@@ -4,11 +4,13 @@ Hey <%= @user.first_name_or_fallback %>,
 
 
 Your entries are all still here, and you can keep writing by email or in the iPhone app. On Free:
+<% if @user.frequency.present? -%>
 * Journal emails drop to every other Sunday
+<% end -%>
 * No photos, search, editing on the web, or On This Day
 * AI connectors (Claude, ChatGPT) disconnect
 
 To get PRO back, subscribe for $40 a year (or $4 a month): https://<%= ENV['MAIN_DOMAIN'] %>/subscribe
 
-Your old email schedule comes back with it. If Free suits you, you don't need to do anything.
+<% if @user.frequency.present? %>Your old email schedule comes back with it. <% end %>If Free suits you, you don't need to do anything.
 <%= render "user_mailer/from_paul" %>
