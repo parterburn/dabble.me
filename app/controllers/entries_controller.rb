@@ -176,6 +176,7 @@ class EntriesController < ApplicationController
             process_single_image(@existing_entry, best_attachment)
           else
             @existing_entry.uploading_image = false
+            tell_unreadable_photos(best_attachment)
           end
         end
       end
@@ -198,6 +199,7 @@ class EntriesController < ApplicationController
           process_single_image(@entry, best_attachment)
         else
           @entry.uploading_image = false
+          tell_unreadable_photos(best_attachment)
         end
       end
 
@@ -227,6 +229,13 @@ class EntriesController < ApplicationController
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
     if @entry.present? && @existing_entry.present? && @entry != @existing_entry && params[:entry][:entry].present?
+      # A photo on its way to this entry would have nowhere to land.
+      if @entry.uploading_image?
+        @entry.body = params[:entry][:entry]
+        @entry.errors.add(:base, "This entry's photo is still being saved. Try moving it again in a minute.")
+        return render 'edit', status: :unprocessable_content
+      end
+
       # existing entry exists, so add to it
       @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
       @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
@@ -245,6 +254,7 @@ class EntriesController < ApplicationController
             process_single_image(@existing_entry, best_attachment)
           else
             @existing_entry.uploading_image = false
+            tell_unreadable_photos(best_attachment)
           end
         end
       end
@@ -276,6 +286,7 @@ class EntriesController < ApplicationController
             process_single_image(@entry, best_attachment)
           else
             @entry.update(uploading_image: false)
+            tell_unreadable_photos(best_attachment)
           end
         end
         flash[:notice] = "Entry successfully updated!"
@@ -470,10 +481,17 @@ class EntriesController < ApplicationController
     false
   end
 
+  # The form sends a blank along with the files, or alone when none were picked.
+  def tell_unreadable_photos(uploads)
+    count = [uploads].flatten.compact_blank.size
+    flash[:alert] = ImageCollageJob.skipped_message(count) if count.positive?
+  end
+
   def collage_from_attachments(attachments, existing_image_url: nil)
-    attachments = attachments.select do |att|
+    attachments, unreadable = attachments.partition do |att|
       Entry::ALLOWED_IMAGE_TYPES.include?(Marcel::MimeType.for(att))
     end
+    tell_unreadable_photos(unreadable)
 
     add_dev = "/development" unless Rails.env.production?
     folder = "uploads#{add_dev}/tmp/#{Date.today.strftime("%Y-%m-%d")}/"

@@ -335,13 +335,17 @@ RSpec.describe EntriesController, type: :controller do
       patch :update, params: { id: paid_entry.id, entry: { entry: "Moved words", date: other.date, **changes } }
     end
 
-    it "takes the entry's photo along, and keeps it on its own day until then" do
+    let(:moved_photo) { { date: paid_entry.date.iso8601, image: "moved.jpg" } }
+
+    it "takes the entry's photo along" do
+      moved_photo
       move
 
-      expect(paid_entry.reload).to have_attributes(body: "<p></p>", image_stored?: true)
+      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(a_request(:delete, /moved\.jpg/)).not_to have_been_made
       expect(other.reload.body).to include("Other day", "Moved words")
       expect(other).to be_uploading_image
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_entry_id: paid_entry.id)
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_photo: moved_photo)
     end
 
     it "adds a newly picked photo to it" do
@@ -350,7 +354,24 @@ RSpec.describe EntriesController, type: :controller do
 
       move(image: [photo])
 
-      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: ["https://cdn.example.com/new.jpg"], moved_entry_id: paid_entry.id)
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: ["https://cdn.example.com/new.jpg"], moved_photo: moved_photo)
+    end
+
+    it "waits while the entry's own photo is still being saved" do
+      paid_entry.update!(uploading_image: true)
+
+      move
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(paid_entry.reload.body).not_to include("Moved words")
+      expect(other.reload.body).to eq("Other day")
+    end
+
+    it "says when a picked file isn't a photo" do
+      move(image: ["", Rack::Test::UploadedFile.new(StringIO.new("words"), "image/jpeg", original_filename: "notes.txt")])
+
+      expect(flash[:alert]).to include("couldn't read one of the photos")
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_photo: moved_photo)
     end
 
     it "deletes the photo with the entry when it's being removed" do

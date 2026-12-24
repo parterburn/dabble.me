@@ -221,8 +221,13 @@ module Api
       # Moving an entry onto a day that has one, with `merge: true`: this entry's text (as edited,
       # when a document came too) goes on the end of that day's entry after a rule, as the web
       # merges them, and its photo joins that entry's (a collage when both have one). This
-      # entry is then gone, once its photo is safe on the other; the response is the merged one.
+      # entry is then gone; the response is the merged one.
       def merge_into(other)
+        # A photo on its way to this entry would have nowhere to land.
+        if @entry.uploading_image?
+          return render_error(:unprocessable_content, 'invalid', "This entry's photo is still being saved. Try again in a minute.")
+        end
+
         body = @entry.body
         if params.key?(:document)
           body = document_html

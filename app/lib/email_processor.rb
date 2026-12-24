@@ -718,12 +718,12 @@ class EmailProcessor
     replacing = entry[:image]
     image_file = nil
     extras = []
+    @unreadable_photos = 0
     image_file, content_type, extras = compose_inline_image(files, existing_url)
-    return if image_file.blank?
-
-    entry.save_photo(uploaded_image_file(image_file, content_type), replacing: replacing)
+    entry.save_photo(uploaded_image_file(image_file, content_type), replacing: replacing) if image_file.present?
     entry.uploading_image = false
     entry.save
+    ImageCollageJob.record_image_failure(entry, @user, [ImageCollageJob.skipped_message(@unreadable_photos)]) if @unreadable_photos.positive?
   rescue CollageGenerator::KeptPhotoUnavailable, Entry::PhotoChanged
     # The entry's own photo wouldn't load, or another one just arrived. ImageCollageJob adds
     # this one to it, and tells the writer if it can't.
@@ -758,20 +758,22 @@ class EmailProcessor
     inline_source = if files.size == 1
       files.first.path
     else
-      staged = CollageGenerator.new(urls: files.map(&:path), user: @user, allow_local_paths: true).tempfile
+      generator = CollageGenerator.new(urls: files.map(&:path), user: @user, allow_local_paths: true)
+      staged = generator.tempfile
+      @unreadable_photos = generator.skipped
       intermediates << staged if staged
       staged&.path
     end
     return [nil, nil, intermediates] if inline_source.blank?
     return [intermediates.first, "image/jpeg", intermediates] if existing_url.blank?
 
-    merged = CollageGenerator.new(
-      urls: [inline_source],
-      keep: existing_url,
-      user: @user,
-      allow_local_paths: true
-    ).tempfile
+    generator = CollageGenerator.new(urls: [inline_source], keep: existing_url, user: @user, allow_local_paths: true)
+    merged = generator.tempfile
     intermediates << merged if merged
+    if generator.skipped.positive? # the one new photo: leave the entry's own as it is
+      @unreadable_photos = 1
+      return [nil, nil, intermediates]
+    end
     [merged, "image/jpeg", intermediates]
   rescue CollageGenerator::KeptPhotoUnavailable
     intermediates.each { |file| close_tempfile(file) }

@@ -258,50 +258,48 @@ RSpec.describe ImageCollageJob, type: :job do
     end
 
     describe "with the photo of an entry merged into it" do
-      let(:moved) { create(:entry, user: paid_user, date: Time.utc(2025, 3, 4), body: "<p></p>").tap { |entry| entry.update_columns(image: "moved.jpg") } }
+      let(:moved_photo) { { date: "2025-03-04T00:00:00Z", image: "moved.jpg" } }
+      let(:old_day) { paid_user.reload.existing_entry("2025-03-04") }
 
-      it "removes the old entry once its photo is saved here" do
-        add(moved_entry_id: moved.id)
+      it "deletes the moved file once the photo is saved here" do
+        add(moved_photo: moved_photo)
 
         expect(paid_entry[:image]).to include("collage")
-        expect(Entry.exists?(moved.id)).to be(false)
+        expect(paid_entry.image_error).to be_blank
+        expect(a_request(:delete, %r{2025-03-04/moved\.jpg})).to have_been_made.once
+        expect(old_day).to be_nil
       end
 
-      it "keeps words written on the old day in the meantime" do
-        moved.update_columns(body: "<p>New words</p>")
-
-        add(moved_entry_id: moved.id)
-
-        expect(moved.reload).to have_attributes(body: "<p>New words</p>", image_stored?: false)
-      end
-
-      it "starts over when the old day's photo changes in the meantime" do
-        between << -> { Entry.where(id: moved.id).update_all(image: "newer.jpg") }
-
-        add(moved_entry_id: moved.id)
-
-        expect(SafeRemoteFetch).to have_received(:fetch).with(cdn.("newer.jpg"), any_args).at_least(:once)
-        expect(paid_entry[:image]).to include("collage")
-        expect(Entry.exists?(moved.id)).to be(false)
-      end
-
-      it "leaves the photo on its old day and says so when it can't be loaded" do
+      it "puts the photo back on its own day and says so when it can't be loaded" do
         unreadable << cdn.("moved.jpg")
 
-        add(moved_entry_id: moved.id)
+        add("new.jpg", moved_photo: moved_photo)
 
-        expect(moved.reload[:image]).to eq("moved.jpg")
+        expect(old_day).to have_attributes(body: "<p></p>", image_stored?: true)
+        expect(old_day[:image]).to eq("moved.jpg")
         expect(paid_entry[:image]).to eq("old.jpg")
-        expect(paid_entry.image_error).to eq("We moved your words here, but couldn't move the photo. It's still on your March 4, 2025 entry.")
+        expect(paid_entry.image_error).to eq("We moved your words here, but couldn't move the photo. It's back on your March 4, 2025 entry. " \
+                                             "The new photos weren't added either.")
       end
 
-      it "doesn't touch another account's entry" do
-        moved.update_columns(user_id: user.id)
+      it "puts it back beside words written on that day since" do
+        unreadable << cdn.("moved.jpg")
+        create(:entry, user: paid_user, date: Time.utc(2025, 3, 4), body: "<p>New words</p>")
 
-        add(moved_entry_id: moved.id)
+        add(moved_photo: moved_photo)
 
-        expect(moved.reload).to be_image_stored
-        expect(paid_entry[:image]).to eq("old.jpg")
+        expect(old_day.body).to eq("<p>New words</p>")
+        expect(old_day[:image]).to eq("moved.jpg")
+      end
+
+      it "leaves a photo added to that day since alone" do
+        unreadable << cdn.("moved.jpg")
+        create(:entry, user: paid_user, date: Time.utc(2025, 3, 4)).update_columns(image: "newer.jpg")
+
+        add(moved_photo: moved_photo)
+
+        expect(old_day[:image]).to eq("newer.jpg")
+        expect(paid_entry.image_error).to include("Please add it again")
       end
     end
   end

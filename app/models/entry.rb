@@ -210,41 +210,25 @@ class Entry < ActiveRecord::Base
 
   # Saves a new photo, but only if the stored one is still +replacing+ (the image column when
   # the new photo was prepared, nil for none), so photos added close together can't overwrite
-  # each other. A block runs in the same transaction once the photo is saved.
+  # each other.
   def save_photo(file, replacing:)
     with_lock do
       raise PhotoChanged, "The entry's photo changed in the meantime" if self[:image].presence != replacing.presence
 
       self.image = file
-      saved = save
-      yield if saved && block_given?
-      saved
+      save
     end
   end
 
-  # This entry's words are now part of +other+, another day's entry. Its photo follows in
-  # ImageCollageJob, with any new ones. Until it's saved there, it stays here on its own day.
+  # This entry's words are now part of +other+, another day's entry, so it goes. Its photo's
+  # file stays for ImageCollageJob, which adds it to +other+ along with any new ones.
   def finish_merge_into(other, new_photo_urls: [], keep_photo: true)
     if keep_photo && image_stored?
-      update!(body: "<p></p>", original_email_body: nil, original_email: nil, inspiration: nil)
-      ImageCollageJob.perform_later(other.id, urls: new_photo_urls, moved_entry_id: id)
+      ImageCollageJob.perform_later(other.id, urls: new_photo_urls, moved_photo: { date: date.iso8601, image: self[:image] })
+      delete
     else
       ImageCollageJob.perform_later(other.id, urls: new_photo_urls) if new_photo_urls.any?
       destroy!
-    end
-  end
-
-  # The photo is safe on the entry it moved to. Words or a photo added here since then stay.
-  # Called in the transaction that saves the photo there, so raising undoes both.
-  def photo_moved!
-    moved = self[:image]
-    lock!
-    raise PhotoChanged, "The moved photo changed in the meantime" if self[:image] != moved
-
-    if Rails::HTML5::FullSanitizer.new.sanitize(body.to_s).strip.blank?
-      destroy!
-    else
-      update!(remove_image: true)
     end
   end
 
