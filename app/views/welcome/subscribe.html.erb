@@ -36,6 +36,19 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
       <% if user_signed_in? %>
         <!-- Stripe checkout. Gumroad and PayPal are closed to new subscribers. -->
         <% lifetime = StripeLifetime.display_price %>
+        <%# On PRO already, for now: the only accounts with PRO that see this page (WelcomeController#subscribe). %>
+        <% pro_until = if current_user.trial_pro? && current_user.pro_trial_ends_on
+                         ["Your PRO trial ends #{current_user.pro_trial_ends_on}.", "Pick a plan to keep PRO."]
+                       elsif current_user.gifted_pro? && current_user.gift_expires_on
+                         ["Your gift of PRO runs until #{current_user.gift_expires_on}.", "To keep PRO after that, pick a plan."]
+                       end %>
+        <% if pro_until %>
+          <p class="card mx-auto mb-10 w-fit px-5 py-3 text-center text-primary">
+            <% pro_until.each do |sentence| %>
+              <span class="inline-block"><%= sentence %></span>
+            <% end %>
+          </p>
+        <% end %>
         <div class="grid gap-6 mx-auto md:grid-cols-2 max-w-2xl">
           <!-- Yearly Plan -->
           <div class="card p-8 border-accent ring-2 ring-accent/20 relative">
