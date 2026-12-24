@@ -115,6 +115,22 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
         </p>
       <% end %>
 
+      <!-- Paul Graham testimonial -->
+      <figure class="mt-16 mx-auto max-w-2xl text-center">
+        <blockquote class="font-serif text-2xl sm:text-3xl text-primary leading-snug text-balance">
+          “The pro version of Dabble.Me costs $3 a month, and it is worth so much more than that.”
+        </blockquote>
+        <figcaption class="mt-5">
+          <a href="https://x.com/paulg/status/1746341562286539118" target="_blank" rel="noopener" class="inline-flex items-center gap-3 text-left">
+            <%= image_tag "pg.jpg", alt: "", width: 44, height: 44, class: "w-11 h-11 rounded-full object-cover" %>
+            <span>
+              <span class="block font-medium text-primary">Paul Graham</span>
+              <span class="block text-sm text-muted">Co-founder, Y Combinator</span>
+            </span>
+          </a>
+        </figcaption>
+      </figure>
+
       <%= render "pro_features" %>
 
       <!-- Plan comparison -->
@@ -152,25 +168,6 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
           If PRO doesn’t feel right, email <%= mail_to "hello@dabble.me", "hello@dabble.me", subject: "Refund Request", class: "text-accent hover:text-primary underline" %> within 30 days of a charge on dabble.me and we’ll take care of a refund. Subscriptions bought in the iPhone app are billed by Apple, so refunds for those go through Apple.
         </p>
       </section>
-    </div>
-  </section>
-
-  <!-- Paul Graham testimonial -->
-  <section class="py-20 lg:py-28 bg-surface border-y border-subtle">
-    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
-      <a href="https://x.com/paulg/status/1746341562286539118" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300 block">
-        <blockquote class="font-serif text-2xl sm:text-3xl lg:text-4xl text-primary leading-relaxed">
-          “The pro version of Dabble.Me costs $3 a month, and it is worth so much more than that.”
-        </blockquote>
-
-        <div class="mt-10 flex flex-col items-center">
-          <span class="w-16 h-16 rounded-full bg-olive-100 flex items-center justify-center mb-4">
-            <img src="<%= asset_path('pg.jpg') %>" alt="Paul Graham" class="w-full h-full object-cover rounded-full">
-          </span>
-          <span class="font-medium text-primary">Paul Graham</span>
-          <span class="text-sm text-muted">Co-founder, Y Combinator</span>
-        </div>
-      </a>
     </div>
   </section>
 </main>
