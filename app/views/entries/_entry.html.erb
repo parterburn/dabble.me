@@ -1,7 +1,7 @@
 <% can_reflect = current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
 <%# label: text for the strip above the date, in place of the "on this day" one. %>
 <% label = local_assigns[:label] %>
-<% cache [entry, current_user.is_pro?, can_reflect, @search.present?, @hashtags.present?, label] do %>
+<% cache [entry, current_user.is_pro?, can_reflect, @search.present?, @hashtags.present?, label, PhotoLink.cache_stamp] do %>
   <%= render "entries/entry_header", entry: entry, label: label, can_reflect: can_reflect %>
   <div class="s-scrollable">
     <%# Tags link to search, which is PRO-only, like the tag labels below. %>

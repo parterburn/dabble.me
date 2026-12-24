@@ -369,7 +369,7 @@ class ImageCollageJob < ActiveJob::Base
 
   # Mailgun URLs may look like `.../storage/abc?name=IMG.heic` (see `?#{att["name"]}`).
   def heic_like_url?(url)
-    u = url.to_s.downcase
+    u = PhotoLink.unsigned(url).downcase
     return true if u.end_with?('.heic', '.heif')
 
     q = u.split('?', 2)[1]
@@ -377,7 +377,7 @@ class ImageCollageJob < ActiveJob::Base
   end
 
   def heic_temp_extension(url)
-    base = url.to_s.downcase.split('?', 2).last
+    base = PhotoLink.unsigned(url).downcase.split('?', 2).last
     base.end_with?('.heif') ? '.heif' : '.heic'
   end
 

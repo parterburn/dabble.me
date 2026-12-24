@@ -23,8 +23,8 @@
               <td class="whitespace-nowrap"><%= rule.label %></td>
               <td class="min-w-48">
                 <% if rule.image? %>
-                  <%= link_to rule.image_url, target: "_blank", rel: "noopener", class: "inline-block", title: rule.image_url do %>
-                    <%= image_tag rule.image_url, alt: "Ignored image", loading: "lazy", class: "h-12 max-w-48 rounded border border-subtle object-contain" %>
+                  <%= link_to rule.image_link, target: "_blank", rel: "noopener", class: "inline-block", title: rule.image_url do %>
+                    <%= image_tag rule.image_link, alt: "Ignored image", loading: "lazy", class: "h-12 max-w-48 rounded border border-subtle object-contain" %>
                   <% end %>
                 <% else %>
                   <code class="break-all"><%= rule.pattern %></code>

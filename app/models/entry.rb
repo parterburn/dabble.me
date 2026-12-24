@@ -28,6 +28,8 @@ class Entry < ActiveRecord::Base
   # Characters of an entry shown before "Read more" (entries/_blurb).
   BLURB_LENGTH = 240
 
+  CDN_HOST = "d10r8m94hrfowu.cloudfront.net"
+
   # Placeholder image shown in the UI while an entry's image is being processed
   # asynchronously (see `uploading_image?`).
   UPLOADING_PLACEHOLDER_URL = 'https://d10r8m94hrfowu.cloudfront.net/uploading.png'
@@ -203,11 +205,14 @@ class Entry < ActiveRecord::Base
     self[:image].present?
   end
 
-  def image_url_cdn(cloudflare: true)
+  # expires: how long the link lasts once photo links are signed (PhotoLink).
+  def image_url_cdn(cloudflare: true, expires: :app)
     # Cloudflare only resizes images from the production bucket (error 9401 for the dev one).
     cloudflare &&= !Rails.env.development?
     if image_stored?
-      "#{'https://dabble.me/cdn-cgi/image/quality=100/' if cloudflare }#{image.url.gsub('dabble-me.s3.amazonaws.com/uploads', 'd10r8m94hrfowu.cloudfront.net')}"
+      url = image.url.gsub("dabble-me.s3.amazonaws.com/uploads", CDN_HOST)
+      url = PhotoLink.sign(url, expires: expires) if url.start_with?("https://#{CDN_HOST}/")
+      "#{'https://dabble.me/cdn-cgi/image/quality=100/' if cloudflare}#{url}"
     elsif uploading_image?
       UPLOADING_PLACEHOLDER_URL
     end

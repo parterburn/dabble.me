@@ -52,4 +52,4 @@ Order the narrative cards as a story: people, places, standout moments, lines of
 ## Building it safely
 
 - Escape all entry text before putting it in the page. Allow only `<strong>` and `<em>` in text you write.
-- Show photos from each entry's `image_url`. If the host blocks remote images or a photo fails to load, leave it out rather than showing a broken image, and tell the user which dates are missing photos.
+- Show photos from each entry's `image_url`, but put the image itself in the page (download it and embed a resized copy as a `data:` URL): the link can expire within the hour. If you can't download them, tell the user the photos will stop showing. If the host blocks remote images or a photo fails to load, leave it out rather than showing a broken image, and tell the user which dates are missing photos.
