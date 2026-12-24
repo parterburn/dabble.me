@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # The key that locks a writer's unsaved writing in their browser (drafts.js). Only their signed-in
-# pages carry it, so what's left on a computer can't be read after they've signed out, or been signed
-# out from another device. It's worked out from the app's secret each time, and never stored.
+# pages carry it, so a draft left on a computer after they've signed out, or been signed out from
+# another device, takes signing in again (or a page the browser still has cached) to read. It's worked
+# out from the app's secret each time, and never stored.
 module DraftKey
   def self.for(user)
     secret = Rails.application.key_generator.generate_key("unsaved writing in the browser", 32)

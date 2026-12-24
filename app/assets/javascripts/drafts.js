@@ -33,6 +33,27 @@
   }
 
   DABBLE.drafts = {
+    // A draft is { text, html, date, prompt, photos }: `html` says whether the text is formatted
+    // (PRO's editor) or plain (a Free account's), the date is YYYY-MM-DD, and the prompt { id, text }.
+    // Either page can put back the other's, since a plan can change with a draft waiting.
+    toHtml: function(draft) {
+      if (draft.html) { return draft.text; }
+
+      var holder = document.createElement("div");
+      return draft.text.split(/\n{2,}/).map(function(paragraph) {
+        holder.textContent = paragraph;
+        return "<p>" + holder.innerHTML.replace(/\n/g, "<br>") + "</p>";
+      }).join("");
+    },
+
+    toText: function(draft) {
+      if (!draft.html) { return draft.text; }
+
+      var spaced = draft.text.replace(/<br[^>]*>|<\/li>/gi, "$&\n").replace(/<\/(p|div|ul|ol|blockquote)>/gi, "$&\n\n");
+      // Parsed away from the page, so nothing in it loads or runs.
+      return new DOMParser().parseFromString(spaced, "text/html").body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+    },
+
     // Keeps what's written in a form with draft_data. The page's `editor` has:
     //   read()          what's there to keep, or null when nothing's been written or changed
     //   accepts(draft)  whether a draft belongs on this page

@@ -48,7 +48,15 @@ RSpec.describe "Drafts on the web", type: :request do
   end
 
   it "has the browser delete drafts at sign-out" do
-    delete destroy_user_session_path
+    ours = { "Sec-Fetch-Site" => "same-origin" }
+    delete destroy_user_session_path, headers: { "Sec-Fetch-Site" => "cross-site" }
+    expect(response.headers["Clear-Site-Data"]).to be_nil
+
+    sign_in user
+    delete destroy_user_session_path, headers: ours
+    expect(response.headers["Clear-Site-Data"]).to eq '"storage"'
+
+    delete destroy_user_session_path, headers: ours # the session had already ended
     expect(response.headers["Clear-Site-Data"]).to eq '"storage"'
   end
 

@@ -2,7 +2,9 @@
 class SessionsController < Devise::SessionsController
   layout 'marketing', only: [:new, :create]
   before_action :authenticate_user!, only: [:validate_otp]
-  before_action :forget_browser_storage, only: [:destroy]
+  # First, so it also runs when the session had already ended, where Devise stops. Only from our own
+  # pages: another site's form reaches this too, looking signed out, and mustn't delete drafts.
+  prepend_before_action :forget_browser_storage, only: [:destroy], if: -> { request.headers["Sec-Fetch-Site"] == "same-origin" }
 
   def validate_otp
     # The two-factor page asks for the emailed code first (ProvenEmailForOtp).

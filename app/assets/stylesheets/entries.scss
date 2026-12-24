@@ -1012,13 +1012,13 @@ body:has(.s-reflection-dialog[open]) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid $line;
   color: $mid-gray;
   font-size: 14px;
   line-height: 1.4;
 
   .tw & {
-    padding-left: 20px;
+    padding: 0 20px;
+    border-bottom: 1px solid $line;
   }
 
   &[hidden] {
@@ -1032,7 +1032,7 @@ body:has(.s-reflection-dialog[open]) {
   button {
     flex: none;
     min-height: 44px;
-    padding: 0 20px;
+    padding: 0;
     border: 0;
     background: none;
     color: $olive;

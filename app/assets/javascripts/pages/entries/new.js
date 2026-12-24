@@ -3,32 +3,50 @@
   function keepDraft(form) {
     var isNew = form.dataset.draft === "new";
     var $text = $("#entry_entry");
-    var date = form.querySelector(".pickadate");
-    var prompt = form.querySelector(".s-inspiration"); // its words, and which one it is
+    var $date = $(form).find(".pickadate");
+    var picker = $date.pickadate("picker");
+    var inspiration = form.querySelector(".s-inspiration"); // a new entry's prompt, over the form
     var photos = form.querySelector("input[type=file]");
-    var show = function(page) {
-      $text.summernote("code", page.text);
-      if (page.date !== date.value) { $(date).pickadate("picker").set("select", page.date, { format: "mmmm d, yyyy" }); }
-      if (prompt && page.prompt) { prompt.innerHTML = page.prompt; }
+
+    var day = function() { return picker.get("select", "yyyy-mm-dd"); };
+    var prompt = function() {
+      var id = inspiration && inspiration.querySelector("input");
+      return id ? { id: id.value, text: inspiration.textContent.trim() } : null;
     };
-    var opened = { text: $text.summernote("code"), date: date.value, prompt: prompt && prompt.innerHTML };
+    var show = function(html, date) {
+      $text.summernote("code", html);
+      if (date && date !== day()) { picker.set("select", date, { format: "yyyy-mm-dd" }); }
+    };
+    var opened = { text: $text.summernote("code"), date: day(), inspiration: inspiration && inspiration.innerHTML };
 
     var changed = DABBLE.drafts.keep(form, {
       read: function() {
         var text = $text.summernote("code");
-        if (isNew ? $text.summernote("isEmpty") || text === opened.text : text === opened.text && date.value === opened.date) { return null; }
-        return { text: text, date: date.value, prompt: prompt && prompt.innerHTML, photos: photos.files.length > 0, openedText: opened.text };
+        // After a save that failed, the page opens with words that aren't saved yet (draftUnsaved).
+        var untouched = isNew ? $text.summernote("isEmpty") : !form.dataset.draftUnsaved && text === opened.text && day() === opened.date;
+        if (untouched) { return null; }
+
+        return { text: text, html: true, date: day(), prompt: prompt(), photos: photos.files.length > 0, version: form.dataset.draftVersion };
       },
       // A new entry's comes back to Write, or to its own day. An edit's comes back unless the entry
       // has changed since.
       accepts: function(draft) {
-        if (isNew) { return form.dataset.dayChosen !== "true" || draft.date === opened.date; }
-        return draft.openedText === opened.text;
+        return isNew ? form.dataset.dayChosen !== "true" || draft.date === opened.date : draft.version === form.dataset.draftVersion;
       },
-      write: show,
-      reset: function() { show(opened); }
+      write: function(draft) {
+        show(DABBLE.drafts.toHtml(draft), draft.date);
+        if (!inspiration) { return; }
+
+        inspiration.textContent = draft.prompt ? draft.prompt.text : "";
+        if (draft.prompt) { $("<input>", { type: "hidden", name: "entry[inspiration_id]", value: draft.prompt.id }).appendTo(inspiration); }
+      },
+      reset: function() {
+        show(opened.text, opened.date);
+        if (inspiration) { inspiration.innerHTML = opened.inspiration; }
+      }
     });
     $text.on("summernote.change", changed);
+    $date.on("change", changed); // the date picker's own event, which the form doesn't hear
   }
 
   window.DABBLE.pages.Entries_new = window.DABBLE.pages.Entries_create = function(){

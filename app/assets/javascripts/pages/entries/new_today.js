@@ -67,22 +67,22 @@
     var date = document.getElementById("today-entry-date");
     var day = document.getElementById("today-entry-day");
     var help = document.getElementById("today-entry-help");
-    var today = { date: date.value, day: day.textContent };
+    var today = date.value;
     var setDay = function(to) {
-      date.value = to.date;
-      day.textContent = to.day;
-      if (help) { help.hidden = to.date !== today.date; }
+      date.value = to;
+      day.textContent = new Date(to + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      if (help) { help.hidden = to !== today; }
     };
     changed = DABBLE.drafts.keep(form, {
       read: function() {
         if (!body.value.trim()) { return null; }
         var prompt = bulb && !panel.hidden ? { id: field.value, text: prompts[current].textContent } : null;
-        return { text: body.value, date: date.value, day: day.textContent, prompt: prompt };
+        return { text: body.value, date: date.value, prompt: prompt };
       },
       accepts: function() { return true; },
       write: function(draft) {
-        body.value = draft.text;
-        setDay(draft.date === form.dataset.yesterday ? draft : today);
+        body.value = DABBLE.drafts.toText(draft);
+        setDay(draft.date === form.dataset.yesterday ? draft.date : today);
         if (bulb && draft.prompt) { showDrafted(draft.prompt); }
         offerTemplates();
       },
