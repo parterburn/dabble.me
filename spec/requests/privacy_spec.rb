@@ -8,4 +8,11 @@ RSpec.describe 'Privacy policy', type: :request do
     expect(response.body).to include('Your journal entries are encrypted in the database, and the keys are kept separately from the database.')
     expect(response.body).to include('This is not end-to-end encryption: our servers need to read your entries')
   end
+
+  it "says a photo opens for anyone with its link, and that photos are checked for known abuse images" do
+    get privacy_path
+
+    expect(response.body).to include("Anyone who has a photo’s link can open that photo.")
+    expect(response.body).to include("checked automatically against lists of known child sexual abuse images")
+  end
 end
