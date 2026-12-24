@@ -24,10 +24,17 @@
     <% else %>
     <!-- Header -->
     <div class="text-center mb-8">
-      <h1 class="font-serif text-3xl sm:text-4xl tracking-tight text-primary">Create your free account</h1>
-      <p class="mt-3 text-muted">
-        Start your journaling habit with day one. Your first two weeks include PRO and a journal email every day, free. No card needed.
-      </p>
+      <% if chosen_plan %>
+        <h1 class="font-serif text-3xl sm:text-4xl tracking-tight text-primary">Create your account</h1>
+        <p class="mt-3 text-muted text-balance">
+          Next, you'll check out with PRO <%= { "yearly" => "yearly, $40 a year", "monthly" => "monthly, $4 a month" }[chosen_plan] || "for life, #{[StripeLifetime.display_price, 'paid once'].compact.join(' ')}" %>.
+        </p>
+      <% else %>
+        <h1 class="font-serif text-3xl sm:text-4xl tracking-tight text-primary">Create your free account</h1>
+        <p class="mt-3 text-muted">
+          Start your journaling habit with day one. Your first two weeks include PRO and a journal email every day, free. No card needed.
+        </p>
+      <% end %>
     </div>
     <% end %>
 

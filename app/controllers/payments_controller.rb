@@ -3,12 +3,12 @@ class PaymentsController < ApplicationController
   before_action :authenticate_admin!
 
   skip_before_action :authenticate_user!, only: [:payment_notify]
-  skip_before_action :authenticate_admin!, only: [:success, :checkout, :billing, :cancel, :confirm_cancel, :payment_notify]
+  skip_before_action :authenticate_admin!, only: [:success, :checkout, :chosen_plan, :billing, :cancel, :confirm_cancel, :payment_notify]
   skip_before_action :verify_authenticity_token, only: [:success, :checkout, :billing, :payment_notify]
   # No new subscriptions once a closing is announced. Billing and webhooks carry on.
-  before_action :refuse_when_closing, only: [:checkout]
+  before_action :refuse_when_closing, only: [:checkout, :chosen_plan]
   # PRO for life as a gift (Gift): there's nothing to buy.
-  before_action :refuse_lifetime_gift, only: [:checkout]
+  before_action :refuse_lifetime_gift, only: [:checkout, :chosen_plan]
 
   def index
     payments = Payment.all
@@ -164,12 +164,24 @@ class PaymentsController < ApplicationController
         automatic_tax: { enabled: true },
         billing_address_collection: 'auto',
         success_url: "#{url}/success?session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: request.referrer
+        cancel_url: @checkout_cancel_url || request.referrer
       }
       stripe_params = current_user.stripe_id? ? stripe_params.merge(customer: current_user.stripe_id, customer_update: { address: 'auto' }) : stripe_params.merge(customer_email: current_user.email)
       session = Stripe::Checkout::Session.create(stripe_params)
       redirect_to session.url, allow_other_host: true
     end
+  end
+
+  # A plan picked on the pricing page while signed out: RegistrationsController#new keeps this
+  # path, and signing up or in comes here, on to Stripe. Leaving Stripe goes to the pricing page,
+  # not back to the sign-in page this came from.
+  def chosen_plan
+    # Signed in to an account that already pays: its PRO page, not a second subscription.
+    paying = current_user.is_pro? && !current_user.complimentary_pro?
+    return redirect_to(subscribe_path) if paying && params[:plan] != "lifetime"
+
+    @checkout_cancel_url = subscribe_url
+    checkout
   end
 
   def success
@@ -277,7 +289,7 @@ class PaymentsController < ApplicationController
     else
       url = Rails.env.development? ? "http://localhost:3000" : "https://#{ENV['MAIN_DOMAIN']}"
       session = Stripe::Checkout::Session.create(
-        StripeLifetime.checkout_params(current_user, base_url: url, cancel_url: request.referrer.presence || "#{url}/subscribe")
+        StripeLifetime.checkout_params(current_user, base_url: url, cancel_url: @checkout_cancel_url || request.referrer.presence || "#{url}/subscribe")
       )
       redirect_to session.url, allow_other_host: true
     end

@@ -261,6 +261,7 @@ Rails.application.routes.draw do
   post 'email_events',                  to: 'email_events#create'
 
   post "checkout", to: "payments#checkout", as: "checkout"
+  get "checkout/:plan", to: "payments#chosen_plan", as: "chosen_plan", constraints: { plan: /yearly|monthly|lifetime/ }
   get "success", to: "payments#success"
   get "billing", to: "payments#billing", as: "billing"
   get "billing/cancel", to: "payments#cancel", as: "cancel_subscription"
