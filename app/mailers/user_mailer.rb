@@ -20,7 +20,10 @@ class UserMailer < ActionMailer::Base
     @user.increment!(:emails_sent)
     @first_entry = user.entries.first
     if @first_entry.present?
-      @first_entry_image_url = @first_entry.image_url_cdn
+      @first_entry_image_url = @first_entry.image_url_cdn(expires: :email)
+      # The photo's link expires once PhotoLink is on; the entry's page doesn't.
+      day = @first_entry.date
+      @first_entry_image_link = PhotoLink.configured? ? day_entry_url(year: day.year, month: day.month, day: day.day) : @first_entry_image_url
     end
     email = mail(from: "Dabble me. <#{user.user_key}@#{ENV['SMTP_DOMAIN']}>", to: user.cleaned_to_address, subject: 'Congrats on writing your first entry!')
     email.mailgun_options = {tag: 'Welcome'}

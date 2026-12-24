@@ -136,6 +136,18 @@ Log in and Sign up ask only for an email (web: `EmailCodesController`; app: `Api
 - Any new way to make an account on the web should call `SignUpSource.set`. App sign-ups have no source, because the App Store doesn't pass one on.
 - Never store the full referring address or our own full path: they can hold search words and tokens. The privacy policy describes what is kept, so change it along with this.
 
+### Photo links
+
+Build every link to an entry's photo with `Entry#image_url_cdn` or `display_image_url`, never from `entry.image.url`. With both variables set, `PhotoLink` signs the address (a CloudFront signed URL) so it expires; without them, as in development and test, links are plain.
+
+- `expires:` says who the link is for: `:app` (default; web and iOS), `:email`, or `:ai` (MCP, an hour). `:app` and `:email` links change once a calendar month, not daily, because Cloudflare counts each new source address it resizes and caps the count.
+- Never store a photo link. A cached fragment that holds one needs `PhotoLink.cache_stamp` in its key.
+
+| Variable | Purpose |
+|----------|---------|
+| `PHOTO_LINK_KEY_ID` | ID of the CloudFront public key (`K…`) |
+| `PHOTO_LINK_PRIVATE_KEY` | Its RSA private key: a PEM, or that PEM as one line of Base64 |
+
 ### Exports
 
 The Export page is `/entries/export` (`ExportsController#new`, linked from the account menu); with `.md` it streams the journal as Markdown on the spot (`ExportMarkdown`). Its form posts back to the same path (`#create`): `download=markdown` streams the Markdown, anything else starts an `Export`, for everything or for one year or search. `ExportEntriesJob` builds a ZIP with `ExportArchive` (`journal.html` from `ExportHtml`, `journal.md`, `entries.json`, `images/`), `ExportStore` uploads it privately, and `UserMailer.export_ready` emails a link. Asking for the same thing again within `Export::LIMIT_PERIOD` (12 hours) downloads the last export; `exports.scope` says what an export holds (`all`, `year:2021`, or `search:` with a keyed digest). The search words are kept in `exports.search_term`, encrypted, only to name the file and title its documents. A person can start `Export::HOURLY_LIMIT` (10) exports an hour.

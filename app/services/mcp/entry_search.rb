@@ -126,10 +126,12 @@ module Mcp
       }
     end
 
-    # The photo's public S3 URL (the bucket is public-read). Built from the image column, so
+    # The photo's S3 URL, or its CDN one with an hour's life once photo links are signed. Built from the image column, so
     # it costs no S3 request, except one for a HEIC original, to find its JPEG copy.
     def image_url(entry)
-      entry.image.url if entry.image_stored?
+      return unless entry.image_stored?
+
+      PhotoLink.configured? ? entry.image_url_cdn(cloudflare: false, expires: :ai) : entry.image.url
     end
 
     def average_words(text_bodies)

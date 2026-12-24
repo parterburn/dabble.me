@@ -62,7 +62,7 @@
 
     <% if @entry.image_stored? %>
       <p>
-        Entry Image URL: <a href='<%= @entry.image_url_cdn(cloudflare: false) %>'><%= @entry.image_url_cdn(cloudflare: false) %></a>
+        Entry Image URL: <a href='<%= @entry.image_url_cdn(cloudflare: false, expires: :email) %>'><%= @entry.image_url_cdn(cloudflare: false, expires: :email) %></a>
       </p>
     <% end %>
 

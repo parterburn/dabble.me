@@ -49,7 +49,7 @@ module Mcp
                       'then pass uploaded_image_key to create_entry. Use image_base64 only as a last-resort small-image fallback. ' \
                       'Never combine image_url, uploaded_image_key, and image_base64 in the same create_entry call. ' \
                       'Entries that list_entries and search_entries return include image_url when they have a photo: ' \
-                      'a direct https link to the stored image that you can open to see it. ' \
+                      'a direct https link to the stored image that you can open to see it. The link can expire within the hour, so never save it. ' \
                       'Those excerpts also append any Spotify songs saved on the entry, each on its own line as ' \
                       '“🎶 [Artist - Title](https://open.spotify.com/track/…)”. ' \
                       'Dated tags are appended at the end, one per line, as “#Leo (9 years, 2 days)”. ' \

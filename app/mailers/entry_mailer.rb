@@ -31,8 +31,8 @@ class EntryMailer < ActionMailer::Base
     end
     reminder_template(user)
     if @random_entry.present?
-      @random_entry_image_link = @random_entry.image_url_cdn(cloudflare: false)
-      @random_entry_image_url = @random_entry.image_url_cdn
+      @random_entry_image_url = @random_entry.image_url_cdn(expires: :email)
+      @random_entry_image_link = photo_tap_url(@random_entry)
     end
 
     email = mail  from: "Dabble me. <#{user.user_key}@#{ENV['SMTP_DOMAIN']}>",
@@ -59,6 +59,15 @@ class EntryMailer < ActionMailer::Base
   end
 
   private
+
+  # Where a tap on the past entry's photo goes. An email outlives a photo link that expires, so
+  # once links do (PhotoLink), it's the entry's page.
+  def photo_tap_url(entry)
+    photo = entry.image_url_cdn(cloudflare: false)
+    return photo if photo.blank? || !PhotoLink.configured?
+
+    day_entry_url(year: entry.date.year, month: entry.date.month, day: entry.date.day)
+  end
 
   # Settings → Entry templates → Reminder emails: a link that starts a new email to the posting
   # address with the template in it. Only the link, never the headings: a reply's quoted part

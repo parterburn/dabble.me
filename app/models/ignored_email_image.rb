@@ -35,7 +35,7 @@ class IgnoredEmailImage < ActiveRecord::Base
   def value=(value)
     value = value.to_s.strip
     if image?
-      self.image_url = value
+      self.image_url = PhotoLink.unsigned(value)
       sample = ImageFingerprint.from_url(value) if value.present?
       self.fingerprint = sample&.pixels
       self.aspect_ratio = sample&.aspect_ratio
@@ -43,6 +43,11 @@ class IgnoredEmailImage < ActiveRecord::Base
     else
       self.pattern = value
     end
+  end
+
+  # The sample's link for showing: a photo of ours is signed afresh (PhotoLink).
+  def image_link
+    image_url.to_s.start_with?("https://#{Entry::CDN_HOST}/") ? PhotoLink.sign(image_url) : image_url
   end
 
   def image_fingerprint
