@@ -1,10 +1,13 @@
 Hey <%= @user.first_name_or_fallback %>,
 
-The entry you emailed<% if @subject.present? %> with the subject "<%= @subject %>"<% end %> didn't save to your journal.
+The entry you just emailed didn't save to your journal.
 
-<% if @errors.present? %>The reason: <%= @errors %>
+<% if @reason %>The reason: <%= @reason %><% if @date_refused %> We read the date from your email's subject line.<% end %>
 
-<% end %>Your words are still in your email's Sent folder. Please send them again to your posting address, or add the entry on the website:
+<% end %>Copy your entry from your Sent folder and email it to your posting address as a new message. You can find that address in your settings:
+<%= posting_address_url %>
+
+Or add it on the website:
 <%= new_entry_url %>
 
 Please don't reply to this email with your entry. Replies go to our support inbox, not your journal.

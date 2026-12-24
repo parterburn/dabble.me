@@ -127,11 +127,12 @@ class UserMailer < ActionMailer::Base
   end
 
   # Tells the writer the same thing, once per email. It asks them to send the
-  # entry again, not to reply: a reply would bring the entry to support.
-  def entry_failed(user, errors, subject)
+  # entry again, not to reply: a reply would bring the entry to support. Leave
+  # the email's subject out: a stranger could use it to send their own words.
+  def entry_failed(user, errors)
     @user = user
-    @errors = errors
-    @subject = subject
+    @reason = "#{errors.chomp('.')}." if errors.present?
+    @date_refused = errors.to_s.start_with?("Date ")
     email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me entry didn't save")
     email.mailgun_options = { tag: "EntryFailed" }
   end

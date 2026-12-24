@@ -229,6 +229,33 @@ describe EmailProcessor do
           expect(writer_notices.size).to eq(2)
         end
 
+        it "stops after a few a day, and never repeats the subject" do
+          email.subject = "1 Jan 1800 visit spam.example"
+          5.times { |n| fail_email("<#{n}@example.com>") }
+
+          expect(writer_notices.size).to eq(EmailProcessor::ENTRY_FAILED_DAILY_LIMIT)
+          expect(writer_notices.map(&:to_s).join).not_to include("spam.example")
+        end
+
+        # The text is in the journal by then; asking for it again would double it.
+        it "stays silent when the text saved and only its photo was refused" do
+          allow_any_instance_of(Entry).to receive(:date_from_1900)
+          allow_any_instance_of(User).to receive(:is_pro?).and_return(true)
+          email.vendor_specific = { stripped_html: "<p>#{journal}</p><img src='https://example.com/a.png'>" }
+          allow_any_instance_of(EmailProcessor).to receive(:download_inline_image).and_return(Tempfile.new("photo"))
+          allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images) do
+            allow_any_instance_of(Entry).to receive(:save).and_return(false)
+          end
+
+          fail_email("<new@example.com>")
+          expect(user.entries.reload.first.body).to include("7b2e")
+
+          allow_any_instance_of(Entry).to receive(:save).and_call_original
+          fail_email("<existing@example.com>")
+          expect(user.entries.reload.first.body.scan("7b2e").size).to eq(2)
+          expect(writer_notices).to be_empty
+        end
+
         # These raise instead of failing validation, so Mailgun retries quietly.
         [ActiveRecord::ConnectionFailed, Net::ReadTimeout].each do |error|
           it "stays silent on #{error}, which a retry can fix" do
