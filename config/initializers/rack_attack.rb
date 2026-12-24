@@ -148,7 +148,8 @@ class Rack::Attack
   # (SENDS_PER_HOUR) and guesses per code and per day, whatever the IP; these keep one address
   # from mailing many inboxes, or guessing at many.
   EMAIL_CODE_SEND_PATHS = ['/users/sign_in/code', '/users/sign_in/code/resend', '/api/v1/session/code'].freeze
-  EMAIL_CODE_VERIFY_PATHS = ['/users/sign_in/code/verify', '/api/v1/session/code/verify'].freeze
+  EMAIL_CODE_VERIFY_PATHS = ['/users/sign_in/code/verify', '/api/v1/session/code/verify',
+                             '/users/confirmation_code/verify'].freeze
   CONFIRMATION_CODE_PATHS = ['/users/confirmation_code', '/api/v1/confirmation_code'].freeze
 
   throttle('email_codes/send/ip', limit: 10, period: 1.hour) do |req|

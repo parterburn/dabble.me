@@ -54,14 +54,30 @@ module EmailSignIn
   # the new inbox (Account Security asks for one, so only other paths, like an admin edit, do
   # this), before its owner ever proved they read the inbox. Whoever made it may not own the
   # address, so the first code sign-in wipes its credentials
-  # (User#clear_credentials_for_email_claim!) and needs no 2FA code.
+  # (User#clear_credentials_for_email_claim!).
+  #
+  # Never one with 2FA on: its authenticator code is always asked for, and nothing is wiped.
+  # An account has to prove its address before it can turn 2FA on (ProvenEmailForOtp).
+  def unclaimed?(user)
+    unproven?(user) && !user.otp_enabled?
+  end
+
+  # Nobody has shown yet that they read this account's inbox.
   #
   # Never an admin's: admins are made in the Rails console, and their passkeys and 2FA stay
   # (AdminAccounts), so a code sign-in to one still needs its 2FA code and wipes nothing.
-  def unclaimed?(user)
+  def unproven?(user)
     return false if AdminAccounts.protected?(user)
 
     user.email_verified_at.nil? && (user.created_at >= UNCLAIMED_FROM || user.email_changed_at.present?)
+  end
+
+  # A signed-in account proves its address with a "confirm" code (EmailCode.send_confirmation).
+  # False when the code is wrong or used up.
+  def prove_address!(user, code)
+    return false unless EmailCode.confirm(user, code)
+
+    user.update_column(:email_verified_at, Time.current)
   end
 
   # The live code this matches, or nil. Check 2FA (when the account has it) before #complete!.
@@ -87,7 +103,9 @@ module EmailSignIn
       created = true
     end
     user.clear_credentials_for_email_claim! if !created && unclaimed?(user)
-    user.update_column(:email_verified_at, Time.current)
+    # On the web the 2FA code comes after this, so an unproven account with 2FA on isn't marked
+    # proven by the emailed code alone.
+    user.update_column(:email_verified_at, Time.current) unless unproven?(user) && user.otp_enabled?
     Completed.new(user: user, created: created)
   end
 
