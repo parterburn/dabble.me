@@ -156,6 +156,142 @@ describe EmailProcessor do
       expect(UserMailer).not_to have_received(:failed_entry)
     end
 
+    describe "when an entry can't be saved" do
+      let(:journal) { "Private journal line 7b2e that must not be mailed" }
+      let(:email) do
+        FactoryBot.build(
+          :email,
+          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          subject: "Re: How was your day?",
+          body: journal
+        )
+      end
+
+      before { user.entries.destroy_all }
+
+      def expect_notices_without_entry_text
+        expect { EmailProcessor.new(email).process }
+          .to raise_error(RuntimeError, "Failed entry")
+          .and change { ActionMailer::Base.deliveries.size }.by(2)
+
+        notice = ActionMailer::Base.deliveries.last
+        expect(notice.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
+        [notice.html_part, notice.text_part].each do |part|
+          expect(part.body.decoded).to include(user.email, "Entry was refused", "Re: How was your day?")
+        end
+        expect(ActionMailer::Base.deliveries.last(2).map(&:to)).to eq([[user.email], notice.to])
+        expect(ActionMailer::Base.deliveries.last(2).map(&:to_s).join).not_to include("7b2e")
+      end
+
+      it "tells support about a new entry without its text" do
+        allow_any_instance_of(Entry).to receive(:date_from_1900) { |entry| entry.errors.add(:base, "Entry was refused") }
+
+        expect_notices_without_entry_text
+      end
+
+      it "tells support about an addition to a day's entry without its text" do
+        today = Time.now.in_time_zone(user.send_timezone).to_date
+        FactoryBot.create(:entry, user: user, date: today, body: "<p>Earlier 7b2e</p>")
+        allow_any_instance_of(Entry).to receive(:save).and_wrap_original do |original, *args|
+          original.receiver.errors.add(:base, "Entry was refused")
+          false
+        end
+
+        expect_notices_without_entry_text
+      end
+
+      describe "telling the writer" do
+        let(:cache) { ActiveSupport::Cache::MemoryStore.new }
+
+        before do
+          ActionMailer::Base.deliveries.clear
+          allow(Rails).to receive(:cache).and_return(cache)
+          allow_any_instance_of(Entry).to receive(:date_from_1900) { |entry| entry.errors.add(:base, "Entry was refused") }
+        end
+
+        def writer_notices
+          ActionMailer::Base.deliveries.select { |mail| mail.subject == "Your Dabble Me entry didn't save" }
+        end
+
+        def fail_email(message_id)
+          email.headers = { "Message-ID" => message_id }
+          expect { EmailProcessor.new(email).process }.to raise_error(RuntimeError, "Failed entry")
+        end
+
+        it "sends one notice per email, however often Mailgun retries it" do
+          3.times { fail_email("<one@example.com>") }
+          expect(writer_notices.size).to eq(1)
+          expect(writer_notices.first.to).to eq([user.email])
+          expect(writer_notices.first.to_s).to include("Entry was refused")
+          expect(writer_notices.first.to_s).not_to include("7b2e")
+
+          fail_email("<two@example.com>")
+          expect(writer_notices.size).to eq(2)
+        end
+
+        it "stops after a few a day, and never repeats the subject" do
+          email.subject = "1 Jan 1800 visit spam.example"
+          5.times { |n| fail_email("<#{n}@example.com>") }
+
+          expect(writer_notices.size).to eq(EmailProcessor::ENTRY_FAILED_DAILY_LIMIT)
+          expect(writer_notices.map(&:to_s).join).not_to include("spam.example")
+        end
+
+        # The text is in the journal by then; asking for it again would double it.
+        it "stays silent when the text saved and only its photo was refused" do
+          allow_any_instance_of(Entry).to receive(:date_from_1900)
+          allow_any_instance_of(User).to receive(:is_pro?).and_return(true)
+          email.vendor_specific = { stripped_html: "<p>#{journal}</p><img src='https://example.com/a.png'>" }
+          allow_any_instance_of(EmailProcessor).to receive(:download_inline_image).and_return(Tempfile.new("photo"))
+          allow_any_instance_of(EmailProcessor).to receive(:attach_inline_images) do
+            allow_any_instance_of(Entry).to receive(:save).and_return(false)
+          end
+
+          fail_email("<new@example.com>")
+          expect(user.entries.reload.first.body).to include("7b2e")
+
+          allow_any_instance_of(Entry).to receive(:save).and_call_original
+          fail_email("<existing@example.com>")
+          expect(user.entries.reload.first.body.scan("7b2e").size).to eq(2)
+          expect(writer_notices).to be_empty
+        end
+
+        # These raise instead of failing validation, so Mailgun retries quietly.
+        [ActiveRecord::ConnectionFailed, Net::ReadTimeout].each do |error|
+          it "stays silent on #{error}, which a retry can fix" do
+            email.raw_body = journal
+            allow_any_instance_of(Entry).to receive(:date_from_1900)
+            allow_any_instance_of(Entry).to receive(:set_word_count).and_raise(error)
+
+            expect { EmailProcessor.new(email).process }.to raise_error(error)
+            FactoryBot.build(:entry, user: user, date: Time.now.in_time_zone(user.send_timezone).to_date).tap do |entry|
+              allow_any_instance_of(User).to receive(:existing_entry).and_return(entry)
+            end
+            expect { EmailProcessor.new(email).process }.to raise_error(error)
+            expect(ActionMailer::Base.deliveries).to be_empty
+          end
+        end
+
+        it "does not mail an account that bounces or is being deleted" do
+          user.update!(emails_bounced: 1)
+          fail_email("<one@example.com>")
+          user.update_columns(emails_bounced: 0, deleted_at: Time.current)
+          fail_email("<two@example.com>")
+          expect(writer_notices).to be_empty
+        end
+
+        it "still tells support when the writer's notice can't be sent, and tries again on the retry" do
+          allow(UserMailer).to receive(:entry_failed).and_raise(Net::ReadTimeout)
+          fail_email("<one@example.com>")
+          expect(ActionMailer::Base.deliveries.map(&:to)).to eq([["hello@#{ENV['MAIN_DOMAIN']}"]])
+
+          allow(UserMailer).to receive(:entry_failed).and_call_original
+          fail_email("<one@example.com>")
+          expect(writer_notices.size).to eq(1)
+        end
+      end
+    end
+
     it "creates an entry based on the email token" do
       user.entries.destroy_all
       email = FactoryBot.build(

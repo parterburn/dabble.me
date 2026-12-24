@@ -160,12 +160,47 @@ RSpec.describe UserMailer do
   end
 
   describe "#failed_entry" do
-    it "still goes to support and includes the save error and entry text" do
-      email = described_class.failed_entry(user, "Date has already been taken", "2026-11-15", "Today was a good day")
+    it "goes to support with the user, the save error and the email's subject" do
+      email = described_class.failed_entry(user, "Date has already been taken", "Re: It's Sunday, Nov 15. How was your day?")
 
       expect(email.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
       expect(email.subject).to eq("Error saving entry for user #{user.id}")
-      expect(email.body.encoded).to include("Date has already been taken", "Today was a good day")
+      [email.html_part, email.text_part].each do |part|
+        body = CGI.unescapeHTML(part.body.decoded)
+        expect(body).to include(user.email, "Date has already been taken", "Re: It's Sunday, Nov 15. How was your day?")
+      end
+    end
+
+    it "says so when the email had no subject" do
+      email = described_class.failed_entry(user, "Date has already been taken", nil)
+
+      expect(email.text_part.body.decoded).to include("(no subject)")
+    end
+  end
+
+  describe "#entry_failed" do
+    it "tells the writer why and what to do" do
+      email = described_class.entry_failed(user, "Date must be in 1900 or later")
+
+      expect(email.to).to eq([user.email])
+      expect(email.subject).to eq("Your Dabble Me entry didn't save")
+      [email.html_part, email.text_part].each do |part|
+        expect(part.body.decoded).to include("The reason: Date must be in 1900 or later. We read the date", "/settings/posting-address", "/entries/new", "Please don't reply")
+      end
+    end
+
+    it "mentions the subject line only for a refused date" do
+      text = described_class.entry_failed(user, "Image is too big.").text_part.body.decoded
+
+      expect(text).to include("The reason: Image is too big.\n")
+      expect(text).not_to include("subject line")
+    end
+
+    it "reads well without a reason" do
+      text = described_class.entry_failed(user, nil).text_part.body.decoded
+
+      expect(text).to include("The entry you just emailed didn't save to your journal.")
+      expect(text).not_to include("The reason:")
     end
   end
 

@@ -1,17 +1,9 @@
-<p>Hey <%= @user.first_name_or_fallback %>,</p>
+<p>An emailed entry did not save.</p>
+
+<p>
+  User: <%= @user.id %>, <%= @user.email %><br>
+  Error: <%= @errors %><br>
+  Subject: <%= @subject %>
+</p>
 
 <p>Debug: https://app.mailgun.com/app/sending/domains/post.dabble.me/logs?search=<%= @user.email %></p>
-
-<p>
-  Your entry for <%= @date %> sent to Dabble Me did not save because of the following errors:
-</p>
-
-<p>
-  <%= @errors %>
-</p>
-
-<%= "====================================" %>
-
-<p>
-  <%= @body %>
-</p>
