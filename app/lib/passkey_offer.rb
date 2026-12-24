@@ -6,14 +6,14 @@
 # doesn't quiet it for them, and it never shows again on that browser whatever they picked.
 #
 # Not shown after sign-up, to admins (the admin pages have them add one, with their
-# password), or when the sign-in is on its way somewhere that shouldn't be interrupted: connecting an app (OAuth), a gift link, or
-# the passkey pages themselves. Account Security keeps its Add Passkey button for later.
+# password), or when the sign-in is on its way somewhere that shouldn't be interrupted: connecting an app (OAuth), a gift link,
+# paying for a plan picked before signing in, or the passkey pages themselves. Account Security keeps its Add Passkey button for later.
 # The iOS app asks in its own way after a password sign-in (PasskeyPrompt.swift).
 module PasskeyOffer
   COOKIE_PREFIX = 'passkey_offered'
   RETURN_TO = :passkey_offer_return_to
   # Destinations a sign-in heads to without a stop on the way.
-  SKIP_PATHS = %r{\A/(oauth|gift|passkeys|security)(/|\z|\?)}
+  SKIP_PATHS = %r{\A/(oauth|gift|checkout|passkeys|security)(/|\z|\?)}
 
   module_function
 

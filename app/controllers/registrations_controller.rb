@@ -1,6 +1,9 @@
 # Devise Override Controller
 class RegistrationsController < Devise::RegistrationsController
+  CHOSEN_PLANS = %w[yearly monthly lifetime].freeze
+
   layout :choose_layout
+  helper_method :chosen_plan
   before_action :require_user, only: [:security, :delete_account, :update, :edit, :posting_address, :reset_posting_address]
   # No new accounts once a closing is announced. Prepended last, so it runs first.
   prepend_before_action :refuse_when_closing, only: [:new, :create, :gift, :redeem_gift]
@@ -9,6 +12,18 @@ class RegistrationsController < Devise::RegistrationsController
 
   def edit
     cookies.permanent[:viewed_settings] = true
+    super
+  end
+
+  # From a plan's button on the pricing page (?plan=yearly), signing up or in goes on to checkout.
+  # Any other way here forgets a plan picked earlier, so "Start free" never ends at checkout.
+  # The code page's "Change it" and a failed form come back with the email: same sign-up.
+  def new
+    if CHOSEN_PLANS.include?(params[:plan])
+      store_location_for(:user, chosen_plan_path(params[:plan]))
+    elsif chosen_plan && !params.key?(:email)
+      session.delete("user_return_to")
+    end
     super
   end
 
@@ -339,6 +354,11 @@ class RegistrationsController < Devise::RegistrationsController
     end
   end
   helper_method :user
+
+  # The plan waiting for this sign-up (new), or nil.
+  def chosen_plan
+    CHOSEN_PLANS.find { |plan| session["user_return_to"] == chosen_plan_path(plan) }
+  end
 
   def require_user
     return nil if user_signed_in?
