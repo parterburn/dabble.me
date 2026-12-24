@@ -6,6 +6,10 @@
 
 Dabble Me is a private journaling-over-email Rails 8.1 application. Users receive email prompts and reply to create journal entries. See `README.md` for full feature list.
 
+### Threat model
+
+Read `THREAT_MODEL.md` before changing sign-in, journal data, inbound email, photos, exports, connected apps, payments, or admin pages: what is protected, from whom, and the rules a change has to keep. Update its tables when a change adds a way in or a new place journal text goes. This repository is public, so report an unfixed weakness to the maintainer in private, never in a file, commit, branch name, or PR.
+
 ### Tech stack
 
 - Ruby 4.0.10 and Node.js 22.x (managed via asdf), Rails 8.1, PostgreSQL, Redis, Sidekiq, Puma
