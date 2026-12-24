@@ -222,7 +222,7 @@ Rails.application.routes.draw do
   get 'entries/(:group)(/:subgroup)',   to: 'entries#index',  as: 'group_entries'
   get 'today',                          to: 'entries#today', as: 'today'
   # The first page after sign-up asks for an entry (entries/_no_entries).
-  post 'today',                         to: 'first_entries#create', as: 'first_entry'
+  post 'today',                         to: 'today_entries#create', as: 'today_entry'
   get 'rewind/(:year)',                 to: 'entries#review', as: 'rewind'
   get 'review(/:year)',                 to: redirect { |params, _| ["/rewind", params[:year].to_s[/\A\d{4}\z/]].compact.join("/") }
   get 'play',                           to: redirect('/entries/songs')

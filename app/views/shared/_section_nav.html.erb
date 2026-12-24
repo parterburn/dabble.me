@@ -1,0 +1,30 @@
+<%# The pages under Journal or Settings, above the page itself. Admin pages have
+    their own row of tabs (admin/_header), so they skip this. %>
+<% if user_signed_in? && nav_place == :journal && action_name.in?(NavigationHelper::JOURNAL_LIST_ACTIONS) %>
+  <nav class="section-nav section-nav--journal" aria-label="Journal">
+    <ul class="section-nav__list">
+      <% journal_links.each do |label, path, current| %>
+        <li><%= link_to label, path, class: "section-nav__link", "aria-current": ("page" if current) %></li>
+      <% end %>
+    </ul>
+  </nav>
+<% elsif user_signed_in? && controller_path.in?(NavigationHelper::SETTINGS_CONTROLLERS) %>
+  <nav class="section-nav" aria-label="Settings">
+    <ul class="section-nav__list">
+      <% settings_links.each do |label, path, current| %>
+        <li><%= link_to label, path, class: "section-nav__link", "aria-current": ("page" if current) %></li>
+      <% end %>
+      <li><%= link_to "Log out", destroy_user_session_path, method: :delete, class: "section-nav__link" %></li>
+    </ul>
+  </nav>
+  <% if current_user.admin? %>
+    <nav class="section-nav section-nav--admin" aria-labelledby="section-nav-admin">
+      <p class="section-nav__title" id="section-nav-admin">Admin</p>
+      <ul class="section-nav__list">
+        <% admin_links.each do |label, path, _current| %>
+          <li><%= link_to label, path, class: "section-nav__link" %></li>
+        <% end %>
+      </ul>
+    </nav>
+  <% end %>
+<% end %>

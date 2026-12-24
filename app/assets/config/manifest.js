@@ -21,7 +21,6 @@
 //= link oauth/notion.png
 //= link oauth/openai.png
 
-//= link logos/me-avatar.png
 //= link logos/app-store-badge.svg
 
 // The iOS app's screenshots, for /journal-app.

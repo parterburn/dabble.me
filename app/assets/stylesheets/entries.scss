@@ -32,7 +32,7 @@
   .active {
     font-weight: bold;
     display: block;
-    color: $red !important;
+    color: $ink !important;
   }
   @media (max-width: 991px) {
     display: none;
@@ -162,14 +162,14 @@ a.s-delete {
   -moz-osx-font-smoothing: grayscale !important;
   -moz-font-feature-settings: "liga" !important;
   color: $olive-950 !important;
-  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-family: $font-reading !important;
   font-size: 18.5px !important;
   font-style: normal !important;
   font-weight: 400;
   letter-spacing: 0 !important;
   line-height: 1.6 !important;
   * {
-    font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+    font-family: $font-reading !important;
     font-size: 18.5px !important;
     font-style: normal !important;
     font-weight: inherit;
@@ -211,9 +211,9 @@ a.s-delete {
   margin-top:20px;
   padding-bottom: 5px;
   > h2 {
-    color: $red;
-    font-size: 25px;
-    font-weight: 400;
+    color: $olive;
+    font-size: 22px;
+    font-weight: 600;
     border: none;
     padding: 0px;
     text-align: center;
@@ -221,9 +221,9 @@ a.s-delete {
     margin-left:20px;
     margin-right:20px;
     a {
-      color: $red;
+      color: $olive;
       &:hover {
-        color: darken($red, 5);
+        color: darken($olive, 10);
         text-decoration: none;
       }
     }
@@ -231,11 +231,11 @@ a.s-delete {
   > h3 {
     margin-top: 20px;
     margin-bottom: 0px;
-    font-size: 20px;
-    font-weight: 400;
+    font-size: 16px;
+    font-weight: 500;
     padding: 0px;
-    background: url(image_path("bg_h3.gif")) repeat-x 0 11px;
-    color: #999;
+    background: url(image_path("bg_h3.gif")) repeat-x 0 50%;
+    color: $mid-gray;
     text-align: center;
     span {
       padding: 0 15px;
@@ -260,9 +260,6 @@ a.s-delete {
           margin-right: 0px;
         }
       }
-    }
-    > h3 {
-      color: #999;
     }
   }
 }
@@ -542,7 +539,7 @@ mark {
 }
 
 // Entries list and search results: an entry's header (date, day, actions)
-// sticks under the navbar while that entry scrolls past, then the next
+// sticks under the top bar while that entry scrolls past, then the next
 // entry's header takes over.
 //
 // The card rounds the header, not the header itself: at the top of the card its
@@ -558,29 +555,22 @@ mark {
 
 .entry--sticky-header .s-entry-header {
   position: sticky;
-  top: 51px; // height of the fixed navbar
-  transition: top 0.2s ease-out; // same slide as the navbar
+  top: $header-height;
   z-index: 2;
   // flow-root keeps .s-entry-date's top margin inside the header, so a stuck
-  // header keeps its spacing below the navbar instead of butting against it.
+  // header keeps its spacing below the bar instead of butting against it.
   display: flow-root;
   background-color: #fff;
 
   @media screen and (max-width: 767px) {
-    top: 0; // the navbar scrolls away on phones
+    top: 0; // the top bar scrolls away on phones
   }
 }
 
-// On desktop the navbar slides out of view while scrolling down (init.js
-// adds .nav-up), so the header moves up to the top edge with it.
-.navbar-fixed-top.nav-up ~ #main-container .entry--sticky-header .s-entry-header {
-  top: 0;
-}
-
 @media screen and (max-width: 767px) {
-  // The navbar stays fixed in the Home Screen web app.
+  // The top bar stays put in the Home Screen web app.
   .web-app .entry--sticky-header .s-entry-header {
-    top: 51px;
+    top: $header-height-phone;
   }
 }
 
@@ -903,7 +893,7 @@ $photo-picker-height: 72px;
   }
   // Same type as entry bodies (.s-scrollable).
   .s-reflection-body {
-    font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+    font-family: $font-reading;
     font-size: 18.5px;
     line-height: 1.6;
     // The global p { font-size: 15px; color: #444 } would otherwise shrink
@@ -919,7 +909,7 @@ $photo-picker-height: 72px;
     // What the feature does, before "Generate Reflection". Interface text,
     // not the reflection itself, so it drops the entry type.
     .s-reflection-intro {
-      font-family: "Raleway", sans-serif; // the body font
+      font-family: $font-sans;
       p {
         font-size: 15px;
         line-height: 1.5;

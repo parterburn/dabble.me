@@ -108,7 +108,7 @@ Start free. Upgrade when it feels right.
 | Email prompts | Every other Sunday | Any days and time you choose |
 | Write by replying to the email | ✓ | ✓ |
 | Write in the iPhone &amp; iPad app | ✓ text entries | ✓ with photos, links and editing |
-| Write and edit on the website | | ✓ |
+| Write on the website | ✓ today, in plain text | ✓ any day, with photos, formatting and editing |
 | Read your journal online | ✓ | ✓ |
 | A past entry in your email | ✓ | ✓ |
 | Export everything (TXT or JSON) | ✓ | ✓ |
@@ -199,7 +199,7 @@ rake
 
 ### Administration portal
 
-The Admin emails are accounts that have access to the Admin Dropdown in the navbar (lock icon) that give you details into the number of entries and users in the system.
+The Admin emails are accounts that see an Admin group at the top of the Settings page, whose pages give you details into the number of entries and users in the system.
 
 ### Inspirations and importers
 

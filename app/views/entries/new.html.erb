@@ -1,16 +1,9 @@
 <% title "New Entry — Dabble me." %>
 
 <div class="row">
-  <% if current_user.is_free? %>
-    <% add_class = 'blur' %>
-    <%= render "shared/pro_card", column: "col-md-8 col-md-offset-2",
-          title: "Write on the web",
-          body: safe_join(["PRO opens this page: any day, with formatting and up to #{CollageGenerator::MAX_IMAGES} photos. On Free, reply to your prompt emails or use the ",
-                           link_to("iPhone app", ApplicationHelper::IOS_APP_STORE_URL, target: "_blank", rel: "noopener noreferrer"), "."]) %>
-  <% end %>
   <br>
   <div id="entry-<%= @entry&.id %>" class="col-md-8 col-md-offset-2 well s-new-edit-entry">
-    <div class="<%= add_class %>"<%= " inert" if add_class %>>
+    <div>
       <%= form_for :entry, url: entries_path, html: { toolname: "write_journal_entry", tooldescription: "Draft a new private journal entry on the signed-in user's Dabble Me write page. Fill the date and body, then leave the form for the user to review and submit." } do |f| %>
         <div class="s-entry-date s-new-entry">
           <div class="center s-inspiration">

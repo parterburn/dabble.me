@@ -52,7 +52,7 @@
     color: #fff !important;
     cursor: pointer !important;
     display: block !important;
-    font-family: "Raleway", sans-serif !important;
+    font-family: $font-sans !important;
     font-size: 14px !important;
     font-weight: 700 !important;
     letter-spacing: 0.04em;
@@ -85,7 +85,7 @@
     color: $olive-900 !important;
     cursor: pointer !important;
     display: block !important;
-    font-family: "Raleway", sans-serif !important;
+    font-family: $font-sans !important;
     font-size: 14px !important;
     font-weight: 600 !important;
     line-height: 1.25 !important;
@@ -106,7 +106,7 @@
 }
 
 .oauth-consent {
-  font-family: "Raleway", sans-serif;
+  font-family: $font-sans;
 
   &__column {
     float: none;

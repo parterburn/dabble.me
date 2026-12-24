@@ -14,11 +14,30 @@ $olive-900: #1D1D16;
 $olive-950: #0C0C09;
 $cream-400: #e0dcd2;
 
-$cream: #F4F4F1;
+// The iOS app's colors (ios/DabbleMe). $ink is for text, $line for hairlines
+// and $olive-tint for whatever is selected.
+$cream: #F9F7F3;
+$cream-dark: #EFEDE6;
+$ink: $olive-950;
+$line: #E6E3DB;
+$card-border: #D9D6CC;
+$field-border: #8B8B7E;
+$olive-tint: #ECEEE9;
 $red: $red-900;
 $olive: #5C6654;
 $light-gray: #cccccc;
-$mid-gray: #777777;
+$mid-gray: #64645A;
+
+// Fonts. layouts/application loads the Instrument ones. $font-reading is for
+// entries: New York on Apple devices, like the iOS app, and Georgia elsewhere.
+$font-sans: "Instrument Sans", system-ui, sans-serif;
+$font-display: "Instrument Serif", Georgia, serif;
+$font-reading: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+
+// Space the navigation takes up (navbar.scss). Entry headers stick under it.
+$header-height: 64px;
+$header-height-phone: 52px;
+$tab-bar-height: 60px;
 
 $brand-warning: $olive-500;
 $brand-danger: $red;

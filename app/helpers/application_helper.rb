@@ -238,7 +238,7 @@ module ApplicationHelper
       },
       {
         q: "How do I write entries?",
-        a: "However feels easiest that day. Open the <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>iPhone &amp; iPad app</a> (or tap a Lock Screen widget), or reply to a prompt email from any device. With PRO, you can also write on the web, or talk out an entry through <a href='#{routes.mcp_server_docs_path}' class='#{link}'>Claude or ChatGPT</a>."
+        a: "However feels easiest that day. Open the <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>iPhone &amp; iPad app</a> (or tap a Lock Screen widget), reply to a prompt email from any device, or write today's entry on the web. With PRO, you can also write any day on the web with photos and formatting, or talk out an entry through <a href='#{routes.mcp_server_docs_path}' class='#{link}'>Claude or ChatGPT</a>."
       },
       {
         q: "Is this really free?",
@@ -372,7 +372,7 @@ module ApplicationHelper
           },
           {
             q: "How do I export my entries?",
-            a: "Visit <a href='#{routes.export_entries_path}' class='#{link}'>Export Entries</a>, under your account menu. Export everything or one year as a ZIP: a full backup of your entries and photos that you can browse offline. Or export a single Markdown file, easy to bring into other apps and AI assistants. Exporting is free on every plan."
+            a: "Visit <a href='#{routes.export_entries_path}' class='#{link}'>Export</a>, under Settings. Export everything or one year as a ZIP: a full backup of your entries and photos that you can browse offline. Or export a single Markdown file, easy to bring into other apps and AI assistants. Exporting is free on every plan."
           },
           {
             q: "What happens to my data if I cancel PRO?",
@@ -398,7 +398,7 @@ module ApplicationHelper
           },
           {
             q: "How do I write or edit entries on the web?",
-            a: "<a href='#{routes.subscribe_path}' class='#{link}'>PRO members</a> can write an entry for any date by clicking \"WRITE\" at the top of the page when signed in, with rich text and clickable links. To edit an entry, click the pencil icon at its top right; the delete button (trash icon) is on the edit page. In the iPhone app, touch and hold an entry to edit its words, photos, or date."
+            a: "<a href='#{routes.subscribe_path}' class='#{link}'>PRO members</a> can write an entry for any date, with photos, rich text and clickable links. Free accounts can write today's entry, as plain text. To edit an entry, click the pencil icon at its top right; the delete button (trash icon) is on the edit page. In the iPhone app, touch and hold an entry to edit its words, photos, or date."
           },
           {
             q: "How do On This Day, Year in Review and #hashtag dates work?",

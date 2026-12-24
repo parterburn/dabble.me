@@ -1,4 +1,4 @@
-// Printing: black text on white, no navbar. Bootstrap also printed every
+// Printing: black text on white, no navigation. Bootstrap also printed every
 // link's URL after it; journal entries read better without that.
 @media print {
   *,
@@ -38,7 +38,8 @@
   h3 {
     page-break-after: avoid;
   }
-  .navbar {
+  .site-header,
+  .section-nav {
     display: none;
   }
   .label {

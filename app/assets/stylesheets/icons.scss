@@ -25,7 +25,7 @@ $slab-icons-url: "/icons/slab";
 }
 
 // Every icon on the CDN that the app uses.
-@each $name in arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, calendar, check, clipboard, close, cloud, compress, copy, edit, gear, heart, image, images, lightbulb, lock, music, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
+@each $name in arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, book, book-full, calendar, calendar-full, check, clipboard, close, cloud, compress, copy, edit, gear, gear-full, heart, image, images, lightbulb, lock, music, plus, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
   .slab-icon--#{$name} {
     @include slab-mask($name);
   }
@@ -43,12 +43,6 @@ $slab-icons-url: "/icons/slab";
   .slab-icon--spin {
     animation-duration: 3s;
   }
-}
-
-// Icons in navbar dropdown items (account menu).
-.navbar .dropdown-menu > li > a .slab-icon {
-  margin-right: 8px;
-  opacity: 0.7;
 }
 
 // Close buttons on dialogs (Summernote's link dialog, the reflection dialog).

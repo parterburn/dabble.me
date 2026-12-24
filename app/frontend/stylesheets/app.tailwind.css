@@ -38,6 +38,7 @@
 @source "../../views/devise/registrations/posting_address.html.erb";
 @source "../../views/devise/registrations/email_change.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
+@source "../../views/entries/new_today.html.erb";
 @source "../../views/entry_templates/*.html.erb";
 @source "../../views/devise/otp_credentials/*.html.erb";
 @source "../../views/devise/otp_tokens/*.html.erb";
@@ -84,15 +85,21 @@
   --color-cream-900: #69645c;
   --color-cream-950: #37342f;
 
+  /* The iOS app's olive, for buttons and whatever is selected ($olive in _vars.scss). */
+  --color-brand: #5c6654;
+  --color-brand-dark: #48503f;
+
   /* Light-mode values of the marketing site's semantic colors. */
   --color-primary: var(--color-olive-950);
-  --color-accent: var(--color-olive-600);
+  --color-accent: var(--color-brand);
   --color-surface: #ffffff;
   --color-surface-elevated: var(--color-cream-200);
   --color-page: var(--color-olive-100);
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
+  /* What entries are read and written in ($font-reading in _vars.scss). */
+  --font-reading: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 /* Marketing names whose text and border colors differ (text-subtle is olive,
@@ -132,16 +139,20 @@
   @apply mt-1.5 text-sm text-muted;
 }
 @utility checkbox {
-  @apply size-4 shrink-0 cursor-pointer rounded accent-olive-900;
+  @apply size-4 shrink-0 cursor-pointer rounded accent-brand;
 }
 @utility button {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium no-underline transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold no-underline transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility button-primary {
-  @apply button bg-olive-900 text-white hover:bg-olive-800 hover:text-white;
+  @apply button bg-brand text-white hover:bg-brand-dark hover:text-white;
 }
 @utility button-secondary {
   @apply button border border-subtle bg-surface text-primary hover:bg-surface-elevated hover:text-primary;
+}
+/* No outline or fill, for tools beside a page's main button. */
+@utility button-quiet {
+  @apply button min-h-11 bg-transparent px-3 text-accent hover:bg-surface-elevated hover:text-primary;
 }
 /* A square-ish secondary button holding just an icon. */
 @utility button-icon {
@@ -233,6 +244,12 @@
     background-size: 1rem 1rem !important;
   }
 }
+/* What the hidden attribute hides stays hidden, whatever `flex` or `grid` it has. */
+@layer utilities {
+  .tw [hidden] {
+    display: none !important;
+  }
+}
 .tw :where(ul, ol) {
   padding: 0;
   list-style: none;
@@ -271,7 +288,7 @@
 .tw input:where([type="checkbox"], [type="radio"]) {
   margin: 0;
 }
-.tw :where(button) {
+.tw :where(button, input[type="submit"]) {
   padding: 0;
   font: inherit;
   color: inherit;

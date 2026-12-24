@@ -117,13 +117,6 @@ RSpec.describe 'Exports', type: :request do
       expect(response.body).not_to include('Entries from 2019')
     end
 
-    it 'is linked from the account menu, with Import above it' do
-      get export_entries_path
-      labels = Nokogiri::HTML(response.body).css('.navbar .dropdown.hidden-xs .dropdown-menu a').map { |link| link.text.strip }
-
-      expect(labels).to eq(['Settings', 'Account Security', 'Import Entries', 'Export Entries', 'Logout'])
-    end
-
     it 'needs a sign-in' do
       sign_out user
       get export_entries_path

@@ -54,7 +54,8 @@ class EntriesController < ApplicationController
       @entries = @entries.page(params[:page]).per(index_per_page)
     end
 
-    if @entries.empty? && params[:format] != "json"
+    # Photos is always in the navigation, so with none yet it says so on its own page.
+    if @entries.empty? && params[:format] != "json" && !(photo_grid && params[:page].blank?)
       flash[:alert] = "No entries found." if params[:group].present? || params[:subgroup].present?
       redirect_to today_path and return
     end
@@ -137,6 +138,8 @@ class EntriesController < ApplicationController
   end
 
   def new
+    return new_today if current_user.is_free?
+
     @entry = Entry.new(date: morning_entry_date)
   end
 
@@ -157,8 +160,9 @@ class EntriesController < ApplicationController
 
   def create
     if current_user.is_free?
-      flash[:alert] = "<a href='#{subscribe_path}' class='alert-link'>Subscribe to PRO</a> to write new entries.".html_safe
-      redirect_to root_path and return
+      # Their Write page saves through TodayEntriesController, so this came from PRO's.
+      flash[:alert] = "<a href='#{subscribe_path}' class='alert-link'>Subscribe to PRO</a> to write with photos and formatting, or on other days.".html_safe
+      redirect_to new_entry_path and return
     end
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
@@ -361,6 +365,14 @@ class EntriesController < ApplicationController
   end
 
   private
+
+  # Write on a Free account: today's entry, as plain text.
+  def new_today
+    @today_written = current_user.existing_entry(@user_today.to_s).present?
+    @prompts = Inspiration.without_imports_or_email_or_tips.order(Arel.sql("RANDOM()")).limit(5)
+    @templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
+    render "new_today"
+  end
 
   # Up to 10 AM (the journal's time zone), a new entry is likely about the day before: it's
   # dated yesterday when yesterday has no entry yet. A day asked for by name (?day=) is used

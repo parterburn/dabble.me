@@ -3,8 +3,9 @@
 require "rails_helper"
 
 # Bootstrap's JavaScript was replaced by app/assets/javascripts/ui.js and
-# Summernote's lite build. These cover the pieces people click on.
-RSpec.describe "Navbar menus, tooltips and the entry editor", type: :feature, js: true do
+# Summernote's lite build. These cover the pieces people click on, and the
+# navigation at both sizes.
+RSpec.describe "Navigation, tooltips and the entry editor", type: :feature, js: true do
   include_context "has all objects"
 
   before { sign_in paid_user }
@@ -16,41 +17,48 @@ RSpec.describe "Navbar menus, tooltips and the entry editor", type: :feature, js
     page.current_window.resize_to(1400, 1400)
   end
 
-  # A click on the page that isn't on the menu (the test can't click "nothing").
-  def click_outside
-    page.execute_script("document.getElementById('main-container').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+  def visible_tabs
+    all(".site-nav a").map { |link| link.text.strip }
   end
 
-  it "opens the account menu on click and closes it on an outside click" do
+  it "lists the five places across the top on computers, with Write as a button" do
     visit entries_path
 
-    find(".s-avatar-toggle").click
-    expect(page).to have_css("li.dropdown.open > .s-avatar-toggle[aria-expanded='true']")
-
-    click_outside
-    expect(page).to have_no_css("li.dropdown.open")
-    expect(page).to have_css(".s-avatar-toggle[aria-expanded='false']")
+    expect(visible_tabs).to eq(%w[Today Journal Search Settings Write])
+    expect(page.evaluate_script("document.querySelector('.site-nav').getBoundingClientRect().bottom")).to be < 100
   end
 
-  it "closes the account menu on Escape" do
-    visit entries_path
-
-    find(".s-avatar-toggle").click
-    expect(page).to have_css("li.dropdown.open")
-
-    find(".s-avatar-toggle").send_keys(:escape)
-    expect(page).to have_no_css("li.dropdown.open")
-  end
-
-  it "opens the phone menu from the hamburger button" do
+  it "puts them in tabs along the bottom on phones, with Write in the middle" do
     on_phone do
       visit entries_path
-      expect(page).to have_no_link("Account Security")
 
-      find(".navbar-toggle").click
+      expect(visible_tabs).to eq(%w[Today Journal Write Search Settings])
+      gap = page.evaluate_script("window.innerHeight - document.querySelector('.site-nav').getBoundingClientRect().bottom")
+      expect(gap).to eq(0)
+    end
+  end
 
-      expect(page).to have_css(".navbar-collapse.in")
-      expect(page).to have_link("Account Security")
+  it "reaches the pages under Settings, and logs out, from the tabs on a phone" do
+    on_phone do
+      visit today_path
+      within(".site-nav") { click_link "Settings" }
+      click_link "Security"
+      expect(page).to have_current_path(security_path)
+
+      click_link "Log out"
+      expect(page).to have_no_css(".site-nav")
+    end
+  end
+
+  it "keeps Save Settings above the tabs on a phone" do
+    on_phone do
+      visit edit_user_registration_path
+
+      covered = page.evaluate_script(<<~JS)
+        document.querySelector("[type=submit][value='Save Settings']").getBoundingClientRect().bottom >
+          document.querySelector(".site-nav").getBoundingClientRect().top
+      JS
+      expect(covered).to be(false)
     end
   end
 
@@ -68,7 +76,7 @@ RSpec.describe "Navbar menus, tooltips and the entry editor", type: :feature, js
     expect(tooltip_id).to be_present
     expect(tip_target["aria-describedby"]).to eq(tooltip_id)
 
-    find(".navbar-brand").hover
+    find(".site-header__wordmark").hover
     expect(page).to have_no_css(".tooltip")
     expect(tip_target["aria-describedby"]).to be_nil
   end
