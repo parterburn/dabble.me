@@ -321,6 +321,47 @@ RSpec.describe EntriesController, type: :controller do
     end
   end
 
+  describe "update with a date that already has an entry" do
+    let(:other) { create(:entry, user: paid_user, date: Time.utc(2026, 8, 3), body: "Other day") }
+    let(:moved_photo) { "https://cdn.example.com/moved.jpg" }
+
+    before do
+      sign_in paid_user
+      paid_entry.update_columns(image: "moved.jpg")
+      allow_any_instance_of(Entry).to receive(:image_url_cdn) { |entry, **| moved_photo if entry.id == paid_entry.id }
+      allow(ImageCollageJob).to receive(:perform_later)
+    end
+
+    def move(**changes)
+      patch :update, params: { id: paid_entry.id, entry: { entry: "Moved words", date: other.date, **changes } }
+    end
+
+    it "takes the entry's photo along" do
+      move
+
+      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(other.reload.body).to include("Other day", "Moved words")
+      expect(other).to be_uploading_image
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo])
+    end
+
+    it "adds a newly picked photo to it" do
+      photo = Rack::Test::UploadedFile.new(StringIO.new(jpeg_bytes(photo_like(1))), "image/jpeg", original_filename: "new.jpg")
+      allow(UploadToS3).to receive(:new).and_return(instance_double(UploadToS3, call: double(public_url: "https://cdn.example.com/new.jpg")))
+
+      move(image: [photo])
+
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [moved_photo, "https://cdn.example.com/new.jpg"])
+    end
+
+    it "leaves the photo behind when it's being removed" do
+      move(remove_image: "1")
+
+      expect(ImageCollageJob).not_to have_received(:perform_later)
+      expect(other.reload).not_to be_uploading_image
+    end
+  end
+
   describe 'update with a blank body' do
     let(:blank_params) do
       { id: paid_entry.id, entry: { entry: '', date: paid_entry.date.strftime('%B %-d, %Y') } }

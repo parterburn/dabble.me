@@ -229,11 +229,15 @@ class EntriesController < ApplicationController
       # existing entry exists, so add to it
       @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
       @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
+      # This entry's own photo goes along, unless it's being removed.
+      moved_photo = @entry.image_url_cdn(cloudflare: false) if @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+      collage_urls = [moved_photo].compact
+      @existing_entry.uploading_image = true if moved_photo
       if params[:entry][:image].present?
         @existing_entry.uploading_image = true
-        if @existing_entry.image_url_cdn.present? || params[:entry][:image].count > 1
-          image_urls = collage_from_attachments(Array(params[:entry][:image]))
-          ImageCollageJob.perform_later(@existing_entry.id, urls: image_urls)
+        if moved_photo || @existing_entry.image_url_cdn.present? || params[:entry][:image].count > 1
+          collage_urls += collage_from_attachments(Array(params[:entry][:image]))
+          @existing_entry.uploading_image = collage_urls.any?
         else
           best_attachment = params[:entry][:image].first
           if acceptable_browser_image?(best_attachment)
@@ -244,7 +248,9 @@ class EntriesController < ApplicationController
         end
       end
       if @existing_entry.save
+        # Not destroy: the photo's file stays for the collage job to fetch.
         @entry.delete
+        ImageCollageJob.perform_later(@existing_entry.id, urls: collage_urls) if collage_urls.any?
         flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime('%B %-d')}."
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day) and return
       else
