@@ -54,7 +54,6 @@ Rails.application.routes.draw do
       # to sign in, or to make the account (EmailSignIn).
       post 'session/code', to: 'email_codes#create'
       post 'session/code/verify', to: 'email_codes#verify'
-      resource :registration, only: :create
       # A code to the signed-in account's address, for an account with no password to confirm
       # Delete Account or adding a passkey.
       resource :confirmation_code, only: :create

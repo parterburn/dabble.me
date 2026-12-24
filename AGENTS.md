@@ -126,7 +126,7 @@ Log in and Sign up ask only for an email (web: `EmailCodesController`; app: `Api
 - A new account starts on its owner's time zone (`SignUpTimeZone`): the code page sends the browser's, and an account made in the app takes the phone's from its first signed-in call (`X-Time-Zone`), since the app's sign-up requests don't send it. Any new way to make an account should set it too.
 - `EmailCode` holds keyed digests only, never the code or the address. Codes last 10 minutes and work once; the three newest stay live so a resend doesn't break the one before. Limits: 5 wrong guesses per code, 20 per address per day, 5 sends per address per hour, one per 30 seconds, plus Rack::Attack per IP. `EmailCodeCleanupWorker` deletes rows after two days.
 - An account made this way has no password (`User#has_password?`). Wherever the password is asked for (Account Security, the delete page, adding a passkey, the app's Delete Account and Add a Passkey) it gets "Email me a code" instead: an `EmailCode` with purpose `confirm`, tied to the account. On the web delete-account page (`/settings/delete-account`), accounts *with* a password can also confirm deletion with a passkey or an emailed `confirm` code. Setting a password later works as usual, and so does Forgot password.
-- Accounts with a password keep it. Nothing forces anyone off passwords.
+- The emailed code is the only way to make an account, on the web and in the app: there is no sign-up by password. Accounts with a password keep it. Nothing forces anyone off passwords.
 
 ### Where sign-ups come from
 

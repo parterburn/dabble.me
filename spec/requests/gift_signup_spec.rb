@@ -4,8 +4,6 @@ require 'rails_helper'
 RSpec.describe 'Gift links', type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:password) { 'a long password' }
-
   around do |example|
     previous = ENV['GIFT_CODES']
     ENV['GIFT_CODES'] = 'Family2026, friends:2, Forever:lifetime, crew:lifetime:1, pals:3months:300'
@@ -15,9 +13,7 @@ RSpec.describe 'Gift links', type: :request do
   end
 
   def sign_up(email, gift_code: nil)
-    params = { user: { email: email, password: password, password_confirmation: password } }
-    params[:gift_code] = gift_code if gift_code
-    post user_registration_path, params: params
+    sign_up_with_code(email, gift_code: gift_code)
   end
 
   describe 'the gift page' do
@@ -102,7 +98,7 @@ RSpec.describe 'Gift links', type: :request do
       user = User.find_by(email: 'late@example.com')
       expect(user).to be_trial_pro
       expect(user.gift_redemption).to be_nil
-      expect(flash[:alert]).to include('no longer valid, but you have PRO free until')
+      expect(flash[:notice]).to include('You have PRO free until')
     end
 
     it 'stops a capped code once it has been used up' do
@@ -129,14 +125,15 @@ RSpec.describe 'Gift links', type: :request do
       expect(GiftRedemption.where(code: 'friends').count).to eq(2)
     end
 
-    it 'keeps the gift page when the form has an error' do
-      post user_registration_path, params: {
-        gift_code: 'family2026',
-        user: { email: 'mismatch@example.com', password: password, password_confirmation: 'something else' }
-      }
+    it 'sends the old password form back to the gift page, making no account' do
+      expect do
+        post user_registration_path, params: {
+          gift_code: 'family2026',
+          user: { email: 'old-form@example.com', password: 'a long password', password_confirmation: 'a long password' }
+        }
+      end.not_to change(User, :count)
 
-      expect(User.find_by(email: 'mismatch@example.com')).to be_nil
-      expect(response.body).to include("You've been given a year of PRO</h1>")
+      expect(response).to redirect_to(gift_path('family2026'))
     end
   end
 

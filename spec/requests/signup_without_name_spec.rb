@@ -2,8 +2,6 @@ require 'rails_helper'
 
 # Sign-up asks for no name: the email is the account. A first name is optional, in Settings.
 RSpec.describe 'Signing up without a name', type: :request do
-  let(:password) { 'a long password' }
-
   it 'shows no name fields on the sign-up form' do
     get new_user_registration_path
 
@@ -13,13 +11,8 @@ RSpec.describe 'Signing up without a name', type: :request do
     expect(response.body).to include('user[email]')
   end
 
-  it 'creates the account without storing a name, even if one is posted' do
-    expect do
-      post user_registration_path, params: {
-        user: { email: 'nameless@example.com', password: password, password_confirmation: password,
-                first_name: 'Ada', last_name: 'Lovelace' }
-      }
-    end.to change(User, :count).by(1)
+  it 'creates the account without a name' do
+    expect { sign_up_with_code('nameless@example.com') }.to change(User, :count).by(1)
 
     user = User.find_by(email: 'nameless@example.com')
     expect(user.first_name).to be_nil

@@ -51,7 +51,8 @@ module Api
 
       private
 
-      # The app says which platform it is (Api::V1::RegistrationsController does the same).
+      # `platform` is which app is signing up (User::APP_SIGNUP_PLATFORMS). The iOS app doesn't
+      # send it, so anything else counts as "ios_app"; an Android app would send "android_app".
       def app_signup_platform
         platform = params[:platform].to_s
         User::APP_SIGNUP_PLATFORMS.include?(platform) ? platform : 'ios_app'

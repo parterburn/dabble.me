@@ -35,7 +35,7 @@ RSpec.describe "iOS app: adding a passkey (/api/v1/passkeys)", type: :request do
     end
 
     it "carries one after sign-up" do
-      post "/api/v1/registration", params: { email: "new@example.com", password: "a-good-password" }, as: :json
+      app_sign_up_with_code("new@example.com")
       expect(json["passkey_setup_token"]).to be_present
     end
 
