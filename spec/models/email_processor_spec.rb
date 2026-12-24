@@ -169,23 +169,24 @@ describe EmailProcessor do
 
       before { user.entries.destroy_all }
 
-      def expect_notice_without_entry_text
+      def expect_notices_without_entry_text
         expect { EmailProcessor.new(email).process }
           .to raise_error(RuntimeError, "Failed entry")
-          .and change { ActionMailer::Base.deliveries.size }.by(1)
+          .and change { ActionMailer::Base.deliveries.size }.by(2)
 
         notice = ActionMailer::Base.deliveries.last
         expect(notice.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
         [notice.html_part, notice.text_part].each do |part|
           expect(part.body.decoded).to include(user.email, "Entry was refused", "Re: How was your day?")
         end
-        expect(notice.to_s).not_to include("7b2e")
+        expect(ActionMailer::Base.deliveries.last(2).map(&:to)).to eq([[user.email], notice.to])
+        expect(ActionMailer::Base.deliveries.last(2).map(&:to_s).join).not_to include("7b2e")
       end
 
       it "tells support about a new entry without its text" do
         allow_any_instance_of(Entry).to receive(:date_from_1900) { |entry| entry.errors.add(:base, "Entry was refused") }
 
-        expect_notice_without_entry_text
+        expect_notices_without_entry_text
       end
 
       it "tells support about an addition to a day's entry without its text" do
@@ -196,7 +197,55 @@ describe EmailProcessor do
           false
         end
 
-        expect_notice_without_entry_text
+        expect_notices_without_entry_text
+      end
+
+      describe "telling the writer" do
+        let(:cache) { ActiveSupport::Cache::MemoryStore.new }
+
+        before do
+          ActionMailer::Base.deliveries.clear
+          allow(Rails).to receive(:cache).and_return(cache)
+          allow_any_instance_of(Entry).to receive(:date_from_1900) { |entry| entry.errors.add(:base, "Entry was refused") }
+        end
+
+        def writer_notices
+          ActionMailer::Base.deliveries.select { |mail| mail.subject == "Your Dabble Me entry didn't save" }
+        end
+
+        def fail_email(message_id)
+          email.headers = { "Message-ID" => message_id }
+          expect { EmailProcessor.new(email).process }.to raise_error(RuntimeError, "Failed entry")
+        end
+
+        it "sends one notice per email, however often Mailgun retries it" do
+          3.times { fail_email("<one@example.com>") }
+          expect(writer_notices.size).to eq(1)
+          expect(writer_notices.first.to).to eq([user.email])
+          expect(writer_notices.first.to_s).to include("Entry was refused")
+          expect(writer_notices.first.to_s).not_to include("7b2e")
+
+          fail_email("<two@example.com>")
+          expect(writer_notices.size).to eq(2)
+        end
+
+        it "does not mail an account that bounces or is being deleted" do
+          user.update!(emails_bounced: 1)
+          fail_email("<one@example.com>")
+          user.update_columns(emails_bounced: 0, deleted_at: Time.current)
+          fail_email("<two@example.com>")
+          expect(writer_notices).to be_empty
+        end
+
+        it "still tells support when the writer's notice can't be sent, and tries again on the retry" do
+          allow(UserMailer).to receive(:entry_failed).and_raise(Net::ReadTimeout)
+          fail_email("<one@example.com>")
+          expect(ActionMailer::Base.deliveries.map(&:to)).to eq([["hello@#{ENV['MAIN_DOMAIN']}"]])
+
+          allow(UserMailer).to receive(:entry_failed).and_call_original
+          fail_email("<one@example.com>")
+          expect(writer_notices.size).to eq(1)
+        end
       end
     end
 

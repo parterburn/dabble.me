@@ -152,6 +152,7 @@ class EmailProcessor
 
         unless existing_entry.save
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save existing entry", subject: @subject, entry_id: existing_entry&.id, errors: existing_entry&.errors&.full_messages })
+          tell_writer_entry_failed(existing_entry.errors.full_messages.to_sentence)
           UserMailer.failed_entry(@user, existing_entry.errors.full_messages.to_sentence, @subject).deliver_now # not queued: job arguments would hold the subject in Redis
           raise "Failed entry" # for mailgun to retry
         end
@@ -201,6 +202,7 @@ class EmailProcessor
             record_errors = @error.respond_to?(:record) ? @error.record.errors.full_messages.to_sentence : @error.message
           end
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save new entry (failed_entry email sent to hello@dabble.me)", errors: entry&.errors&.full_messages, rescue_error: @error, date: date })
+          tell_writer_entry_failed(record_errors)
           UserMailer.failed_entry(@user, record_errors, @subject).deliver_now # not queued: job arguments would hold the subject in Redis
           raise "Failed entry" # for mailgun to retry
         end
@@ -248,6 +250,23 @@ class EmailProcessor
     return false if user.deletion_pending? || user.emails_bounced.to_i.positive?
 
     Rails.cache.write("entry_not_saved_sent:#{user.id}", true, expires_in: ENTRY_NOT_SAVED_COOLDOWN, unless_exist: true)
+  end
+
+  # Mailgun retries a failed email for hours and each try lands here, so the
+  # writer hears about each email once (or once a day for emails without a
+  # Message-ID). Never raises: support's notice and the retry come next.
+  def tell_writer_entry_failed(errors)
+    return if @user.deletion_pending? || @user.emails_bounced.to_i.positive?
+
+    key = "entry_failed_sent:#{@user.id}:#{Digest::SHA256.hexdigest(@message_id.to_s)}"
+    return unless Rails.cache.write(key, true, expires_in: ENTRY_NOT_SAVED_COOLDOWN, unless_exist: true)
+
+    begin
+      UserMailer.entry_failed(@user, errors, @subject).deliver_now # not queued: job arguments would hold the subject in Redis
+    rescue StandardError => _e
+      Rails.cache.delete(key) # so the next try can send it
+      Sentry.capture_message("Error sending email", level: :error, extra: { email_type: "Entry failed" })
+    end
   end
 
   # Only when the email matched the user's posting address. A user found by

@@ -178,6 +178,24 @@ RSpec.describe UserMailer do
     end
   end
 
+  describe "#entry_failed" do
+    it "tells the writer which email failed, why, and what to do" do
+      email = described_class.entry_failed(user, "Date must be in 1900 or later", "It's <b>May</b> 1")
+
+      expect(email.to).to eq([user.email])
+      expect(email.subject).to eq("Your Dabble Me entry didn't save")
+      expect(email.html_part.body.decoded).to include("&lt;b&gt;May&lt;/b&gt;", "Date must be in 1900 or later", "/entries/new", "Please don't reply")
+      expect(email.text_part.body.decoded).to include("It's <b>May</b> 1", "Date must be in 1900 or later", "/entries/new", "Please don't reply")
+    end
+
+    it "reads well without a subject or a reason" do
+      text = described_class.entry_failed(user, nil, nil).text_part.body.decoded
+
+      expect(text).to include("The entry you emailed didn't save to your journal.")
+      expect(text).not_to include("The reason:")
+    end
+  end
+
   describe "#passkey_added" do
     it "sends a security notice with the passkey nickname" do
       email = described_class.passkey_added(user, "Work laptop")

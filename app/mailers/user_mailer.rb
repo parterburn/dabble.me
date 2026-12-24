@@ -126,6 +126,16 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = {tag: 'EntryError'}
   end
 
+  # Tells the writer the same thing, once per email. It asks them to send the
+  # entry again, not to reply: a reply would bring the entry to support.
+  def entry_failed(user, errors, subject)
+    @user = user
+    @errors = errors
+    @subject = subject
+    email = mail(to: user.cleaned_to_address, subject: "Your Dabble Me entry didn't save")
+    email.mailgun_options = { tag: "EntryFailed" }
+  end
+
   # The inbound email was dropped before it was associated to an account.
   # This goes to the sender. Like failed_entry, the internal notice when
   # a known user's save fails, it does not include the journal text.

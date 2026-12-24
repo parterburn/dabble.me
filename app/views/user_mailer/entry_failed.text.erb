@@ -1,0 +1,12 @@
+Hey <%= @user.first_name_or_fallback %>,
+
+The entry you emailed<% if @subject.present? %> with the subject "<%= @subject %>"<% end %> didn't save to your journal.
+
+<% if @errors.present? %>The reason: <%= @errors %>
+
+<% end %>Your words are still in your email's Sent folder. Please send them again to your posting address, or add the entry on the website:
+<%= new_entry_url %>
+
+Please don't reply to this email with your entry. Replies go to our support inbox, not your journal.
+
+<%= render "shared/email_sign_off" %>
