@@ -8,29 +8,23 @@
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
 
-    // The light bulb shows a prompt, and Another the next one.
+    // The light bulb shows a prompt, and another one each time it's opened.
     var bulb = document.getElementById("today-entry-bulb");
     if (bulb) {
       var panel = document.getElementById("today-entry-prompts");
       var field = document.getElementById("today-entry-prompt");
-      var another = document.getElementById("today-entry-another");
       var prompts = Array.from(panel.querySelectorAll("[data-prompt]"));
-      var current = 0;
-      var show = function() {
-        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
-        field.value = prompts[current].getAttribute("data-prompt");
-      };
+      var current = -1;
       bulb.hidden = false;
-      another.hidden = prompts.length < 2;
       bulb.addEventListener("click", function() {
         panel.hidden = !panel.hidden;
         field.disabled = panel.hidden;
         bulb.setAttribute("aria-expanded", String(!panel.hidden));
-        show();
-      });
-      another.addEventListener("click", function() {
+        if (panel.hidden) { return; }
+
         current = (current + 1) % prompts.length;
-        show();
+        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
+        field.value = prompts[current].getAttribute("data-prompt");
       });
     }
 
