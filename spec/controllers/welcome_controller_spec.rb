@@ -39,6 +39,13 @@ RSpec.describe WelcomeController, type: :controller do
       stats_card = Capybara.string(response.body).find('h3', text: 'Yearly stats & Spotify').find(:xpath, '..')
       expect(stats_card).not_to have_content(/Year in Review/i)
     end
+
+    it 'puts the Paul Graham quote between the prices and what PRO adds' do
+      get :subscribe
+
+      expect(response.body.scan('worth so much more than that').size).to eq 1
+      expect(response.body).to match(%r{/year.*worth so much more than that.*What you unlock with PRO}m)
+    end
   end
 
   describe 'mcp_server' do

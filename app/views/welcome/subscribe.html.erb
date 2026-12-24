@@ -21,7 +21,7 @@ plan_rows = [
   ["Optional Claude & ChatGPT connector", none, check_icon],
   ["Privacy & full export", "Always included", "Always included, with photos"]
 ]
-trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web purchases"
+trust_line = "Keep all your entries · 30-day refund on web purchases"
 %>
 <main>
   <section class="py-20 lg:py-28">
@@ -53,7 +53,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
           <!-- Yearly Plan -->
           <div class="card p-8 border-accent ring-2 ring-accent/20 relative">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-              <span class="badge badge-accent dark:text-olive-800">Best value</span>
+              <span class="badge badge-accent dark:text-olive-800">Most popular</span>
             </div>
             <p class="text-center">
               <span class="font-serif text-5xl text-primary">$40</span>
@@ -71,7 +71,7 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
               <span class="font-serif text-5xl text-primary">$4</span>
               <span class="text-muted">/month</span>
             </p>
-            <p class="text-center text-sm text-subtle mt-2">&nbsp;</p>
+            <p class="text-center text-sm text-accent font-medium mt-2">Cancel anytime</p>
             <%= button_to checkout_path(plan: "monthly"), method: "post", class: "btn btn-secondary w-full mt-6" do %>
               Subscribe Monthly
             <% end %>
@@ -79,12 +79,16 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
         </div>
 
         <% if lifetime %>
-          <!-- Lifetime: one payment (StripeLifetime). A quiet strip under the plans, not a third card. -->
-          <div class="card mx-auto mt-4 max-w-2xl px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm text-muted text-center sm:text-left">
-              <span class="font-medium text-primary">PRO Lifetime</span> · <%= lifetime %> once, never renews
-            </p>
-            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", form_class: "self-center sm:self-auto", class: "btn btn-secondary px-4 py-1.5 text-sm" %>
+          <!-- Lifetime: one payment (StripeLifetime). Same type as the plans, in a row under them rather than a third card. -->
+          <div class="card mx-auto mt-6 max-w-2xl p-8 sm:flex sm:items-center sm:justify-between sm:gap-8">
+            <div class="text-center sm:text-left">
+              <p>
+                <span class="font-serif text-5xl text-primary"><%= lifetime %></span>
+                <span class="text-muted">/once</span>
+              </p>
+              <p class="text-sm text-accent font-medium mt-2">Never renews</p>
+            </div>
+            <%= button_to "Get Lifetime", checkout_path(plan: "lifetime"), method: "post", form_class: "mt-6 sm:mt-0 sm:w-60", class: "btn btn-secondary w-full" %>
           </div>
         <% end %>
 
@@ -107,13 +111,29 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
           <p class="mt-4 text-sm">
             <%= link_to "Already have an account? Log in to upgrade →", new_user_session_path, class: "text-accent hover:text-primary underline" %>
           </p>
-          <p class="mt-6 text-xs text-subtle"><%= trust_line %></p>
+          <p class="mt-6 text-xs text-subtle">Cancel anytime · <%= trust_line %></p>
         </div>
 
         <p class="mt-6 text-center text-sm text-muted">
           Just want to try it first? <%= link_to "Start free, with 2 weeks of PRO included →", new_user_registration_path, class: "text-accent hover:text-primary underline" %>
         </p>
       <% end %>
+
+      <!-- Paul Graham testimonial -->
+      <figure class="mt-16 mx-auto max-w-2xl text-center">
+        <blockquote class="font-serif text-2xl sm:text-3xl text-primary leading-snug text-balance">
+          “The pro version of Dabble.Me costs $3 a month, and it is worth so much more than that.”
+        </blockquote>
+        <figcaption class="mt-5">
+          <a href="https://x.com/paulg/status/1746341562286539118" target="_blank" rel="noopener" class="inline-flex items-center gap-3 text-left">
+            <%= image_tag "pg.jpg", alt: "", width: 44, height: 44, class: "w-11 h-11 rounded-full object-cover" %>
+            <span>
+              <span class="block font-medium text-primary">Paul Graham</span>
+              <span class="block text-sm text-muted">Co-founder, Y Combinator</span>
+            </span>
+          </a>
+        </figcaption>
+      </figure>
 
       <%= render "pro_features" %>
 
@@ -152,25 +172,6 @@ trust_line = "Cancel anytime · Keep all your entries · 30-day refund on web pu
           If PRO doesn’t feel right, email <%= mail_to "hello@dabble.me", "hello@dabble.me", subject: "Refund Request", class: "text-accent hover:text-primary underline" %> within 30 days of a charge on dabble.me and we’ll take care of a refund. Subscriptions bought in the iPhone app are billed by Apple, so refunds for those go through Apple.
         </p>
       </section>
-    </div>
-  </section>
-
-  <!-- Paul Graham testimonial -->
-  <section class="py-20 lg:py-28 bg-surface border-y border-subtle">
-    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
-      <a href="https://x.com/paulg/status/1746341562286539118" target="_blank" rel="noopener" class="hover:scale-105 transition-transform duration-300 block">
-        <blockquote class="font-serif text-2xl sm:text-3xl lg:text-4xl text-primary leading-relaxed">
-          “The pro version of Dabble.Me costs $3 a month, and it is worth so much more than that.”
-        </blockquote>
-
-        <div class="mt-10 flex flex-col items-center">
-          <span class="w-16 h-16 rounded-full bg-olive-100 flex items-center justify-center mb-4">
-            <img src="<%= asset_path('pg.jpg') %>" alt="Paul Graham" class="w-full h-full object-cover rounded-full">
-          </span>
-          <span class="font-medium text-primary">Paul Graham</span>
-          <span class="text-sm text-muted">Co-founder, Y Combinator</span>
-        </div>
-      </a>
     </div>
   </section>
 </main>

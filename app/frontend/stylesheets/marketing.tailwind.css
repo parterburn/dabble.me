@@ -168,6 +168,30 @@
     --slab-icon: url("/icons/slab/music.svg");
   }
 
+  .slab-icon--search {
+    --slab-icon: url("/icons/slab/search.svg");
+  }
+
+  .slab-icon--cloud {
+    --slab-icon: url("/icons/slab/cloud.svg");
+  }
+
+  .slab-icon--image {
+    --slab-icon: url("/icons/slab/image.svg");
+  }
+
+  .slab-icon--edit {
+    --slab-icon: url("/icons/slab/edit.svg");
+  }
+
+  .slab-icon--gear {
+    --slab-icon: url("/icons/slab/gear.svg");
+  }
+
+  .slab-icon--arrow-down-to-line {
+    --slab-icon: url("/icons/slab/arrow-down-to-line.svg");
+  }
+
   .slab-icon--sparkles {
     --slab-icon: url("/icons/slab/sparkles.svg");
   }
