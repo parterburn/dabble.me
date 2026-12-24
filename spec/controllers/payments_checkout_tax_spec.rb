@@ -106,7 +106,7 @@ RSpec.describe PaymentsController, type: :controller do
     get :success, params: { session_id: "cs_life" }
     expect(user.reload.plan).to eq("PRO Forever PayHere")
     expect(response).to redirect_to(settings_path)
-    expect(flash[:notice]).to include("Lifetime").and include("cancel it on your iPhone")
+    expect(flash[:notice]).to include("yours for life").and include("cancel it on your iPhone")
   end
 
   it "doesn't give a refunded Lifetime back when the success link is opened again" do
