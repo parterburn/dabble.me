@@ -119,7 +119,6 @@ Rails.application.routes.draw do
       delete 'admin/users/:id/ignored_email_images/:ignored_email_image_id' => 'admin#destroy_ignored_email_image', as: 'admin_user_ignored_email_image'
       get 'admin/stats' => 'admin#stats', as: 'admin_stats'
       post 'admin/stats/capture' => 'admin#capture_stats', as: 'capture_admin_stats'
-      get 'admin/photos' => 'admin#photos', as: 'admin_photos'
       get 'admin/closing' => 'admin#closing', as: 'admin_closing'
       post 'admin/closing' => 'admin#announce_closing'
       delete 'admin/closing' => 'admin#cancel_closing'

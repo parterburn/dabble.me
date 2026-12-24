@@ -4,8 +4,6 @@ class AdminController < ApplicationController
   before_action :authenticate_user!
   before_action :authenticate_admin!
 
-  # Kaminari caps a page at 100 (config/initializers/kaminari_config.rb); the photo grid lifts that.
-  PHOTOS_PER_PAGE = 300
   DELETE_USER_CHALLENGE_KEY = :admin_delete_user_challenge
   DELETE_USER_CHALLENGE_TTL = 5.minutes
 
@@ -228,20 +226,6 @@ class AdminController < ApplicationController
   rescue ServiceNotice::NotQueued => e
     Sentry.capture_exception(e)
     redirect_to admin_notices_path, alert: "The notice could not be queued, so nothing was sent. Try again in a minute."
-  end
-
-  def photos
-    # `uploading_image_at` is required by Entry#uploading_image? (called through
-    # image_code → display_image_url in the view). Keep `:id` for AR identity
-    # and any future per-entry actions. Heavy columns like body/original_email
-    # stay excluded so the 300-per-page grid stays cheap.
-    # Paginated in SQL, so a page reads only its own rows.
-    @entries = Entry.select(:id, :image, :user_id, :date, :uploading_image_at)
-                    .includes(:user)
-                    .only_images
-                    .order('date DESC')
-                    .page(params[:page])
-                    .per(params[:per].presence || PHOTOS_PER_PAGE, max_per_page: PHOTOS_PER_PAGE)
   end
 
   def stats

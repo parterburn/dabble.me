@@ -24,7 +24,6 @@
     ["Notices", admin_notices_path, controller_name == "admin" && action_name.in?(%w[notices preview_notice create_notice])],
     ["OAuth apps", admin_oauth_apps_path, controller_name == "admin" && action_name == "oauth_apps"],
     ["Payments", payments_path, controller_name == "payments"],
-    ["Photos", admin_photos_path, controller_name == "admin" && action_name == "photos"],
     ["Stats", admin_stats_path, controller_name == "admin" && action_name == "stats"],
     ["Users", admin_users_path, controller_name == "admin" && action_name == "users"]
   ].each do |label, path, active| %>
