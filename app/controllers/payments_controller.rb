@@ -247,7 +247,7 @@ class PaymentsController < ApplicationController
     elsif current_user && current_user.plan_type_unlinked == "Apple"
       redirect_to "https://apps.apple.com/account/subscriptions", allow_other_host: true
     else
-      redirect_to "https://dabble.me/subscribe", notice: "You are not subscribed to a plan that can be managed here."
+      redirect_to subscribe_path
     end
   end
 

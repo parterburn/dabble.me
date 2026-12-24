@@ -65,6 +65,15 @@ RSpec.describe "The PRO page", type: :request do
     expect(response.body).not_to include("Nothing to renew or cancel")
   end
 
+  it "is where /billing leads without a plan to manage, with no banner" do
+    user.update_column(:plan, "Free")
+
+    get billing_path
+
+    expect(response).to redirect_to(subscribe_path)
+    expect(flash).to be_empty
+  end
+
   it "leaves the iPhone app out on Android" do
     get subscribe_path, headers: { "User-Agent" => "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36" }
     expect(response.body).not_to include("Download on the App Store")
