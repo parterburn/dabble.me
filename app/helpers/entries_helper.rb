@@ -64,6 +64,8 @@ module EntriesHelper
     return if html.nil? || Entry.html_fragment(html).content.blank?
 
     current_user.is_pro? ? link_hashtags(html) : html
+  rescue ArgumentError # HTML the parser won't take (see Entry#plain_text): just its words
+    entry.plain_text.presence && h(entry.plain_text)
   end
 
   # Marks what a search looked for (Search#pattern) in an entry's HTML. Only its text: a match

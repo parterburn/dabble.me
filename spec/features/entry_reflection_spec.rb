@@ -33,6 +33,19 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     expect(a_request(:post, ReflectionHelpers::CLAUDE_MESSAGES_URL)).not_to have_been_made
   end
 
+  it "keeps the title and the X in place while a long one scrolls" do
+    open_reflection
+    moved = page.evaluate_script(<<~JS)
+      (function(dialog) {
+        dialog.querySelector(".s-reflection-body").innerHTML = "<p>A long day.</p>".repeat(100);
+        var close = dialog.querySelector(".close"), from = close.getBoundingClientRect().top;
+        dialog.scrollTop = 500;
+        return [dialog.scrollTop, close.getBoundingClientRect().top - from];
+      })(document.querySelector("dialog.s-reflection-dialog"))
+    JS
+    expect(moved).to eq([500, 0])
+  end
+
   it "shows the reflection in a dialog and saves nothing" do
     open_reflection
 
