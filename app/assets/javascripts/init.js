@@ -43,6 +43,7 @@
     }
 
     DABBLE.pageLoading();
+    DABBLE.tabBar();
     DABBLE.writeInPlace();
     DABBLE.entryPreviews();
     DABBLE.uploadingPhotos();
