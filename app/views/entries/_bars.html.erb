@@ -1,0 +1,17 @@
+<%# A small bar chart, with its numbers on the bars. bars: [name, the short one under it, how many
+    entries] for each. %>
+<% most = bars.map(&:last).max %>
+<ol class="mt-3 flex h-44 gap-1.5">
+  <% bars.each do |name, short, count| %>
+    <li class="flex min-w-0 flex-1 flex-col text-center text-xs">
+      <span class="sr-only"><%= name %>: <%= pluralize(count, "entry") %></span>
+      <span class="flex flex-1 flex-col items-center justify-end border-b border-default" aria-hidden="true">
+        <% if count.positive? %>
+          <span class="font-semibold tabular-nums"><%= count %></span>
+          <span class="mt-1 w-full max-w-7 rounded-t bg-accent" style="height: calc((100% - 20px) * <%= count.fdiv(most).round(3) %>)"></span>
+        <% end %>
+      </span>
+      <span class="pt-1.5 text-subtle" aria-hidden="true"><%= short %></span>
+    </li>
+  <% end %>
+</ol>

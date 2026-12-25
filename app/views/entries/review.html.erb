@@ -1,234 +1,109 @@
-<% title ("#{@year} Rewind — Dabble me.") %>
-<%= javascript_include_tag "//www.gstatic.com/charts/loader.js", "chartkick" %>
-<% add_class = 'really-blur' if current_user.is_free? %>
+<%# Stats: a year of the journal in numbers. A Free account sees the days it wrote on, and what PRO
+    adds to them. %>
+<% title "#{@year} Rewind — Dabble me." %>
+<% content_for :tailwind, true %>
+<% free = current_user.is_free? %>
+<% card = "min-w-0 rounded-2xl border border-default bg-surface p-5" %>
+<% heading = "font-reading text-xl/snug font-semibold" %>
 
-<div class="row s-year-in-review">
-  <div class="col-md-8 col-md-offset-2">
-    <h3><%= "#{@year} Rewind" %></h3>
-    <% if @years_with_entries.size > 1 %>
-      <% @years_with_entries.each do |yr| %>
-        <%= link_to "#{yr}", rewind_path(yr), style: "margin: 0 5px; font-size: 16px; #{'color: black;' if yr.to_s == @year.to_s}" %>
-      <% end %>
+<div class="tw mx-auto <%= free ? "max-w-3xl" : "max-w-5xl" %>">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <h1 class="font-reading text-2xl/snug font-semibold">Your <%= @year %> Rewind</h1>
+    <% if @years_with_entries.many? %>
+      <nav aria-label="Years">
+        <ul class="flex flex-wrap">
+          <% @years_with_entries.reverse_each do |year| %>
+            <li><%= link_to year, rewind_path(year), class: "side-link rounded-full px-3.5 tabular-nums", "aria-current": ("page" if year == @year) %></li>
+          <% end %>
+        </ul>
+      </nav>
     <% end %>
-    <div class="clearfix"></div>
-    <br>
-    <br>
   </div>
 
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center">
-      <div class="s-entry-date">
-        <h2>Days with Entries</h2>
-        <h3>
-          <span><%= "#{pluralize(@total_count, 'entry')} in #{@year}" %></span>
-        </h3>
-      </div>
-      <div class="s-review-details">
-        <% if @pctile.present? %>
-          <p style="margin-top: 10px;"><%= "You're in the #{@pctile.ordinalize} percentile compared to all active Dabble Me users in #{@year}." %></p>
-          <div class="clearfix"></div>
+  <div class="grid gap-3.5 <%= "md:grid-cols-2" unless free %>">
+    <section class="<%= card %>" aria-labelledby="days-written">
+      <h2 class="<%= heading %>" id="days-written">Days with an entry</h2>
+      <%= render "contribution_graph", data: contribution_calendar_data(@entries, @year), year: @year, new_tab: false %>
+      <dl class="flex flex-wrap gap-x-4 gap-y-3">
+        <%= stat(number_with_delimiter(@total_count), @total_count == 1 ? "entry" : "entries") %>
+        <%= stat(number_to_percentage(@days_written.fdiv(elapsed_days_in_year(@year)) * 100, precision: 0), @year == @user_today.year ? "of days so far" : "of days") %>
+        <%= stat(pluralize(@longest_streak, "day"), "longest streak") if @longest_streak > 1 %>
+      </dl>
+      <% if @pctile %>
+        <p class="mt-3 text-sm text-subtle">You're in the <%= @pctile.ordinalize %> percentile of everyone who wrote on Dabble Me in <%= @year %>.</p>
+      <% end %>
+    </section>
+
+    <% if free %>
+      <%= render "shared/pro_card",
+            title: "There's more to your #{@year}",
+            body: "PRO opens the rest of your Rewind: your busiest days and months, how much you wrote, and the words and hashtags you used most." %>
+    <% else %>
+      <section class="<%= card %>" aria-labelledby="words-written">
+        <h2 class="<%= heading %>" id="words-written">Words</h2>
+        <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-3">
+          <%= stat(number_with_delimiter(@word_count), "in all") %>
+          <%= stat(number_with_delimiter(@word_count / @total_count), "an entry") %>
+        </dl>
+        <%= link_to "https://amzn.to/44THtN1", target: "_blank", rel: "noopener", class: "mt-4 flex items-center gap-3.5 text-sm text-subtle hover:text-primary" do %>
+          <%# The cover fills in from the bottom, up to a book's worth of words. %>
+          <% books = @word_count.fdiv(97_000) %>
+          <span class="relative flex-none overflow-hidden rounded">
+            <%= image_tag "five-types-of-wealth.jpg", width: 46, height: 60, alt: "", class: "block" %>
+            <span class="absolute inset-x-0 top-0 bg-surface/75" style="height: <%= number_to_percentage((1 - books).clamp(0, 1) * 100, precision: 0) %>"></span>
+          </span>
+          <span><%= books < 2 ? "#{number_to_percentage(books * 100, precision: 0)} of" : "#{number_with_precision(books, precision: 1)} times" %> the words in <em>The 5 Types of Wealth</em></span>
         <% end %>
-        <%= render 'contribution_graph', data: contribution_calendar_data(@entries, @year), year: @year %>
-        <div class="clearfix"></div>
-        <div class="center" style="font-size: 14px;">
-          <%= number_to_percentage((@total_count.to_f / elapsed_days_in_year(@year)).to_f * 100, precision: 0) %>
-          of the days in <%= @year %> with entries<% if @longest_streak > 1 %>
-            • <%= @longest_streak %> days is your longest streak<% end %>
-        </div>
-      </div>
-    </div>
-  </div>
+        <% if @year == 2025 %>
+          <% compared = case @word_count / @total_count when (295..) then "way longer" when (197..) then "longer" when (..97) then "way shorter" else "shorter" end %>
+          <p class="mt-3 text-sm text-subtle">Your entries run <%= compared %> than everyone's average, 196 words. All together, the words written on Dabble Me in 2025 would fill 78 copies of <em>The 5 Types of Wealth</em>.</p>
+        <% end %>
+      </section>
 
-  <% if current_user.is_free? %>
-    <%= render "shared/pro_card", column: "col-md-8 col-md-offset-2",
-          title: "There's more to your #{@year}",
-          body: "PRO opens the rest of your Rewind: your busiest days and months, and the words and hashtags you used most." %>
-  <% end %>
+      <section class="<%= card %>" aria-labelledby="days-of-the-week">
+        <h2 class="<%= heading %>" id="days-of-the-week">Days of the week</h2>
+        <%= render "entries/bars", bars: Date::DAYNAMES.each_with_index.map { |name, day| [name, name.first(3), @entry_dates.count { |date| date.wday == day }] } %>
+      </section>
 
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="<%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>AI Reflection</h2>
-        <h3>
-          <span><span class="slab-icon slab-icon--cloud" aria-hidden="true"></span> Ask ChatGPT or Claude</span>
-        </h3>
-      </div>
-      <div class="s-review-details">
-        <p style="margin-top: 20px;">Connect your journal with the Dabble Me AI Connector, then ask for a look back at your year.</p>
-        <p>
-          <%= link_to "Add to Claude", ApplicationHelper.claude_plugin_directory_url, class: "btn btn-default", style: "margin: 4px;", target: "_blank", rel: "noopener noreferrer" %>
-          <%= link_to "Add to ChatGPT", ApplicationHelper.chatgpt_plugin_directory_url, class: "btn btn-default", style: "margin: 4px;", target: "_blank", rel: "noopener noreferrer" %>
-          <%= link_to "Other AI apps", mcp_server_docs_path, class: "btn btn-default", style: "margin: 4px;" %>
-        </p>
+      <section class="<%= card %>" aria-labelledby="months">
+        <h2 class="<%= heading %>" id="months">Months</h2>
+        <%= render "entries/bars", bars: Date::MONTHNAMES.compact.each.with_index(1).map { |name, month| [name, name.first, @entry_dates.count { |date| date.month == month }] } %>
+      </section>
 
-        <p style="margin-top: 20px; margin-bottom: 6px;"><strong>Then try asking</strong> <span class="text-muted" style="font-size: 13px;">(click to copy)</span></p>
-        <ul style="display: inline-block; text-align: left; max-width: 100%;">
+      <% { "words" => @top_words, "hashtags" => @top_hashtags }.each do |what, rows| %>
+        <% if rows.any? %>
+          <section class="<%= card %>" aria-labelledby="top-<%= what %>">
+            <h2 class="<%= heading %>" id="top-<%= what %>">Top <%= what %></h2>
+            <%= render "entries/top_list", rows: rows, more: what %>
+          </section>
+        <% end %>
+      <% end %>
+
+      <section class="<%= card %> md:odd:col-span-2" aria-labelledby="ask-ai">
+        <h2 class="<%= heading %>" id="ask-ai">Ask ChatGPT or Claude</h2>
+        <p class="mt-1 text-muted">Connect your journal once, then copy one of these:</p>
+        <ul class="mt-2 divide-y divide-subtle">
           <% [
             "Make a private Spotify Wrapped of my #{@year} journal; use lots of photos.",
             "Based on my #{@year} journal entries, what was I most grateful for?",
             "Based on my journal, what advice do you have for me going into #{@year + 1}?"
-          ].each do |prompt| %>
-            <li style="margin-top: 8px; cursor: pointer;" onclick="copyToClipboard(this)" title="Click to copy"><%= prompt %></li>
+          ].each do |question| %>
+            <li class="flex items-center justify-between gap-3 py-1.5">
+              <%= question %>
+              <button type="button" class="button-quiet min-h-11 flex-none j-copy-to-clipboard" data-content="<%= question %>" aria-label="Copy “<%= question %>”">
+                <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
+              </button>
+            </li>
           <% end %>
         </ul>
-
-        <p style="margin-top: 15px; font-size: 14px;">
-          Rather not connect? <%= link_to "Export your #{@year} entries", export_entries_path(year: @year, format: :md), data: { file: true } %> and upload them to your AI app instead.
+        <div class="mt-3 flex flex-wrap gap-2">
+          <%= link_to "Add to Claude", ApplicationHelper.claude_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
+          <%= link_to "Add to ChatGPT", ApplicationHelper.chatgpt_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
+        </div>
+        <p class="mt-3 text-sm text-subtle">
+          You can also <%= link_to "connect another AI app", mcp_server_docs_path, class: "text-link" %>, or <%= link_to "export your #{@year} entries", export_entries_path(year: @year, format: :md), class: "text-link", data: { file: true } %> and upload them.
         </p>
-      </div>
-    </div>
-  </div>
-
-  <% entry_dates = @entries.pluck(:date) %>
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>Days of Entries</h2>
-        <% days = entry_dates.map { |d| d.strftime('%a') } %>
-        <% counts = Hash.new(0) %>
-        <% days.each { |name| counts[name.strip] += 1 } %>
-        <h3>
-          <span><%= "#{pluralize(counts.length, 'day')} a week" %></span>
-        </h3>
-      </div>
-      <div class="s-review-details">
-        <% sorted_counts = Hash.new %>
-        <% Date::ABBR_DAYNAMES.each_with_index { |x, i| sorted_counts[x] = counts[x] } %>
-        <%= column_chart sorted_counts, discrete: true, library: { backgroundColor: "#ffffff" }, ytitle: "Posts", min: 0, round: 0, precision: 0 %>
-        <div class="clearfix"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>Months of Entries</h2>
-        <% months = entry_dates.map { |d| d.strftime('%b') }.sort %>
-        <% counts = Hash.new(0) %>
-        <% months.each { |name| counts[name.strip] += 1 } %>
-        <h3>
-          <span><%= "#{pluralize(counts.length, 'month')} covered" %></span>
-        </h3>
-      </div>
-      <div class="s-review-details">
-        <% sorted_counts = Hash.new %>
-        <% Date::ABBR_MONTHNAMES.reject(&:blank?).each_with_index { |x, i| sorted_counts[x] = counts[x] } %>
-        <%= column_chart sorted_counts, discrete: true, library: { backgroundColor: "#ffffff" }, ytitle: "Posts", min: 0, round: 0, precision: 0 %>
-        <div class="clearfix"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>Total Words</h2>
-        <h3>
-          <% percent_book = ((@words_counter.length.to_f / 97_000).to_f * 100).round %>
-          <% book_height = 500 - ((percent_book.to_f / 100) * 500) %>
-          <span><%= "#{format_number(@words_counter.length)} - #{percent_book}% of The 5 Types of Wealth" %></span>
-        </h3>
-      </div>
-      <div class="s-review-details">
-        <div style="position: relative; max-width: 100%;">
-          <%= link_to 'https://amzn.to/44THtN1', target: '_blank', style: "margin-top: 20px; display: block; margin-bottom: 10px; max-width: 100%;" do %>
-            <div class="s-book-cover" style="max-width: 100%; width: 383px; height: <%= book_height < 0 ? 0 : book_height %>px"></div>
-            <%= image_tag 'five-types-of-wealth.jpg', width: 383, height: 500, style: "max-width: 100%;" %>
-          <% end %>
-        </div>
-        <div class="clearfix"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>Average Words per Post</h2>
-        <h3>
-          <% your_avg_words = @words_counter.length / @total_count %>
-          <span><%= format_number(your_avg_words) %></span>
-        </h3>
-      </div>
-      <% if @year.to_s == "2025" %>
-        <div class="s-review-details" style="margin: 30px auto;">
-          <% if your_avg_words > 294 %>
-            <% compared = 'way more' %>
-          <% elsif your_avg_words > 196 %>
-            <% compared = 'more' %>
-          <% elsif your_avg_words < 98 %>
-            <% compared = 'way less' %>
-          <% else %>
-            <% compared = 'less' %>
-          <% end %>
-          <p><%= "That's #{compared} than the average of all Dabble Me users (196 words per post)." %></p>
-          <p>
-            <span>Collectively, all Dabble Me users could have wrote 78 books equivalent to Sahil Bloom's,</span>
-            <span><%= link_to "The 5 Types of Wealth", "https://amzn.to/44THtN1", target: :_blank %></span>
-            <span>!</span>
-          </p>
-          <div class="clearfix"></div>
-        </div>
-      <% end %>
-    </div>
-  </div>
-
-  <% hashtags = Hash[*current_user.used_hashtags(@entries, false).inject(Hash.new(0)) { |h, v| h[v] += 1; h }.sort_by { |k, v| v }.reverse.flatten] %>
-  <% if hashtags.present? %>
-    <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-      <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-        <div class="s-entry-date">
-          <h2>Most Frequent Hashtags</h2>
-        </div>
-        <div class="s-review-details">
-          <% hashtags.first(25).each do |k, v| %>
-            <h3>
-              <%= link_to k, search_url(host: ENV['MAIN_DOMAIN'], search: { term: "##{k}" }), class: "noline" %>
-              <span class="middot">&middot; <%= v %></span>
-            </h3>
-          <% end %>
-          <div class="clearfix"></div>
-        </div>
-      </div>
-    </div>
-  <% end %>
-
-  <div class="col-md-8 col-md-offset-2 well" style="padding-top: 0;">
-    <div class="center <%= add_class %>"<%= " inert" if add_class %>>
-      <div class="s-entry-date">
-        <h2>Most Frequent Words</h2>
-      </div>
-      <div class="s-review-details">
-        <% grouped_words = @words_counter.group_by(&:itself).transform_values(&:count).sort_by { |_k, v| v }.reverse.to_h %>
-        <% grouped_words = grouped_words.select { |word, count| !Entry::COMMON_WORDS.include?(word) } %>
-        <% grouped_words.first(25).each do |word, count| %>
-          <h3>
-            <%= word %>
-            <span class="middot">&middot; <%= count %></span>
-          </h3>
-        <% end %>
-        <div class="clearfix"></div>
-      </div>
-    </div>
+      </section>
+    <% end %>
   </div>
 </div>
-
-<script>
-  function copyToClipboard(element) {
-    var text = element.innerText.trim();
-    navigator.clipboard.writeText(text).then(function() {
-      var original = element.innerHTML;
-      element.innerHTML = '✓ Copied! Paste into your AI tool.';
-      element.style.backgroundColor = '#d4edda';
-      element.style.color = '#155724';
-      setTimeout(function() {
-        element.innerHTML = original;
-        element.style.backgroundColor = '';
-        element.style.color = '';
-      }, 2000);
-    }).catch(function(err) {
-      alert('Failed to copy text: ' + err);
-    });
-  }
-</script>
