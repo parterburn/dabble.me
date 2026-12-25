@@ -9,13 +9,13 @@
 #oauth-consent-root {
   a.oauth-consent__wordmark,
   a.oauth-consent__wordmark:visited {
-    color: $olive-950 !important;
+    color: $ink !important;
     text-decoration: none !important;
   }
 
   a.oauth-consent__wordmark:hover,
   a.oauth-consent__wordmark:focus {
-    color: $olive-800 !important;
+    color: $olive !important;
     text-decoration: none !important;
   }
 
@@ -26,7 +26,7 @@
 
   a.oauth-consent__change-account:hover,
   a.oauth-consent__change-account:focus {
-    color: darken($olive, 8%) !important;
+    color: $olive-strong !important;
   }
 
   .oauth-consent__privacy a,
@@ -38,7 +38,7 @@
 
   .oauth-consent__privacy a:hover,
   .oauth-consent__privacy a:focus {
-    color: darken($olive, 8%) !important;
+    color: $olive-strong !important;
   }
 
   input.oauth-consent__submit--allow,
@@ -46,10 +46,10 @@
     appearance: none;
     -webkit-appearance: none;
     background-color: $olive !important;
-    border: 1px solid darken($olive, 12%) !important;
+    border: 1px solid $olive !important;
     border-radius: 6px !important;
     box-sizing: border-box !important;
-    color: #fff !important;
+    color: $on-olive !important;
     cursor: pointer !important;
     display: block !important;
     font-family: $font-sans !important;
@@ -69,20 +69,20 @@
   input.oauth-consent__submit--allow:focus,
   button.oauth-consent__submit--allow:hover,
   button.oauth-consent__submit--allow:focus {
-    background-color: darken($olive, 7%) !important;
-    border-color: darken($olive, 18%) !important;
-    color: #fff !important;
+    background-color: $olive-strong !important;
+    border-color: $olive-strong !important;
+    color: $on-olive !important;
   }
 
   input.oauth-consent__submit--deny,
   button.oauth-consent__submit--deny {
     appearance: none;
     -webkit-appearance: none;
-    background: #fff !important;
-    border: 2px solid $olive-400 !important;
+    background: $surface !important;
+    border: 2px solid var(--edge) !important;
     border-radius: 6px !important;
     box-sizing: border-box !important;
-    color: $olive-900 !important;
+    color: $ink !important;
     cursor: pointer !important;
     display: block !important;
     font-family: $font-sans !important;
@@ -100,8 +100,8 @@
   input.oauth-consent__submit--deny:focus,
   button.oauth-consent__submit--deny:hover,
   button.oauth-consent__submit--deny:focus {
-    background: rgba($cream-400, 0.65) !important;
-    color: $olive-950 !important;
+    background: color-mix(in srgb, var(--sand) 65%, transparent) !important;
+    color: $ink !important;
   }
 }
 
@@ -126,7 +126,7 @@
   }
 
   &__title {
-    color: $olive-950;
+    color: $ink;
     font-family: "Instrument Serif", Georgia, Cambria, "Times New Roman", Times, serif;
     font-size: 32px;
     font-weight: 400;
@@ -136,7 +136,7 @@
   }
 
   &__subtitle {
-    color: $olive-600;
+    color: $mid-gray;
     font-size: 15px;
     line-height: 1.5;
     margin: 0 0 22px;
@@ -144,8 +144,8 @@
   }
 
   &__panel {
-    background: #fff;
-    border: 1px solid rgba($olive-400, 0.45);
+    background: $surface;
+    border: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
     border-radius: 12px;
     box-shadow:
       0 1px 2px rgba($olive-950, 0.04),
@@ -171,11 +171,11 @@
 
   &__avatar {
     align-items: center;
-    background: linear-gradient(145deg, #fff 0%, $cream 100%);
-    border: 2px solid $olive-400;
+    background: linear-gradient(145deg, $surface 0%, $cream 100%);
+    border: 2px solid var(--edge);
     border-radius: 50%;
     box-shadow: 0 2px 8px rgba($olive-950, 0.06);
-    color: $olive-900;
+    color: $ink;
     display: flex;
     font-family: "Instrument Serif", Georgia, serif;
     font-size: 20px;
@@ -188,9 +188,9 @@
   }
 
   &__avatar--client {
-    background: linear-gradient(145deg, rgba($olive-300, 0.35) 0%, rgba($cream-400, 0.8) 100%);
-    border-color: $olive-600;
-    color: $olive-950;
+    background: linear-gradient(145deg, $surface 0%, color-mix(in srgb, var(--sand) 80%, transparent) 100%);
+    border-color: $mid-gray;
+    color: $ink;
   }
 
   &__avatar--logo {
@@ -213,7 +213,7 @@
   }
 
   &__flow-name {
-    color: $olive-900;
+    color: $ink;
     display: block;
     font-size: 14px;
     font-weight: 600;
@@ -221,7 +221,7 @@
   }
 
   &__flow-caption {
-    color: $olive-600;
+    color: $mid-gray;
     display: block;
     font-size: 12px;
     margin-top: 3px;
@@ -229,7 +229,7 @@
 
   &__flow-arrows {
     align-items: center;
-    color: $olive-500;
+    color: $mid-gray;
     display: flex;
     flex: 0 0 auto;
     font-size: 17px;
@@ -239,8 +239,8 @@
 
   &__identity {
     align-items: center;
-    background: rgba($cream-400, 0.55);
-    border: 1px solid rgba($olive-400, 0.4);
+    background: color-mix(in srgb, var(--sand) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--edge) 40%, transparent);
     border-radius: 8px;
     display: flex;
     flex-wrap: wrap;
@@ -251,7 +251,7 @@
   }
 
   &__identity-text {
-    color: $olive-900;
+    color: $ink;
     font-size: 14px;
     margin: 0;
   }
@@ -264,7 +264,7 @@
   }
 
   &__prompt {
-    color: $olive-950;
+    color: $ink;
     font-size: 19px;
     font-weight: 600;
     line-height: 1.4;
@@ -272,10 +272,10 @@
   }
 
   &__trust-note {
-    background: rgba($cream-400, 0.4);
-    border-left: 3px solid $olive-400;
+    background: color-mix(in srgb, var(--sand) 40%, transparent);
+    border-left: 3px solid var(--edge);
     border-radius: 0 6px 6px 0;
-    color: $olive-800;
+    color: $ink;
     font-size: 13px;
     line-height: 1.5;
     margin: 0 0 18px;
@@ -285,10 +285,10 @@
   // An unverified app's site, or a name that copies a known brand: shown before the account
   // and the Allow button, so it can't be missed.
   &__warning {
-    background: #fdf1e7;
-    border: 1px solid #e3a46f;
+    background: var(--warning-tint);
+    border: 1px solid var(--warning-line);
     border-radius: 8px;
-    color: #6b3410;
+    color: var(--warning);
     font-size: 14px;
     line-height: 1.5;
     margin: 0 0 18px;
@@ -296,21 +296,21 @@
   }
 
   &__permissions {
-    background: rgba($cream-400, 0.25);
-    border: 1px solid rgba($olive-400, 0.35);
+    background: color-mix(in srgb, var(--sand) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--edge) 35%, transparent);
     border-radius: 8px;
     margin-bottom: 18px;
     padding: 16px 18px;
   }
 
   &__permissions-title {
-    color: $olive-900;
+    color: $ink;
     font-size: 13px;
     font-weight: 600;
     margin: 0 0 12px;
 
     .slab-icon--lock {
-      color: $olive-600;
+      color: $mid-gray;
       margin-right: 8px;
     }
   }
@@ -322,7 +322,7 @@
   }
 
   &__permission-item {
-    color: $olive-950;
+    color: $ink;
     font-size: 14px;
     line-height: 1.55;
     margin-bottom: 8px;
@@ -342,19 +342,19 @@
   }
 
   &__privacy {
-    color: $olive-800;
+    color: $ink;
     font-size: 13px;
     line-height: 1.55;
     margin: 0 0 24px;
 
     .slab-icon--shield {
-      color: $olive-600;
+      color: $mid-gray;
       margin-right: 8px;
     }
   }
 
   &__actions {
-    border-top: 1px solid rgba($olive-400, 0.35);
+    border-top: 1px solid color-mix(in srgb, var(--edge) 35%, transparent);
     padding-top: 20px;
 
     form + form {

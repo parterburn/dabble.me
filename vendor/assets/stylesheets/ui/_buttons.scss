@@ -22,7 +22,7 @@
   &:hover,
   &:focus,
   &.focus {
-    color: #333;
+    color: $ink;
     text-decoration: none;
   }
   &:active,
@@ -43,12 +43,18 @@ a.btn.disabled {
   pointer-events: none;
 }
 
-.btn-default { @include button-variant(#333, #fff, #ccc); }
-.btn-primary { @include button-variant(#fff, $brand-primary, darken($brand-primary, 5%)); }
-.btn-success { @include button-variant(#fff, $brand-success, darken($brand-success, 5%)); }
-.btn-info    { @include button-variant(#fff, $brand-info, darken($brand-info, 5%)); }
-.btn-warning { @include button-variant(#fff, $brand-warning, darken($brand-warning, 5%)); }
-.btn-danger  { @include button-variant(#fff, $brand-danger, darken($brand-danger, 5%)); }
+.btn-primary {
+  color: $on-olive;
+  background-color: $olive;
+  border-color: $olive;
+  &:hover,
+  &:focus,
+  &:active {
+    color: $on-olive;
+    background-color: $olive-strong;
+    border-color: $olive-strong;
+  }
+}
 
 .btn-link {
   font-weight: 400;

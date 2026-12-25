@@ -14,46 +14,6 @@
   outline-offset: -2px;
 }
 
-@mixin button-variant($color, $background, $border) {
-  color: $color;
-  background-color: $background;
-  border-color: $border;
-  &:focus,
-  &.focus {
-    color: $color;
-    background-color: darken($background, 10%);
-    border-color: darken($border, 25%);
-  }
-  &:hover {
-    color: $color;
-    background-color: darken($background, 10%);
-    border-color: darken($border, 12%);
-  }
-  &:active,
-  &.active {
-    color: $color;
-    background-color: darken($background, 10%);
-    background-image: none;
-    border-color: darken($border, 12%);
-    &:hover,
-    &:focus,
-    &.focus {
-      color: $color;
-      background-color: darken($background, 17%);
-      border-color: darken($border, 25%);
-    }
-  }
-  &.disabled,
-  &[disabled] {
-    &:hover,
-    &:focus,
-    &.focus {
-      background-color: $background;
-      border-color: $border;
-    }
-  }
-}
-
 @mixin button-size($padding-vertical, $padding-horizontal, $font-size, $line-height, $border-radius) {
   padding: $padding-vertical $padding-horizontal;
   font-size: $font-size;
@@ -61,17 +21,16 @@
   border-radius: $border-radius;
 }
 
-// $link-base is the text color the link shade is derived from. It differs from
-// $text where the app recolors an alert but keeps Bootstrap's link color.
-@mixin alert-variant($background, $border, $text, $link-base: $text) {
+@mixin alert-variant($background, $border, $text) {
   color: $text;
   background-color: $background;
   border-color: $border;
   hr {
-    border-top-color: darken($border, 5%);
+    border-top-color: $border;
   }
   .alert-link {
-    color: darken($link-base, 10%);
+    color: inherit;
+    text-decoration: underline;
   }
 }
 

@@ -1,9 +1,10 @@
 @import "vars";
 
-// What PRO would show a Free account (shared/_pro_card). Dark, like the plan card on /subscribe.
+// What PRO would show a Free account (shared/_pro_card). Dark, like the plan card on /subscribe,
+// whatever the rest of the page is.
 .s-pro-card {
   align-items: center;
-  background: $olive-900;
+  background: var(--panel);
   border-radius: 16px;
   display: flex;
   font-family: "Instrument Sans", sans-serif;
@@ -50,7 +51,7 @@
   margin-top: 4px;
 }
 
-.s-pro-card__button {
+.s-pro-card .s-pro-card__button { // over what .tw gives links
   background: white;
   border-radius: 10px;
   color: $olive-950;
@@ -62,7 +63,7 @@
 
   &:hover,
   &:focus {
-    background: $cream;
+    background: $olive-300;
     color: $olive-950;
     text-decoration: none;
   }
@@ -70,5 +71,17 @@
   &:focus-visible {
     outline: 2px solid white;
     outline-offset: 2px;
+  }
+
+  // White is the loudest thing on a dark screen, so there it's the color of every other button.
+  @media screen and (prefers-color-scheme: dark) {
+    background: $olive;
+    color: $on-olive;
+
+    &:hover,
+    &:focus {
+      background: $olive-strong;
+      color: $on-olive;
+    }
   }
 }

@@ -271,8 +271,8 @@
     background-color: var(--color-cream-200);
   }
   .entry-editor__problem {
-    background-color: #fef3f2;
-    color: #9e0812;
+    background-color: var(--color-red-50);
+    color: var(--color-red-900);
   }
   .entry-editor__problem p {
     color: inherit;
@@ -432,7 +432,7 @@
     height: var(--photo);
     border-radius: 0.625rem;
     background-color: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-brand);
     font-size: 1.25rem;
     cursor: pointer;
   }
@@ -483,7 +483,7 @@
     border: 2px solid var(--paper);
     border-radius: 999px;
     background-color: var(--color-olive-950);
-    color: #fff;
+    color: var(--color-surface);
     font-size: 1rem;
     line-height: 1.125rem;
     cursor: pointer;

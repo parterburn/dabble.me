@@ -71,7 +71,7 @@ hr {
 }
 
 .well {
-  background-color: white;
+  background-color: $surface;
   border: 1px solid $card-border;
   border-radius: 12px;
   box-shadow: none;
@@ -160,7 +160,7 @@ hr {
   a {
     color: $mid-gray;
     &:hover {
-      color: #333333;
+      color: $ink;
       text-decoration: none;
     }
   }
@@ -188,12 +188,12 @@ hr {
     height: 40px;
     border-radius: 50%;
     background: $mid-gray;
-    color: white;
+    color: $surface;
     font-size: 18px;
     text-decoration: none;
     &:hover, &:focus-visible {
-      background: $olive-800;
-      color: white;
+      background: $ink;
+      color: $surface;
       text-decoration: none;
     }
   }
@@ -201,7 +201,7 @@ hr {
 
 p {
   font-size: 15px;
-  color:#444444;
+  color: $ink-soft;
 }
 
 .flash.alert:empty {
@@ -209,7 +209,7 @@ p {
 }
 
 label {
-  color: #444444;
+  color: $ink-soft;
 }
 
 .noline {
@@ -258,10 +258,6 @@ input[type="submit"].form-control {
 input[type="submit"].form-control {
   border-radius: 24px;
   font-weight: 600;
-}
-
-.btn-default {
-  border-color: $card-border;
 }
 
 .btn-link {

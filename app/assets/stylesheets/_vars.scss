@@ -1,32 +1,27 @@
-// Colors
-$red-50: #FEF3F2;
-$red-200: #FFCACA;
-$red-300: #FFA2A3;
+// The same in light and dark, so only for what doesn't change with them.
 $red-800: #AC171C;
 $red-900: #9E0812;
 $olive-300: #D8D8D0;
-$olive-400: #ABAB9D;
-$olive-500: #7C7C67;
-$olive-600: #5B5B4A;
-$olive-700: #474739;
-$olive-800: #2B2B22;
-$olive-900: #1D1D16;
 $olive-950: #0C0C09;
-$cream-400: #e0dcd2;
+$cream-100: #F9F7F3;
 
-// The iOS app's colors (ios/DabbleMe). $ink is for text, $line for hairlines
-// and $olive-tint for whatever is selected.
-$cream: #F9F7F3;
-$cream-dark: #EFEDE6;
-$ink: $olive-950;
-$line: #E6E3DB;
-$card-border: #D9D6CC;
-$field-border: #8B8B7E;
-$olive-tint: #ECEEE9;
+// The iOS app's colors (ios/DabbleMe), light and dark (colors.scss). $ink is for text, $line for
+// hairlines and $olive-tint for whatever is selected. Being variables in the browser, they can't go
+// in Sass's darken() or rgba(): use $olive-strong, or color-mix().
+$cream: var(--page);
+$cream-dark: var(--raised);
+$surface: var(--surface);
+$ink: var(--ink);
+$ink-soft: var(--ink-soft);
+$line: var(--line);
+$card-border: var(--card-border);
+$field-border: var(--field-border);
+$olive: var(--accent);
+$olive-strong: var(--accent-strong);
+$olive-tint: var(--accent-tint);
+$on-olive: var(--on-accent);
+$mid-gray: var(--muted);
 $red: $red-900;
-$olive: #5C6654;
-$light-gray: #cccccc;
-$mid-gray: #64645A;
 
 // Fonts. layouts/application loads the Instrument ones. $font-reading is for
 // entries: New York on Apple devices, like the iOS app, and Georgia elsewhere.
@@ -39,11 +34,6 @@ $header-height: 64px;
 $header-height-phone: 52px;
 $web-app-edge: 8px; // what stays of the top bar in a Home Screen web app (navbar.scss)
 $tab-bar-height: 60px;
-
-$brand-warning: $olive-500;
-$brand-danger: $red;
-$brand-primary: $olive;
-$brand-success: $olive-800;
 
 // Variables only: this file is @imported by many stylesheets, so any rule here
 // would be repeated in the compiled CSS. Rules go in ui/ instead.

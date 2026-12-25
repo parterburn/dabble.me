@@ -19,7 +19,7 @@
 	$width: 478px;
 	$padding: 17px;
 
-	background-color: white;
+	background-color: var(--surface);
 	width: $width;
 	padding: $padding;
 	border-radius: 5px;
@@ -45,7 +45,7 @@
 	}
 
 	h2 {
-		color: #575757;
+		color: var(--ink);
 		font-size: 30px;
 		text-align: center;
 		font-weight: 600;
@@ -54,7 +54,7 @@
 	}
 
 	p {
-		color: #797979;
+		color: var(--muted);
 		font-size: 16px;
 		text-align: center;
 		font-weight: 300;
@@ -64,11 +64,10 @@
 	}
 
 	button {
-		$btnBlue: #AEDEF4;
 		$btnGray: #D0D0D0;
 
-		background-color: $btnBlue;
-		color: white;
+		background-color: var(--accent);
+		color: var(--on-accent);
 		border: none;
 		box-shadow: none;
 		font-size: 17px;
@@ -80,14 +79,21 @@
 		&:focus {
 			outline: none;
 		}
-		&:hover {
-			background-color: darken($btnBlue, 3%);
-		}
-		&:active {
-			background-color: darken($btnBlue, 10%);
+		// The script gives it a blue of its own.
+		&.confirm {
+			background-color: var(--accent) !important;
+			box-shadow: none !important;
+			&:hover, &:active {
+				background-color: var(--accent-strong) !important;
+			}
+			&:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
 		}
 		&.cancel {
 			background-color: $btnGray;
+			color: #333;
 			&:hover {
 				background-color: darken($btnGray, 3%);
 			}
@@ -197,7 +203,7 @@
 			  position: absolute;
 			  width: 60px;
 				height: 120px;
-			  background: white;
+			  background: var(--surface);
 			  transform: rotate(45deg);
 			}
 			&::before {
@@ -236,7 +242,7 @@
 			.fix {	// Hide corners left from animation
 				width: 5px;
 				height: 90px;
-				background-color: white;
+				background-color: var(--surface);
 
 				position: absolute;
 				left: 28px;

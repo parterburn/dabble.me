@@ -1,19 +1,16 @@
 // Values the ui/ partials need, taken from Bootstrap 3.4.1's defaults so the
-// app keeps its current look. Brand colors come from `vars`.
+// app keeps its current look. Colors come from `vars`.
 
-$brand-info: #5bc0de;
+$gray-dark: $ink-soft;
+$gray: $ink-soft;
+$gray-light: $mid-gray;
+$gray-lighter: $cream-dark;
 
-$gray-base: #000;
-$gray-dark: lighten($gray-base, 20%);    // #333
-$gray: lighten($gray-base, 33.5%);       // #555
-$gray-light: lighten($gray-base, 46.7%); // #777
-$gray-lighter: lighten($gray-base, 93.5%); // #eee
-
-$body-bg: #fff;
-$text-color: $gray-dark;
+$body-bg: $cream;
+$text-color: $ink;
 $text-muted: $mid-gray;
-$link-color: $brand-primary;
-$link-hover-color: darken($link-color, 15%);
+$link-color: $olive;
+$link-hover-color: $olive-strong;
 
 $font-family-base: $font-sans;
 $font-family-monospace: Menlo, Monaco, Consolas, "Courier New", monospace;
@@ -48,19 +45,13 @@ $screen-md-max: ($screen-lg-min - 1);
 $grid-columns: 12;
 $grid-gutter-width: 30px;
 
-$state-success-text: #3c763d;
-$state-success-bg: #dff0d8;
-$state-success-border: darken(adjust-hue($state-success-bg, -10), 5%);
-$state-info-text: $ink;
-$state-info-bg: $olive-tint;
-$state-info-border: $card-border;
-$state-warning-text: #8a6d3b;
-$state-danger-text: #a94442;
-$state-danger-bg: #f2dede;
+$state-success-text: var(--success);
+$state-danger-text: var(--danger);
+$state-danger-bg: var(--danger-tint);
 
 $input-height-base: ($line-height-computed + ($padding-base-vertical * 2) + 2); // 34px
 $input-height-large: (ceil($font-size-large * $line-height-large) + ($padding-large-vertical * 2) + 2); // 46px
-$input-border-focus: #66afe9;
+$input-border-focus: $olive;
 
 $zindex-popover: 1060;
 $zindex-tooltip: 1070;

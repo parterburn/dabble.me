@@ -8,7 +8,7 @@
   font-size: 16px;
   text-align: left;
   line-height: 1.2;
-  color: #000;
+  color: var(--ink);
   position: absolute;
   z-index: 10000;
   -webkit-user-select: none;
@@ -27,7 +27,7 @@
  * When the picker is opened, the input element is “activated”.
  */
 .picker__input.picker__input--active {
-  border-color: #5c6654;
+  border-color: var(--accent);
 }
 /**
  * The holder is the only “scrollable” top-level container element.
@@ -110,7 +110,7 @@
  * The box contains all the picker contents.
  */
 .picker__box {
-  background: #fff;
+  background: var(--surface);
   display: table-cell;
   vertical-align: middle;
 }
@@ -123,8 +123,8 @@
   .picker__box {
     display: block;
     font-size: 1.33em;
-    border: 1px solid #777;
-    border-top-color: #898989;
+    border: 1px solid var(--muted);
+    border-top-color: var(--muted);
     border-bottom-width: 0;
     border-radius: 5px 5px 0 0;
     box-shadow: 0 12px 36px 16px rgba(0, 0, 0, 0.24);
@@ -192,7 +192,7 @@
   margin-right: .25em;
 }
 .picker__year {
-  color: #999;
+  color: var(--muted);
   font-size: .8em;
   font-style: italic;
 }
@@ -201,7 +201,7 @@
  */
 .picker__select--month,
 .picker__select--year {
-  border: 1px solid #b7b7b7;
+  border: 1px solid var(--field-border);
   height: 2em;
   padding: .3em;
   margin-left: .25em;
@@ -221,7 +221,7 @@
 }
 .picker__select--month:focus,
 .picker__select--year:focus {
-  border-color: #5c6654;
+  border-color: var(--accent);
 }
 /**
  * The month navigation buttons.
@@ -264,7 +264,7 @@
   content: " ";
   border-top: .5em solid transparent;
   border-bottom: .5em solid transparent;
-  border-right: 0.75em solid #000;
+  border-right: 0.75em solid var(--ink);
   width: 0;
   height: 0;
   display: block;
@@ -272,13 +272,13 @@
 }
 .picker__nav--next:before {
   border-right: 0;
-  border-left: 0.75em solid #000;
+  border-left: 0.75em solid var(--ink);
 }
 .picker__nav--prev:hover,
 .picker__nav--next:hover {
   cursor: pointer;
-  color: #000;
-  background: #e4e6e1;
+  color: var(--ink);
+  background: var(--accent-tint);
 }
 .picker__nav--disabled,
 .picker__nav--disabled:hover,
@@ -286,8 +286,8 @@
 .picker__nav--disabled:before:hover {
   cursor: default;
   background: none;
-  border-right-color: #f5f5f5;
-  border-left-color: #f5f5f5;
+  border-right-color: var(--raised);
+  border-left-color: var(--raised);
 }
 /**
  * The calendar table of dates
@@ -318,7 +318,7 @@
   width: 14.285714286%;
   font-size: .75em;
   padding-bottom: .25em;
-  color: #999;
+  color: var(--muted);
   font-weight: 500;
   /* Increase the spacing a tad */
 }
@@ -345,47 +345,47 @@
   right: 2px;
   width: 0;
   height: 0;
-  border-top: 0.5em solid #5c6654;
+  border-top: 0.5em solid var(--accent);
   border-left: .5em solid transparent;
 }
 .picker__day--disabled:before {
-  border-top-color: #aaa;
+  border-top-color: var(--edge);
 }
 .picker__day--outfocus {
-  color: #ddd;
+  color: var(--edge);
 }
 .picker__day--infocus:hover,
 .picker__day--outfocus:hover {
   cursor: pointer;
-  color: #000;
-  background: #e4e6e1;
+  color: var(--ink);
+  background: var(--accent-tint);
 }
 .picker__day--highlighted {
-  border-color: #5c6654;
+  border-color: var(--accent);
 }
 .picker__day--highlighted:hover,
 .picker--focused .picker__day--highlighted {
   cursor: pointer;
-  color: #000;
-  background: #e4e6e1;
+  color: var(--ink);
+  background: var(--accent-tint);
 }
 .picker__day--selected,
 .picker__day--selected:hover,
 .picker--focused .picker__day--selected {
-  background: #5c6654;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .picker__day--disabled,
 .picker__day--disabled:hover,
 .picker--focused .picker__day--disabled {
-  background: #f5f5f5;
-  border-color: #f5f5f5;
-  color: #ddd;
+  background: var(--raised);
+  border-color: var(--raised);
+  color: var(--edge);
   cursor: default;
 }
 .picker__day--highlighted.picker__day--disabled,
 .picker__day--highlighted.picker__day--disabled:hover {
-  background: #bbb;
+  background: var(--edge);
 }
 /**
  * The footer containing the "today", "clear", and "close" buttons.
@@ -396,8 +396,8 @@
 .picker__button--today,
 .picker__button--clear,
 .picker__button--close {
-  border: 1px solid #fff;
-  background: #fff;
+  border: 1px solid var(--surface);
+  background: var(--surface);
   font-size: .8em;
   padding: .66em 0;
   font-weight: bold;
@@ -409,15 +409,15 @@
 .picker__button--clear:hover,
 .picker__button--close:hover {
   cursor: pointer;
-  color: #000;
-  background: #e4e6e1;
-  border-bottom-color: #e4e6e1;
+  color: var(--ink);
+  background: var(--accent-tint);
+  border-bottom-color: var(--accent-tint);
 }
 .picker__button--today:focus,
 .picker__button--clear:focus,
 .picker__button--close:focus {
-  background: #e4e6e1;
-  border-color: #5c6654;
+  background: var(--accent-tint);
+  border-color: var(--accent);
   outline: none;
 }
 .picker__button--today:before,
@@ -435,7 +435,7 @@
 .picker__button--today:before {
   top: -0.05em;
   width: 0;
-  border-top: 0.66em solid #5c6654;
+  border-top: 0.66em solid var(--accent);
   border-left: .66em solid transparent;
 }
 .picker__button--clear:before {
@@ -449,17 +449,17 @@
   vertical-align: top;
   font-size: 1.1em;
   margin-right: .35em;
-  color: #777;
+  color: var(--muted);
 }
 .picker__button--today[disabled],
 .picker__button--today[disabled]:hover {
-  background: #f5f5f5;
-  border-color: #f5f5f5;
-  color: #ddd;
+  background: var(--raised);
+  border-color: var(--raised);
+  color: var(--edge);
   cursor: default;
 }
 .picker__button--today[disabled]:before {
-  border-top-color: #aaa;
+  border-top-color: var(--edge);
 }
 
 /* ==========================================================================

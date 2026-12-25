@@ -22,15 +22,15 @@
   .box {
     width: 10px;
     height: 10px;
-    background-color: #CCC;
+    background-color: var(--day-empty);
     border-radius: 50%;
     transition: background-color 0.3s ease;
 
     &.active {
-      background-color: #5B6554;
+      background-color: var(--day-written);
     }
     &.streak {
-      background-color: #A51000;
+      background-color: var(--day-streak);
     }
 
     &:hover {

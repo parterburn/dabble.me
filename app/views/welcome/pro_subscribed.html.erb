@@ -36,14 +36,14 @@ write = [
 %>
 
 <div class="tw mx-auto max-w-4xl pt-2 pb-16 sm:pt-6">
-  <section class="rounded-2xl bg-olive-900 px-6 py-8 text-white sm:flex sm:items-end sm:justify-between sm:gap-10 sm:px-10 sm:py-10">
+  <section class="rounded-2xl bg-panel px-6 py-8 text-white sm:flex sm:items-end sm:justify-between sm:gap-10 sm:px-10 sm:py-10">
     <div>
-      <p class="inline-flex items-center rounded-full bg-olive-700 px-3 py-1 text-xs font-medium text-cream-100"><%= plan_label %></p>
+      <p class="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white"><%= plan_label %></p>
       <h1 class="mt-4 font-serif text-5xl leading-none tracking-tight text-balance text-white sm:text-6xl">Everything is unlocked.</h1>
-      <p class="mt-3 text-olive-300"><%= plan_note %></p>
+      <p class="mt-3 text-white/80"><%= plan_note %></p>
     </div>
     <% if billed_by %>
-      <%= link_to (current_user.lifetime_pro? ? "See your receipts" : "Manage billing"), billing_path, class: "button mt-6 w-full shrink-0 bg-white px-6 py-3 text-base text-olive-950 hover:bg-cream-300 hover:text-olive-950 focus-visible:ring-white focus-visible:ring-offset-olive-900 sm:mt-0 sm:w-auto" %>
+      <%= link_to (current_user.lifetime_pro? ? "See your receipts" : "Manage billing"), billing_path, class: "button mt-6 w-full shrink-0 bg-white px-6 py-3 text-base text-panel hover:bg-white/85 hover:text-panel focus-visible:ring-white focus-visible:ring-offset-panel sm:mt-0 sm:w-auto" %>
     <% end %>
   </section>
 
@@ -80,8 +80,11 @@ write = [
         <div class="mt-6"><%= render "welcome/app_store_badge", size: "h-12" %></div>
       </div>
       <div class="mt-8 flex justify-center sm:mt-0">
-        <div class="h-96 w-60 overflow-hidden rounded-t-4xl bg-olive-950 p-1.5 pb-0 sm:w-64">
-          <%= image_tag "ios-app/today.webp", alt: "The Today screen of the Dabble Me app: a writing prompt, a Write Today's Entry button, and an entry from this day a year ago with its photo", width: 330, height: 718, loading: "lazy", class: "block h-auto w-full rounded-t-3xl" %>
+        <div class="h-96 w-60 overflow-hidden rounded-t-4xl bg-black p-1.5 pb-0 sm:w-64">
+          <picture>
+            <source srcset="<%= image_path("ios-app/today-dark.webp") %>" media="(prefers-color-scheme: dark)">
+            <%= image_tag "ios-app/today.webp", alt: "The Today screen of the Dabble Me app: a writing prompt, a Write Today's Entry button, and an entry from this day a year ago with its photo", width: 330, height: 718, loading: "lazy", class: "block h-auto w-full rounded-t-3xl" %>
+          </picture>
         </div>
       </div>
     </section>

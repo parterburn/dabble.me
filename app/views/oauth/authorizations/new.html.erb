@@ -33,7 +33,7 @@
               <%= image_tag client_logo[:src], alt: client_logo[:alt], class: "oauth-consent__avatar-img" %>
             </div>
           <% else %>
-            <div class="oauth-consent__avatar" style="font-size: 35px; background: #fff; color: #1D1D16;line-height: 59px;align-items: baseline;"><%= client_initials.downcase %></div>
+            <div class="oauth-consent__avatar" style="font-size: 35px; background: var(--lifted); color: var(--ink);line-height: 59px;align-items: baseline;"><%= client_initials.downcase %></div>
           <% end %>
           <span class="oauth-consent__flow-name"><%= client_name %></span>
           <span class="oauth-consent__flow-caption"><%= unverified_host || t("doorkeeper.authorizations.new.flow_app_label") %></span>

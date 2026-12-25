@@ -27,7 +27,7 @@
   gap: 24px;
   height: $header-height;
   padding: 0 calc(24px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px));
-  background-color: #fff;
+  background-color: $surface;
   border-bottom: 1px solid $line;
   font-family: $font-sans;
 }
@@ -117,14 +117,14 @@
   padding: 0 20px;
   border-radius: 22px;
   background-color: $olive;
-  color: #fff;
+  color: $on-olive;
   font-size: 15px;
   font-weight: 600;
   &:hover,
   &:focus,
   &[aria-current] {
-    background-color: darken($olive, 8%);
-    color: #fff;
+    background-color: $olive-strong;
+    color: $on-olive;
     text-decoration: none;
   }
 }
@@ -186,7 +186,7 @@
     left: 0;
     display: block;
     padding: 0 calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
-    background-color: #fff;
+    background-color: $surface;
     border-top: 1px solid $line;
   }
 
@@ -237,7 +237,7 @@
     width: 42px;
     border-radius: 13px;
     background-color: $olive;
-    color: #fff;
+    color: $on-olive;
     font-size: 15px;
   }
 
@@ -310,7 +310,7 @@
   padding: 0 16px;
   border: 1px solid $card-border;
   border-radius: 20px;
-  background-color: #fff;
+  background-color: $surface;
   color: $ink;
   font-size: 14px;
   font-weight: 500;
@@ -359,11 +359,11 @@
     }
     background-color: transparent;
     &:hover {
-      background-color: rgba(#fff, 0.6);
+      background-color: color-mix(in srgb, var(--lifted) 60%, transparent);
     }
     @include current-tab {
-      background-color: #fff;
-      box-shadow: 0 1px 2px rgba($ink, 0.12);
+      background-color: var(--lifted);
+      box-shadow: 0 1px 2px rgba($olive-950, 0.12);
     }
   }
 }

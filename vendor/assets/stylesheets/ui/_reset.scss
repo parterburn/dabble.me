@@ -41,8 +41,8 @@ dfn {
   font-style: italic;
 }
 mark {
-  background: #ff0;
-  color: #000;
+  background: var(--mark);
+  color: inherit;
 }
 small {
   font-size: 80%;
@@ -256,7 +256,7 @@ small,
 // Search results highlight matches with <mark>.
 mark {
   padding: .2em;
-  background-color: #fcf8e3;
+  background-color: var(--mark);
 }
 
 ul,
@@ -328,8 +328,8 @@ code, kbd, pre, samp {
 code {
   padding: 2px 4px;
   font-size: 90%;
-  color: #c7254e;
-  background-color: #f9f2f4;
+  color: var(--danger);
+  background-color: $cream-dark;
   border-radius: $border-radius-base;
 }
 kbd {
@@ -349,8 +349,8 @@ pre {
   color: $gray-dark;
   word-break: break-all;
   word-wrap: break-word;
-  background-color: #f5f5f5;
-  border: 1px solid #ccc;
+  background-color: $cream-dark;
+  border: 1px solid $card-border;
   border-radius: $border-radius-base;
   code {
     padding: 0;
