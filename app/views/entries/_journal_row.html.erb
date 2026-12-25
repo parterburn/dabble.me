@@ -1,25 +1,23 @@
 <%# An entry in a list, as in the iOS app: the day on a badge at the left, then what it holds. The
     badge stays in view while a long entry scrolls by. line: what goes above the words, in place of
-    "On this day 2 years ago". search: a Search, whose words are marked. on_paper: the list has no
-    white behind it. return_to: the page to show after Delete, if not this one. panes: beside a list
-    of the days (entries/_months), where the whole date sticks to the top instead of the badge.
+    "On this day 2 years ago". search: a Search, whose words are marked. panes: beside a list of the
+    days (entries/_months), where the whole date sticks to the top instead of the badge.
     content: the partial for what it holds.
     data-entry-page: where a tap on it goes, on a phone (entry_previews.js). %>
 <% line = local_assigns.fetch(:line) { "On this day #{pluralize(@user_today.year - entry.date.year, 'year')} ago" if entry.exactly_past_years(current_user, @user_today) && entry.date.year < @user_today.year } %>
-<% on_paper = local_assigns[:on_paper] %>
 <% panes = local_assigns[:panes] %>
 <article class="s-journal-row flex gap-3 border-t border-subtle px-[15px] py-4 first:border-t-0 md:gap-5 md:p-5<%= " panes:block panes:p-0 panes:pb-8" if panes %>" id="entry-<%= entry.id %>" data-entry-page="<%= day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day) %>"<% if panes %> tabindex="-1"<% end %>>
   <div class="s-journal-day sticky flex flex-none flex-col items-center self-start has-aria-expanded:z-3 md:contents<%= " panes:z-2 panes:flex panes:flex-row panes:justify-between panes:bg-surface panes:pt-3 panes:pb-2" if panes %>">
     <h3 class="s-journal-day md:sticky md:self-start<%= " panes:static panes:self-center" if panes %>">
       <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
-                  class: "flex h-13 w-11 flex-col items-center justify-center rounded-xl #{on_paper ? "bg-surface" : "bg-cream-100"} font-sans text-primary hover:bg-cream-300#{" panes:h-auto panes:w-auto panes:bg-transparent panes:text-base panes:font-semibold panes:text-accent panes:hover:bg-transparent panes:hover:underline" if panes}",
+                  class: "flex h-13 w-11 flex-col items-center justify-center rounded-xl bg-cream-100 font-sans text-primary hover:bg-cream-300#{" panes:h-auto panes:w-auto panes:bg-transparent panes:text-base panes:font-semibold panes:text-accent panes:hover:bg-transparent panes:hover:underline" if panes}",
                   rel: "tooltip", title: photo_tooltip(entry, @user_today) do %>
         <span class="text-[11px]/[13px] font-semibold text-subtle uppercase<%= " panes:hidden" if panes %>" aria-hidden="true"><%= entry.date.strftime("%a") %></span>
         <span class="text-[21px]/[25px] font-semibold tabular-nums<%= " panes:hidden" if panes %>" aria-hidden="true"><%= entry.date.day %></span>
         <span class="sr-only<%= " panes:not-sr-only" if panes %>"><%= entry.date.strftime("%A, %B %-d, %Y") %></span>
       <% end %>
     </h3>
-    <%= render "entries/entry_menu", entry: entry, return_to: local_assigns.fetch(:return_to, request.fullpath) %>
+    <%= render "entries/entry_menu", entry: entry %>
   </div>
 
   <div class="min-w-0 flex-1 md:pt-1<%= " panes:pt-0" if panes %>">

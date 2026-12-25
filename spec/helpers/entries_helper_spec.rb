@@ -16,6 +16,24 @@ RSpec.describe EntriesHelper, type: :helper do
     end
   end
 
+  describe '#day_preview' do
+    song = { 'spotify_id' => '4uLU6hMCjMI75M1A2tKUQC', 'title' => 'Heroes', 'artists' => ['David Bowie'] }
+    address = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc'
+
+    it "is the start of an entry's words, without a song's address" do
+      expect(helper.day_preview(Entry.new(body: "<p>Snow &amp; cocoa</p><p>#{address}</p>", songs: [song]))).to eq('Snow & cocoa')
+      expect(helper.day_preview(Entry.new(body: "<p>#{'word ' * 100}</p>")).length).to be_between(190, 200)
+    end
+
+    it 'names the song, or says there is a photo, where there are no words' do
+      expect(helper.day_preview(Entry.new(body: "<p>#{address}</p>", songs: [song]))).to eq('David Bowie - Heroes')
+      expect(helper.day_preview(Entry.new(body: ''))).to eq('Entry')
+      photo = Entry.new(body: '')
+      allow(photo).to receive(:image_stored?).and_return(true)
+      expect(helper.day_preview(photo)).to eq('Photo')
+    end
+  end
+
   describe '#link_hashtags' do
     def linked(html)
       Capybara.string(helper.link_hashtags(html))

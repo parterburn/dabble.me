@@ -194,15 +194,6 @@ mark {
     border-radius: 0 0 12px 12px;
   }
 
-  // The entries it opens to are inside one whose date is already stuck there.
-  .j-on-this-day .s-journal-row {
-    .s-journal-day,
-    .s-journal-menu {
-      position: relative;
-      top: auto;
-    }
-  }
-
   // Nothing's over an entry's date here, so that sticks right under the top bar.
   .s-journal-panes .s-journal-months {
     --month-name: 0px;
@@ -254,7 +245,7 @@ $journal-month-height: 48px;
 
 // An entry's words there. .tw takes the space off paragraphs and the marks off lists.
 .s-journal-text {
-  background: none !important; // Today's are on paper, and so are other years' under an entry
+  background: none !important; // Today's are on paper
   overflow-wrap: anywhere;
   &:focus {
     outline: none;
