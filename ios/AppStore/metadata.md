@@ -1,6 +1,8 @@
-# App Store listing: Dabble me. Daily Journal
+# App Store listing: Dabble Me — Daily Journal
 
 Copy for App Store Connect (app ID 6832151292, bundle ID `me.dabble.ios`). Character limits are noted where Apple enforces one. Keep this in sync with what the shipped build actually does.
+
+The service is "Dabble Me" everywhere in the listing. "Dabble me." is the logo, and the name under the app's icon.
 
 The voice: a few lines a day, kept private, and handed back to you later. No streaks to keep up, no pressure to write; the app still counts a streak in Stats, but the listing doesn't sell it.
 
@@ -8,7 +10,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 
 | Field | Value |
 |---|---|
-| Name (30) | Dabble me. Daily Journal |
+| Name (30) | Dabble Me — Daily Journal |
 | Subtitle (30) | Private timeline of your life |
 | Primary category | Lifestyle |
 | Secondary category | Productivity |
