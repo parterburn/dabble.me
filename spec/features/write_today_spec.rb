@@ -47,10 +47,8 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     click_button "Writing prompt"
     question = prompt
     click_button question
-    expect(body.value).to eq "One\n\n#{question}\n\nTwo"
-
     page.active_element.send_keys("Answer")
-    expect(body.value).to eq "One\n\n#{question}\nAnswer\nTwo"
+    expect(body.value).to eq "One\n\n#{question}\nAnswer\n\nTwo"
   end
 
   it "offers templates only while nothing is written" do

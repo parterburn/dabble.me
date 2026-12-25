@@ -38,6 +38,21 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     expect(editor_html).to eq "<p>One</p><p><b>What's surprised you &amp; yours?</b></p><p>Answer</p><p>Two</p>"
   end
 
+  it "keeps a formatted first line in one piece" do
+    editor.send_keys("I had a ", [:control, "b"], "great", [:control, "b"], " day", *([:left] * 14))
+    click_button question
+    page.active_element.send_keys("Answer")
+    expect(editor).to have_content("I had a great day\n#{question}\nAnswer", normalize_ws: false, exact: true)
+  end
+
+  it "is all that undo takes away" do
+    page.execute_script("$('#entry_entry').summernote('code', '<p>From a template</p>')")
+    click_button question
+    expect(editor_html).to eq "<p>From a template</p><p><b>What's surprised you &amp; yours?</b></p><p><br></p>"
+    page.active_element.send_keys([:control, "z"])
+    expect(editor_html).to eq "<p>From a template</p>"
+  end
+
   it "is kept in the draft, and offered again after starting over" do
     click_button question
     expect(page).to have_content("Draft saved")

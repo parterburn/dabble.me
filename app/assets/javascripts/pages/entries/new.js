@@ -5,15 +5,20 @@
     if ($text.summernote("codeview.isActivated")) { $text.summernote("codeview.deactivate"); }
 
     var editable = $text.data("summernote").layoutInfo.editable[0];
-    var line = $text.summernote("getLastRange").sc;
-    if (line === editable || !editable.contains(line)) { line = editable.lastChild; }
-    while (line && line.parentNode !== editable) { line = line.parentNode; }
-
-    var asked = $("<p>").append($("<b>").text(question))[0];
-    var answer = $("<p><br></p>")[0];
+    $text.data("summernote").modules.editor.history.recordUndo(); // so undo takes away only the prompt
     $text.summernote("beforeCommand");
-    if (line) { line.after(asked, answer); } else { editable.append(asked, answer); }
-    if ($(line).is("p, div") && !line.textContent.trim() && !line.querySelector("img")) { line.remove(); }
+
+    // Where the writer last was, or the end once a draft or template has replaced that text. Its line
+    // gets a paragraph if it has none, as the first one typed doesn't.
+    var place = $text.summernote("getLastRange");
+    if (!editable.contains(place.sc)) { place = $.summernote.range.createFromBodyElement(editable); }
+    var line = place.wrapBodyInlineWithPara().sc;
+    if (line === editable) { line = editable.lastChild; }
+    while (line.parentNode !== editable) { line = line.parentNode; }
+
+    var answer = $("<p><br></p>")[0];
+    line.after($("<p>").append($("<b>").text(question))[0], answer);
+    if (/^(<br>|&nbsp;|\s)*$/.test(line.innerHTML)) { line.remove(); }
     $text.summernote("setLastRange", $.summernote.range.create(answer, 0).select());
     $text.summernote("afterCommand");
   }

@@ -17,9 +17,11 @@
       var cursor = body.selectionEnd;
       var start = text.slice(0, cursor).lastIndexOf("\n") + 1;
       var end = (text + "\n").indexOf("\n", cursor);
-      var above = text.slice(0, start).trimEnd();
-      if (text.slice(start, end).trim()) { above = text.slice(0, end); }
-      body.setRangeText((above ? "\n\n" : "") + question + "\n", above.length, end, "end");
+      var above = (text.slice(start, end).trim() ? text.slice(0, end) : text.slice(0, start)).trimEnd();
+      var below = text.slice(end).replace(/^\s*\n/, "");
+      var added = (above ? above + "\n\n" : "") + question + "\n";
+      body.value = added + (below ? "\n\n" + below : "");
+      body.setSelectionRange(added.length, added.length);
       body.focus();
       body.dispatchEvent(new Event("input", { bubbles: true }));
     };

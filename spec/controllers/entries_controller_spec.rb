@@ -250,6 +250,15 @@ RSpec.describe EntriesController, type: :controller do
       expect(flash[:alert]).to include("Subscribe to PRO")
     end
 
+    it "doesn't record a writing prompt, which a page opened before December 2026 still sends" do
+      sign_in paid_user
+      prompt = Inspiration.create!(category: "Question", body: "What surprised you today?")
+      2.times do
+        post :create, params: { entry: { entry: "A fox", date: Date.new(2027, 4, 3), inspiration_id: prompt.id } }
+      end
+      expect(paid_user.entries.find_by(date: Date.new(2027, 4, 3).all_day)).to have_attributes(body: "A fox<hr>A fox", inspiration_id: nil)
+    end
+
     it 'does not download remote_image_url posted by the browser' do
       sign_in user
       user.plan = 'PRO PayHere Monthly'

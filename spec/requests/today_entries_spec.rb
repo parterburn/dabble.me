@@ -122,6 +122,10 @@ RSpec.describe "Today's entry", type: :request do
       Inspiration.create!(category: "Question", body: "What <i>surprised</i> you today?")
       get new_entry_path
       expect(page.at_css("#today-entry-prompts .j-question").text).to eq "What surprised you today?"
+
+      # A page opened before December 2026 still sends which one was showing. It isn't kept.
+      post today_entry_path, params: { body: "A fox", date: today.iso8601, inspiration_id: Inspiration.last.id }
+      expect(user.entries.sole.inspiration_id).to be_nil
     end
 
     it "offers their templates as plain text" do
