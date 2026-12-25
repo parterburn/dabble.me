@@ -95,6 +95,25 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
     expect(page).to have_no_css("#entry-editor")
   end
 
+  it "stays when the page underneath gets an answer it was waiting for" do
+    visit entries_calendar_path
+    page.execute_script(<<~JS)
+      window.samePage = true;
+      var get = $.get;
+      $.get = function(url) {
+        var answer = $.Deferred();
+        window.letGo = function() { return get(url).done(answer.resolve).fail(answer.reject); };
+        return answer.promise();
+      };
+    JS
+    find("#calendar-previous").click
+    open_write
+    expect(page).to have_css(".note-editable:focus")
+    page.evaluate_async_script("var done = arguments[0]; window.letGo().always(function() { setTimeout(done, 0); })")
+    expect(page).to have_current_path(new_entry_path)
+    expect(page).to have_css("#entry-editor")
+  end
+
   it "follows the link when Write doesn't load" do
     page.execute_script("window.fetch = function() { return Promise.reject(new Error('offline')); }")
     open_write

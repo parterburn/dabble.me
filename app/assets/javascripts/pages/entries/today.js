@@ -53,7 +53,7 @@
       fetch(window.location.href, { credentials: "same-origin" })
         .then(function(response) { return response.ok ? response.text() : null; })
         .then(function(html) {
-          if (html && html.indexOf('id="first-entry"') === -1 && !body.value.trim()) { window.location.reload(); }
+          if (html && page.isConnected && html.indexOf('id="first-entry"') === -1 && !body.value.trim()) { window.location.reload(); }
         })
         .catch(function() {});
     });

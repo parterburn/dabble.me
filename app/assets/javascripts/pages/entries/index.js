@@ -40,12 +40,14 @@
       years.hidden = !open;
       if (!open || years.hasChildNodes()) { return; }
 
+      // Unless Write has opened in this page's place meanwhile (write_in_place.js).
+      var load = function() { if (link.isConnected) { window.location = link.href; } };
       $.get(link.href).done(function(html) {
         var section = new DOMParser().parseFromString(html, "text/html").querySelector("[aria-labelledby='other-years']");
-        if (!section) { window.location = link.href; return; } // signed out since, or changed
+        if (!section) { return load(); } // signed out since, or changed
         section.querySelector("#other-years").remove();
         years.replaceChildren.apply(years, Array.from(section.childNodes));
-      }).fail(function() { window.location = link.href; });
+      }).fail(load);
     });
 
     // The years, where the list isn't: closed by Escape, or a click somewhere else.
