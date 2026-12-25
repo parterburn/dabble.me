@@ -5,6 +5,10 @@
 require 'webmock/rspec'
 
 RSpec.configure do |config|
+  # A page can still be asking for icons when its test ends, so leave it while they're stubbed.
+  # (Hooks run last to first: this one, WebMock's reset, then Capybara's own reset.)
+  config.after(:each, :js) { Capybara.reset_sessions! }
+
   config.before(:each) do
     WebMock.disable_net_connect!(allow_localhost: true)
 

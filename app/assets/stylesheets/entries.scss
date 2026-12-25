@@ -455,6 +455,12 @@ $journal-nav-width: 184px;
     scroll-padding-top: 44px; // its months stick there
   }
 
+  // A Free account opens On This Day to the PRO card.
+  .j-on-this-day .s-pro-card {
+    margin: 0;
+    border-radius: 0 0 12px 12px;
+  }
+
   // Nothing's over an entry's date here, so that sticks right under the top bar.
   .s-journal-panes .s-journal-months {
     --month-name: 0px;
