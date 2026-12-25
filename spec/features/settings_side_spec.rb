@@ -19,7 +19,7 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
 
   it "goes to the part that's clicked, and marks the one on screen" do
     visit edit_user_registration_path
-    expect(page).to have_marked("Posting address")
+    expect(page).to have_marked("Plan")
 
     within(".s-side-nav") { click_link "Past entries" }
     expect(page).to have_marked("Past entries")
@@ -29,7 +29,7 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
     expect(page).to have_marked("Updates")
 
     page.execute_script("window.scrollTo(0, 0)")
-    expect(page).to have_marked("Posting address")
+    expect(page).to have_marked("Plan")
 
     page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
     expect(page).to have_marked("Updates")
