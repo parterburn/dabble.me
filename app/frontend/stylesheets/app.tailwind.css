@@ -52,6 +52,7 @@
 @source "../../views/entries/_prompts.html.erb";
 @source "../../views/entries/_search.html.erb";
 @source "../../views/entries/_year_card.html.erb";
+@source "../../views/entries/calendar.html.erb";
 @source "../../views/entries/index.html.erb";
 @source "../../views/entries/new_today.html.erb";
 @source "../../views/entries/show.html.erb";

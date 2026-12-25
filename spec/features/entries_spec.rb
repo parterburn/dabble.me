@@ -157,42 +157,27 @@ describe 'Day Entries' do
       expect(page).to have_content 'Entry not found'
     end
 
-    it 'should show me the calendar with my entries', js: true do
-      sign_in paid_user
-      entry.update(date: Date.today, image: nil)
-
-      visit entries_calendar_path
-      expect(page).to have_content ActionController::Base.helpers.strip_tags(paid_entry.sanitized_body&.gsub(/\n/, '') )&.truncate(50, separator: ' ')
-    end
-
-    it 'jumps to a selected month and year', js: true do
-      FactoryBot.create(:entry, user: paid_user, date: Date.new(2016, 3, 11), body: '<p>Old calendar entry</p>')
+    it "changes the calendar's month in place, from the menus and the arrows", js: true do
+      FactoryBot.create(:entry, user: paid_user, date: Date.new(2016, 3, 11), body: "<p>Old calendar entry</p>")
       sign_in paid_user
       visit entries_calendar_path
 
-      expect(page).to have_css('.fc-toolbar h2')
-      expect(page).to have_select('calendar-month')
-      expect(page).to have_select('calendar-year')
-      expect(page).to have_css('#calendar-year option[value="2016"]')
-      expect(page).not_to have_css('#calendar-year option[value="2015"]')
+      select "2016", from: "calendar-year"
+      expect(page).to have_current_path(/day=2016-\d{2}\z/)
+      select "March", from: "calendar-month"
+      expect(page).to have_current_path(entries_calendar_path(day: "2016-03"))
+      expect(page).to have_link("Old calendar entry")
+      expect(page.evaluate_script("document.activeElement.id")).to eq "calendar-month"
 
-      select 'March', from: 'calendar-month'
-      select '2016', from: 'calendar-year'
+      find_by_id("calendar-next").click
+      expect(page).to have_current_path(entries_calendar_path(day: "2016-04"))
+      expect(page).to have_select("calendar-month", selected: "April")
+      expect(page.evaluate_script("document.activeElement.id")).to eq "calendar-next"
 
-      expect(page).to have_css('.fc-toolbar h2', text: 'March 2016')
-      expect(page).to have_current_path(entries_calendar_path(day: '2016-03-01'), ignore_query: false)
-
-      find('.fc-next-button').click
-      expect(page).to have_css('.fc-toolbar h2', text: 'April 2016')
-      expect(page).to have_select('calendar-month', selected: 'April')
-      expect(page).to have_current_path(entries_calendar_path(day: '2016-04-01'), ignore_query: false)
-
-      find('.fc-today-button').click
-      # FullCalendar's Today uses the browser's clock, which can be in another month than the
-      # account's time zone for a few hours around a month change.
-      browser_month = page.evaluate_script("new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })")
-      expect(page).to have_css('.fc-toolbar h2', text: browser_month)
-      expect(page).to have_current_path(/day=\d{4}-\d{2}-\d{2}/)
+      click_link "Go to This Month"
+      expect(page).to have_current_path(entries_calendar_path)
+      expect(page).to have_no_link("Go to This Month")
+      expect(page.evaluate_script("document.activeElement.id")).to eq "calendar-month"
     end
   end
 

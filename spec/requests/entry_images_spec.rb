@@ -26,11 +26,10 @@ RSpec.describe "Entry images", type: :request do
     expect(WebMock).not_to have_requested(:any, s3)
   end
 
-  it "marks photo entries in the calendar feed without asking S3" do
-    get entries_path(format: :json, start: 1.week.ago.to_date.iso8601, end: Date.tomorrow.iso8601)
+  it "marks photo entries in the calendar without asking S3" do
+    get entries_calendar_path(day: photo_entry.date.to_date.iso8601)
 
-    titles = JSON.parse(response.body).map { |event| event["title"] }
-    expect(titles).to include(a_string_starting_with("📸"))
+    expect(response.body).to include("#{photo_entry.date.strftime("%B %-d")}: With a photo, with a photo")
     expect(WebMock).not_to have_requested(:any, s3)
   end
 
