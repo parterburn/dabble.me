@@ -1,0 +1,9 @@
+<%# A #tag that opens a search for it, as the iOS app shows one (HashtagPill), with a note in gray:
+    its age on an entry, or how many entries have it. A long one is cut short. It takes
+    taps a little past its edges. roomy: taller on touch screens. %>
+<li class="max-w-full">
+  <%= link_to search_path(search: { term: "##{tag}" }), class: "relative flex items-baseline gap-[7px] rounded-lg bg-accent/12 px-[9px] py-1 text-[15px]/5 font-medium text-accent transition-colors after:absolute after:-inset-[3px] hover:bg-accent/20 #{"pointer-coarse:py-[9px]" if local_assigns[:roomy]}" do %>
+    <span class="truncate">#<%= tag %></span>
+    <span class="shrink-0 text-[13px] font-normal text-subtle"><%= note %></span>
+  <% end %>
+</li>

@@ -124,37 +124,47 @@ RSpec.describe "The Journal's list", type: :request do
   describe "a #tag with a date" do
     let!(:leo) { user.original_hashtags.create!(tag: "Leo", date: Date.new(2024, 3, 9)) }
 
-    def tag_lines
+    # What each pill shows, then what a screen reader says for its age.
+    def tag_pills
       sign_in User.find(user.id) # without the tags the last request loaded
       get entries_path
-      Capybara.string(response.body).all("article li", text: "#").map { |line| line.text.squish }
+      Capybara.string(response.body).all("article li a").map do |pill|
+        [pill.first("span").text, pill.find("[aria-hidden]").text, pill.find(".sr-only").text]
+      end
     end
 
     it "says how long it had been that day" do
       user.original_hashtags.create!(tag: "Trip", date: Date.new(2026, 6, 9))
       write("2026-03-09", "<p>#Leo and #work before the #trip</p>")
 
-      expect(tag_lines).to eq ["#Leo 2 years", "#trip in 3 months"]
+      expect(tag_pills).to eq [["#Leo", "2\u202fyrs", "2 years"], ["#trip", "in 3\u202fmos", "in 3 months"]]
+      expect(html).to have_link("#Leo", href: "/search?search%5Bterm%5D=%23Leo", count: 2)
       expect(html).to have_css(".s-journal-text a", text: "#work")
+    end
+
+    it "says Today on the tag's own day" do
+      write("2024-03-09", "<p>Hello #Leo</p>")
+      get entries_path
+      expect(html.find("article li a").text.squish).to eq "#Leo Today"
     end
 
     it "leaves out one saved without a date" do
       leo.update_column(:date, nil)
       write("2026-03-09", "<p>#Leo</p>")
-      expect(tag_lines).to be_empty
+      expect(tag_pills).to be_empty
     end
 
     it "keeps up when a date changes or goes" do
       allow_any_instance_of(EntriesController).to receive_messages(perform_caching: true, cache_store: ActiveSupport::Cache::MemoryStore.new)
       user.original_hashtags.create!(tag: "work", date: Date.new(2025, 1, 9), updated_at: 1.hour.from_now)
       write("2026-03-09", "<p>#Leo</p>")
-      expect(tag_lines).to eq ["#Leo 2 years"]
+      expect(tag_pills.map(&:last)).to eq ["2 years"]
 
       leo.update!(date: Date.new(2023, 3, 9), updated_at: 1.minute.from_now)
-      expect(tag_lines).to eq ["#Leo 3 years"]
+      expect(tag_pills.map(&:last)).to eq ["3 years"]
 
       leo.destroy!
-      expect(tag_lines).to be_empty
+      expect(tag_pills).to be_empty
     end
   end
 

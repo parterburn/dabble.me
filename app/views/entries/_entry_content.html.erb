@@ -22,13 +22,9 @@
   <%# Every #tag in the words is a link already. One with a date says how long it had been. %>
   <% dated = (entry.hashtags || []).filter_map { |tag| (date = @hashtags[tag.downcase]&.date) && [tag, date] } %>
   <% if dated.any? %>
-    <ul class="mt-3 flex flex-col gap-1 text-sm text-subtle">
+    <ul class="mt-3 flex flex-wrap gap-1.5">
       <% dated.each do |tag, date| %>
-        <li>
-          <span class="slab-icon slab-icon--tag" aria-hidden="true"></span>
-          <%= link_to "##{tag}", search_path(search: { term: "##{tag}" }), class: "font-semibold text-accent hover:underline" %>
-          <%= dated_tag_age(date, entry.date) %>
-        </li>
+        <%= render "searches/tag", tag: tag, note: short_tag_age(dated_tag_age(date, entry.date)) %>
       <% end %>
     </ul>
   <% end %>

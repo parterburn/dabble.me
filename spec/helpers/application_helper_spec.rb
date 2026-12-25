@@ -49,4 +49,26 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.dated_tag_relative_date(Date.new(2026, 12, 9), entry_date)).to eq(helper.tag_relative_date(Date.new(2026, 12, 9), entry_date))
     end
   end
+
+  # As the iOS app's pills (HashtagPill.shortAge in DabbleMeTests.swift).
+  describe "#short_tag_age" do
+    def short(age)
+      Capybara.string(helper.short_tag_age(age)).find("[aria-hidden]").text
+    end
+
+    it "shortens the units, with a narrow space before each" do
+      expect(short("9 years and 11 months")).to eq("9\u202fyrs, 11\u202fmos")
+      expect(short("1 year and 1 month")).to eq("1\u202fyr, 1\u202fmo")
+      expect(short("3 weeks and 1 day")).to eq("3\u202fwks, 1\u202fday")
+      expect(short("in 1 week and 5 days")).to eq("in 1\u202fwk, 5\u202fdays")
+    end
+
+    it "keeps the whole words for screen readers" do
+      expect(helper.short_tag_age("9 years and 11 months")).to include('<span class="sr-only">9 years, 11 months</span>')
+    end
+
+    it "leaves Today as it is" do
+      expect(helper.short_tag_age("Today")).to eq("Today")
+    end
+  end
 end
