@@ -34,14 +34,14 @@
     left: 50%;
     margin-left: -5px;
     border-width: 5px 5px 0;
-    border-top-color: #000;
+    border-top-color: var(--tooltip);
   }
   &.bottom .tooltip-arrow {
     top: 0;
     left: 50%;
     margin-left: -5px;
     border-width: 0 5px 5px;
-    border-bottom-color: #000;
+    border-bottom-color: var(--tooltip);
   }
 }
 
@@ -50,7 +50,7 @@
   padding: 3px 8px;
   color: #fff;
   text-align: center;
-  background-color: #000;
+  background-color: var(--tooltip);
   border-radius: $border-radius-base;
 }
 
@@ -72,9 +72,9 @@
   padding: 1px;
   @include reset-text;
   font-size: $font-size-base;
-  background-color: #fff;
+  background-color: $surface;
   background-clip: padding-box;
-  border: 1px solid rgba(0, 0, 0, .2);
+  border: 1px solid $card-border;
   border-radius: $border-radius-large;
   box-shadow: 0 5px 10px rgba(0, 0, 0, .2);
   &.bottom {
@@ -101,13 +101,13 @@
     left: 50%;
     margin-left: -11px;
     border-top-width: 0;
-    border-bottom-color: rgba(0, 0, 0, .25);
+    border-bottom-color: $card-border;
     &::after {
       top: 1px;
       margin-left: -10px;
       content: " ";
       border-top-width: 0;
-      border-bottom-color: #fff;
+      border-bottom-color: $surface;
     }
   }
 }

@@ -61,8 +61,8 @@
                 <% today = day == @user_today %>
                 <% number = capture do %>
                   <span class="<%= class_names("flex aspect-square w-full max-w-10 items-center justify-center rounded-full text-[17px]/none tabular-nums md:size-7 md:text-sm/none md:font-semibold",
-                        "max-md:bg-accent max-md:font-semibold max-md:text-white": entry,
-                        "max-md:font-semibold max-md:ring-2 max-md:ring-accent md:bg-accent md:text-white": today,
+                        "max-md:bg-accent max-md:font-semibold max-md:text-on-brand": entry,
+                        "max-md:font-semibold max-md:ring-2 max-md:ring-accent md:bg-accent md:text-on-brand": today,
                         "max-md:ring-offset-2": today && entry,
                         "text-subtle": !entry && day > @user_today && !@writable_days.cover?(day)) %>"><%= day.day %></span>
                 <% end %>

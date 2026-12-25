@@ -19,11 +19,11 @@
 
 .text-muted { color: $text-muted; }
 // The FAQ answers in ApplicationHelper.faqs are shared with the Tailwind pages
-// and use .text-primary, which app pages have always drawn in olive-950.
-.text-primary { color: $olive-950 !important; }
+// and use .text-primary, which app pages draw in the ink color.
+.text-primary { color: $ink !important; }
 .text-success { color: $state-success-text; }
 .text-danger { color: $state-danger-text; }
-.text-olive-700 { color: $olive-700; }
+.text-olive-700 { color: $ink-soft; }
 .font-semibold { font-weight: 600; }
 
 // Responsive visibility. xs is below 768px, sm is 768–991px.

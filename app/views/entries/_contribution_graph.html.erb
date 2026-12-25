@@ -2,7 +2,7 @@
 <% link_target = local_assigns.fetch(:new_tab, true) ? "_blank" : nil %>
 <div class="table-container">
   <div class="contribution-graph">
-    <div class="month-labels" style="display: grid; font-size: 11px; color: #64645A; font-weight: 600; text-transform: uppercase; padding-bottom: 5px;">
+    <div class="month-labels" style="display: grid; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; padding-bottom: 5px;">
       <div class="day-label" style="text-align: center;"></div>
       <% (1..12).each do |month| %>
         <div style="text-align: center;"><%= Date::ABBR_MONTHNAMES[month] %></div>
@@ -13,9 +13,9 @@
       <% data_by_day = data.index_by { |d| d[:day] } %>
       <% %w[Sun Mon Tue Wed Thu Fri Sat].each do |day| %>
         <% if day.in?(%w[Mon Wed Fri]) %>
-          <div class="day-label" style="line-height: 0px; text-align: center; text-transform: uppercase; font-size: 10px; color: #64645A; font-weight: 600; padding-right: 5px; margin-top: 6px;"><%= day %></div>
+          <div class="day-label" style="line-height: 0px; text-align: center; text-transform: uppercase; font-size: 10px; color: var(--muted); font-weight: 600; padding-right: 5px; margin-top: 6px;"><%= day %></div>
         <% else %>
-          <div class="day-label" style="line-height: 0px; text-align: center; text-transform: uppercase; font-size: 10px; color: #64645A; font-weight: 600; padding-right: 5px; margin-top: 6px;">&nbsp;</div>
+          <div class="day-label" style="line-height: 0px; text-align: center; text-transform: uppercase; font-size: 10px; color: var(--muted); font-weight: 600; padding-right: 5px; margin-top: 6px;">&nbsp;</div>
         <% end %>
       <% end %>
 

@@ -1,0 +1,92 @@
+// The signed-in site's colors, light and dark. Dark follows the device's setting, as the iOS app
+// does, and only on screens: paper stays white. _vars.scss gives these their Sass names, and
+// app.tailwind.css builds the restyled pages' colors on them.
+:root {
+  color-scheme: light dark;
+
+  --page: #F9F7F3;
+  --surface: #fff; // cards, bars and whatever sits on the page
+  --raised: #EFEDE6; // hovered, or the track under a set of tabs
+  --lifted: #fff; // the chosen one on that track
+  --panel: #1D1D16; // dark in both, with white on it
+
+  --ink: #0C0C09;
+  --ink-soft: #444;
+  --muted: #64645A;
+
+  --line: #E6E3DB;
+  --card-border: #D9D6CC;
+  --field-border: #8B8B7E;
+  --edge: #ABAB9D;
+  --sand: #E0DCD2; // color-mix() it for a tint
+
+  --accent: #5C6654;
+  --accent-strong: #48503F; // hovered
+  --accent-tint: #ECEEE9; // behind whatever is selected
+  --on-accent: #fff;
+
+  --danger: #A94442;
+  --danger-tint: #F2DEDE;
+  --success: #3C763D;
+  --success-tint: #DFF0D8;
+  --success-line: #D0E9C6;
+  --notice: #2B2B22;
+  --notice-tint: #D8D8D0;
+  --warning: #6B3410;
+  --warning-tint: #FDF1E7;
+  --warning-line: #E3A46F;
+
+  --mark: #EFE4B4; // a search's words
+  --tooltip: #000;
+  --day-empty: #CCC; // the year's dots (contribution_graph.scss)
+  --day-written: #5B6554;
+  --day-streak: #A51000;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --page: #161714;
+    --surface: #1F201C;
+    --raised: #2B2C27;
+    --lifted: #3B3D36;
+    --panel: #2C3128;
+
+    --ink: #F4F3EE;
+    --ink-soft: #D5D5CC;
+    --muted: #A9A99C;
+
+    --line: #30312B;
+    --card-border: #3C3D36;
+    --field-border: #85857A;
+  --edge: #5C5D53;
+  --sand: #45463E;
+
+    --accent: #A3AE96;
+    --accent-strong: #BAC4AE;
+    --accent-tint: #2F352B;
+    --on-accent: #23291E;
+
+    --danger: #FF9C97;
+    --danger-tint: #3D1F1D;
+    --success: #B4DBAB;
+    --success-tint: #1F2D1C;
+    --success-line: #38512F;
+    --notice: #ECEBE3;
+    --notice-tint: #3A3B34;
+    --warning: #F5CDA6;
+  --warning-tint: #3A2616;
+  --warning-line: #8F5D33;
+
+    --mark: #5E511C;
+    --tooltip: #43453D;
+    --day-empty: #43453D;
+    --day-written: #A3AE96;
+    --day-streak: #F0705E;
+  }
+}
+
+// Players from Spotify are light pages with see-through corners. In a dark frame the browser would
+// put white behind them.
+iframe {
+  color-scheme: light;
+}

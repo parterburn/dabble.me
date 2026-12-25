@@ -13,8 +13,10 @@
  *    labels) inside a restyled page, in place of Tailwind's preflight;
  *  - only the files listed under @source are scanned, so no class name the old
  *    pages use (text-muted, hidden, collapse, table…) picks up a new meaning;
- *  - dark mode is off, since the rest of the app has none: `dark:` only applies
- *    under a .dark ancestor, which nothing sets.
+ *  - dark mode changes the colors below, not the classes: in the dark, olive-950
+ *    is light and cream-100 is dark, so a page needs nothing of its own. `dark:`
+ *    is off (it only applies under a .dark ancestor, which nothing sets), as it's
+ *    for partials shared with the public pages, whose colors stay as they are.
  *
  * Build: `npm run build:css:app` writes public/app-tailwind.css, which is
  * committed (like public/marketing.css). CI fails if it's out of date.
@@ -122,6 +124,12 @@
   /* The iOS app's olive, for buttons and whatever is selected ($olive in _vars.scss). */
   --color-brand: #5c6654;
   --color-brand-dark: #48503f;
+  --color-on-brand: #ffffff;
+
+  /* Dark in light and dark, with white on them. */
+  --color-panel: var(--color-olive-900);
+  --color-danger: var(--color-red-700);
+  --color-danger-dark: var(--color-red-800);
 
   /* Light-mode values of the marketing site's semantic colors. */
   --color-primary: var(--color-olive-950);
@@ -129,11 +137,69 @@
   --color-surface: #ffffff;
   --color-surface-elevated: var(--color-cream-200);
   --color-page: var(--color-olive-100);
+  --color-field: var(--color-cream-300);
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   /* What entries are read and written in ($font-reading in _vars.scss). */
   --font-reading: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+/* The same steps in the dark, from the app's dark colors (colors.scss, which every page has). */
+@layer theme {
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --color-olive-50: #1b1c18;
+      --color-olive-100: #24251f;
+      --color-olive-150: #292a24;
+      --color-olive-200: #33342e;
+      --color-olive-300: #45463e;
+      --color-olive-400: #77786b;
+      --color-olive-500: #94958a;
+      --color-olive-600: var(--muted);
+      --color-olive-700: #bcbcb0;
+      --color-olive-800: #cfcfc4;
+      --color-olive-900: #e6e5dd;
+      --color-olive-950: var(--ink);
+
+      --color-cream-50: #1b1c18;
+      --color-cream-100: var(--page);
+      --color-cream-200: var(--raised);
+      --color-cream-300: var(--line);
+      --color-cream-400: var(--card-border);
+      --color-cream-500: #55564c;
+      --color-cream-600: #6d6e62;
+      --color-cream-700: #96978a;
+      --color-cream-800: var(--field-border);
+      --color-cream-900: #b0b0a4;
+      --color-cream-950: #d6d6cc;
+
+      --color-brand: var(--accent);
+      --color-brand-dark: var(--accent-strong);
+      --color-on-brand: var(--on-accent);
+      --color-panel: var(--panel);
+      --color-danger: #c10007;
+      --color-danger-dark: #a50005;
+      --color-surface: var(--surface);
+      --color-page: var(--page);
+      --color-field: #55564c; /* cards are dark too, so it's all that shows where to type */
+
+      --color-red-50: #371b1a;
+      --color-red-200: #6d2f2c;
+      --color-red-500: #ff7f78;
+      --color-red-600: #ff8d87;
+      --color-red-700: #ff9c97;
+      --color-red-800: #ffb3af;
+      --color-red-900: #ffcecb;
+      --color-amber-50: #33270f;
+      --color-amber-200: #65501f;
+      --color-amber-700: #e3b45a;
+      --color-amber-900: #f7dfae;
+      --color-green-50: #1f2d1c;
+      --color-green-700: #a5d49a;
+      --color-green-800: #b4dbab;
+    }
+  }
 }
 
 /* Marketing names whose text and border colors differ (text-subtle is olive,
@@ -172,7 +238,7 @@
   @apply mb-1.5 block text-sm font-medium text-primary;
 }
 @utility field-input {
-  @apply w-full rounded-lg border border-subtle bg-surface px-4 py-2.5 text-base text-primary placeholder-muted transition-colors focus:border-transparent focus:ring-2 focus:ring-accent focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:text-muted;
+  @apply w-full rounded-lg border border-field bg-surface px-4 py-2.5 text-base text-primary placeholder-muted transition-colors focus:border-transparent focus:ring-2 focus:ring-accent focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:text-muted;
 }
 @utility field-help {
   @apply mt-1.5 text-sm text-muted;
@@ -184,7 +250,7 @@
   @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold no-underline transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility button-primary {
-  @apply button bg-brand text-white hover:bg-brand-dark hover:text-white;
+  @apply button bg-brand text-on-brand hover:bg-brand-dark hover:text-on-brand;
 }
 @utility button-secondary {
   @apply button border border-subtle bg-surface text-primary hover:bg-surface-elevated hover:text-primary;
@@ -210,7 +276,7 @@
   padding-inline: calc(var(--spacing) * 3);
 }
 @utility button-danger {
-  @apply button bg-red-700 text-white hover:bg-red-800 hover:text-white;
+  @apply button bg-danger text-white hover:bg-danger-dark hover:text-white;
 }
 @utility text-link {
   @apply text-accent underline underline-offset-2 hover:text-primary;
@@ -284,11 +350,17 @@
  * use, in olive). In the utilities' layer and important, as they are, so its
  * padding wins over field-input's by being the more specific rule.
  */
+.tw {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235c5d4b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  @media screen and (prefers-color-scheme: dark) {
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a9a99c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  }
+}
 @layer utilities {
   .tw select:not([multiple]) {
     appearance: none !important;
     padding-right: 2.75rem !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235c5d4b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-image: var(--select-arrow) !important;
     background-repeat: no-repeat !important;
     background-position: right 0.875rem center !important;
     background-size: 1rem 1rem !important;

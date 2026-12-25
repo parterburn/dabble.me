@@ -8,12 +8,12 @@
 }
 
 .note-editable, .summernote, .s-journal-text {
-  background:white !important;
+  background: $surface !important;
   text-rendering: optimizeLegibility !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
   -moz-font-feature-settings: "liga" !important;
-  color: $olive-950 !important;
+  color: $ink !important;
   font-family: $font-reading !important;
   font-size: 18.5px !important;
   font-style: normal !important;
@@ -29,13 +29,13 @@
     line-height: 1.6 !important;
   }
   p, li {
-    color: $olive-950 !important;
+    color: $ink !important;
   }
   a {
     color: $olive !important;
     text-decoration: underline;
     &:hover, &:focus {
-      color: darken($olive, 20) !important;
+      color: $ink !important;
       text-decoration: underline !important;
     }
     &.noline {
@@ -56,6 +56,18 @@
   }
   @media screen and (max-width: 767px) {
     font-size:17px !important;
+  }
+}
+
+// Colors that came with an entry's words, pasted or emailed in, were picked for white paper.
+@media screen and (prefers-color-scheme: dark) {
+  .note-editable, .s-journal-text {
+    [style] {
+      background: none !important;
+    }
+    [style]:not(a) {
+      color: inherit !important;
+    }
   }
 }
 
@@ -166,7 +178,7 @@ mark {
   padding: 1px 0;
   border-radius: 3px;
   color: inherit;
-  background: #EFE4B4;
+  background: var(--mark);
 }
 
 // On computers with room for it, entries/index has a list of its days beside the entries (the
@@ -175,7 +187,7 @@ mark {
   .s-journal-panes {
     display: grid;
     grid-template-columns: clamp(300px, 28vw, 400px) minmax(0, 1fr);
-    background-color: #fff;
+    background-color: $surface;
     .s-side-layout .s-page:has(> &) {
       padding: 0;
     }
@@ -319,7 +331,7 @@ $journal-month-height: 48px;
 
 .pickadate[readonly] {
     cursor: pointer;
-    background-color: white;
+    background-color: $surface;
 }
 
 .note-editor .note-dropzone { opacity: 0 !important; }
@@ -334,7 +346,8 @@ $journal-month-height: 48px;
   border: 0;
   border-radius: 8px;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-  color: $olive-950;
+  background: $surface;
+  color: $ink;
   &::backdrop {
     background: rgba(0, 0, 0, 0.5);
   }
@@ -342,12 +355,12 @@ $journal-month-height: 48px;
     position: sticky; // the title and the X, over a long reflection
     top: 0;
     z-index: 1;
-    background: #fff;
+    background: $surface;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 15px;
-    border-bottom: 1px solid #e5e5e5;
+    border-bottom: 1px solid $line;
     h4 {
       margin: 0;
       font-weight: 600;
@@ -357,7 +370,7 @@ $journal-month-height: 48px;
     padding: 15px;
   }
   .s-reflection-date {
-    color: $olive-500;
+    color: $mid-gray;
     font-size: 13px;
     font-weight: 600;
     text-transform: uppercase;
@@ -376,7 +389,7 @@ $journal-month-height: 48px;
       margin-bottom: 0.8em;
     }
     .s-reflection-loading {
-      color: $olive-500;
+      color: $mid-gray;
     }
     // What the feature does, before "Generate Reflection". Interface text,
     // not the reflection itself, so it drops the entry type.
@@ -385,7 +398,7 @@ $journal-month-height: 48px;
       p {
         font-size: 15px;
         line-height: 1.5;
-        color: $olive-950;
+        color: $ink;
         margin-bottom: 8px;
       }
       .btn {
@@ -395,7 +408,7 @@ $journal-month-height: 48px;
   }
   .s-reflection-note {
     margin: 20px 0 0;
-    color: $olive-500;
+    color: $mid-gray;
     font-size: 12px;
   }
 }
@@ -429,7 +442,7 @@ body:has(.s-reflection-dialog[open]) {
   overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 8px;
-  background: #fff;
+  background: $surface;
   transition: opacity 0.15s;
 
   &:hover,
@@ -446,7 +459,7 @@ body:has(.s-reflection-dialog[open]) {
 
 // The words a link is being added to, while its address has the cursor (entry_editor/link.js).
 ::highlight(entry-link) {
-  background-color: rgba($olive, 0.25);
+  background-color: color-mix(in srgb, $olive 25%, transparent);
 }
 
 // Unsaved writing kept in the browser (drafts.js).
