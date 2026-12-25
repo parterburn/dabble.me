@@ -371,7 +371,10 @@
     photosChanged = clearProblem;
     rowsChanged();
 
-    DABBLE.entryScreen(document.querySelector(".entry-page"), document.getElementById("entry-text"), words.caret);
+    var text = document.getElementById("entry-text");
+    DABBLE.entryScreen(document.querySelector(".entry-page"), text, words.caret);
+    // The words fill the white space. A tap at its very edge, beside them, is for writing too.
+    text.addEventListener("click", function(event) { if (event.target === text) { words.focus(); } });
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { words.focus(); }
   };

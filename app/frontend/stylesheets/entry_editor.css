@@ -197,6 +197,7 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     scroll-padding-block: 1.5rem;
+    cursor: text;
   }
   .note-editor.note-frame {
     position: relative;
@@ -211,10 +212,9 @@
     display: grid;
     overflow: visible;
   }
-  .note-editing-area > :not(.note-editable, .note-placeholder),
-  .note-toolbar,
-  .note-statusbar,
-  .note-dropzone {
+  /* Only the words: anything else in here would take some of their room, and a tap there does nothing. */
+  .note-editor > :not(.note-editing-area),
+  .note-editing-area > :not(.note-editable, .note-placeholder) {
     display: none;
   }
   .note-editor .note-editing-area .note-editable {
