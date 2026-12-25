@@ -34,7 +34,7 @@ RSpec.describe "The Journal's list", type: :request do
     days = html.find("aside[aria-label='Jump to an entry']")
     expect(days["data-order"]).to eq "newest"
     expect(days.all("h2").map(&:text)).to eq ["March 2026", "December 2025"]
-    expect(days.all("li a").map { |day| day.text.squish }).to eq ["Mon 9 Monday, March 9 Monday in March Rain", "Wed 31 Wednesday, December 31 Photo"]
+    expect(days.all("li a").map { |day| day.text.squish }).to eq ["Mon 9 Monday, March 9, 2026 Monday in March Rain", "Wed 31 Wednesday, December 31, 2025 Photo"]
     expect(days.first("li a")["href"]).to eq "#entry-#{monday.id}"
     expect(days).to have_css("li img[alt='']", count: 1)
 
@@ -48,7 +48,7 @@ RSpec.describe "The Journal's list", type: :request do
     get group_entries_path("2026", "03")
 
     expect(html).to have_css("aside[data-order='oldest']")
-    expect(html.all("aside li .sr-only").map(&:text)).to eq ["Monday, March 2", "Monday, March 9"]
+    expect(html.all("aside li .sr-only").map(&:text)).to eq ["Monday, March 2, 2026", "Monday, March 9, 2026"]
   end
 
   it "goes on to older and newer entries from the list of days" do

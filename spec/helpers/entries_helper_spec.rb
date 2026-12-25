@@ -27,6 +27,7 @@ RSpec.describe EntriesHelper, type: :helper do
 
     it 'names the song, or says there is a photo, where there are no words' do
       expect(helper.day_preview(Entry.new(body: "<p>#{address}</p>", songs: [song]))).to eq('David Bowie - Heroes')
+      expect(helper.day_preview(Entry.new(body: '<p>https://open.spotify.com/album/1</p>'))).to eq('https://open.spotify.com/album/1')
       expect(helper.day_preview(Entry.new(body: ''))).to eq('Entry')
       photo = Entry.new(body: '')
       allow(photo).to receive(:image_stored?).and_return(true)
