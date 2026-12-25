@@ -13,16 +13,7 @@
         <div class="py-4"><%= paginate @entries, theme: "tw" %></div>
       <% end %>
 
-      <% @entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, entries| %>
-        <section>
-          <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
-          <div class="-mx-[15px] border-b border-default bg-surface md:mx-0 md:rounded-xl md:border">
-            <% entries.each do |entry| %>
-              <%= render "entries/journal_row", entry: entry %>
-            <% end %>
-          </div>
-        </section>
-      <% end %>
+      <%= render "entries/months", entries: @entries %>
 
       <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
 

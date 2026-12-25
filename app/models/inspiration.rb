@@ -23,9 +23,18 @@ class Inspiration < ActiveRecord::Base
     true if params[:inspiration][:category] != self.category || params[:inspiration][:body] != self.body
   end
 
-  # A few questions to answer on the Write pages, from the ones the iPhone app picks from.
-  def self.for_writing(count)
-    writing_prompts.order(Arel.sql("RANDOM()")).limit(count)
+  # A few questions to answer on the Write pages, from the ones the iPhone app picks from. The
+  # one with the id first, that Today showed, leads.
+  def self.for_writing(count, first: nil)
+    shown = writing_prompts.find_by(id: first.to_s) if first.present?
+    others = writing_prompts.where.not(id: shown&.id).order(Arel.sql("RANDOM()"))
+    [shown, *others.limit(shown ? count - 1 : count)].compact
+  end
+
+  # The same question all day, on Today here and in the iPhone app.
+  def self.for_day(date)
+    count = writing_prompts.count
+    writing_prompts.order(:id).offset(date.yday % count).first if count.positive?
   end
 
   def self.random

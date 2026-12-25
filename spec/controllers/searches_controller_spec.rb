@@ -3,6 +3,10 @@ require 'rails_helper'
 RSpec.describe SearchesController, type: :controller do
   include_context 'has all objects'
 
+  def text
+    Nokogiri::HTML(response.body).at_css('.tw').text.squish
+  end
+
   # Initiate objects
   before :each do
     user
@@ -22,7 +26,7 @@ RSpec.describe SearchesController, type: :controller do
       expect(response.status).to eq 200
       expect(response.body).to have_link('See PRO plans', href: subscribe_path)
       expect(response.body).to have_content('PRO searches every word and #hashtag in your journal. $4 a month or $40 a year.')
-      expect(response.body).to have_content("Use hashtags in your entries and they'll be listed here.")
+      expect(text).to include("Use #hashtags in your entries and they'll be listed here. With PRO, click one")
     end
 
     it "tells a free user how many entries match, without showing them" do
@@ -49,8 +53,7 @@ RSpec.describe SearchesController, type: :controller do
       user.save
       get :show
       expect(response.status).to eq 200
-      expect(response.body).to have_content("Tip: Use")
-      expect(response.body).to have_content("hashtags throughout your entries and you'll see a tag cloud appear here")
+      expect(text).to include("Use #hashtags in your entries and they'll be listed here. Click one")
     end
 
     it 'shows matching entries, export, and an AI connector CTA for a paid user' do
@@ -61,11 +64,30 @@ RSpec.describe SearchesController, type: :controller do
 
       expect(response.status).to eq 200
       expect(response.body).to have_content('remember a thing')
-      expect(response.body).to have_content('Export Search Entries')
+      expect(response.body).to have_css('mark', text: 'a thing', count: 2) # in the count and in the entry
+      expect(response.body).to have_link('Export This Entry', href: export_entries_path(search: { term: 'a thing' }))
       expect(response.body).to have_link('How to use the AI Connector', href: mcp_server_docs_path)
-      expect(response.body).not_to have_selector('code', text: 'AI connector')
-      expect(response.body).not_to have_css('.email-address-box')
-      expect(response.body).not_to have_css('.email-post-card a', text: 'Export Search Entries')
+    end
+
+    it 'lists the tags in use, the most used first' do
+      sign_in paid_user
+      { 1 => '#Leo at the park', 2 => '#hiking with #leo', 3 => '#hiking' , 4 => '#hiking' }.each do |days, body|
+        FactoryBot.create(:entry, user: paid_user, date: Date.current - days, body: body)
+      end
+      get :show
+      tags = Nokogiri::HTML(response.body).css('section[aria-labelledby=your-tags] li').map { |tag| tag.text.squish }
+
+      expect(tags).to eq(['#hiking 3 entries', '#leo 2 entries'])
+    end
+
+    it 'lists results a page at a time' do
+      sign_in paid_user
+      3.times { |n| FactoryBot.create(:entry, user: paid_user, date: Date.new(2026, 3, 1 + n), body: "Snow, day #{n + 1}") }
+      get :show, params: { search: { term: 'snow' }, per: 2, page: 2 }
+
+      expect(text).to include('3 entries mention snow')
+      expect(response.body).to have_link('Export These 3 Entries')
+      expect(response.body).to have_css('article', count: 1, text: 'Snow, day 1')
     end
   end
 end

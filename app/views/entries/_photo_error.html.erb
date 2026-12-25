@@ -1,0 +1,13 @@
+<%# When an entry's photo couldn't be saved: why, until it's dismissed. %>
+<% if entry.image_error.present? && !entry.uploading_image? %>
+  <div class="mt-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 py-2 pr-2 pl-4 text-red-900" role="alert">
+    <div class="min-w-0 flex-1 py-1.5">
+      <p class="font-semibold">Image upload failed.</p>
+      <p><%= entry.image_error %></p>
+      <p class="text-sm">Try re-uploading via the <%= link_to "edit page", edit_entry_path(entry), class: "underline underline-offset-2" %>.</p>
+    </div>
+    <%= button_to dismiss_entry_image_error_path(entry), method: :delete, class: "flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-red-200", "aria-label": "Dismiss" do %>
+      <span class="slab-icon slab-icon--close" aria-hidden="true"></span>
+    <% end %>
+  </div>
+<% end %>

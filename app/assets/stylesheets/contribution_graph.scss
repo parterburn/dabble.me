@@ -1,4 +1,5 @@
 .table-container {
+  container-type: inline-size;
   overflow-x: auto;
   width: 100%;
   text-align: center;
@@ -38,9 +39,10 @@
   }
 }
 
-@media (max-width: 768px) {
+// On phones, and in the card beside Today.
+@container (max-width: 700px) {
   .contribution-graph {
-    // The year's 53 or so weeks share whatever width the card has.
+    // The year's 53 or so weeks share whatever width there is.
     width: 100%;
 
     .month-labels {
@@ -67,9 +69,9 @@
   }
 }
 
-// Today's card has no padding of its own at the sides (entries/today).
-@media (max-width: 768px) {
-  #year-in-review .table-container {
-    padding: 0 12px;
+// Too narrow for all twelve names: Jan, Mar, May…
+@container (max-width: 320px) {
+  .contribution-graph .month-labels div:nth-child(odd) {
+    visibility: hidden;
   }
 }

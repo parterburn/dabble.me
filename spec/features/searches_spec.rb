@@ -3,17 +3,29 @@ require 'rails_helper'
 describe 'Search' do
   include_context 'has all objects'
 
-  it 'shows matching entries with export outside the AI connector card' do
+  it 'shows matching entries, with export under them and the AI connector after that' do
     paid_entry.update!(body: 'Katelyn got so drunk she does not remember a thing.')
     sign_in paid_user
     visit search_path(search: { term: 'a thing' })
 
     expect(page).to have_content('remember a thing')
-    expect(page).to have_css('.s-search-export a', text: 'Export Search Entries')
+    expect(page).to have_css('#search-export a', text: 'Export This Entry')
     expect(page).to have_link('How to use the AI Connector', href: mcp_server_docs_path)
-    expect(page).to have_css('.email-post-card .btn-primary', text: 'How to use the AI Connector')
-    expect(page).not_to have_css('.email-address-box')
-    expect(page).not_to have_css('code', text: 'AI connector')
-    expect(page).not_to have_css('.email-post-card a', text: 'Export Search Entries')
+  end
+
+  it "shows an entry in full on a phone when its match is past where it would be cut", js: true do
+    paid_entry.update!(body: "<p>Rain first.</p>#{'<p>A line in the middle.</p>' * 12}<p>Then a rainbow.</p>")
+    sign_in paid_user
+    page.current_window.resize_to(390, 844)
+
+    visit search_path(search: { term: "rainbow" })
+    expect(page).to have_css("article mark", text: "rainbow")
+    expect(page).to have_no_button("Show more")
+
+    visit search_path(search: { term: "rain first" })
+    expect(page).to have_css("article mark", text: "Rain first")
+    expect(page).to have_button("Show more")
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 end

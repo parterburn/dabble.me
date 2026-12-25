@@ -10,13 +10,10 @@ class SearchesController < ApplicationController
       @entries = @search.entries
     end
 
-    if search_params[:term].blank?
-      user_tags = current_user.used_hashtags(current_user.entries, false)
-      @hashtags = []
-      if user_tags.present?
-        @hashtags = Hash[*user_tags.inject(Hash.new(0)) { |h,v| h[v] += 1; h }.sort_by{|k,v| v}.reverse.flatten]
-      end
-    end
+    # The writer's tags and how many entries have each, the most used first.
+    @tag_counts = current_user.used_hashtags(current_user.entries, false).tally.sort_by { |tag, count| [-count, tag] } if @search.term.blank?
+    # Tags with a date, for the entries found (entries/_entry_content).
+    @hashtags = current_user.original_hashtags.index_by { |hashtag| hashtag.tag&.downcase }
   end
 
   private

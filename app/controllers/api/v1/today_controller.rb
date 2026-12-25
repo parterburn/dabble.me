@@ -18,22 +18,11 @@ module Api
           on_this_day: memories.map { |memory| EntrySerializer.summary(memory).merge(years_ago: today.year - memory.date.year) },
           on_this_day_available: current_user.is_pro?,
           throwback: throwback && EntrySerializer.summary(throwback).merge(days_ago: (today - throwback.date.to_date).to_i),
-          prompt: daily_prompt(today),
+          prompt: Inspiration.for_day(today)&.body,
           entries_this_year: stats.entries_this_year,
           # Older app builds show this on Today; newer ones show the year's count (streaks are in Stats).
           current_streak: stats.current_streak
         }
-      end
-
-      private
-
-      # Same writing prompt all day (changes daily), from the Inspirations used in emails.
-      def daily_prompt(today)
-        prompts = Inspiration.writing_prompts.order(:id)
-        count = prompts.count
-        return nil if count.zero?
-
-        prompts.offset(today.yday % count).first&.body
       end
     end
   end

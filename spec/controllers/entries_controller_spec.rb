@@ -145,12 +145,59 @@ RSpec.describe EntriesController, type: :controller do
 
       sign_in paid_user
       get :show, params: { year: 2026, month: 11, day: 10 }
-      expect(Capybara.string(response.body)).to have_css('.s-scrollable a.s-entry-hashtag[href="/search?search%5Bterm%5D=%23Leo"]', text: '#Leo')
+      expect(Capybara.string(response.body)).to have_css('.s-journal-text a.s-entry-hashtag[href="/search?search%5Bterm%5D=%23Leo"]', text: '#Leo')
 
       sign_in user
       get :show, params: { year: 2026, month: 11, day: 10 }
       expect(response.body).to include('#Leo showered')
       expect(response.body).not_to include('s-entry-hashtag')
+    end
+
+    # Christmas in a few years, on the page of the one from 2025.
+    def christmases(owner)
+      owner.entries.destroy_all
+      [2022, 2024, 2025, 2026].map { |year| FactoryBot.create(:entry, user: owner, date: Date.new(year, 12, 25), body: "<p>Christmas #{year}</p>") }
+      get :show, params: { year: 2025, month: 12, day: 25 }
+      Nokogiri::HTML(response.body)
+    end
+
+    it 'shows the same day in other years under a PRO entry' do
+      sign_in paid_user
+      rows = christmases(paid_user).css('section[aria-labelledby=other-years] article')
+
+      expect(rows.map { |row| row.at_css('.s-journal-text').text }).to eq(['Christmas 2026', 'Christmas 2024', 'Christmas 2022'])
+      expect(rows.map { |row| row.at_css('.s-journal-text').previous_element.text })
+        .to eq(['1 year later · December 2026', '1 year earlier · December 2024', '3 years earlier · December 2022'])
+    end
+
+    it 'tells a free account how many entries the day has in other years, without showing them' do
+      sign_in user
+      page = christmases(user)
+
+      expect(page.at_css('.s-pro-card h2').text).to eq('3 other entries from December 25')
+      expect(page.at_css('.s-pro-card a')['href']).to eq(subscribe_path)
+      expect(page.text).to include('Christmas 2025')
+      expect(page.text).not_to include('Christmas 2024')
+    end
+
+    it 'leads back to the list the entry was opened from, or else to its month in the Journal' do
+      sign_in user
+      entry.update_columns(date: Time.utc(2026, 7, 17))
+      back = lambda do |referrer|
+        request.headers['Referer'] = referrer
+        get :show, params: { year: 2026, month: 7, day: 17 }
+        link = Nokogiri::HTML(response.body).at_css('article header a')
+        [link['aria-label'], link['href']]
+      end
+
+      expect(back.call('http://test.host/search?search%5Bterm%5D=snow')).to eq(['Back to Search', "/search?search%5Bterm%5D=snow#entry-#{entry.id}"])
+      expect(back.call('http://test.host/today')).to eq(['Back to Today', "/today#entry-#{entry.id}"])
+      expect(back.call('http://test.host/entries?page=3')).to eq(['Back to Journal', "/entries?page=3#entry-#{entry.id}"])
+
+      month = ['Back to Journal', "/entries/2026/07#entry-#{entry.id}"]
+      [nil, 'http://test.host/entries/2026/7/16', 'http://test.host/no/such/page', 'https://elsewhere.example/today', 'http://test.host/%zz'].each do |referrer|
+        expect(back.call(referrer)).to eq(month)
+      end
     end
 
     it 'redirects with Entry not found when no entry exists that day' do
@@ -604,32 +651,69 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
-    it "shows today's entry labelled TODAY, without a greeting, search or the latest entry" do
-      sign_in pro
-      write(pro, 'Something from last week', today - 6)
-      write(pro, 'What I wrote today', today)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
-      get :today
-      body = response.body
-
-      expect(response.status).to eq 200
-      expect(Nokogiri::HTML(body).css('.entry--sticky-header .s-entry-header .label-past-years').map(&:text)).to eq(['TODAY'])
-      expect(body).to have_content('What I wrote today')
-      expect(body).not_to have_content('Something from last week')
-      expect(body).not_to include('Welcome back', 'LATEST ENTRY', 'Search your entries', 'Write today')
-      expect(body).not_to have_content(entry.formatted_body)
+    # What stands over each entry's words.
+    def lines
+      Nokogiri::HTML(response.body).css('article.s-journal-row').map { |row| row.at_css('.s-journal-text').previous_element&.text }
     end
 
-    it 'asks for an entry when today has none, and shows no older entry in its place' do
+    it "shows today's entry with its menu in place of the prompt, and no older entry" do
+      sign_in pro
+      write(pro, 'Something from last week', today - 6)
+      mine = write(pro, 'What I wrote today', today)
+      allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
+      get :today
+      page = Capybara.string(response.body)
+
+      expect(response.status).to eq 200
+      expect(page).to have_css('h1', text: today.strftime('%A, %B %-d'))
+      expect(page).to have_css("#entry-#{mine.id} .s-journal-text", text: 'What I wrote today')
+      expect(page).to have_css("a[href='#{edit_entry_path(mine)}']", visible: :all)
+      expect(page).not_to have_content('Something from last week')
+      expect(page).not_to have_content("Write Today's Entry")
+      expect(page).not_to have_content("Write Yesterday's Entry")
+      expect(page).not_to have_content(entry.formatted_body)
+    end
+
+    it "asks for an entry when today has none, with the day's prompt, and shows no older entry in its place" do
+      Inspiration.where.not(category: 'Tip').delete_all
+      prompt = Inspiration.create!(category: 'Question', body: 'What made you <em>laugh</em>?')
       sign_in pro
       write(pro, 'Something from last week', today - 6)
       allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
       get :today
-      body = response.body
+      page = Capybara.string(response.body)
 
-      expect(body).to include('Write today')
-      expect(Nokogiri::HTML(body).css('.label-past-years').map(&:text)).to eq([today.strftime('%A, %B %-d')])
-      expect(body).not_to have_content('Something from last week')
+      expect(page).to have_css('h2', text: "Today's prompt")
+      expect(page).to have_css('p', exact_text: 'What made you laugh?')
+      expect(page).to have_link("Write Today's Entry", href: new_entry_path(day: today.iso8601, prompt: prompt.id))
+      expect(page).not_to have_content('Something from last week')
+    end
+
+    it "offers yesterday's entry too when it isn't written, for PRO accounts only" do
+      yesterday = new_entry_path(day: (today - 1).iso8601)
+      sign_in pro
+      write(pro, 'Something from last week', today - 6)
+      get :today
+      expect(response.body).to have_link("Write Yesterday's Entry", href: yesterday)
+
+      write(pro, 'What I wrote yesterday', today - 1)
+      get :today
+      expect(response.body).not_to have_link("Write Yesterday's Entry")
+
+      sign_in user
+      get :today
+      expect(response.body).not_to have_link("Write Yesterday's Entry")
+    end
+
+    it 'shows which of the last five days have an entry, on phones' do
+      sign_in pro
+      [1, 3, 9].each { |days| write(pro, 'A day', today - days) }
+      get :today
+      week = Nokogiri::HTML(response.body).at_css('.site-header .site-header__days')
+
+      expect(week['href']).to eq(rewind_path(today.year))
+      expect(week.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
+      expect(week.css('.site-header__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do
@@ -659,54 +743,40 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(body.index('One year back')).to be < body.index('Five years back')
       expect(body.index('Five years back')).to be < body.index('Nine years back')
-      expect(Nokogiri::HTML(body).css('.s-entry-header .label-past-years').map(&:text))
-        .to eq(['ON THIS DAY 1 YEAR AGO', 'ON THIS DAY 5 YEARS AGO', 'ON THIS DAY 9 YEARS AGO'])
+      expect(body).to have_css('h2', text: 'On This Day')
+      expect(lines).to eq(['1 year', '5 years', '9 years'].map { |past| "#{past} ago · #{today.prev_year(past.to_i).strftime('%B %Y')}" })
       expect(body).not_to have_content('Same year, other day')
       expect(body).not_to have_content('Last year, a day off')
     end
 
-    it 'links to them once from the sidebar, as ON THIS DAY, and keeps their headers in view' do
-      sign_in pro
-      first = write(pro, 'One year back', today.prev_year(1))
-      write(pro, 'Five years back', today.prev_year(5))
-      get :today
-      page = Nokogiri::HTML(response.body)
-      links = page.css('.s-date-groups h4 a').select { |link| link.text =~ /ON THIS DAY|REWIND|AGO/ }
-
-      expect(links.map { |link| link.text.delete("\u00a0").strip }).to eq(['ON THIS DAY'])
-      expect(links.first['href']).to eq("#entry-#{first.id}")
-      expect(page.css('.entry--sticky-header .s-entry-header').size).to eq(2)
-    end
-
-    it 'shows one past entry as REWIND when nothing was written on this day, and links to it' do
+    it 'shows one past entry under Rewind when nothing was written on this day' do
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
       write(pro, 'What I wrote today', today)
       allow_any_instance_of(User).to receive(:random_entry).with(today).and_return(past)
       get :today
-      page = Nokogiri::HTML(response.body)
-      links = page.css('.s-date-groups h4 a').select { |link| link.text =~ /ON THIS DAY|REWIND|AGO/ }
 
-      expect(page.css('.entry--sticky-header .s-entry-header .label-past-years').map(&:text)).to eq(%w[TODAY REWIND])
-      expect(page.at_css("#entry-#{past.id}").text).to include('Last year, a day off')
-      expect(links.map { |link| link.text.delete("\u00a0").strip }).to eq(['REWIND'])
-      expect(links.first['href']).to eq("#entry-#{past.id}")
+      expect(response.body).to have_css('h2', text: 'Rewind')
+      expect(response.body).not_to have_css('h2', text: 'On This Day')
+      expect(response.body).to have_css("#entry-#{past.id}", text: 'Last year, a day off')
+      expect(lines.sole).to end_with("ago · #{past.date.strftime('%B %Y')}")
     end
 
-    it 'shows no REWIND entry when there are entries from this day, or when the pick is today\'s own' do
+    it "shows no Rewind entry when there are entries from this day, or when the pick is today's own" do
       sign_in pro
       mine = write(pro, 'What I wrote today', today)
       allow_any_instance_of(User).to receive(:random_entry).and_return(mine)
       get :today
-      expect(response.body).not_to include('REWIND')
+      expect(lines).to be_empty
+      expect(response.body).to have_content('This is where your past entries come back to you.')
 
       write(pro, 'One year back', today.prev_year(1))
       get :today
-      expect(response.body).not_to include('REWIND')
-      expect(response.body).to include('ON THIS DAY')
+      expect(response.body).not_to have_css('h2', text: 'Rewind')
+      expect(response.body).to have_css('h2', text: 'On This Day')
     end
 
-    it 'keeps the same REWIND entry for the day, working it out once' do
+    it 'keeps the same Rewind entry for the day, working it out once' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
@@ -733,10 +803,11 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).to include('Another old one')
     end
 
-    it 'shows no REWIND entry to a free account' do
+    it 'shows no Rewind entry to a free account' do
       sign_in user
       get :today
-      expect(response.body).not_to include('REWIND')
+      expect(response.body).not_to have_css('h2', text: 'Rewind')
+      expect(lines).to be_empty
     end
 
     it 'keeps entries from this day in earlier years for PRO accounts only' do
@@ -747,15 +818,13 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to have_content('One year back')
     end
 
-    it 'shows Year in Progress under today, with day links that open in the same tab' do
+    it 'shows the year so far beside today, with day links that open in the same tab' do
       sign_in user
       get :today
-      body = response.body
+      page = Nokogiri::HTML(response.body)
 
-      expect(body.index('Write today') || body.index('TODAY</div>')).to be < body.index('Year in Progress')
-      expect(body).not_to include('of the year completed', 'Write your memories down')
-
-      day_links = Nokogiri::HTML(body).css('#year-in-review a.day')
+      expect(page.css('h1, h2').map { |heading| heading.text.squish }).to include("Your #{today.year}")
+      day_links = page.css('.contribution-graph a.day')
       expect(day_links).not_to be_empty
       expect(day_links.map { |link| link['target'] }.compact).to be_empty
     end

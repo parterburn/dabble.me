@@ -45,7 +45,7 @@ describe 'Day Entries' do
       sign_in paid_user
       visit day_entry_url(year: processed_entry.date.year, month: processed_entry.date.month, day: processed_entry.date.day)
 
-      rendered_entry = page.find('.s-scrollable')
+      rendered_entry = page.find('.s-journal-text')
       expect(rendered_entry.all(:xpath, './*').map(&:tag_name)).to eq(%w[div br div br div br div])
       expect(rendered_entry.text.split("\n")).to eq(
         [
@@ -79,7 +79,7 @@ describe 'Day Entries' do
       sign_in paid_user
       visit day_entry_url(year: processed_entry.date.year, month: processed_entry.date.month, day: processed_entry.date.day)
 
-      rendered_entry = page.find('.s-scrollable')
+      rendered_entry = page.find('.s-journal-text')
       rendered_body = rendered_entry.find(:xpath, './div')
       expect(rendered_body.all(:xpath, './br').map(&:tag_name)).to eq(%w[br br br br br br])
       expect(rendered_entry).to have_text('First paragraph')
@@ -107,7 +107,7 @@ describe 'Day Entries' do
       sign_in paid_user
       visit day_entry_url(year: processed_entry.date.year, month: processed_entry.date.month, day: processed_entry.date.day)
 
-      rendered_entry = page.find('.s-scrollable')
+      rendered_entry = page.find('.s-journal-text')
       expect(rendered_entry).to have_text('First paragraph')
       expect(rendered_entry.find('blockquote')).to have_text('Second intentionally indented paragraph')
       expect(rendered_entry).not_to have_text('Actual quoted history')
