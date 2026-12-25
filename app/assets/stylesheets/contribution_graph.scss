@@ -52,6 +52,8 @@
 
     .box {
       width: 100%;
+      // Whole pixels, or some weeks come out thinner than others.
+      width: #{"round(down, 100%, 1px)"};
       max-width: 5px;
       border-radius: 3px;
     }

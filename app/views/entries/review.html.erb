@@ -13,7 +13,7 @@
       <nav aria-label="Years">
         <ul class="flex flex-wrap">
           <% @years_with_entries.reverse_each do |year| %>
-            <li><%= link_to year, rewind_path(year), class: "side-link tabular-nums", "aria-current": ("page" if year == @year) %></li>
+            <li><%= link_to year, rewind_path(year), class: "side-link rounded-full px-3.5 tabular-nums", "aria-current": ("page" if year == @year) %></li>
           <% end %>
         </ul>
       </nav>
@@ -24,7 +24,7 @@
     <section class="<%= card %>" aria-labelledby="days-written">
       <h2 class="<%= heading %>" id="days-written">Days with an entry</h2>
       <%= render "contribution_graph", data: contribution_calendar_data(@entries, @year), year: @year, new_tab: false %>
-      <dl class="flex flex-wrap gap-x-5 gap-y-3">
+      <dl class="flex flex-wrap gap-x-4 gap-y-3">
         <%= stat(number_with_delimiter(@total_count), @total_count == 1 ? "entry" : "entries") %>
         <%= stat(number_to_percentage(@days_written.fdiv(elapsed_days_in_year(@year)) * 100, precision: 0), @year == @user_today.year ? "of days so far" : "of days") %>
         <%= stat(pluralize(@longest_streak, "day"), "longest streak") if @longest_streak > 1 %>
@@ -41,7 +41,7 @@
     <% else %>
       <section class="<%= card %>" aria-labelledby="words-written">
         <h2 class="<%= heading %>" id="words-written">Words</h2>
-        <dl class="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+        <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-3">
           <%= stat(number_with_delimiter(@word_count), "in all") %>
           <%= stat(number_with_delimiter(@word_count / @total_count), "an entry") %>
         </dl>
@@ -55,7 +55,8 @@
           <span><%= books < 2 ? "#{number_to_percentage(books * 100, precision: 0)} of" : "#{number_with_precision(books, precision: 1)} times" %> the words in <em>The 5 Types of Wealth</em></span>
         <% end %>
         <% if @year == 2025 %>
-          <p class="mt-3 text-sm text-subtle">Everyone's average was 196 words an entry. Together that's enough for 78 books as long as <em>The 5 Types of Wealth</em>.</p>
+          <% compared = case @word_count / @total_count when (295..) then "way longer" when (197..) then "longer" when (..97) then "way shorter" else "shorter" end %>
+          <p class="mt-3 text-sm text-subtle">Your entries run <%= compared %> than everyone's average, 196 words. All together, the words written on Dabble Me in 2025 would fill 78 copies of <em>The 5 Types of Wealth</em>.</p>
         <% end %>
       </section>
 
@@ -98,10 +99,9 @@
         <div class="mt-3 flex flex-wrap gap-2">
           <%= link_to "Add to Claude", ApplicationHelper.claude_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
           <%= link_to "Add to ChatGPT", ApplicationHelper.chatgpt_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
-          <%= link_to "Other AI apps", mcp_server_docs_path, class: "button-secondary" %>
         </div>
         <p class="mt-3 text-sm text-subtle">
-          Rather not connect? <%= link_to "Export your #{@year} entries", export_entries_path(year: @year, format: :md), class: "text-link", data: { file: true } %> and upload them to your AI app.
+          You can also <%= link_to "connect another AI app", mcp_server_docs_path, class: "text-link" %>, or <%= link_to "export your #{@year} entries", export_entries_path(year: @year, format: :md), class: "text-link", data: { file: true } %> and upload them.
         </p>
       </section>
     <% end %>

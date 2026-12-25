@@ -69,6 +69,12 @@ RSpec.describe "Yearly Rewind page", type: :request do
       expect(page).to have_link("#hike", href: search_path(search: { term: "#hike" }))
     end
 
+    it "compares 2025's entries with everyone's" do
+      get "/rewind/2025"
+
+      expect(Capybara.string(response.body)).to have_text("Your entries run way shorter than everyone's average, 196 words.")
+    end
+
     it "shows a free account its days, and keeps the rest out of the page" do
       paid_user.update_columns(plan: "Free")
 
