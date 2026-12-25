@@ -861,9 +861,10 @@ RSpec.describe EntriesController, type: :controller do
   end
 
   describe 'songs' do
-    def song_entry(body)
-      entry = FactoryBot.create(:entry, user: paid_user, body: body, date: Date.new(2026, 3, 1))
-      entry.update_columns(songs: [{ 'spotify_id' => 'abc123', 'artists' => ['Artist'], 'title' => 'Title' }])
+    def song_entry(body, day = 1)
+      entry = FactoryBot.create(:entry, user: paid_user, date: Date.new(2026, 3, day))
+      # Not on create, where a song's address would be looked up at Spotify.
+      entry.update_columns(body: body, songs: [{ 'spotify_id' => 'abc123', 'artists' => ['Artist'], 'title' => 'Title' }])
       entry
     end
 
@@ -873,28 +874,71 @@ RSpec.describe EntriesController, type: :controller do
 
       get :spotify
       page = Nokogiri::HTML(response.body)
-      blurb = page.at_css('.s-blurb > .s-blurb__text').text
+      blurb = page.at_css('p.s-journal-text').text
 
       expect(blurb.length).to be <= Entry::BLURB_LENGTH
       expect(blurb).to start_with('Windows down the whole way.').and end_with('...')
-      expect(page.at_css('.s-blurb__more > summary').text).to eq('Read more')
-      expect(page.at_css('.s-blurb__more').text).to include('The very last line.')
-      expect(page.at_css('.s-blurb__more')['open']).to be_nil
+      expect(page.at_css('details > summary').text).to eq('Read more')
+      expect(page.at_css('details').text).to include('The very last line.')
+      expect(page.at_css('details')['open']).to be_nil
     end
 
-    it 'lays an entry out as the entries list does, with its songs under the text and no search box' do
+    it 'lays an entry out as the Journal does, with its songs under the words' do
       sign_in paid_user
       song = song_entry('<p>Short and sweet.</p>')
 
       get :spotify
       page = Nokogiri::HTML(response.body)
-      well = page.at_css("#entry-#{song.id}.entry--sticky-header")
+      row = page.at_css("#entry-#{song.id}")
 
-      expect(well.at_css('.s-entry-header h2').text.strip).to eq('March 1, 2026')
-      expect(well.at_css('.s-entry-header h3').text.strip).to eq('SUNDAY')
-      expect(well.at_css(".s-entry-header a[href='#{edit_entry_path(song)}']")).to be_present
-      expect(well.to_html.index('Short and sweet.')).to be < well.to_html.index('open.spotify.com/embed')
-      expect(page.at_css('input[placeholder="Search your entries..."]')).to be_nil
+      expect(page.at_css('.s-journal-month').text).to eq('March 2026')
+      expect(row.at_css('h3 .sr-only').text).to eq('Sunday, March 1, 2026')
+      expect(row.at_css("a[href='#{edit_entry_path(song)}']")).to be_present
+      expect(row.at_css('iframe')['src']).to include('open.spotify.com/embed')
+      expect(row.to_html.index('Short and sweet.')).to be < row.to_html.index('<iframe')
+    end
+
+    it "leaves out a song's pasted address, but not words that link to one" do
+      sign_in paid_user
+      url = 'https://open.spotify.com/track/abc123'
+      pasted = song_entry("<p>On repeat.</p><p><a href=\"#{url}\">#{url}</a></p>")
+      linked = song_entry("<p>I love <a href=\"#{url}\">this one</a>.</p>", 2)
+      only = song_entry("<p>#{url}</p>", 3)
+
+      get :spotify
+      page = Nokogiri::HTML(response.body)
+
+      expect(page.at_css("#entry-#{pasted.id} .s-journal-text").inner_html.strip).to eq('<p>On repeat.</p>')
+      expect(page.at_css("#entry-#{linked.id} .s-journal-text a[href='#{url}']").text).to eq('this one')
+      expect(page.at_css("#entry-#{only.id} .s-journal-text")).to be_nil
+      expect(page.at_css("#entry-#{only.id} iframe")).to be_present
+    end
+
+    it "keeps an album's address, which has no player" do
+      sign_in paid_user
+      song = song_entry("<p>https://open.spotify.com/track/abc123?si=1<br></p><p>From https://open.spotify.com/album/abc123</p>")
+
+      get :spotify
+
+      words = Nokogiri::HTML(response.body).at_css("#entry-#{song.id} .s-journal-text")
+      expect(words.css('p').map { |line| line.text.strip }).to eq(['From https://open.spotify.com/album/abc123'])
+    end
+
+    it 'goes back to the first page from one past the last' do
+      sign_in paid_user
+      song_entry('<p>Short and sweet.</p>')
+
+      get :spotify, params: { page: 2 }
+
+      expect(response).to redirect_to(spotify_path)
+    end
+
+    it 'says how to add one when there are none' do
+      sign_in paid_user
+
+      get :spotify
+
+      expect(Nokogiri::HTML(response.body).text).to include('Paste a Spotify song link into an entry')
     end
 
     it 'shows a short entry whole, with nothing to expand' do
@@ -904,8 +948,8 @@ RSpec.describe EntriesController, type: :controller do
       get :spotify
       page = Nokogiri::HTML(response.body)
 
-      expect(page.at_css('.s-blurb__text').text).to eq('Short and sweet.')
-      expect(page.at_css('.s-blurb__more')).to be_nil
+      expect(page.at_css('.s-journal-text').text).to eq('Short and sweet.')
+      expect(page.at_css('details')).to be_nil
     end
 
     it 'shows a link as a link, not as Markdown' do
@@ -914,11 +958,11 @@ RSpec.describe EntriesController, type: :controller do
 
       get :spotify
       page = Nokogiri::HTML(response.body)
-      text = page.at_css('.s-blurb__text')
+      text = page.at_css('.s-journal-text')
 
       expect(text.text.squish).to eq("A good song, and it's loud.")
       expect(text.at_css('a')['href']).to eq('https://open.spotify.com/album/abc123?si=x&utm_source=copy-link')
-      expect(page.at_css('.s-blurb__more')).to be_nil
+      expect(page.at_css('details')).to be_nil
     end
 
     it 'keeps Markdown out of the start of a long entry too' do
@@ -928,8 +972,8 @@ RSpec.describe EntriesController, type: :controller do
       get :spotify
       page = Nokogiri::HTML(response.body)
 
-      expect(page.at_css('.s-blurb > .s-blurb__text').text).to start_with('A good song & a drive. Windows down')
-      expect(page.at_css('.s-blurb__more a')['href']).to eq('https://open.spotify.com/album/abc123')
+      expect(page.at_css('p.s-journal-text').text).to start_with('A good song & a drive. Windows down')
+      expect(page.at_css('details a')['href']).to eq('https://open.spotify.com/album/abc123')
     end
 
     it "shows an entry's words when its HTML can't be parsed" do
@@ -940,7 +984,7 @@ RSpec.describe EntriesController, type: :controller do
       page = Nokogiri::HTML(response.body)
 
       expect(response.status).to eq 200
-      expect(page.at_css(".s-blurb__text").text.squish).to eq("Good song <3")
+      expect(page.at_css(".s-journal-text").text.squish).to eq("Good song <3")
     end
   end
 end

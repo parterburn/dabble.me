@@ -68,6 +68,28 @@ module EntriesHelper
     entry.plain_text.presence && h(entry.plain_text)
   end
 
+  # The Songs page has a player for each of an entry's songs under the words, so the address pasted
+  # for one adds nothing there. (An album's has no player, so it stays.)
+  def without_song_links(html, song_address)
+    return html if html.blank? || !html.match?(song_address)
+
+    fragment = Entry.html_fragment(html)
+    fragment.css("a").each do |link|
+      next unless link.text.strip.match?(/\A#{song_address}\z/)
+
+      line = link.parent
+      link.remove
+      line.remove if line.element? && line.text.blank? && line.element_children.all? { |child| child.name == "br" }
+    end
+    fragment.to_html.html_safe
+  end
+
+  # Matches the address of any of an entry's songs in its words.
+  def song_address(entry)
+    ids = entry.songs.map { |song| Regexp.escape(song["spotify_id"].to_s) }
+    %r{(?:https?://)?open\.spotify\.com/track/(?:#{ids.join('|')})\b(?:\?[^\s<]*)?}
+  end
+
   # Marks what a search looked for (Search#pattern) in an entry's HTML. Only its text: a match
   # can't touch a tag or a link's address.
   def mark_matches(html, pattern)
@@ -86,55 +108,5 @@ module EntriesHelper
       node.remove
     end
     fragment.to_html.html_safe
-  end
-
-  def contribution_calendar_data(entries, year)
-    start_date = Date.new(year.to_i, 1, 1)
-    end_date = Date.new(year.to_i, 12, 31)
-
-    # Create a set of dates that have entries for O(1) lookup
-    entry_dates = entries.pluck(:date).map(&:to_date).to_set
-
-    # Generate calendar data
-    dates = []
-    date = start_date
-
-    while date <= end_date
-      dates << {
-        date: date,
-        has_entry: entry_dates.include?(date),
-        day: date.yday
-      }
-      date += 1.day
-    end
-
-    # Post-process to find streaks
-    current_streak = []
-    dates.each do |d|
-      if d[:has_entry]
-        current_streak << d
-      else
-        if current_streak.any?
-          streak_length = current_streak.size
-          current_streak.each { |day| day[:streak] = streak_length }
-          current_streak = []
-        end
-        d[:streak] = 0
-      end
-    end
-    # Handle the last streak if year ends with an entry
-    if current_streak.any?
-      streak_length = current_streak.size
-      current_streak.each { |day| day[:streak] = streak_length }
-    end
-
-    dates
-  end
-
-  # A number in large type, with what it counts under it, for a <dl> (Stats).
-  def stat(number, label)
-    tag.div(class: "flex min-w-16 flex-1 flex-col-reverse justify-end") do
-      tag.dt(label, class: "text-sm font-normal text-subtle") + tag.dd(number, class: "font-serif text-[32px]/tight")
-    end
   end
 end

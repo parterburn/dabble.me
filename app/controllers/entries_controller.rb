@@ -163,6 +163,13 @@ class EntriesController < ApplicationController
 
   def spotify
     @title = "Songs"
+    @entries = current_user.entries.only_spotify.page(params[:page]).per(index_per_page)
+    # Past the last page, as after deleting the only entry on it.
+    if @entries.empty? && !@entries.first_page?
+      flash.keep
+      return redirect_to spotify_path
+    end
+
     set_hashtags
     set_sidebar_stats
   end
@@ -506,11 +513,6 @@ class EntriesController < ApplicationController
 
     per.clamp(1, 50)
   end
-
-  def spotify_entries
-    @spotify_entries ||= current_user.entries.only_spotify
-  end
-  helper_method :spotify_entries
 
   BROWSER_IMAGE_EXTENSIONS = %w[.heic .heif .jpg .jpeg .gif .png .webp].freeze
 

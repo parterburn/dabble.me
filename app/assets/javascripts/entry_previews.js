@@ -67,7 +67,7 @@
     document.querySelectorAll("[data-entry-page]").forEach(function(entry) {
       entry.addEventListener("click", function(event) {
         if (!phone.matches || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
-        if (event.target.closest("a:not(.j-photo), button")) { return; }
+        if (event.target.closest("a:not(.j-photo), button, summary")) { return; }
         event.preventDefault();
         // That tap was to close the menu, or let go of selected words.
         if (closedMenu || String(getSelection())) { closedMenu = false; return; }

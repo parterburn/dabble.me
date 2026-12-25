@@ -3,6 +3,7 @@
     "On this day 2 years ago". search: a Search, whose words are marked. on_paper: the list has no
     white behind it. return_to: the page to show after Delete, if not this one. panes: beside a list
     of the days (entries/_months), where the whole date sticks to the top instead of the badge.
+    content: the partial for what it holds.
     data-entry-page: where a tap on it goes, on a phone (entry_previews.js). %>
 <% line = local_assigns.fetch(:line) { "On this day #{pluralize(@user_today.year - entry.date.year, 'year')} ago" if entry.exactly_past_years(current_user, @user_today) && entry.date.year < @user_today.year } %>
 <% on_paper = local_assigns[:on_paper] %>
@@ -25,7 +26,7 @@
     <% if line %>
       <p class="mb-1 text-sm font-semibold text-accent"><%= line %></p>
     <% end %>
-    <%= render "entries/entry_content", entry: entry, search: local_assigns[:search] %>
+    <%= render local_assigns.fetch(:content, "entries/entry_content"), entry: entry, search: local_assigns[:search] %>
     <%= render "entries/photo_error", entry: entry unless params[:action] == "index" %>
     <% if panes && (years = @years_by_day.fetch(entry.date.strftime("%m%d"), []) - [entry.date.year]).any? %>
       <%# Opens in place (pages/entries/index.js), with what the entry's own page has under it. %>

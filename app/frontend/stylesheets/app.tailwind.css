@@ -42,10 +42,11 @@
 @source "../../views/devise/registrations/posting_address.html.erb";
 @source "../../views/devise/registrations/email_change.html.erb";
 @source "../../views/entries/_bars.html.erb";
+@source "../../views/entries/_blurb.html.erb";
 @source "../../views/entries/_days.html.erb";
 @source "../../views/entries/_die.html.erb";
-@source "../../helpers/entries_helper.rb";
 @source "../../helpers/entry_editor_helper.rb";
+@source "../../helpers/stats_helper.rb";
 @source "../../views/entries/_editor.html.erb";
 @source "../../views/entries/_entry_content.html.erb";
 @source "../../views/entries/_entry_menu.html.erb";
@@ -56,6 +57,7 @@
 @source "../../views/entries/_photo_error.html.erb";
 @source "../../views/entries/_photo_picker.html.erb";
 @source "../../views/entries/_prompts.html.erb";
+@source "../../views/entries/_song_content.html.erb";
 @source "../../views/entries/_top_list.html.erb";
 @source "../../views/entries/_year_card.html.erb";
 @source "../../views/entries/_years.html.erb";
@@ -65,6 +67,7 @@
 @source "../../views/entries/photos.html.erb";
 @source "../../views/entries/review.html.erb";
 @source "../../views/entries/show.html.erb";
+@source "../../views/entries/spotify.html.erb";
 @source "../../views/entries/today.html.erb";
 @source "../../views/entry_templates/*.html.erb";
 @source "../../views/devise/otp_credentials/*.html.erb";
