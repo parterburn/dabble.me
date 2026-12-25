@@ -5,8 +5,8 @@ subject:
   rewind_free: Your 2026 Rewind is waiting
   whats_new_free: What's new in Dabble Me
 preview:
-  rewind: Plus a gift for a friend, an iPhone app, and AI assistance.
-  whats_new: A gift for a friend, an iPhone app, and AI assistance.
+  rewind: Plus a gift for a friend, an iPhone app, AI assistance, and a new look.
+  whats_new: A gift for a friend, an iPhone app, AI assistance, and a new look.
   rewind_free: Plus an iPhone app, AI assistance, and a new look.
   whats_new_free: An iPhone app, AI assistance, and a new look.
 ---
@@ -51,6 +51,18 @@ A small delight is the Home Screen widget: it shows what I wrote on this date in
 
 You can also turn a photo from a past entry into a dated, Timehop-style card and share it with the people who were there.
 
+## 🎨 A new dabble.me
+
+{{#rewind,whats_new}}
+The website has a new logo and a new design, and it now feels a lot like the iPhone app. It has a dark mode, a page with all your photos by year, and On This Day under your entries.
+
+{{/rewind,whats_new}}
+{{#rewind_free,whats_new_free}}
+The website has a new logo and a new design, and it now feels a lot like the iPhone app. It has a dark mode too.
+
+You can now [write today's entry on the website]({{write_url}}), and open any past day you've written from the calendar.
+
+{{/rewind_free,whats_new_free}}
 ## ✨ AI Assistance
 
 With PRO, you can now choose to [connect your journal to an AI assistant like Claude or ChatGPT](https://dabble.me/mcp-server) and ask it things in plain words.
@@ -64,7 +76,6 @@ You can now [export your whole journal]({{export_url}}): every entry and photo i
 ## ➕ Other updates
 
 - **Sign in with a passkey.** Use Face ID, Touch ID, or your device's own unlock instead of a password. There's no password to remember or type, and passkeys are resistant to phishing. **[Add a passkey]({{security_url}})**; it takes a minute.
-- **A fresh look.** A new logo, a cleaner design, and a site that's easier to find your way around.
 - **A new address for sending entries.** If the email address you send entries to ever gets out, you can swap it for a new one in Settings.
 - **Day One import.** PRO members can now bring their Day One journal over, photos included.
 - **Photo safety checks.** Photos may now be checked automatically against lists of known child sexual abuse images. The [privacy policy](https://dabble.me/privacy) has the details.
