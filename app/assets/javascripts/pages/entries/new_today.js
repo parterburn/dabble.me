@@ -6,8 +6,7 @@
     var body = document.getElementById("today-entry-body");
     var save = form.querySelector("button[type=submit]");
 
-    // On a phone this would cover half the page with the keyboard.
-    if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
+    if (DABBLE.opensWriting()) { body.focus({ preventScroll: true }); }
 
     // Puts a prompt on a line of its own where the writer is, with the cursor under it for the
     // answer, as in the iPhone app.

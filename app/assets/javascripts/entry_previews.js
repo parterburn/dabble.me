@@ -89,6 +89,9 @@
   // list again loses the reader's place.)
   DABBLE.uploadingPhotos = function(){
     if (window.action === "Entries_index" || !document.querySelector(".j-photo[data-uploading]")) { return; }
-    setTimeout(function() { window.location.reload(); }, 4500);
+    setTimeout(function() {
+      // Unless Write is open in its place (write_in_place.js).
+      if (document.querySelector(".j-photo[data-uploading]")) { window.location.reload(); }
+    }, 4500);
   };
 }());

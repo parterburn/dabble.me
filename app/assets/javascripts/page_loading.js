@@ -25,6 +25,9 @@
     timer = setTimeout(clear, 10000); // the page never came
   }
 
+  DABBLE.showLoading = show;
+  DABBLE.doneLoading = clear;
+
   // Goes to a page from a tap on something that isn't a link.
   DABBLE.openPage = function(url, tapped) {
     show(tapped);

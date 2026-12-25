@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# Safari on a phone opens Write without loading a page, so its keyboard comes up (write_in_place.js).
+RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
+  let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
+  let(:today) { Time.current.in_time_zone(user.send_timezone).to_date }
+
+  # What this Chrome has to say to pass for one.
+  safari = <<~JS
+    window.GestureEvent = function() {};
+    var matches = window.matchMedia.bind(window);
+    window.matchMedia = function(query) {
+      return matches({ "(pointer: coarse)": "all", "(pointer: fine)": "not all" }[query] || query);
+    };
+  JS
+
+  before do
+    @script = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: safari)["identifier"]
+    page.current_window.resize_to(390, 700)
+    12.times { |days| FactoryBot.create(:entry, user: user, date: today - days - 1, body: "<p>#{'A long day. ' * 30}</p>") }
+    sign_in user
+    visit entries_path
+    page.execute_script("window.samePage = true; window.scrollTo(0, 600)")
+  end
+
+  after do
+    page.current_window.resize_to(1400, 1400)
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @script)
+  end
+
+  def same_page?
+    page.evaluate_script("window.samePage === true")
+  end
+
+  def open_write
+    within(".site-nav") { click_link "Write" }
+  end
+
+  it "has the cursor in the entry, and saves it" do
+    open_write
+    expect(page).to have_css(".note-editable:focus")
+    expect(page).to have_current_path(new_entry_path)
+    expect(same_page?).to be true
+
+    page.active_element.send_keys("Quiet morning")
+    click_button "Save"
+    expect(page).to have_no_css("#entry-editor")
+    expect(user.entries.map(&:plain_text)).to include("Quiet morning").once
+  end
+
+  it "keeps what's typed before it's there" do
+    page.execute_script(<<~JS)
+      var fetched = window.fetch;
+      window.fetch = function() {
+        var asked = arguments;
+        return new Promise(function(go) { window.letGo = go; }).then(function() { return fetched.apply(window, asked); });
+      };
+    JS
+    open_write
+    page.active_element.send_keys("Quiet ")
+    page.execute_script("window.letGo()")
+
+    expect(page).to have_css(".note-editable:focus", text: "Quiet")
+    page.active_element.send_keys("morning")
+    expect(find(".note-editable").text).to eq "Quiet morning"
+  end
+
+  it "goes back to the same place in the page it was opened from, and forward to Write" do
+    open_write
+    click_link "Cancel"
+    expect(page).to have_css(".site-nav a:focus", text: "Write").and have_no_css("#entry-editor")
+    expect(page).to have_current_path(entries_path)
+    expect(same_page?).to be true
+    expect(page.evaluate_script("Math.round(window.scrollY)")).to eq 600
+
+    page.go_forward
+    expect(page).to have_css("#entry-editor")
+    expect(same_page?).to be false
+  end
+
+  it "follows the link when Write doesn't load" do
+    page.execute_script("window.fetch = function() { return Promise.reject(new Error('offline')); }")
+    open_write
+    expect(page).to have_css("#entry-editor")
+    expect(same_page?).to be false
+  end
+
+  it "does the same on a Free account" do
+    user.update!(plan: "Free")
+    open_write
+    expect(page).to have_css("#today-entry-body:focus")
+    expect(same_page?).to be true
+  end
+end
