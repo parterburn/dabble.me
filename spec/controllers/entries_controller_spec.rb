@@ -960,5 +960,29 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.at_css('.s-blurb__text').text).to eq('Short and sweet.')
       expect(page.at_css('.s-blurb__more')).to be_nil
     end
+
+    it 'shows a link as a link, not as Markdown' do
+      sign_in paid_user
+      song_entry('<p><a href="https://open.spotify.com/album/abc123?si=x&amp;utm_source=copy-link">A good song</a>, and it\'s <strong>loud</strong>.</p>')
+
+      get :spotify
+      page = Nokogiri::HTML(response.body)
+      text = page.at_css('.s-blurb__text')
+
+      expect(text.text.squish).to eq("A good song, and it's loud.")
+      expect(text.at_css('a')['href']).to eq('https://open.spotify.com/album/abc123?si=x&utm_source=copy-link')
+      expect(page.at_css('.s-blurb__more')).to be_nil
+    end
+
+    it 'keeps Markdown out of the start of a long entry too' do
+      sign_in paid_user
+      song_entry("<p><a href=\"https://open.spotify.com/album/abc123\">A good song</a> &amp; a drive. #{'Windows down the whole way. ' * 20}</p>")
+
+      get :spotify
+      page = Nokogiri::HTML(response.body)
+
+      expect(page.at_css('.s-blurb > .s-blurb__text').text).to start_with('A good song & a drive. Windows down')
+      expect(page.at_css('.s-blurb__more a')['href']).to eq('https://open.spotify.com/album/abc123')
+    end
   end
 end

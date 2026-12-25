@@ -192,6 +192,14 @@ class Entry < ActiveRecord::Base
     Nokogiri::HTML.parse(ReverseMarkdown.convert(formatted_body&.strip, unknown_tags: :bypass)).text
   end
 
+  # The words a reader sees, on one line: no HTML, and none of the Markdown in text_body
+  # ("**bold**", "[link](https://…)"). Block ends and line breaks become spaces so words
+  # don't run together.
+  def plain_text
+    html = formatted_body.to_s.gsub(%r{<br\s*/?>|</(?:p|div|li|h\d|blockquote)>|<hr\s*/?>}i, " ")
+    Nokogiri::HTML5.fragment(html).text.squish
+  end
+
   def sanitized_body
     safe_list_sanitizer = Rails::HTML5::SafeListSanitizer.new
     body_sanitized = safe_list_sanitizer.sanitize(self.body, tags: %w(br p))

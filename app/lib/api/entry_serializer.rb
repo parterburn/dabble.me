@@ -65,11 +65,9 @@ module Api
 
     attr_reader :entry
 
-    # Visible text only: text_body is Markdown, so it would show "**bold**" markers in the
-    # timeline. Block ends and line breaks become spaces so words don't run together.
+    # Not text_body: that's Markdown, so it would show "**bold**" markers in the timeline.
     def plain_excerpt
-      html = entry.formatted_body.to_s.gsub(%r{<br\s*/?>|</(?:p|div|li|h\d|blockquote)>|<hr\s*/?>}i, ' ')
-      Nokogiri::HTML5.fragment(html).text.squish.truncate(EXCERPT_LENGTH, separator: ' ')
+      entry.plain_text.truncate(EXCERPT_LENGTH, separator: ' ')
     end
 
     # Entry#text_body is Markdown from ReverseMarkdown, which turns email blank lines
