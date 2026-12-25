@@ -984,5 +984,16 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.at_css('.s-blurb > .s-blurb__text').text).to start_with('A good song & a drive. Windows down')
       expect(page.at_css('.s-blurb__more a')['href']).to eq('https://open.spotify.com/album/abc123')
     end
+
+    it "shows an entry's words when its HTML can't be parsed" do
+      sign_in paid_user
+      song_entry("<p>Good <b #{Array.new(450) { |i| "a#{i}" }.join(' ')}>song</b> &lt;3</p>")
+
+      get :spotify
+      page = Nokogiri::HTML(response.body)
+
+      expect(response.status).to eq 200
+      expect(page.at_css(".s-blurb__text").text.squish).to eq("Good song <3")
+    end
   end
 end
