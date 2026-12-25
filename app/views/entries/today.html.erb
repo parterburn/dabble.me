@@ -79,16 +79,20 @@
         </section>
       <% end %>
 
-      <div class="flex flex-col items-start px-[15px] pt-4 md:px-5">
-        <% if rewind_year %>
-          <%= link_to rewind_path(rewind_year), class: "button-quiet -ml-3 md:hidden" do %>
-            <span class="slab-icon slab-icon--trophy" aria-hidden="true"></span> See your <%= rewind_year %> Rewind
+      <% if rewind_year || current_user.is_free? %>
+        <div class="flex flex-col items-start px-[15px] pt-4 md:px-5">
+          <% if rewind_year %>
+            <%= link_to rewind_path(rewind_year), class: "button-quiet -ml-3 md:hidden" do %>
+              <span class="slab-icon slab-icon--trophy" aria-hidden="true"></span> See your <%= rewind_year %> Rewind
+            <% end %>
           <% end %>
-        <% end %>
-        <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
-          <%= render "entries/die" %> Show me a random entry
-        <% end %>
-      </div>
+          <% if current_user.is_free? %>
+            <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
+              <%= render "entries/die" %> Show me a random entry
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
 
     <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>

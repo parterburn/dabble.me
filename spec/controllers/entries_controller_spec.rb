@@ -654,6 +654,15 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to have_link("Write Yesterday's Entry")
     end
 
+    it "has the way to a random entry on a Free account only" do
+      { pro => false, FactoryBot.create(:user, plan: 'Free') => true }.each do |owner, offered|
+        write(owner, 'Something from last week', today - 6)
+        sign_in owner
+        get :today
+        expect(Capybara.string(response.body).has_link?('Show me a random entry', href: random_entry_path)).to be offered
+      end
+    end
+
     it 'shows which of the last five days have an entry, on phones' do
       sign_in pro
       [1, 3, 9].each { |days| write(pro, 'A day', today - days) }

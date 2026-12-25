@@ -27,6 +27,12 @@ RSpec.describe "An entry's page", :js, type: :feature do
     expect(page).to have_css("h1", text: "Tuesday, March 10, 2026")
   end
 
+  it "has the ways to other entries, and no random one" do
+    visit day_entry_path(year: 2026, month: 3, day: 10)
+    expect(all(".s-entry-steps a").map { |link| link["aria-label"] })
+      .to eq ["Previous entry, March 9, 2026", "Calendar", "Next entry, March 11, 2026"]
+  end
+
   it "leaves the browser's own shortcuts alone" do
     visit day_entry_path(year: 2026, month: 3, day: 10)
     %i[control shift].each { |key| find("body").send_keys([key, :left]) }
@@ -54,17 +60,16 @@ RSpec.describe "An entry's page", :js, type: :feature do
     FactoryBot.create(:entry, user: user, date: Date.new(2026, 3, 12), body: "<p>A long day.</p>" * 60)
     on_phone do
       visit day_entry_path(year: 2026, month: 3, day: 12)
-      expect(page).to have_css(".s-entry-steps")
+      expect(page).to have_css(".s-entry-steps").and have_no_css(".footer")
       box = page.evaluate_script(<<~JS)
         (function() {
           window.scrollTo(0, document.documentElement.scrollHeight);
           var top = function(selector) { return document.querySelector(selector).getBoundingClientRect().top; };
           var steps = document.querySelector(".s-entry-steps").getBoundingClientRect();
-          var lines = Array.from(document.querySelectorAll(".footer p"), function(line) { return line.getBoundingClientRect().bottom; });
-          return { footer: Math.max.apply(null, lines), steps: steps.top, under: steps.bottom, tabs: top(".site-nav") };
+          return { end: document.querySelector("article").getBoundingClientRect().bottom, steps: steps.top, under: steps.bottom, tabs: top(".site-nav") };
         })()
       JS
-      expect(box["footer"]).to be < box["steps"]
+      expect(box["end"]).to be < box["steps"]
       expect(box["under"]).to be < box["tabs"]
     end
   end

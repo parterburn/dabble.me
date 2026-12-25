@@ -67,19 +67,19 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
     end
   end
 
-  # Where the footer's last line ends and the tabs start, at the end of the page.
-  def footer_and_tabs
-    page.evaluate_script(<<~JS)
-      (function() {
+  # Where the last of some lines ends and the tabs start, at the end of the page.
+  def end_and_tabs(lines)
+    page.evaluate_script(<<~JS, lines)
+      (function(selector) {
         window.scrollTo(0, document.documentElement.scrollHeight);
-        var lines = Array.from(document.querySelectorAll(".footer p"), function(line) { return line.getBoundingClientRect().bottom; });
-        return { footer: Math.max.apply(null, lines), tabs: document.querySelector(".site-nav").getBoundingClientRect().top, scrolled: window.scrollY };
-      })()
+        var lines = Array.from(document.querySelectorAll(selector), function(line) { return line.getBoundingClientRect().bottom; });
+        return { end: Math.max.apply(null, lines), tabs: document.querySelector(".site-nav").getBoundingClientRect().top, scrolled: window.scrollY };
+      })(arguments[0])
     JS
   end
 
   [["a phone web app", true], ["a phone browser", false]].each do |place, web_app|
-    it "ends a long page with its whole footer above the tabs in #{place}" do
+    it "ends a long page above the tabs in #{place}" do
       month = 2.months.ago.to_date.beginning_of_month
       8.times { |day| FactoryBot.create(:entry, user: paid_user, date: month + day, body: "<p>A long day.</p>" * 60) }
 
@@ -87,27 +87,35 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
         with_home_bar do
           ends = lambda do
             visit entries_path
-            expect(page).to have_css(".footer")
-            footer_and_tabs
+            expect(page).to have_css("article").and have_no_css(".footer")
+            end_and_tabs("article")
           end
           box = web_app ? as_home_screen_app(&ends) : ends.call
 
           expect(box["scrolled"]).to be > 500
-          expect(box["footer"]).to be < box["tabs"]
+          expect(box["end"]).to be_between(box["tabs"] - 80, box["tabs"] - 1)
         end
       end
     end
   end
 
-  it "ends a page shorter than the screen at the tabs in a phone web app" do
+  it "ends Settings with its whole footer above the tabs" do
+    on_phone do
+      with_home_bar do
+        visit edit_user_registration_path
+        expect(page).to have_css(".footer a", text: "Privacy")
+        box = end_and_tabs(".footer p")
+        expect(box["end"]).to be < box["tabs"]
+      end
+    end
+  end
+
+  it "doesn't scroll a page shorter than the screen in a phone web app" do
     on_phone(height: 1400) do
       as_home_screen_app do
         visit search_path
         expect(page).to have_css("html.web-app", visible: :all)
-        box = footer_and_tabs
-        expect(box["scrolled"]).to eq(0)
-        expect(box["footer"]).to be_within(100).of(box["tabs"])
-        expect(box["footer"]).to be < box["tabs"]
+        expect(end_and_tabs("main section")["scrolled"]).to eq(0)
       end
     end
   end

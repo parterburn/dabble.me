@@ -33,10 +33,21 @@
           <% end %>
 
           <%= yield %>
+
+          <%# Set by a page that shows Apple's App Store badge (welcome/_app_store_badge). %>
+          <% if content_for?(:legal_credit) && !footer? %>
+            <p class="muted" style="margin-top: 24px; font-size: 12px; text-align: center;"><%= yield :legal_credit %></p>
+          <% end %>
         </main>
       </div>
     </div>
 
-    <%= render 'shared/footer' %>
+    <%= render 'shared/footer' if footer? %>
+
+    <div class="j-back-to-top s-back-to-top">
+      <%= link_to "#", "aria-label": "Back to top", title: "Back to top" do %>
+        <span class="slab-icon slab-icon--arrow-up-from-line" aria-hidden="true"></span>
+      <% end %>
+    </div>
   </body>
 </html>
