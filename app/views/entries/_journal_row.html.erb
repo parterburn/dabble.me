@@ -2,7 +2,7 @@
     songs and dated #tags, and the photo. On a phone a long entry shows its first lines and
     "Show more" (pages/entries/index.js). The badge stays in view while a long entry scrolls by. %>
 <% years_back = entry.exactly_past_years(current_user, @user_today) ? @user_today.year - entry.date.year : 0 %>
-<article class="flex gap-3 border-t border-subtle px-3 py-4 first:border-t-0 md:gap-5 md:p-5" id="entry-<%= entry.id %>">
+<article class="flex gap-3 border-t border-subtle px-[15px] py-4 first:border-t-0 md:gap-5 md:p-5" id="entry-<%= entry.id %>">
   <div class="s-journal-day sticky flex flex-none flex-col items-center self-start has-aria-expanded:z-3 md:contents">
     <h3 class="s-journal-day md:sticky md:self-start">
       <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
@@ -35,7 +35,7 @@
           <div class="s-journal-songs mt-3"><%= entry.spotify_embed %></div>
         <% end %>
         <%# Every #tag in the words is a link already. One with a date says how long it had been. %>
-        <% dated = (entry.hashtags || []).filter_map { |tag| @hashtags[tag.downcase]&.then { |hashtag| [tag, hashtag.date] } } %>
+        <% dated = (entry.hashtags || []).filter_map { |tag| (date = @hashtags[tag.downcase]&.date) && [tag, date] } %>
         <% if dated.any? %>
           <ul class="mt-3 flex flex-col gap-1 text-sm text-subtle">
             <% dated.each do |tag, date| %>

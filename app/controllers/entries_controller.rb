@@ -58,6 +58,7 @@ class EntriesController < ApplicationController
     if @entries.empty? && params[:format] != "json" && !(photo_grid && params[:page].blank?)
       if flash[:notice].present? # an entry was just deleted, and it was the last one there
         flash.keep(:notice)
+        redirect_to url_for(group: params[:group], subgroup: params[:subgroup]) and return if params[:page].to_i > 1
       elsif params[:group].present? || params[:subgroup].present?
         flash[:alert] = "No entries found."
       end

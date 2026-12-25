@@ -52,6 +52,12 @@ RSpec.describe "The Journal's list", type: :request do
       expect(html).to have_css(".s-journal-text a", text: "#work")
     end
 
+    it "leaves out one saved without a date" do
+      leo.update_column(:date, nil)
+      write("2026-03-09", "<p>#Leo</p>")
+      expect(tag_lines).to be_empty
+    end
+
     it "keeps up when a date changes or goes" do
       allow_any_instance_of(EntriesController).to receive_messages(perform_caching: true, cache_store: ActiveSupport::Cache::MemoryStore.new)
       user.original_hashtags.create!(tag: "work", date: Date.new(2025, 1, 9), updated_at: 1.hour.from_now)
@@ -119,6 +125,16 @@ RSpec.describe "The Journal's list", type: :request do
       expect(response).to redirect_to(today_path)
       expect(flash[:notice]).to eq "Entry deleted successfully."
       expect(flash[:alert]).to be_nil
+    end
+
+    it "goes to the first page when it was the last one on a later page" do
+      ["/entries", "/entries/2026", "/entries/2026/03"].each do |list|
+        entry = write("2026-03-02", "<p>The week before</p>")
+        delete entry_path(entry, return_to: "#{list}?page=2")
+        follow_redirect!
+        expect(response).to redirect_to(list)
+        expect(flash[:notice]).to eq "Entry deleted successfully."
+      end
     end
 
     it "doesn't go to another site" do
