@@ -56,7 +56,7 @@
           <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day</h2>
           <div>
             <% @years_ago_entries.each do |_years_back, entry| %>
-              <%= render "entries/journal_row", entry: entry, line: look_back_line(entry, @user_today) %>
+              <%= render "entries/look_back", entry: entry %>
             <% end %>
           </div>
         </section>
@@ -64,7 +64,7 @@
         <section aria-labelledby="look-back">
           <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> Rewind</h2>
           <% if @rewind_entry %>
-            <div><%= render "entries/journal_row", entry: @rewind_entry, line: look_back_line(@rewind_entry, @user_today) %></div>
+            <div><%= render "entries/look_back", entry: @rewind_entry %></div>
           <% else %>
             <p class="px-[15px] pt-2 text-muted md:px-5">This is where your past entries come back to you. Write a little today, and one day you'll find it waiting here.</p>
           <% end %>

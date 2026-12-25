@@ -245,6 +245,18 @@ $journal-month-height: 48px;
   top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
 }
 
+// Today's entries from the past (entries/_look_back) have how long ago they were there instead.
+.s-look-back {
+  .s-look-back-line {
+    top: calc(var(--top-bar) + var(--month-name));
+  }
+
+  // The first has no line until it's stuck.
+  &:first-child .s-journal-month {
+    margin-top: -1px;
+  }
+}
+
 // The three dots go under the day on a phone, and across from it on wider screens.
 @media screen and (min-width: 768px) {
   .s-journal-menu {

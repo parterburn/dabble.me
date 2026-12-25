@@ -600,9 +600,9 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to include(ApplicationHelper::IOS_APP_STORE_URL)
     end
 
-    # What stands over each entry's words.
-    def lines
-      Nokogiri::HTML(response.body).css('article.s-journal-row').map { |row| row.at_css('.s-journal-text').previous_element&.text }
+    # What stands over each entry from the past.
+    def headings
+      Nokogiri::HTML(response.body).css('section:has(> div > article.s-journal-row) > h3').map(&:text)
     end
 
     it "shows today's entry with its menu in place of the prompt, and no older entry" do
@@ -722,7 +722,8 @@ RSpec.describe EntriesController, type: :controller do
       expect(body.index('One year back')).to be < body.index('Five years back')
       expect(body.index('Five years back')).to be < body.index('Nine years back')
       expect(body).to have_css('h2', text: 'On This Day')
-      expect(lines).to eq(['1 year', '5 years', '9 years'].map { |past| "#{past} ago · #{today.prev_year(past.to_i).strftime('%B %Y')}" })
+      expect(headings).to eq(['1 year', '5 years', '9 years'].map { |past| "#{past} ago • #{today.prev_year(past.to_i).strftime('%B %Y')}" })
+      expect(body).not_to have_content('On this day 1 year ago')
       expect(body).not_to have_content('Same year, other day')
       expect(body).not_to have_content('Last year, a day off')
     end
@@ -736,14 +737,14 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).to have_css('h2', text: 'Rewind')
       expect(response.body).not_to have_css('h2', text: 'On This Day')
       expect(response.body).to have_css("#entry-#{past.id}", text: 'Last year, a day off')
-      expect(lines.sole).to end_with("ago · #{past.date.strftime('%B %Y')}")
+      expect(headings.sole).to end_with("ago • #{past.date.strftime('%B %Y')}")
     end
 
     it 'shows no Rewind entry when there are entries from this day, or no past ones yet' do
       sign_in pro
       write(pro, 'What I wrote today', today)
       get :today
-      expect(lines).to be_empty
+      expect(headings).to be_empty
       expect(response.body).to have_content('This is where your past entries come back to you.')
 
       write(pro, 'One year back', today.prev_year(1))
@@ -784,7 +785,7 @@ RSpec.describe EntriesController, type: :controller do
       sign_in user
       get :today
       expect(response.body).not_to have_css('h2', text: 'Rewind')
-      expect(lines).to be_empty
+      expect(headings).to be_empty
     end
 
     it 'keeps entries from this day in earlier years for PRO accounts only' do
