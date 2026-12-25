@@ -29,20 +29,23 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     have_css("aside a[aria-current=true]", text: day, count: 1, normalize_ws: true)
   end
 
-  # How far an entry's top is from the top bar.
+  # How far an entry is from the top bar, not counting the space over its date.
   def offset(day)
     entry = user.entries.find_by!(date: Date.new(2026, 3, day))
-    page.evaluate_script("document.getElementById('entry-#{entry.id}').getBoundingClientRect().top") - 64
+    page.evaluate_script(<<~JS) - 64
+      (function(entry) { return entry.getBoundingClientRect().top + parseFloat(getComputedStyle(entry).paddingTop); })(document.getElementById("entry-#{entry.id}"))
+    JS
   end
 
-  it "heads each entry with a date larger than its words, here and on its own page" do
-    size = "parseFloat(getComputedStyle(document.querySelector('%s')).fontSize)"
+  it "keeps an entry well clear of the one before, line in the middle" do
     visit entries_path
-    words = page.evaluate_script(size % ".s-journal-text p")
-    expect(page.evaluate_script(size % ".s-journal-row h3 a")).to eq(24).and be > words
+    first, second = page.all(".s-journal-row").first(2)
+    bottom = first.evaluate_script("this.lastElementChild.getBoundingClientRect().bottom")
+    line = second.evaluate_script("this.getBoundingClientRect().top")
+    date = second.find("h3").evaluate_script("this.getBoundingClientRect().top")
 
-    visit day_entry_path(year: 2026, month: 3, day: 12)
-    expect(page.evaluate_script(size % "#entry-page h1")).to eq(24)
+    expect(line - bottom).to be_within(2).of(56)
+    expect(date - line).to be_between(40, 56)
   end
 
   it "goes to the day that's clicked, then up and down from there" do

@@ -46,7 +46,7 @@
         <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span>
       <% end %>
       <div class="min-w-0 flex-1 text-balance max-md:text-center">
-        <h1 class="font-sans text-base/snug font-semibold text-accent md:text-2xl/snug"><%= @entry.date.strftime("%A, %B %-d, %Y") %></h1>
+        <h1 class="font-sans text-base/snug font-semibold text-accent md:text-lg/snug"><%= @entry.date.strftime("%A, %B %-d, %Y") %></h1>
         <p class="text-sm text-subtle"><%= day_from_today(@entry.date, @user_today) %></p>
       </div>
       <%= render "entries/entry_menu", entry: @entry, in_title: true, return_to: back_path %>
