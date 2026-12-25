@@ -22,7 +22,7 @@
     <div aria-live="polite" class="*:border-t *:border-subtle"><%= render "entries/prompts", prompts: prompts if prompts.any? %></div>
     <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">
       <% if prompts.any? %>
-        <button type="button" class="button-quiet min-w-11 aria-expanded:bg-accent/20" id="entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="entry-prompts"<% if params[:prompt].present? %> data-open="true"<% end %> hidden>
+        <button type="button" class="button-quiet min-w-11 aria-expanded:bg-accent/20" id="entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" hidden>
           <span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span> <span class="sr-only">Writing prompt</span>
         </button>
       <% end %>

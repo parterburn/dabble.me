@@ -24,6 +24,12 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     click_button question
   end
 
+  it "waits behind the light bulb after Today showed it, too" do
+    visit new_entry_path(prompt: Inspiration.last.id)
+    expect(page).to have_button("Writing prompt")
+    expect(page).to have_no_button(question)
+  end
+
   it "goes in in bold, with the cursor under it, and isn't saved apart from the words" do
     add_prompt
     expect(page).to have_no_button(question)
