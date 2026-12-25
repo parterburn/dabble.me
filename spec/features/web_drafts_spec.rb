@@ -74,6 +74,23 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
     expect(stored_drafts).to be_empty
   end
 
+  it "stops saying there's a draft while saving" do
+    %w[Free PRO\ Monthly\ PayHere].each do |plan|
+      user.update!(plan: plan)
+      visit new_entry_path
+      find("#today-entry-body, .note-editable").send_keys("A fox on the porch.")
+      expect(page).to have_content("Draft saved")
+
+      # Before the server answers.
+      page.execute_script("document.addEventListener('submit', function(event) { event.preventDefault(); })")
+      click_button "Save"
+      expect(page).to have_button("Saving…", disabled: true)
+      expect(page).to have_no_content("Draft saved")
+      page.execute_script("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+      expect(page).to have_button("Save", exact: true).and have_content("Draft saved")
+    end
+  end
+
   it "keeps yesterday's draft on yesterday" do
     visit new_entry_path
     page.execute_script("document.getElementById('today-entry-date').value = arguments[0]", (today - 1).iso8601)
@@ -129,6 +146,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
         page.execute_script("document.querySelector('.pickadate').value = 'January 1, 1850'")
         click_button "Save"
         expect(page).to have_css("#error_explanation")
+        expect(page).to have_content("Draft saved in this browser")
         sleep 1
         expect(stored_drafts.size).to eq 1
 

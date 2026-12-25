@@ -529,4 +529,7 @@ body:has(.s-reflection-dialog[open]) {
   margin-left: auto;
   color: $mid-gray;
   font-size: 14px;
+
+  // The button says so now, and is wider.
+  .is-saving & { visibility: hidden; }
 }

@@ -13,6 +13,20 @@ describe 'Search' do
     expect(page).to have_link('How to use the AI Connector', href: mcp_server_docs_path)
   end
 
+  it "has a Go button once there's something to look for, over the Journal too", js: true do
+    paid_entry.update!(body: "<p>Then a rainbow.</p>")
+    sign_in paid_user
+
+    [entries_path, search_path].each do |path|
+      visit path
+      expect(page).to have_no_button("Go")
+      fill_in "Search your entries", with: "rainbow"
+      click_button "Go"
+      expect(page).to have_current_path(search_path(search: { term: "rainbow" }))
+      expect(page).to have_css("article mark", text: "rainbow")
+    end
+  end
+
   it "shows an entry in full on a phone when its match is past where it would be cut", js: true do
     paid_entry.update!(body: "<p>Rain first.</p>#{'<p>A line in the middle.</p>' * 12}<p>Then a rainbow.</p>")
     sign_in paid_user

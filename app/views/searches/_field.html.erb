@@ -1,4 +1,5 @@
-<%# The search box, on Search and over the Journal on computers. The magnifier is the button. %>
+<%# The search box, on Search and over the Journal on computers. The magnifier is a button too, but
+    doesn't look like one, so there's Go once there's something to look for. %>
 <search>
   <%= form_with model: search, scope: :search, url: search_path, method: :get, class: "relative flex items-center rounded-full border border-cream-800 bg-surface focus-within:border-brand focus-within:ring-1 focus-within:ring-brand",
                 html: { toolname: "search_journal", tooldescription: "Search the signed-in user's private Dabble Me journal. Fill the query and leave the form for the user to submit." } do |f| %>
@@ -7,11 +8,12 @@
     </button>
     <%= f.search_field :term, autofocus: autofocus, placeholder: "Search your entries", "aria-label": "Search your entries", enterkeyhint: "search", autocorrect: "off", autocapitalize: "none", spellcheck: false, autocomplete: "off",
                        toolparamdescription: "Keyword, topic, or quoted phrase to find in journal entries.",
-                       class: "s-search-field min-h-12 min-w-0 flex-1 border-0 bg-transparent pr-4 font-sans text-base text-primary outline-none placeholder:text-olive-600" %>
+                       class: "peer s-search-field min-h-12 min-w-0 flex-1 border-0 bg-transparent pr-4 font-sans text-base text-primary outline-none placeholder:text-olive-600" %>
     <% if search.term.present? %>
       <%= link_to search_path, class: "flex size-12 flex-none items-center justify-center rounded-full text-accent hover:text-primary", rel: "tooltip", title: "Clear search", "aria-label": "Clear search" do %>
         <span class="slab-icon slab-icon--close" aria-hidden="true"></span>
       <% end %>
     <% end %>
+    <button type="submit" class="button-primary relative mr-1.5 min-h-9 flex-none px-4 py-0 after:absolute after:-inset-1.5 peer-placeholder-shown:hidden">Go</button>
   <% end %>
 </search>

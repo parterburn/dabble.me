@@ -120,8 +120,11 @@
       var restore = function(found) {
         var here = editor.read();
         name = found.name;
-        // The browser put the words back itself, after a reload.
-        if (here && here.text === found.draft.text) { return; }
+        // Already here: the browser put the words back after a reload, or the save didn't work.
+        if (here && here.text === found.draft.text) {
+          status.hidden = false;
+          return;
+        }
 
         editor.write(found.draft);
         restoredNote.hidden = false;

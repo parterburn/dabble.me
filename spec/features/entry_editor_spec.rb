@@ -161,6 +161,26 @@ RSpec.describe "The entry editor", :js, type: :feature do
     expect(page).to have_select("Template", selected: "Three things", visible: :all)
   end
 
+  it "keeps the words and the photos where they are when the template goes" do
+    user.update!(app_settings_hash: EntryTemplates.store({}, [{ "id" => "a", "name" => "One thing", "runs" => [{ "text" => "One\n" }], "library" => nil }]))
+    tops = "['.note-editable', '.entry-editor__photos'].map(function(part) { return document.querySelector(part).getBoundingClientRect().top; })"
+
+    [[1280, 800], [390, 844]].each do |size|
+      page.current_window.resize_to(*size)
+      visit new_entry_path(day: today.iso8601)
+      expect(page).to have_button("Use this template")
+      before = page.evaluate_script(tops)
+
+      editor.click
+      type "Pancakes"
+      expect(page).to have_no_button("Use this template")
+      expect(page.evaluate_script(tops)).to eq(before), size.first.to_s
+      type [:control, "a"], :backspace
+    end
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   describe "the date" do
     it "changes the question, and says when the day has an entry already" do
       write(today - 1, "Pancakes")
