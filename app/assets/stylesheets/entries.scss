@@ -1,55 +1,5 @@
 @import 'vars';
 
-.s-date-left {
-  float: left;
-  .slab-icon--calendar {
-    color: $light-gray;
-    &:hover{
-      color: #999;
-    }
-  }
-}
-
-.s-date-groups {
-  float:right;
-  h4 {
-    font-weight: 400;
-  }
-  .s-date-right {
-    float:right;
-  }
-  a {
-    -webkit-transition: all 0.05s;
-    transition: all 0.05s;
-    &:hover {
-      font-weight: bold !important;
-    }
-  }
-  .s-date-year {
-    margin-bottom: 10px;
-    margin-top: 15px;
-  }
-  .active {
-    font-weight: bold;
-    display: block;
-    color: $ink !important;
-  }
-  @media (max-width: 991px) {
-    display: none;
-    float: none;
-    margin:0 auto;
-    text-align:center;
-  }
-}
-
-.s-toggle-calendar {
-  float:right;
-  i {
-    font-size:80%;
-    margin-top:5px;
-  }
-}
-
 .s-show-url img {
   max-width:450px;
   max-height:450px;
@@ -446,6 +396,86 @@ mark {
   // The top bar's edge stays put in the Home Screen web app.
   .web-app .entry--sticky-header .s-entry-header {
     top: $web-app-edge;
+  }
+}
+
+// The pages under Journal, on computers with room for it (the Tailwind pages' `panes:`): the links
+// and years go down the left (shared/_journal_nav), and entries/index has a list of its days beside
+// the entries. The page itself scrolls. The columns on the left stay put, and scroll on their own.
+$panes: 1100px;
+$journal-nav-width: 184px;
+
+.s-journal-nav,
+.s-journal-days {
+  @media (max-width: $panes - 0.02px) {
+    display: none;
+  }
+  @media (min-width: $panes) {
+    position: sticky;
+    top: var(--top-bar);
+    align-self: start;
+    height: calc(100vh - var(--top-bar));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: $panes) {
+  body:has(.s-journal-layout) {
+    padding-top: $header-height;
+  }
+
+  .s-journal-layout {
+    display: grid;
+    grid-template-columns: $journal-nav-width minmax(0, 1fr);
+    width: auto;
+    padding: 0;
+    &::before,
+    &::after {
+      content: none; // Bootstrap's clearfix would take a column
+    }
+    .section-nav {
+      display: none;
+    }
+    .s-page {
+      padding: 24px;
+      &:has(> .s-journal-panes) {
+        padding: 0;
+      }
+    }
+  }
+
+  .s-journal-panes {
+    display: grid;
+    grid-template-columns: clamp(300px, 28vw, 400px) minmax(0, 1fr);
+    background-color: #fff;
+  }
+
+  .s-journal-days {
+    scroll-padding-top: 44px; // its months stick there
+  }
+
+  // A Free account opens On This Day to the PRO card.
+  .j-on-this-day .s-pro-card {
+    margin: 0;
+    border-radius: 0 0 12px 12px;
+  }
+
+  // The entries it opens to are inside one whose date is already stuck there.
+  .j-on-this-day .s-journal-row {
+    .s-journal-day,
+    .s-journal-menu {
+      position: relative;
+      top: auto;
+    }
+  }
+
+  // Nothing's over an entry's date here, so that sticks right under the top bar.
+  .s-journal-panes .s-journal-months {
+    --month-name: 0px;
+    .s-journal-day {
+      top: var(--top-bar);
+    }
   }
 }
 

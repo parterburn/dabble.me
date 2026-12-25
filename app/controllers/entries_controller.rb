@@ -69,8 +69,9 @@ class EntriesController < ApplicationController
 
     set_hashtags
     set_sidebar_stats
+    return render "photos" if photo_grid
 
-    render "photos" if photo_grid
+    @years_by_day = Api::OnThisDay.years_by_day(current_user, @entries)
   end
 
   def show
@@ -157,6 +158,7 @@ class EntriesController < ApplicationController
     @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
     @previous_month = @month.prev_month if @month > Date.new(1900)
     @next_month = @month.next_month if @month.next_month <= [last, @writable_days.last].max
+    set_sidebar_stats
   end
 
   def spotify
@@ -329,6 +331,7 @@ class EntriesController < ApplicationController
     @entries = current_user.entries.where(date: year_range).order(date: :asc)
     @total_count = @entries.count
     @years_with_entries = current_user.entries.pluck(:date).compact.map(&:year).uniq.sort
+    set_sidebar_stats
     entry_days = @entries.pluck(:date).compact.map(&:to_date).uniq.sort
     @longest_streak = entry_days.slice_when { |day, next_day| next_day != day + 1 }.map(&:size).max.to_i
     if @total_count.positive?
@@ -605,10 +608,10 @@ class EntriesController < ApplicationController
       @all_entries.unscope(:order).group("DATE_PART('year', date)").count.transform_keys { |k| k.to_i.to_s }.sort.reverse.to_h
     end
 
-    if params[:group].present? && params[:group] =~ /\A(19|20)\d{2}\z/
-      @entries_by_month = Rails.cache.fetch("user_#{current_user.id}_entries_by_month_#{params[:group]}_#{all_entries_size}", expires_in: 1.hour) do
-        @all_entries.unscope(:order).where("DATE_PART('year', date) = ?", params[:group]).group("DATE_PART('month', date)").count.transform_keys { |k| k.to_i }.to_h
-      end
+    # The months of the year that's open, or else of the latest.
+    @open_year = params[:group].to_s.match?(/\A(19|20)\d{2}\z/) ? params[:group] : @entries_by_year.keys.first
+    @entries_by_month = Rails.cache.fetch("user_#{current_user.id}_entries_by_month_#{@open_year}_#{all_entries_size}", expires_in: 1.hour) do
+      @all_entries.unscope(:order).where("DATE_PART('year', date) = ?", @open_year).group("DATE_PART('month', date)").count.transform_keys { |k| k.to_i }.to_h
     end
   end
 

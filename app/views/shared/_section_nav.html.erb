@@ -1,6 +1,6 @@
 <%# The pages under Journal or Settings, above the page itself. Admin pages have
     their own row of tabs (admin/_header), so they skip this. %>
-<% if user_signed_in? && nav_place == :journal && action_name.in?(NavigationHelper::JOURNAL_LIST_ACTIONS) %>
+<% if journal_list? %>
   <nav class="section-nav section-nav--journal" aria-label="Journal">
     <ul class="section-nav__list">
       <% journal_links.each do |label, path, current| %>

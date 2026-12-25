@@ -1,30 +1,43 @@
-<%# The Journal: every entry, or a year's or a month's, under a heading for each month. %>
+<%# The Journal: every entry, or a year's or a month's. Phones have them under a heading for each
+    month. Computers with room for it have a list of the days beside them (entries/_days), and each
+    entry under its whole date. pages/entries/index.js has the keys. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
-<div class="row">
-  <%= render "sidebar" %>
-  <%# Phones have Search in the tabs at the bottom. %>
-  <div class="max-md:hidden"><%= render "search" %></div>
+<div class="tw s-journal-panes" id="journal">
+  <%= render "entries/days", entries: @entries %>
 
-  <div class="col-md-8 col-md-offset-1">
-    <%# As wide as the search box. %>
-    <div class="tw md:-mx-[15px]" id="journal">
-      <% unless @entries.first_page? %>
-        <div class="py-4"><%= paginate @entries, theme: "tw" %></div>
-      <% end %>
+  <div class="mx-auto max-w-[780px] panes:w-full panes:max-w-180 panes:px-10 panes:pt-[7px] panes:pb-10" id="entries" tabindex="-1">
+    <h1 class="sr-only"><%= @title %></h1>
 
-      <%= render "entries/months", entries: @entries %>
+    <%# Where the list on the left isn't: the years, in a menu. %>
+    <details class="group relative z-4 mb-1 panes:hidden md:mb-3">
+      <summary class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-default bg-surface px-4 text-sm font-semibold hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
+        <%= @title %> <span class="slab-icon slab-icon--angle-right rotate-90 text-accent group-open:-rotate-90" aria-hidden="true"></span>
+      </summary>
+      <nav class="absolute top-full left-0 mt-1 max-h-[60vh] w-64 overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg" aria-label="Years">
+        <% link = "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
+        <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
+          All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>
+        <% end %>
+        <%= render "entries/years", link: link %>
+      </nav>
+    </details>
 
-      <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
+    <% unless @entries.first_page? %>
+      <div class="py-4"><%= paginate @entries, theme: "tw" %></div>
+    <% end %>
 
-      <% if current_user.is_pro? && params[:group] && params[:group] =~ /\A(19|20)\d{2}\z/ %>
-        <div class="pt-6 text-center">
-          <%= link_to export_entries_path(year: params[:group]), class: "button-secondary min-h-11" do %>
-            <span class="slab-icon slab-icon--arrow-down-to-line" aria-hidden="true"></span>
-            Export Entries from <%= params[:group] %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
+    <%= render "entries/months", entries: @entries, panes: true %>
+
+    <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
+
+    <% if current_user.is_pro? && params[:group].to_s.match?(/\A(19|20)\d{2}\z/) %>
+      <div class="pt-6 text-center">
+        <%= link_to export_entries_path(year: params[:group]), class: "button-secondary min-h-11" do %>
+          <span class="slab-icon slab-icon--arrow-down-to-line" aria-hidden="true"></span>
+          Export Entries from <%= params[:group] %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 </div>

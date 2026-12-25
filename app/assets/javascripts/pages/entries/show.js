@@ -8,10 +8,7 @@
     };
 
     document.addEventListener("keydown", function(event) {
-      // Alt or Cmd with an arrow is the browser's Back and Forward.
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
-      if (event.target.closest("input, select, textarea, dialog, [contenteditable]") || document.querySelector("dialog[open]")) { return; }
-      var id = { ArrowLeft: "previous-entry", ArrowRight: "next-entry" }[event.key];
+      var id = { ArrowLeft: "previous-entry", ArrowRight: "next-entry" }[DABBLE.arrowKey(event)];
       if (id && go(id)) { event.preventDefault(); }
     });
 

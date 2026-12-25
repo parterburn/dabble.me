@@ -19,6 +19,11 @@ module NavigationHelper
     end
   end
 
+  # One of the pages under Journal, which have links to each other.
+  def journal_list?
+    user_signed_in? && nav_place == :journal && action_name.in?(JOURNAL_LIST_ACTIONS)
+  end
+
   # [label, path, current?] for each page under Journal.
   def journal_links
     photos = params[:group] == "photos"

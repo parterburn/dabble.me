@@ -7,9 +7,9 @@ module EntriesHelper
   # A small square-friendly version of an entry's photo for grids. Cloudflare
   # resizes it on the way through, so a page of thumbnails isn't a page of
   # full-size photos.
-  def photo_thumbnail(entry)
+  def photo_thumbnail(entry, alt: entry.date_format_short)
     url = entry.display_image_url.to_s.sub(%r{/cdn-cgi/image/[^/]+/}, "/cdn-cgi/image/width=480,height=480,fit=cover,quality=80/")
-    image_tag url, alt: entry.date_format_short, loading: "lazy"
+    image_tag url, alt: alt, loading: "lazy"
   end
 
   # For a form that keeps unsaved writing in the browser (drafts.js): which entry it's writing, and

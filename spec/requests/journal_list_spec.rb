@@ -19,11 +19,97 @@ RSpec.describe "The Journal's list", type: :request do
     write("2025-12-31", "<p>New Year's Eve</p>")
     get entries_path
 
-    expect(html.all("#journal h2").map(&:text)).to eq ["March 2026", "December 2025"]
+    expect(html.all("#entries h2").map(&:text)).to eq ["March 2026", "December 2025"]
     expect(html.all("#journal article").map { |row| row.find("h3 .sr-only").text })
       .to eq ["Monday, March 9, 2026", "Monday, March 2, 2026", "Wednesday, December 31, 2025"]
     expect(html.first("#journal h3 a")["href"]).to eq "/entries/2026/3/9"
     expect(html.first("#journal h3 a").all("[aria-hidden]").map(&:text)).to eq %w[Mon 9]
+  end
+
+  it "has a list of the days, for computers, each going to its entry" do
+    monday = write("2026-03-09", "<p>Monday in <b>March</b></p><p>Rain</p>")
+    write("2025-12-31", "").update_columns(image: "eve.jpg", body: "")
+    get entries_path
+
+    days = html.find("aside[aria-label='Jump to an entry']")
+    expect(days["data-order"]).to eq "newest"
+    expect(days.all("h2").map(&:text)).to eq ["March 2026", "December 2025"]
+    expect(days.all("li a").map { |day| day.text.squish }).to eq ["Mon 9 Monday, March 9 Monday in March Rain", "Wed 31 Wednesday, December 31 Photo"]
+    expect(days.first("li a")["href"]).to eq "#entry-#{monday.id}"
+    expect(days).to have_css("li img[alt='']", count: 1)
+
+    get group_entries_path("2026", "03")
+    expect(Capybara.string(response.body)).to have_css("aside[data-order='newest'] li", count: 1)
+  end
+
+  it "lists a month from its first day" do
+    write("2026-03-09", "<p>Monday</p>")
+    write("2026-03-02", "<p>The week before</p>")
+    get group_entries_path("2026", "03")
+
+    expect(html).to have_css("aside[data-order='oldest']")
+    expect(html.all("aside li .sr-only").map(&:text)).to eq ["Monday, March 2", "Monday, March 9"]
+  end
+
+  it "goes on to older and newer entries from the list of days" do
+    3.times { |week| write((Date.new(2026, 3, 2) + week.weeks).iso8601, "<p>Week #{week}</p>") }
+    get entries_path(per: 1, page: 2)
+
+    expect(html.find("aside")).to have_link("Newer Entries", href: "/entries?per=1").and have_link("Older Entries", href: "/entries?page=3&per=1")
+  end
+
+  describe "the links down the side" do
+    before do
+      write("2026-03-09", "<p>Monday</p>")
+      write("2026-01-05", "<p>January</p>")
+      write("2025-12-31", "<p>New Year's Eve</p>").update_columns(image: "eve.jpg")
+    end
+
+    def side
+      Capybara.string(response.body).find("nav.s-journal-nav")
+    end
+
+    def side_links
+      side.all("a").map { |link| link.text.squish }
+    end
+
+    it "has the Journal's pages, and the years with the months of the latest" do
+      [entries_path, group_entries_path("photos"), spotify_path, rewind_path("2026"), entries_calendar_path].each do |path|
+        get path
+        expect(side_links).to eq(["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2026 2", "March 1", "January 1", "2025 1"]), path
+        expect(side).to have_css("a[aria-current='page']", count: 1)
+      end
+    end
+
+    it "opens the year being read, and marks where that is" do
+      get group_entries_path("2025")
+      expect(side_links.last(3)).to eq ["2026 2", "2025 1", "December 1"]
+      expect(side.find("a[aria-current]")["href"]).to eq "/entries/2025"
+
+      get group_entries_path("2025", "12")
+      expect(side.find("a[aria-current]")["href"]).to eq "/entries/2025/12"
+    end
+
+    it "isn't on other pages" do
+      [today_path, search_path, day_entry_path(year: 2026, month: 3, day: 9)].each do |path|
+        get path
+        expect(response.body).not_to include("s-journal-nav"), path
+      end
+    end
+  end
+
+  it "offers On This Day under an entry with other years, and no other" do
+    write("2026-03-09", "<p>Monday</p>")
+    write("2025-03-09", "<p>Sunday</p>")
+    write("2021-03-09", "<p>Tuesday</p>")
+    write("2026-03-10", "<p>The day after</p>")
+    FactoryBot.create(:entry, user: FactoryBot.create(:user), date: Date.new(2020, 3, 10), body: "<p>Someone else's</p>")
+    get entries_path
+
+    expect(html.all(".j-on-this-day a").map { |link| [link.text.squish, link["href"]] })
+      .to eq [["On This Day 2025, 2021", "/entries/2026/3/9#other-years"],
+              ["On This Day 2026, 2021", "/entries/2025/3/9#other-years"],
+              ["On This Day 2026, 2025", "/entries/2021/3/9#other-years"]]
   end
 
   it "says when an entry is from this day in an earlier year" do
@@ -41,7 +127,7 @@ RSpec.describe "The Journal's list", type: :request do
     def tag_lines
       sign_in User.find(user.id) # without the tags the last request loaded
       get entries_path
-      Capybara.string(response.body).all("#journal li").map { |line| line.text.squish }
+      Capybara.string(response.body).all("article li", text: "#").map { |line| line.text.squish }
     end
 
     it "says how long it had been that day" do

@@ -1,11 +1,9 @@
 <% title "#{@title} — Dabble me." %>
 <div class="row">
-  <%= render "sidebar" %>
-
   <% if spotify_entries.present? %>
     <% entries = Kaminari.paginate_array(spotify_entries).page(params[:page]).per(params[:per]) %>
     <% entries.each do |entry| %>
-      <div class="col-md-8 col-md-offset-1 well entry entry--sticky-header" id="entry-<%= entry.id %>">
+      <div class="col-md-8 col-md-offset-2 well entry entry--sticky-header" id="entry-<%= entry.id %>">
         <%= render "entry_header", entry: entry %>
         <div class="s-scrollable">
           <%= render "blurb", entry: entry %>
@@ -20,7 +18,7 @@
       </div>
     </div>
   <% else %>
-    <div class="col-md-8 col-md-offset-1 well s-faqs">
+    <div class="col-md-8 col-md-offset-2 well s-faqs">
       <div class="s-entry-date">
         <h2 class="center"><%= @title %></h2>
       </div>

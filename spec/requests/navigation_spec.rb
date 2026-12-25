@@ -58,8 +58,10 @@ RSpec.describe "Navigation", type: :request do
       }.each do |path, view|
         get path
 
-        expect(links("Journal")).to eq(%w[Entries Photos Songs Stats Calendar])
-        expect(current("Journal")).to eq([view]), "#{path}: #{current('Journal').inspect}"
+        # The tabs, for screens without room for shared/_journal_nav down the side.
+        tabs = doc.css(".section-nav--journal a")
+        expect(tabs.map(&:text)).to eq(%w[Entries Photos Songs Stats Calendar])
+        expect(tabs.select { |tab| tab["aria-current"] == "page" }.map(&:text)).to eq([view]), path
       end
     end
 
