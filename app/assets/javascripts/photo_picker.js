@@ -1,7 +1,7 @@
-// Photo field on the new and edit entry forms (entries/_photo_picker):
-// drag-and-drop or click to browse, thumbnails of the chosen photos with a
-// remove button on each, a limit of data-max photos, and an "×" that marks an
-// entry's saved photo for removal when the form is saved.
+// Photos in the editor (entries/_photo_picker): click to browse or drop them
+// anywhere on the page, thumbnails of the chosen photos with a remove button on
+// each, a limit of data-max photos, and an "×" that marks an entry's saved photo
+// for removal when the form is saved.
 (function() {
   window.DABBLE = window.DABBLE || {};
 
@@ -24,14 +24,12 @@
     return count + " " + word + (count === 1 ? "" : "s");
   }
 
-  DABBLE.photoPicker = function(root) {
-    if (!root || root.getAttribute("data-photo-picker-ready")) { return; }
-    root.setAttribute("data-photo-picker-ready", "true");
-
+  // Returns add(files), and any(), which says whether the entry will have a photo.
+  // Calls changed() when that may have changed.
+  DABBLE.photoPicker = function(root, changed) {
     var input = root.querySelector("input[type=file]");
     var drop = root.querySelector(".j-photo-drop");
-    var title = root.querySelector(".j-photo-title");
-    var count = root.querySelector(".j-photo-count");
+    var hint = root.querySelector(".j-photo-hint");
     var thumbs = root.querySelector(".j-photo-thumbs");
     var message = root.querySelector(".j-photo-message");
     var current = root.querySelector(".j-photo-current");
@@ -60,6 +58,18 @@
     }
 
     function addFiles(list) {
+      if (!editable) {
+        say("This browser can't take photos that way. Use Add photos instead.");
+        return;
+      }
+      if (current && !current.hidden) {
+        say("Remove the photo that's here to add another.");
+        return;
+      }
+      pick(list);
+    }
+
+    function pick(list) {
       var notPhotos = 0;
       var overLimit = 0;
       Array.prototype.forEach.call(list, function(file) {
@@ -129,44 +139,38 @@
       });
 
       var full = files.length >= max;
-      drop.classList.toggle("is-compact", files.length > 0);
-      if (!current || current.hidden) { drop.hidden = full; }
-      title.textContent = files.length ? "Add more photos" : "Add photos";
-      count.textContent = files.length ? files.length + " of " + max + " photos" : "";
+      var kept = current && !current.hidden;
+      drop.hidden = kept || full;
+      hint.hidden = kept;
+      hint.textContent = !files.length ? "Or drop them anywhere on the page."
+        : files.length + " of " + max + (files.length < 3 ? ". Drop more anywhere on the page." : "");
+      changed();
     }
 
     input.addEventListener("change", function() {
       var picked = Array.prototype.slice.call(input.files);
       if (!editable) { files = []; }
-      addFiles(picked);
+      pick(picked);
     });
 
-    ["dragenter", "dragover"].forEach(function(type) {
-      drop.addEventListener(type, function(event) {
-        event.preventDefault();
-        drop.classList.add("is-dragging");
-      });
-    });
-    ["dragleave", "dragend", "drop"].forEach(function(type) {
-      drop.addEventListener(type, function() { drop.classList.remove("is-dragging"); });
-    });
-    drop.addEventListener("drop", function(event) {
-      event.preventDefault();
-      if (!editable) {
-        say("Drag and drop isn't supported in this browser. Click to choose photos instead.");
-        return;
-      }
-      addFiles(event.dataTransfer.files);
-    });
-
-    // A photo dropped just outside the box would otherwise open in the tab
-    // and lose the entry being written.
+    // Before the words get it: the browser would open a photo dropped on the page
+    // in this tab, or put it in the text.
+    var dragging;
+    function drag(on) {
+      clearTimeout(dragging);
+      root.classList.toggle("is-dragging", on);
+      if (on) { dragging = setTimeout(drag, 200, false); } // dragover stops coming once it's gone
+    }
     ["dragover", "drop"].forEach(function(type) {
       document.addEventListener(type, function(event) {
         var types = event.dataTransfer && event.dataTransfer.types;
-        var hasFiles = types && Array.prototype.indexOf.call(types, "Files") !== -1;
-        if (hasFiles && !drop.contains(event.target)) { event.preventDefault(); }
-      });
+        if (!types || Array.prototype.indexOf.call(types, "Files") === -1) { return; }
+
+        event.preventDefault();
+        event.stopPropagation();
+        drag(type === "dragover");
+        if (type === "drop") { addFiles(event.dataTransfer.files); }
+      }, true);
     });
 
     if (current) {
@@ -174,7 +178,8 @@
         removeFlag.value = "1";
         current.hidden = true;
         removed.hidden = false;
-        drop.hidden = files.length >= max;
+        say("");
+        render();
       });
       root.querySelector(".j-photo-undo").addEventListener("click", function() {
         removeFlag.value = "0";
@@ -186,14 +191,16 @@
         syncInput();
         render();
         say("");
-        drop.hidden = true;
       });
     }
 
     render();
-  };
 
-  DABBLE.photoPickers = function() {
-    Array.prototype.forEach.call(document.querySelectorAll(".j-photo-picker"), DABBLE.photoPicker);
+    return {
+      add: addFiles,
+      any: function() { return files.length > 0 || Boolean(current && !current.hidden); },
+      picked: function() { return files.length > 0; },
+      changed: function() { return files.length > 0 || Boolean(current && current.hidden); }
+    };
   };
 })();

@@ -209,6 +209,9 @@ Rails.application.routes.draw do
   get 'exports/:token'          => 'exports#show', as: 'export'
   get 'exports/:token/download' => 'exports#download', as: 'download_export'
   get 'entries/calendar' => 'entries#calendar', as: 'entries_calendar'
+  # What the editor looks up as it's used (entry_editor.js).
+  get 'entries/editor/tags',            to: 'entry_editor#tags', as: 'entry_editor_tags'
+  get 'entries/editor/day',             to: 'entry_editor#day',  as: 'entry_editor_day'
 
   get 'past(/:anything)',               to: redirect('/entries')
   get 'entries/emotion(/:anything)',    to: redirect('/entries') # sentiment tags were removed

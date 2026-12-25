@@ -1,37 +1,33 @@
-<%# Photo field for the new and edit entry forms. JavaScript in
-    photo_picker.js adds drag and drop, thumbnails and remove buttons; without
-    it this is still a working file input. %>
+<%# Photos in the editor (entries/_editor). photo_picker.js adds drag and drop, thumbnails and remove
+    buttons; without it this is still a working file input. %>
 <% max_photos = CollageGenerator::MAX_IMAGES %>
 <% has_photo = entry.present? && (entry.image_stored? || entry.image.cached?) %>
 
 <div class="photo-picker j-photo-picker" data-max="<%= max_photos %>">
+  <p class="photo-picker__note text-red-700 j-photo-message" role="status"></p>
   <% if has_photo %>
     <%= f.hidden_field :remove_image, value: "0", class: "j-photo-remove-flag" %>
-    <div class="photo-picker__current j-photo-current">
-      <div class="photo-picker__current-frame">
+    <p class="photo-picker__note j-photo-removed" hidden>
+      Photo will be deleted when you save.
+      <button type="button" class="j-photo-undo">Undo</button>
+    </p>
+  <% end %>
+
+  <div class="photo-picker__row">
+    <% if has_photo %>
+      <div class="photo-picker__thumb j-photo-current">
         <%= link_to entry.display_image_url(cloudflare: false), target: "_blank", rel: "noopener" do %>
           <%= photo_thumbnail(entry) %>
         <% end %>
         <button type="button" class="photo-picker__remove j-photo-remove-current" aria-label="Remove photo" title="Remove photo">&times;</button>
       </div>
-    </div>
-    <p class="photo-picker__removed j-photo-removed" hidden>
-      Photo will be deleted when you save.
-      <button type="button" class="btn-link j-photo-undo">Undo</button>
-    </p>
-  <% end %>
-
-  <ul class="photo-picker__thumbs j-photo-thumbs" aria-label="Photos to upload"></ul>
-
-  <label for="entry_image" class="photo-picker__drop j-photo-drop" <%= "hidden" if has_photo %>>
-    <%= f.file_field :image, accept: Entry::ALLOWED_IMAGE_TYPES.join(","), multiple: true, class: "photo-picker__input" %>
-    <span class="slab-icon slab-icon--images" aria-hidden="true"></span>
-    <span class="photo-picker__text">
-      <span class="photo-picker__title j-photo-title">Add photos</span>
-      <span class="photo-picker__hint">Drag up to <%= max_photos %> photos or click to browse</span>
-      <span class="photo-picker__count j-photo-count"></span>
-    </span>
-  </label>
-
-  <p class="photo-picker__message j-photo-message" role="status" aria-live="polite"></p>
+    <% end %>
+    <label for="entry_image" class="photo-picker__drop j-photo-drop" <%= "hidden" if has_photo %>>
+      <%= f.file_field :image, accept: Entry::ALLOWED_IMAGE_TYPES.join(","), multiple: true, class: "photo-picker__input" %>
+      <span class="slab-icon slab-icon--images" aria-hidden="true"></span>
+      <span class="photo-picker__title">Add photos</span>
+    </label>
+    <ul class="photo-picker__thumbs j-photo-thumbs" aria-label="Photos to upload"></ul>
+    <span class="photo-picker__hint j-photo-hint" <%= "hidden" if has_photo %>>Or drop them anywhere on the page.</span>
+  </div>
 </div>

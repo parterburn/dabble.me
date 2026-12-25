@@ -4,6 +4,8 @@ class EntriesController < ApplicationController
 
   include ActionView::Helpers::SanitizeHelper
 
+  layout :page_layout
+
   before_action :authenticate_user!
   before_action :set_entry, :require_entry_permission, only: [:show, :edit, :update, :destroy, :reflection, :dismiss_image_error]
 
@@ -147,7 +149,7 @@ class EntriesController < ApplicationController
   def new
     return new_today if current_user.is_free?
 
-    @entry = Entry.new(date: morning_entry_date)
+    @entry = Entry.new(date: parse_iso_date(params[:day]) || morning_entry_date || @user_today)
   end
 
   def calendar
@@ -242,7 +244,7 @@ class EntriesController < ApplicationController
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
-    if @entry.present? && @existing_entry.present? && @entry != @existing_entry && params[:entry][:entry].present?
+    if @entry.present? && @existing_entry.present? && @entry != @existing_entry && (params[:entry][:entry].present? || keeps_a_photo?)
       # A photo on its way to this entry would have nowhere to land.
       if @entry.uploading_image?
         @entry.body = params[:entry][:entry]
@@ -251,7 +253,7 @@ class EntriesController < ApplicationController
       end
 
       # existing entry exists, so add to it
-      @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
+      @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}" if params[:entry][:entry].present?
       # This entry's own photo goes along, unless it's being removed.
       moves_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
       collage_urls = []
@@ -279,7 +281,7 @@ class EntriesController < ApplicationController
       else
         render 'edit'
       end
-    elsif params[:entry][:entry].blank?
+    elsif params[:entry][:entry].blank? && !keeps_a_photo?
       @entry.destroy
       flash[:notice] = 'Entry deleted!'
       redirect_to url_from(session.delete(:return_to)) || entries_path
@@ -404,6 +406,28 @@ class EntriesController < ApplicationController
     nil
   end
 
+  # Write and Edit fill the window, all but a Free account's Write (new_today).
+  def page_layout
+    editor = action_name.in?(%w[edit update]) || (action_name.in?(%w[new create]) && current_user.is_pro?)
+    editor ? "editor" : "application"
+  end
+
+  # Whether an entry being edited will still have a photo, so it can be saved without words.
+  def keeps_a_photo?
+    return true if params[:entry][:image].present?
+
+    (@entry.image_stored? || @entry.uploading_image?) && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+  end
+
+  # Where Cancel on Write and Edit goes: the page they were opened from.
+  def leave_editor_path
+    from = opened_from
+    return from.request_uri if from && !from.path.match?(%r{/(?:new|edit)\z})
+
+    @entry&.persisted? ? day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day) : today_path
+  end
+  helper_method :leave_editor_path
+
   # On This Day under an entry: the same day in the journal's other years. A Free account sees
   # how many there are.
   def set_other_years
@@ -415,8 +439,6 @@ class EntriesController < ApplicationController
   # Write on a Free account: today's entry, as plain text.
   def new_today
     @today_written = current_user.existing_entry(@user_today.to_s).present?
-    @prompts = Inspiration.for_writing(5, first: params[:prompt])
-    @templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
     render "new_today"
   end
 

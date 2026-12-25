@@ -254,7 +254,7 @@ RSpec.describe EntriesController, type: :controller do
       sign_in paid_user
       get :new
       expect(response.status).to eq 200
-      expect(response.body).to have_content('NEW ENTRY')
+      expect(response.body).to have_content("New Entry")
     end
 
     context 'in the morning (up to 10 AM in the journal\'s time zone)' do
@@ -429,6 +429,14 @@ RSpec.describe EntriesController, type: :controller do
       expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: ["https://cdn.example.com/new.jpg"], moved_photo: moved_photo)
     end
 
+    it "takes a photo without words along too" do
+      move(entry: "")
+
+      expect(Entry.exists?(paid_entry.id)).to be(false)
+      expect(other.reload).to have_attributes(body: "Other day", uploading_image?: true)
+      expect(ImageCollageJob).to have_received(:perform_later).once.with(other.id, urls: [], moved_photo: { date: paid_entry.date.iso8601, image: "moved.jpg" })
+    end
+
     it "waits while the entry's own photo is still being saved" do
       paid_entry.update!(uploading_image: true)
 
@@ -497,6 +505,16 @@ RSpec.describe EntriesController, type: :controller do
       expect { put :update, params: blank_params, session: { return_to: return_to } }.to change { Entry.count }.by(-1)
       expect(response).to redirect_to(return_to)
       expect(flash[:notice]).to eq('Entry deleted!')
+    end
+
+    it "keeps an entry that has a photo, until the photo is removed too" do
+      stub_stored_photos
+      paid_entry.update_columns(image: "photo.jpg")
+
+      expect { put :update, params: blank_params }.not_to change { Entry.count }
+      expect(paid_entry.reload).to have_attributes(body: "", image_stored?: true)
+
+      expect { put :update, params: blank_params.deep_merge(entry: { remove_image: "1" }) }.to change { Entry.count }.by(-1)
     end
 
     it 'falls back to entries when the stored location is another host' do

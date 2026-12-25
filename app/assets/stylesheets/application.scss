@@ -161,34 +161,6 @@ hr {
   }
 }
 
-// The writing prompt over a new entry. A tap puts it in the entry.
-.s-inspiration {
-  display: block;
-  max-width: 100%;
-  min-height: 44px;
-  margin: 0 auto 12px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: $mid-gray;
-  font-style: italic;
-  line-height: 1.4;
-  &:hover,
-  &:focus-visible {
-    background-color: $cream-dark;
-    color: $ink;
-  }
-  &[hidden] {
-    display: none;
-  }
-  .slab-icon {
-    margin-left: 6px;
-    color: $olive;
-    font-size: 12px;
-  }
-}
-
 .muted {
   color: $mid-gray;
   a {
@@ -307,12 +279,6 @@ input[type="submit"].form-control {
   background-color: $cream;
 }
 
-// The date picker adds a hidden field after its own, which would otherwise
-// count as the last one and take the rounded corners.
-.input-group .form-control.pickadate:not(:last-child) {
-  border-radius: 0 10px 10px 0;
-}
-
 .alert {
   border-radius: 12px;
 }
@@ -375,145 +341,6 @@ strong {
       text-decoration: none !important;
     }
   }  
-}
-
-.email-post-card {
-  background-color: white;
-  border: 1px solid rgba(224, 224, 224, 0.6);
-  border-radius: 8px;
-  padding: 20px;
-  margin-top: 20px;
-  margin-bottom: 20px;
-
-  .email-post-flex {
-    display: flex;
-    align-items: flex-start;
-    @media screen and (max-width: 767px) {
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-  }
-
-  .email-post-content {
-    flex-grow: 1;
-    @media screen and (max-width: 767px) {
-      margin-left: 0;
-      width: 100%;
-    }
-  }
-
-  h3 {
-    margin-top: 0;
-    margin-bottom: 5px;
-    font-weight: bold;
-    font-size: 18px;
-    color: $olive-800;
-  }
-
-  .email-address-box {
-    display: flex;
-    align-items: center;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    overflow: hidden;
-    margin-top: 20px;
-    @media screen and (max-width: 767px) {
-      flex-direction: column;
-    }
-    
-    code {
-      flex-grow: 1;
-      padding: 12px 15px;
-      background: transparent;
-      border: none;
-      color: $olive;
-      font-family: monospace;
-      font-size: 14px;
-      @media screen and (max-width: 767px) {
-        width: 100%;
-        border-bottom: 1px solid #e5e7eb;
-        overflow-x: auto;
-      }
-    }
-
-    .j-copy-to-clipboard,
-    .email-post-cta {
-      background: $olive;
-      color: white;
-      border: none;
-      padding: 12px 20px;
-      font-size: 13px;
-      font-weight: 600;
-      transition: background 0.2s;
-      @media screen and (max-width: 767px) {
-        width: 100%;
-      }
-      &:hover {
-        background: darken($olive, 10%);
-        color: white;
-        text-decoration: none;
-      }
-    }
-
-
-    // Copy is a helper, not the page's main action: keep it a quiet gray.
-    .j-copy-to-clipboard {
-      align-self: stretch;
-      background: $cream;
-      color: $olive-600;
-      border-left: 1px solid #e5e7eb;
-      @media screen and (max-width: 767px) {
-        border-left: none;
-      }
-      &:hover {
-        background: darken($cream, 5%);
-        color: $olive-800;
-      }
-    }
-  }
-
-  .btn {
-    margin-top: 8px;
-  }
-
-  .email-post-footer {
-    margin-top: 15px;
-    font-size: 13px;
-    margin-bottom: 0px;
-    color: #6b7280;
-    display: flex;
-    align-items: center;
-    @media screen and (max-width: 767px) {
-      justify-content: center;
-    }
-    i {
-      margin-right: 8px;
-      color: $olive;
-    }
-  }
-}
-
-.dark {
-  .email-post-card {
-    background-color: #1a1c15;
-    border-color: rgba(255,255,255,0.1);
-    .email-address-box {
-      background: #26291e;
-      border-color: #3f4235;
-
-      .j-copy-to-clipboard {
-        background: #2f3227;
-        color: #c9cbbf;
-        border-color: #3f4235;
-        &:hover {
-          background: #3a3d31;
-          color: white;
-        }
-      }
-    }
-  }
 }
 
 a:focus, button:focus {

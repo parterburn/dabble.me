@@ -1,0 +1,12 @@
+<%# Writing prompts, opened by the light bulb and just above it on a phone, as in the iPhone app, with
+    another one each time (DABBLE.prompts). A tap puts it in the entry. %>
+<div class="px-5 pt-3.5 pb-1" id="entry-prompts" hidden>
+  <p class="text-xs font-semibold tracking-wide text-accent uppercase">Writing idea</p>
+  <% prompts.each do |prompt| %>
+    <button type="button" class="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 text-left font-reading text-base/snug text-primary hover:bg-surface-elevated" hidden>
+      <span class="sr-only">Add to your entry:</span>
+      <span class="min-w-0 flex-1 text-balance j-question"><%= strip_tags(prompt.body) %></span>
+      <svg class="size-5 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+    </button>
+  <% end %>
+</div>

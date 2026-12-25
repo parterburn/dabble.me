@@ -366,7 +366,7 @@ module Mcp
           name: 'draft_journal_entry',
           kind: 'draft',
           require_pro: true,
-          description: 'Draft a journal entry into the on-page write form for the signed-in user. Fills date and body, highlights the form, and does not submit. The user must click Create Entry.',
+          description: 'Draft a journal entry into the on-page write form for the signed-in user. Fills date and body, highlights the form, and does not submit. The user must click Save.',
           input_schema: {
             'type' => 'object',
             'properties' => {

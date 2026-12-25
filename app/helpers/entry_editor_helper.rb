@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+# For the editor on Write and Edit (entries/_editor), and a Free account's Write (entries/new_today).
+module EntryEditorHelper
+  # Under the light bulb. The one Today showed (?prompt=) is first.
+  def editor_prompts
+    Inspiration.for_writing(5, first: params[:prompt])
+  end
+
+  def editor_templates
+    (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
+  end
+
+  # "What did I do well today? · Where did I fall short?", under a template's name.
+  def template_preview(template)
+    template["runs"].pluck("text").join.lines.map(&:strip).compact_blank.join(" · ")
+  end
+
+  # [label, command, what's on the button] for each of the toolbar's groups of formats.
+  def editor_formats
+    letter = ->(text, style) { tag.span(text, class: "font-reading text-xl #{style}", aria: { hidden: true }) }
+    [
+      ["Style", [["Bold", "bold", letter.call("B", "font-bold")], ["Italic", "italic", letter.call("I", "italic")],
+                 ["Underline", "underline", letter.call("U", "underline underline-offset-2")]]],
+      ["Lists", [["Bulleted list", "insertUnorderedList", render("entries/list_icon", numbered: false)],
+                 ["Numbered list", "insertOrderedList", render("entries/list_icon", numbered: true)]]]
+    ]
+  end
+end

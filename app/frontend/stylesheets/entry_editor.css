@@ -1,0 +1,711 @@
+/*
+ * Write and Edit on PRO (entries/_editor). The page fills the window and doesn't scroll: the words do,
+ * between the bar at the top and the photos. The tools are over the words on a computer, and along
+ * the bottom on a phone, where --view-top and --view-height (entry_editor.js) are what its keyboard
+ * leaves in view.
+ */
+.entry-page {
+  position: fixed;
+  top: var(--view-top, 0px);
+  right: 0;
+  left: 0;
+  height: var(--view-height, 100dvh);
+  container: entry-page / size;
+  background-color: var(--color-surface);
+
+  .entry-editor {
+    --edge-left: calc(1rem + env(safe-area-inset-left, 0px));
+    --edge-right: calc(1rem + env(safe-area-inset-right, 0px));
+    --paper: var(--color-cream-100);
+    position: relative;
+    display: grid;
+    grid-template: "bar" auto "text" minmax(0, 1fr) "rows" auto "photos" auto "tools" auto / minmax(0, 1fr);
+    height: 100%;
+  }
+
+  /* Cancel, the date and Save. */
+  .entry-editor__bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: calc(0.375rem + env(safe-area-inset-top, 0px)) var(--edge-right) 0.375rem var(--edge-left);
+    border-bottom: 1px solid var(--color-cream-300);
+  }
+  .entry-editor__leave {
+    position: fixed;
+    inset: calc(var(--view-top, 0px) + env(safe-area-inset-top, 0px) + 3.5rem) auto auto var(--edge-left);
+    width: 12rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--color-cream-400);
+    border-radius: 0.75rem;
+    background-color: var(--color-surface);
+    color: inherit;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+  /* The date reads as one phrase, with the field (which says it in full) laid over it. */
+  .entry-editor__date {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 clamp(0.5rem, 3vw, 1rem);
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    color: var(--color-accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .entry-editor__date:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .entry-editor__date .pickadate {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    font-size: 1rem;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* Its calendar (lib/pickadate.css), as a card under the date. */
+  .picker {
+    color: var(--color-olive-950);
+    font-weight: 400;
+    white-space: normal;
+  }
+  .picker .picker__holder {
+    background: rgb(0 0 0 / 0.16);
+  }
+  .picker .picker__frame {
+    position: absolute;
+    inset: calc(env(safe-area-inset-top, 0px) + 3.75rem) 0 auto;
+    width: min(22rem, 100% - 2rem);
+    min-width: 0;
+    max-width: none;
+    margin: 0 auto;
+  }
+  .picker .picker__box {
+    display: block;
+    padding: 1rem 1rem 0.75rem;
+    border: 1px solid var(--color-cream-400);
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+    font-size: 1rem;
+  }
+  .picker .picker__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .picker :is(.picker__select--month, .picker__select--year) {
+    width: auto;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0 0.625rem;
+    border: 1px solid var(--color-cream-500);
+    border-radius: 0.625rem;
+    background-color: var(--color-surface);
+    font-size: 1rem;
+  }
+  .picker :is(.picker__nav--prev, .picker__nav--next) {
+    top: 0;
+    display: grid;
+    place-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 999px;
+  }
+  .picker .picker__nav--prev {
+    left: 0;
+  }
+  .picker .picker__nav--next {
+    right: 0;
+  }
+  .picker :is(.picker__nav--prev, .picker__nav--next)::before {
+    width: 0.625rem;
+    height: 0.625rem;
+    border: solid var(--color-olive-950);
+    border-width: 0 0 2px 2px;
+    transform: translateX(2px) rotate(45deg);
+  }
+  .picker .picker__nav--next::before {
+    transform: translateX(-2px) rotate(-135deg);
+  }
+  .picker .picker__nav--disabled::before {
+    border-color: var(--color-cream-400);
+  }
+  .picker .picker__table {
+    margin: 0.75rem 0 0.5rem;
+  }
+  .picker .picker__weekday {
+    color: var(--color-olive-600);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+  .picker .picker__day {
+    width: 2.75rem;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: 999px;
+    font-weight: 400;
+    line-height: calc(2.5rem - 2px);
+  }
+  .picker .picker__day--today:not(.picker__day--selected) {
+    color: var(--color-accent);
+    font-weight: 700;
+  }
+  .picker .picker__day--today::before {
+    display: none;
+  }
+  .picker .picker__day--disabled,
+  .picker .picker__day--disabled:hover {
+    border-color: transparent;
+    background: none;
+  }
+  .picker .picker__footer {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .picker .picker__footer button {
+    width: auto;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    color: var(--color-accent);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .picker .picker__footer button::before {
+    display: none;
+  }
+
+  /* The entry. */
+  .entry-editor__text {
+    grid-area: text;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--edge-right) 0 var(--edge-left);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 1.5rem;
+  }
+  .note-editor.note-frame {
+    position: relative;
+    display: grid;
+    flex: 1 0 auto;
+    margin: 0;
+    border: 0;
+    background: none;
+  }
+  .note-editing-area {
+    position: static;
+    display: grid;
+    overflow: visible;
+  }
+  .note-editing-area > :not(.note-editable, .note-placeholder),
+  .note-toolbar,
+  .note-statusbar,
+  .note-dropzone {
+    display: none;
+  }
+  .note-editor .note-editing-area .note-editable {
+    min-width: 0;
+    padding: 1rem 0 1.5rem;
+    overflow: visible;
+    outline: none;
+    overflow-wrap: anywhere;
+  }
+  .note-editor .note-editing-area .note-placeholder {
+    top: 0;
+    right: 0;
+    left: 0;
+    padding: 1rem 0;
+    color: var(--color-olive-600);
+    font-family: var(--font-reading);
+    font-size: 18.5px;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+  /* As it will read (.s-journal-text). */
+  .note-editor .note-editing-area .note-editable {
+    :is(p, ul, ol, blockquote) {
+      margin: 0 0 0.6em;
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+    :is(ul, ol) {
+      padding-left: 1.4em;
+    }
+    ul {
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    a {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+  }
+  .draft-restored {
+    padding: 0;
+  }
+  .entry-editor__note,
+  .entry-editor__problem {
+    margin-top: 0.75rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .entry-editor__note {
+    background-color: var(--color-cream-200);
+  }
+  .entry-editor__problem {
+    background-color: #fef3f2;
+    color: #9e0812;
+  }
+  .entry-editor__problem p {
+    color: inherit;
+  }
+  .entry-editor__problem a {
+    text-decoration: underline;
+  }
+
+  /* The tools, and what they open. */
+  .entry-editor__tools {
+    grid-area: tools;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 calc(var(--edge-right) - 0.625rem) calc(0.25rem + env(safe-area-inset-bottom, 0px)) calc(var(--edge-left) - 0.625rem);
+    background-color: var(--paper);
+  }
+  &.has-keyboard .entry-editor__tools {
+    padding-bottom: 0.25rem;
+  }
+  .entry-editor__tools [role="group"] {
+    display: contents;
+  }
+  .entry-editor__tools [role="separator"] {
+    width: 0;
+    opacity: 0;
+  }
+  .entry-editor__tools button {
+    display: flex;
+    flex: 0 1 2.75rem;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 2.75rem;
+    border-radius: 0.625rem;
+    font-size: 1.125rem;
+    cursor: pointer;
+  }
+  .entry-editor__tools button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .entry-editor__tools button:is([aria-pressed="true"], [aria-expanded="true"], .is-on) {
+    background-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+    color: var(--color-accent);
+  }
+  @media (hover: hover) {
+    .entry-editor__tools button:hover {
+      background-color: var(--color-cream-200);
+    }
+  }
+  .entry-editor__rows {
+    grid-area: rows;
+    min-width: 0;
+    background-color: var(--paper);
+  }
+  .entry-editor__text {
+    border-bottom: 1px solid var(--color-cream-400);
+  }
+  .entry-editor__chips {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem var(--edge-right) 0.125rem var(--edge-left);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .entry-editor__chips button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--color-cream-500);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .entry-editor__chips button.is-matching {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+  .entry-editor__chips button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  .entry-editor__tags > p {
+    padding: 0.75rem var(--edge-right) 0.25rem var(--edge-left);
+  }
+  .entry-editor__tags > p:empty {
+    display: contents; /* no space until it has something to say */
+  }
+  .entry-editor__typing {
+    grid-area: rows;
+    z-index: 1;
+    background-color: var(--paper);
+  }
+  .entry-editor__typing kbd {
+    display: none;
+  }
+  .entry-editor__templates {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem var(--edge-right) 0 var(--edge-left);
+    padding: 0.5rem;
+    border: 1px solid var(--color-cream-400);
+    border-radius: 1rem;
+    background-color: var(--color-surface);
+  }
+  .entry-editor__template {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.625rem;
+  }
+  .entry-editor__template:has(select:focus-visible) {
+    outline: 2px solid var(--color-accent);
+  }
+  .entry-editor__template select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* Photos (photo_picker.js). */
+  .entry-editor__photos {
+    grid-area: photos;
+    min-width: 0;
+    background-color: var(--paper);
+  }
+  .photo-picker {
+    --photo: 3rem;
+  }
+  .photo-picker__row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.625rem var(--edge-right) 0.5rem var(--edge-left);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .photo-picker__drop {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: var(--photo);
+    height: var(--photo);
+    border-radius: 0.625rem;
+    background-color: var(--color-accent);
+    color: #fff;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+  .photo-picker__drop:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .photo-picker__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .photo-picker__thumbs {
+    display: flex;
+    gap: 0.875rem;
+  }
+  .photo-picker__thumbs:empty {
+    display: none;
+  }
+  .photo-picker__thumb {
+    position: relative;
+    flex: none;
+    width: var(--photo);
+    height: var(--photo);
+  }
+  .photo-picker__thumb :is(img, .photo-picker__placeholder) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0.625rem;
+    background-color: var(--color-cream-300);
+    object-fit: cover;
+  }
+  .photo-picker__thumb .photo-picker__placeholder {
+    display: grid;
+    place-content: center;
+    color: var(--color-olive-600);
+    font-size: 0.75rem;
+  }
+  .photo-picker__remove {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.625rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--paper);
+    border-radius: 999px;
+    background-color: var(--color-olive-950);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1.125rem;
+    cursor: pointer;
+  }
+  /* A larger target than it looks, that stays off the next photo's. */
+  .photo-picker__remove::after {
+    position: absolute;
+    inset: -0.375rem -0.25rem -0.625rem -0.625rem;
+    content: "";
+  }
+  .photo-picker__remove:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+  .photo-picker__hint {
+    display: none;
+  }
+  .photo-picker__note {
+    padding: 0.625rem var(--edge-right) 0 var(--edge-left);
+    font-size: 0.9375rem;
+  }
+  .photo-picker__note:empty {
+    display: none;
+  }
+  .photo-picker__note button {
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .entry-editor__status {
+    grid-area: photos;
+    align-self: end;
+    justify-self: end;
+    padding: 0 var(--edge-right) 1.25rem 0;
+    pointer-events: none;
+  }
+  .entry-editor__status .draft-status {
+    margin: 0;
+  }
+  .entry-editor:has(.photo-picker__thumb:nth-child(4)) .entry-editor__status {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .entry-editor {
+      --side: max(1.5rem, calc((100% - 42rem) / 2));
+      grid-template: "bar" auto "tools" auto "rows" auto "text" minmax(0, 1fr) "photos" auto / minmax(0, 1fr);
+    }
+    .entry-editor__bar {
+      padding-block: calc(0.625rem + env(safe-area-inset-top, 0px)) 0.625rem;
+    }
+    .entry-editor__text {
+      padding-inline: var(--side);
+      border-bottom: 0;
+    }
+    .entry-editor__tools,
+    &.has-keyboard .entry-editor__tools {
+      justify-content: flex-start;
+      margin-inline: var(--side);
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--color-cream-400);
+      background: none;
+    }
+    .entry-editor__tools [role="group"] {
+      display: flex;
+      gap: 0.25rem;
+    }
+    /* The letters line up with the words. */
+    .entry-editor__tools > :first-child {
+      margin-left: -0.75rem;
+    }
+    .entry-editor__tools [role="separator"] {
+      align-self: center;
+      height: 1.25rem;
+      margin: 0 0.625rem;
+      border-left: 1px solid var(--color-cream-500);
+      opacity: 1;
+    }
+    .entry-editor__tools button {
+      flex: none;
+      width: 2.5rem;
+      min-height: 2.5rem;
+    }
+    .entry-editor__rows {
+      margin: 0.75rem var(--side) 0;
+      border: 1px solid var(--color-cream-400);
+      border-radius: 0.875rem;
+    }
+    .entry-editor__rows:not(:has(> :not([hidden], [aria-live]), > [aria-live] > :not([hidden]))) {
+      display: none;
+    }
+    .entry-editor__templates {
+      margin: 0;
+      border: 0;
+      background: none;
+    }
+    .entry-editor__tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      max-height: 9.5rem;
+      padding: 0.625rem;
+      overflow-y: auto;
+    }
+    .entry-editor__tags > input {
+      flex: 0 0 11.5rem;
+      padding-block: 0.375rem;
+      border-radius: 999px;
+    }
+    .entry-editor__tags > .entry-editor__chips {
+      display: contents;
+    }
+    .entry-editor__tags > p {
+      padding: 0;
+    }
+    .entry-editor__chips button {
+      min-height: 2.25rem;
+    }
+    /* Beside the tag being typed (entry_editor.js places it), so the words stay where they are. */
+    .entry-editor__typing {
+      position: absolute;
+      grid-area: auto;
+      max-width: min(26rem, 100% - 3rem);
+      padding: 0.375rem;
+      border: 1px solid var(--color-cream-400);
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+    }
+    @media (hover: hover) {
+      .entry-editor__typing kbd {
+        display: inline;
+        margin-left: 0.5rem;
+        color: var(--color-olive-600);
+        font-size: 0.75rem;
+        font-weight: 500;
+      }
+    }
+    .entry-editor__photos {
+      margin: 0.75rem var(--side) max(1.25rem, env(safe-area-inset-bottom, 0px));
+      border: 1px solid var(--color-cream-400);
+      border-radius: 0.875rem;
+    }
+    .photo-picker {
+      --photo: 3.5rem;
+    }
+    .photo-picker__row,
+    .photo-picker__note {
+      padding-inline: 0.875rem;
+    }
+    .photo-picker__row {
+      flex-wrap: wrap;
+      padding-block: 0.75rem;
+    }
+    .photo-picker__thumbs {
+      flex-wrap: wrap;
+    }
+    .photo-picker__drop {
+      width: auto;
+      padding: 0 1.25rem;
+      border: 1px dashed var(--color-olive-500);
+      background-color: var(--color-surface);
+      color: inherit;
+    }
+    .photo-picker__title {
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .photo-picker__hint {
+      display: block;
+      flex: none;
+      color: var(--color-olive-600);
+      font-size: 0.9375rem;
+    }
+    .photo-picker.is-dragging .photo-picker__drop {
+      border-style: solid;
+      border-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+    }
+    .entry-editor__status,
+    .entry-editor:has(.photo-picker__thumb:nth-child(4)) .entry-editor__status {
+      display: block;
+      grid-area: bar;
+      align-self: end;
+      padding: 0 calc(var(--edge-right) + 6.25rem) 1.375rem 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .photo-picker__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* A phone with its keyboard up: smaller photos, then none until it's put away, so there's room to
+     write. */
+  @container entry-page (max-height: 27rem) {
+    .photo-picker {
+      --photo: 2.25rem;
+    }
+    .photo-picker__row {
+      padding-block: 0.5rem 0.25rem;
+    }
+    .entry-editor__status {
+      padding-bottom: 0.75rem;
+    }
+  }
+  @container entry-page (max-height: 18rem) {
+    .entry-editor__photos,
+    .entry-editor__status {
+      display: none;
+    }
+  }
+  /* A page magnified until little fits in the window scrolls like any other. */
+  @media (max-height: 20rem) {
+    position: static;
+    height: auto;
+    container-type: normal;
+    .entry-editor {
+      height: auto;
+    }
+  }
+}

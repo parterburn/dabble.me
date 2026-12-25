@@ -117,11 +117,11 @@ RSpec.describe "Today's entry", type: :request do
 
     it "offers the prompts there are, without their markup" do
       get new_entry_path
-      expect(response.body).not_to include("today-entry-bulb") # no prompts yet
+      expect(response.body).not_to include("entry-bulb") # no prompts yet
 
       Inspiration.create!(category: "Question", body: "What <i>surprised</i> you today?")
       get new_entry_path
-      expect(page.at_css("#today-entry-prompts .j-question").text).to eq "What surprised you today?"
+      expect(page.at_css("#entry-prompts .j-question").text).to eq "What surprised you today?"
 
       # A page opened before December 2026 still sends which one was showing. It isn't kept.
       post today_entry_path, params: { body: "A fox", date: today.iso8601, inspiration_id: Inspiration.last.id }

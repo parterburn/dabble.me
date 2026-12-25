@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-# The writing prompt on PRO's Write page (entries/new): a tap puts it in the entry.
+# The writing prompt on PRO's Write page, behind the light bulb: a tap puts it in the entry.
 RSpec.describe "The writing prompt with PRO", :js, type: :feature do
   let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
   let(:editor) { find(".note-editable") }
@@ -16,15 +16,21 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     Inspiration.create!(category: "Question", body: question)
     sign_in user
     visit new_entry_path
+    expect(page).to have_no_button(question)
+  end
+
+  def add_prompt
+    click_button "Writing prompt"
+    click_button question
   end
 
   it "goes in in bold, with the cursor under it, and isn't saved apart from the words" do
-    click_button question
-    expect(page).to have_no_css("#entry-prompt")
+    add_prompt
+    expect(page).to have_no_button(question)
     page.active_element.send_keys("The fox.")
     expect(editor_html).to eq "<p><b>What's surprised you &amp; yours?</b></p><p>The fox.</p>"
 
-    click_button "Create Entry"
+    click_button "Save"
     expect(page).to have_content("Entry created successfully!")
     entry = user.entries.sole
     expect(entry.body).to include(ERB::Util.html_escape_once("surprised you & yours?"), "The fox.")
@@ -33,14 +39,14 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
 
   it "goes under the line the writer is on" do
     editor.send_keys("One", :enter, "Two", :up)
-    click_button question
+    add_prompt
     page.active_element.send_keys("Answer")
     expect(editor_html).to eq "<p>One</p><p><b>What's surprised you &amp; yours?</b></p><p>Answer</p><p>Two</p>"
   end
 
   it "keeps a formatted first line in one piece" do
     editor.send_keys("I had a ", [:control, "b"], "great", [:control, "b"], " day", *([:left] * 14))
-    click_button question
+    add_prompt
     page.active_element.send_keys("Answer")
     expect(editor).to have_content("I had a great day\n#{question}\nAnswer", normalize_ws: false, exact: true)
   end
@@ -48,7 +54,7 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
   # A template, or a restored draft, that the writer hasn't been in yet.
   it "goes at the end of text put in for the writer, and is all that undo takes away" do
     page.execute_script("$('#entry_entry').summernote('code', '<p>Good:</p><p>Bad:</p>')")
-    click_button question
+    add_prompt
     expect(editor_html).to eq "<p>Good:</p><p>Bad:</p><p><b>What's surprised you &amp; yours?</b></p><p><br></p>"
     page.active_element.send_keys([:control, "z"])
     expect(editor_html).to eq "<p>Good:</p><p>Bad:</p>"
@@ -58,20 +64,18 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     editor.send_keys("One", :enter, "Two")
     # As choosing a date leaves things, without waiting on the calendar to fade.
     page.execute_script("document.activeElement.blur(); getSelection().removeAllRanges();")
-    click_button question
+    add_prompt
     expect(editor_html).to eq "<p>One</p><p>Two</p><p><b>What's surprised you &amp; yours?</b></p><p><br></p>"
   end
 
-  it "is kept in the draft, and offered again after starting over" do
-    click_button question
+  it "is kept in the draft" do
+    add_prompt
     expect(page).to have_content("Draft saved")
 
     visit new_entry_path
     expect(page).to have_content("Restored your unsaved draft.")
     expect(editor).to have_content(question)
-    click_button question
     accept_confirm { click_button "Start over" }
-    expect(page).to have_button(question)
     expect(editor).to have_no_content(question)
   end
 end
