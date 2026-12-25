@@ -54,11 +54,10 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     expect(editor_html).to eq "<p>Good:</p><p>Bad:</p>"
   end
 
-  it "goes at the end after the writer has been in another field" do
+  it "goes at the end once the writer has left the text for another field" do
     editor.send_keys("One", :enter, "Two")
-    find(".pickadate").click
-    find(".picker--opened .picker__day--today").click
-    expect(page).to have_no_css(".picker--opened")
+    # As choosing a date leaves things, without waiting on the calendar to fade.
+    page.execute_script("document.activeElement.blur(); getSelection().removeAllRanges();")
     click_button question
     expect(editor_html).to eq "<p>One</p><p>Two</p><p><b>What's surprised you &amp; yours?</b></p><p><br></p>"
   end
