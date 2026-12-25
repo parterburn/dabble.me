@@ -55,6 +55,7 @@
 @source "../../views/entries/_entry_menu.html.erb";
 @source "../../views/entries/_journal_row.html.erb";
 @source "../../views/entries/_list_icon.html.erb";
+@source "../../views/entries/_look_back.html.erb";
 @source "../../views/entries/_months.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
 @source "../../views/entries/_photo_error.html.erb";

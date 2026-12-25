@@ -1,0 +1,9 @@
+<%# An entry from the past on Today, under how long ago that was. As in the iOS app, that sticks to
+    the top while the entry scrolls by, until the next one takes its place, and only has a line
+    under it while it's stuck. That line is the one over the entry: it stops where a stuck heading
+    ends, behind the heading until the heading has stopped too (.s-look-back, entries.scss). %>
+<section class="s-look-back s-journal-months">
+  <div class="s-look-back-line sticky z-1 border-t border-subtle" aria-hidden="true"></div>
+  <h3 class="s-journal-month sticky z-2 bg-surface truncate px-[15px] py-3 md:px-5 font-sans text-[15px]/6 font-semibold text-accent"><%= look_back_line(entry, @user_today) %></h3>
+  <div class="*:pt-1 md:*:pt-1"><%= render "entries/journal_row", entry: entry, line: nil, day_tag: "h4" %></div>
+</section>

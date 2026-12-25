@@ -16,9 +16,9 @@ module EntryDatesHelper
     date > today ? "in #{distance_of_time_in_words(today, date)}" : "#{distance_of_time_in_words(date, today)} ago"
   end
 
-  # "3 years and 2 months ago · October 2023", over an entry from the past on Today.
+  # "3 years and 2 months ago • October 2023", over an entry from the past on Today.
   def look_back_line(entry, today)
-    "#{day_from_today(entry.date, today)} · #{entry.date.strftime('%B %Y')}"
+    "#{day_from_today(entry.date, today)} • #{entry.date.strftime('%B %Y')}"
   end
 
   # "December 2023 • 3 years ago", over an entry from the same day in another year. From today, as
