@@ -234,8 +234,7 @@ RSpec.describe EntriesController, type: :controller do
       { entry: {
         entry: 'Testing body',
         date: Time.now,
-        image_url: 'https://dabble.me/favicon-32x32.png',
-        inspiration_id: inspiration.id } }
+        image_url: 'https://dabble.me/favicon-32x32.png' } }
     end
 
     it 'should redirect to sign in if not logged in' do
@@ -249,6 +248,15 @@ RSpec.describe EntriesController, type: :controller do
       expect { post :create, params: params }.not_to change { Entry.count }
       expect(response).to redirect_to(new_entry_path)
       expect(flash[:alert]).to include("Subscribe to PRO")
+    end
+
+    it "doesn't record a writing prompt, which a page opened before December 2026 still sends" do
+      sign_in paid_user
+      prompt = Inspiration.create!(category: "Question", body: "What surprised you today?")
+      2.times do
+        post :create, params: { entry: { entry: "A fox", date: Date.new(2027, 4, 3), inspiration_id: prompt.id } }
+      end
+      expect(paid_user.entries.find_by(date: Date.new(2027, 4, 3).all_day)).to have_attributes(body: "A fox<hr>A fox", inspiration_id: nil)
     end
 
     it 'does not download remote_image_url posted by the browser' do
@@ -290,8 +298,7 @@ RSpec.describe EntriesController, type: :controller do
       merge_params = {
         entry: {
           entry: 'Afternoon addition',
-          date: Time.utc(2026, 8, 1, 9, 0, 0),
-          inspiration_id: inspiration.id
+          date: Time.utc(2026, 8, 1, 9, 0, 0)
         }
       }
 

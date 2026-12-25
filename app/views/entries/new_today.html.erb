@@ -18,14 +18,17 @@
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
                     class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-none border-0 sm:resize-y bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
     <%# Opened by the light bulb and just above it, as in the iPhone app, with another prompt each
-        time. Only a prompt that's showing is saved with the entry. %>
+        time. A tap puts it in the entry. %>
     <div aria-live="polite">
       <div class="border-t border-subtle px-5 py-2" id="today-entry-prompts" hidden>
         <p class="text-xs font-semibold tracking-wide text-accent uppercase">Writing idea</p>
         <% @prompts.each do |prompt| %>
-          <p class="mt-0.5 font-reading text-base/snug text-balance text-primary" data-prompt="<%= prompt.id %>" hidden><%= sanitize(prompt.body) %></p>
+          <button type="button" class="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 text-left font-reading text-base/snug text-primary hover:bg-surface-elevated" hidden>
+            <span class="sr-only">Add to your entry:</span>
+            <span class="min-w-0 flex-1 text-balance j-question"><%= strip_tags(prompt.body) %></span>
+            <span class="slab-icon slab-icon--plus text-xs text-accent" aria-hidden="true"></span>
+          </button>
         <% end %>
-        <%= f.hidden_field :inspiration_id, id: "today-entry-prompt", disabled: true %>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">

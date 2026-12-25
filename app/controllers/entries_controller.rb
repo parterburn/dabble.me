@@ -17,7 +17,7 @@ class EntriesController < ApplicationController
   PHOTOS_PER_PAGE = 60
 
   def index
-    @entries = current_user.entries.includes(:inspiration)
+    @entries = current_user.entries
 
     if params[:group] == 'photos'
       @entries = @entries.only_images
@@ -48,7 +48,7 @@ class EntriesController < ApplicationController
     if photo_grid
       # The grid shows only photos, so skip the entry text (and decrypting it).
       # uploading_image_at is needed by Entry#uploading_image?.
-      @entries = @entries.unscope(:includes).select(:id, :user_id, :date, :image, :uploading_image_at)
+      @entries = @entries.select(:id, :user_id, :date, :image, :uploading_image_at)
                          .page(params[:page]).per(PHOTOS_PER_PAGE)
     else
       @entries = @entries.page(params[:page]).per(index_per_page)
@@ -88,7 +88,7 @@ class EntriesController < ApplicationController
   def today
     @title = "Today — Dabble me."
     @has_entries = current_user.entries.exists?
-    @today_entry = current_user.entries.includes(:inspiration).where(date: @user_today.all_day).first
+    @today_entry = current_user.entries.where(date: @user_today.all_day).first
     set_hashtags
     set_sidebar_stats
     # A free account: how many entries there are from this day in past years, not the entries
@@ -122,7 +122,7 @@ class EntriesController < ApplicationController
   end
 
   def set_years_ago
-    on_this_day = on_this_day_entries.includes(:inspiration)
+    on_this_day = on_this_day_entries
     @years_ago_entries = on_this_day.map { |entry| [@user_today.year - entry.date.year, entry] }.sort_by { |years_back, entry| [years_back, entry.id] }
   end
 
@@ -170,7 +170,6 @@ class EntriesController < ApplicationController
     # A day has one entry: new words and photos join the day's entry (a photo alone too).
     if @existing_entry.present? && (params[:entry][:entry].present? || params[:entry][:image].present?)
       @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}" if params[:entry][:entry].present?
-      @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
       if params[:entry][:image].present?
         @existing_entry.uploading_image = true
         if @existing_entry.image_url_cdn.present? || params[:entry][:image].count > 1
@@ -246,7 +245,6 @@ class EntriesController < ApplicationController
 
       # existing entry exists, so add to it
       @existing_entry.body = "#{@existing_entry.body}<hr>#{params[:entry][:entry]}"
-      @existing_entry.inspiration_id = params[:entry][:inspiration_id] if params[:entry][:inspiration_id].present?
       # This entry's own photo goes along, unless it's being removed.
       moves_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
       collage_urls = []
@@ -373,7 +371,7 @@ class EntriesController < ApplicationController
   # Write on a Free account: today's entry, as plain text.
   def new_today
     @today_written = current_user.existing_entry(@user_today.to_s).present?
-    @prompts = Inspiration.without_imports_or_email_or_tips.order(Arel.sql("RANDOM()")).limit(5)
+    @prompts = Inspiration.for_writing(5)
     @templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
     render "new_today"
   end
@@ -406,7 +404,7 @@ class EntriesController < ApplicationController
     # The resulting "Unpermitted parameter: :image" log line is expected.
     # remote_image_url is not permitted. CarrierWave would download whatever
     # URL the browser sent. Images are uploaded files, or keys this app minted.
-    params.require(:entry).permit(:date, :entry, :inspiration_id, :remove_image)
+    params.require(:entry).permit(:date, :entry, :remove_image)
   end
 
   def set_entry
@@ -416,9 +414,9 @@ class EntriesController < ApplicationController
 
       date = Date.new(year.to_i, month.to_i, day.to_i)
       # entries.date is datetime; match the whole calendar day (see User#existing_entry)
-      @entry = current_user.entries.includes(:inspiration).where(date: date.all_day).first
+      @entry = current_user.entries.where(date: date.all_day).first
     else
-      @entry = current_user.entries.includes(:inspiration).where(id: params[:id]).first
+      @entry = current_user.entries.where(id: params[:id]).first
     end
   rescue ArgumentError, TypeError
     @entry = nil
@@ -440,13 +438,6 @@ class EntriesController < ApplicationController
     return Kaminari.config.default_per_page if per.nil? || per <= 0
 
     per.clamp(1, 50)
-  end
-
-  def random_inspiration
-    count = Inspiration.without_imports_or_email.count
-    return nil if count == 0
-
-    Inspiration.without_imports_or_email.offset(rand(count)).first
   end
 
   def calendar_json(entries)

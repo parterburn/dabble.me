@@ -23,6 +23,11 @@ class Inspiration < ActiveRecord::Base
     true if params[:inspiration][:category] != self.category || params[:inspiration][:body] != self.body
   end
 
+  # A few questions to answer on the Write pages, from the ones the iPhone app picks from.
+  def self.for_writing(count)
+    writing_prompts.order(Arel.sql("RANDOM()")).limit(count)
+  end
+
   def self.random
     return nil unless (count = without_imports_or_email.count) > 0
 

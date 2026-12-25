@@ -10,39 +10,43 @@
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
 
+    // Puts a prompt on a line of its own where the writer is, with the cursor under it for the
+    // answer, as in the iPhone app.
+    var insert = function(question) {
+      var text = body.value;
+      var cursor = body.selectionEnd;
+      var start = text.slice(0, cursor).lastIndexOf("\n") + 1;
+      var end = (text + "\n").indexOf("\n", cursor);
+      var above = (text.slice(start, end).trim() ? text.slice(0, end) : text.slice(0, start)).trimEnd();
+      var below = text.slice(end).replace(/^\s*\n/, "");
+      var added = (above ? above + "\n\n" : "") + question + "\n";
+      body.value = added + (below ? "\n\n" + below : "");
+      body.setSelectionRange(added.length, added.length);
+      body.focus();
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
     // The light bulb shows a prompt, and another one each time it's opened.
     var bulb = document.getElementById("today-entry-bulb");
     if (bulb) {
       var panel = document.getElementById("today-entry-prompts");
-      var field = document.getElementById("today-entry-prompt");
-      var prompts = Array.from(panel.querySelectorAll("[data-prompt]"));
+      var prompts = Array.from(panel.querySelectorAll("button"));
       var current = -1;
       var show = function(open) {
         panel.hidden = !open;
-        field.disabled = !open;
         bulb.setAttribute("aria-expanded", String(open));
-        if (open) {
-          prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
-          field.value = prompts[current].getAttribute("data-prompt");
-        }
-        changed();
-      };
-      // A draft's prompt, which may not be among today's.
-      var showDrafted = function(drafted) {
-        current = prompts.findIndex(function(prompt) { return prompt.getAttribute("data-prompt") === drafted.id; });
-        if (current < 0) {
-          var added = prompts[0].cloneNode();
-          added.setAttribute("data-prompt", drafted.id);
-          added.textContent = drafted.text;
-          prompts[0].after(added);
-          current = prompts.push(added) - 1;
-        }
-        show(true);
+        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
       };
       bulb.hidden = false;
       bulb.addEventListener("click", function() {
         if (panel.hidden) { current = (current + 1) % prompts.length; }
         show(panel.hidden);
+      });
+      prompts.forEach(function(prompt) {
+        prompt.addEventListener("click", function() {
+          insert(prompt.querySelector(".j-question").textContent);
+          show(false);
+        });
       });
     }
 
@@ -76,14 +80,12 @@
     changed = DABBLE.drafts.keep(form, {
       read: function() {
         if (!body.value.trim()) { return null; }
-        var prompt = bulb && !panel.hidden ? { id: field.value, text: prompts[current].textContent } : null;
-        return { text: body.value, date: date.value, prompt: prompt };
+        return { text: body.value, date: date.value };
       },
       accepts: function() { return true; },
       write: function(draft) {
         body.value = DABBLE.drafts.toText(draft);
         setDay(draft.date === form.dataset.yesterday ? draft.date : today);
-        if (bulb && draft.prompt) { showDrafted(draft.prompt); }
         offerTemplates();
       },
       reset: function() {

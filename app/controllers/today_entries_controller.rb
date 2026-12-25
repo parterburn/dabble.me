@@ -4,10 +4,10 @@
 class TodayEntriesController < ApplicationController
   before_action :authenticate_user!
 
-  # POST /today {body, date, inspiration_id}. Adds to the day's entry when there is one.
+  # POST /today {body, date}. Adds to the day's entry when there is one.
   def create
     first = current_user.entries.none?
-    result = Mcp::EntryCreator.new(user: current_user).create(date_string: entry_date.iso8601, body_text: params[:body].to_s, inspiration_id: prompt_id)
+    result = Mcp::EntryCreator.new(user: current_user).create(date_string: entry_date.iso8601, body_text: params[:body].to_s)
     unless result[:success]
       redirect_back_or_to today_path, alert: "Write a few words first, then save."
       return
@@ -28,11 +28,6 @@ class TodayEntriesController < ApplicationController
     (date - @user_today).abs <= 1 ? date : @user_today
   rescue Date::Error
     @user_today
-  end
-
-  # The writing prompt that was showing, if they opened one.
-  def prompt_id
-    Inspiration.without_imports_or_email_or_tips.find_by(id: params[:inspiration_id].to_s)&.id if params[:inspiration_id].present?
   end
 
   def saved_notice(first)

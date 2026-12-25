@@ -4,6 +4,20 @@ describe EmailProcessor do
   include_context 'has all objects'
 
   describe "#process" do
+    it "saves a reply without recording the writing prompt it quotes" do
+      Inspiration.create!(category: "Question", body: "What surprised you today?")
+      user.entries.destroy_all
+      email = FactoryBot.build(
+        :email,
+        from: { email: user.email },
+        to: [{ token: user.user_key, host: ENV.fetch("SMTP_DOMAIN"), email: "#{user.user_key}@#{ENV.fetch('SMTP_DOMAIN')}" }],
+        body: "A fox on the porch.\n\nWhat surprised you today?"
+      )
+
+      EmailProcessor.new(email).process
+      expect(user.entries.reload.sole).to have_attributes(body: a_string_including("A fox on the porch."), inspiration_id: nil)
+    end
+
     describe "after the posting address is reset" do
       let(:old_key) { user.user_key }
 

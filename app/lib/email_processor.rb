@@ -107,7 +107,6 @@ class EmailProcessor
 
       date = parse_subject_for_date(@subject)
       existing_entry = @user.existing_entry(date.to_s)
-      inspiration_id = parse_body_for_inspiration_id(@raw_body)
       if @user.is_pro?
         @body = preferred_pro_body
       elsif @user.is_free? && @authored_indentation_html.present?
@@ -129,7 +128,6 @@ class EmailProcessor
 
         existing_entry.body = existing_entry.sanitized_body if @user.is_free?
         existing_entry.original_email_body = @raw_body
-        existing_entry.inspiration_id = inspiration_id if inspiration_id.present?
         text_saved = existing_entry.save
         if existing_entry.image_url_cdn.blank?
           if best_attachment.present?
@@ -168,7 +166,7 @@ class EmailProcessor
         end
       else
         begin
-          params = { date: date, inspiration_id: inspiration_id, body: @body, original_email_body: @raw_body, original_email: original_email_for(nil) }
+          params = { date: date, body: @body, original_email_body: @raw_body, original_email: original_email_for(nil) }
           entry = @user.entries.create!(params)
           entry.save
           if best_attachment.present?
@@ -407,15 +405,6 @@ class EmailProcessor
       end
     end
     text.gsub("\n\n\n", "\n\n")
-  end
-
-  def parse_body_for_inspiration_id(raw_body)
-    inspiration_id = nil
-    begin
-      inspiration_id = Inspiration.without_imports_or_email_or_tips.select {|i| raw_body.downcase.include? i.body.first(71).downcase }.first&.id
-    rescue
-    end
-    inspiration_id
   end
 
   # Trims the quoted reply within TRIM_BUDGET. If the budget runs out, the text is kept as it

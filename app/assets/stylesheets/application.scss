@@ -148,20 +148,31 @@ hr {
   }
 }
 
+// The writing prompt over a new entry. A tap puts it in the entry.
 .s-inspiration {
-  font-style: italic;
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0 auto 12px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
   color: $mid-gray;
-  margin-top: 0px;
-  margin-bottom: 20px;
-  margin-left: 45px;
-  margin-right: 45px;
-  margin-top: 0px;
-  a {
-    color: $mid-gray !important;
-    text-decoration: underline !important;
-    &:hover {
-      color: #333333 !important;
-    }
+  font-style: italic;
+  line-height: 1.4;
+  &:hover,
+  &:focus-visible {
+    background-color: $cream-dark;
+    color: $ink;
+  }
+  &[hidden] {
+    display: none;
+  }
+  .slab-icon {
+    margin-left: 6px;
+    color: $olive;
+    font-size: 12px;
   }
 }
 
