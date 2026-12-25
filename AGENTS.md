@@ -142,6 +142,7 @@ Build every link to an entry's photo with `Entry#image_url_cdn` or `display_imag
 
 - `expires:` says who the link is for: `:app` (default; web and iOS), `:email`, or `:ai` (MCP, an hour). `:app` and `:email` links change once a calendar month, not daily, because Cloudflare counts each new source address it resizes and caps the count.
 - Never store a photo link. A cached fragment that holds one needs `PhotoLink.cache_stamp` in its key.
+- Don't cache a fragment that holds an entry's words. The cache is in Redis, which journals must not reach (`THREAT_MODEL.md`).
 
 | Variable | Purpose |
 |----------|---------|
