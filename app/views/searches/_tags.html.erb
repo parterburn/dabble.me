@@ -1,10 +1,6 @@
 <ul class="mt-3 flex flex-wrap gap-2">
   <% tags.each do |tag, count| %>
-    <li class="max-w-full">
-      <%= link_to search_path(search: { term: "##{tag}" }), class: "flex min-h-11 items-center gap-2 rounded-full border border-default bg-surface px-4 font-medium text-accent hover:bg-surface-elevated" do %>
-        <span class="truncate">#<%= tag %></span>
-        <span class="text-subtle tabular-nums"><%= number_with_delimiter(count) %><span class="sr-only"> <%= count == 1 ? "entry" : "entries" %></span></span>
-      <% end %>
-    </li>
+    <% note = capture do %><%= number_with_delimiter(count) %><span class="sr-only"> <%= count == 1 ? "entry" : "entries" %></span><% end %>
+    <%= render "searches/tag", tag: tag, note: note, roomy: true %>
   <% end %>
 </ul>

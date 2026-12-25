@@ -197,6 +197,19 @@ module ApplicationHelper
     dated_tag_relative_date(tag_date, entry_date).delete_suffix(" since entry").sub(/\A(.+) from entry\z/, 'in \1')
   end
 
+  TAG_AGE_UNITS = { "year" => "yr", "month" => "mo", "week" => "wk", "day" => "day" }.freeze
+
+  # The age as short as the iOS app has it in a tag's pill (HashtagPill.shortAge): "9 yrs, 11 mos",
+  # with a narrow space (U+202F) before each unit. (The app's thin space, U+2009, is as wide as a
+  # whole one in the site's font.) Screen readers get the whole words.
+  def short_tag_age(age)
+    age = age.sub(" and ", ", ")
+    short = age.gsub(/ (year|month|week|day)(?=s?\b)/) { "\u202f#{TAG_AGE_UNITS.fetch(Regexp.last_match(1))}" }
+    return age if short == age
+
+    safe_join([tag.span(short, "aria-hidden": true), tag.span(age, class: "sr-only")])
+  end
+
   # Overrides Rails' helper for our own two-date labels ("2 years and 3 months").
   # Rails' time_ago_in_words calls this with a third options argument; send those
   # calls to the stock helper so "about 2 hours ago" keeps working.
