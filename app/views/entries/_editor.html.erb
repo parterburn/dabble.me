@@ -1,0 +1,130 @@
+<%# Write and Edit on PRO, as a page of its own: the entry fills the window, between a bar with Cancel,
+    the date and Save, and the tools (over the entry on a computer, along the bottom on a phone, where
+    entry_editor.js keeps them above the keyboard). The layout is in entry_editor.css. On a Free
+    account, Edit only changes the date; its Write page is new_today.html.erb. %>
+<% content_for :tailwind, true %>
+<% editing = method == :patch %>
+<% can_write = current_user.is_pro? %>
+<% date = (entry&.date || @user_today).to_date %>
+<% templates = editing ? [] : editor_templates %>
+<% prompts = editing ? [] : editor_prompts %>
+<% adds = !editing && current_user.existing_entry(date).present? %>
+
+<main class="tw entry-page">
+  <%= form_for :entry, url: url, method: method,
+        html: { class: "entry-editor", id: "entry-editor", autocomplete: "off", toolname: toolname, tooldescription: tooldescription,
+                data: { today: @user_today.iso8601, date: date.iso8601, tags_url: entry_editor_tags_path, day_url: entry_editor_day_path,
+                        day_chosen: params[:day].present?, **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
+    <h1 class="sr-only"><%= heading %></h1>
+
+    <div class="entry-editor__bar">
+      <div class="flex-1">
+        <%= link_to "Cancel", leave_editor_path, class: "button-secondary min-h-11", id: "entry-cancel" %>
+        <%# In place of a warning, when there's something to lose. Escape or a click elsewhere goes back to writing. %>
+        <div class="entry-editor__leave" id="entry-leave" popover>
+          <button type="button" class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 text-left text-base hover:bg-surface-elevated" id="entry-leave-draft">Save Draft</button>
+          <button type="button" class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 text-left text-base text-red-700 hover:bg-surface-elevated" id="entry-leave-discard">Discard</button>
+          <p class="px-4 pt-1 pb-2 text-sm text-muted" id="entry-leave-photos" hidden>Drafts don't keep changes to photos.</p>
+        </div>
+      </div>
+      <div class="entry-editor__date">
+        <%= f.label :date, "Entry date", class: "sr-only" %>
+        <%= f.text_field :date, value: date.strftime("%B %-d, %Y"), placeholder: "October 11 2014", class: "pickadate", toolparamdescription: "Entry date, such as July 17, 2026." %>
+        <span class="max-md:hidden j-date-long" aria-hidden="true"><%= date.strftime("%A, %B %-d, %Y") %></span>
+        <span class="md:hidden j-date-short" aria-hidden="true"><%= date.strftime("%b %-d, %Y") %></span>
+      </div>
+      <div class="flex flex-1 justify-end">
+        <button type="submit" class="button-primary min-h-11 px-5 text-base md:px-6">Save</button>
+      </div>
+    </div>
+
+    <% if can_write %>
+      <div class="entry-editor__tools" id="entry-tools" role="toolbar" focusgroup="toolbar wrap" aria-label="Formatting">
+        <% editor_formats.each do |group, formats| %>
+          <div role="group" aria-label="<%= group %>">
+            <% formats.each do |label, command, icon| %>
+              <button type="button" title="<%= label %>" aria-label="<%= label %>" aria-pressed="false" data-command="<%= command %>"><%= icon %></button>
+            <% end %>
+            <% if group == "Lists" %>
+              <button type="button" title="Link" aria-label="Link" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
+            <% end %>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+        <% end %>
+        <div role="group" aria-label="Ideas">
+          <button type="button" title="Tags" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
+          <% if prompts.any? %>
+            <button type="button" title="Writing prompt" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"<% if params[:prompt].present? %> data-open="true"<% end %>><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
+          <% end %>
+        </div>
+      </div>
+
+      <%# What the tools open, one at a time. The template shows by itself, while there's nothing written. %>
+      <div class="entry-editor__rows" id="entry-rows">
+        <div class="flex items-center gap-2 px-3 py-2" id="entry-link" hidden>
+          <label for="entry-link-address" class="sr-only">Link address</label>
+          <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" id="entry-link-address" class="field-input min-w-0 flex-1" placeholder="Paste or type a link">
+          <button type="button" class="button-quiet" id="entry-link-remove" hidden>Remove</button>
+          <button type="button" class="button-primary min-h-11" id="entry-link-add">Add</button>
+        </div>
+
+        <div class="entry-editor__tags" id="entry-tags" role="group" aria-label="Your tags" hidden>
+          <label for="entry-tag-find" class="sr-only">Find or add a tag</label>
+          <input type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" id="entry-tag-find" class="field-input max-md:hidden" placeholder="Find or add a tag">
+          <div class="entry-editor__chips" id="entry-tag-list"></div>
+          <p class="text-sm text-muted" id="entry-tag-note" role="status">Finding your tags…</p>
+        </div>
+
+        <div aria-live="polite">
+          <%= render "entries/prompts", prompts: prompts if prompts.any? %>
+        </div>
+
+        <% if templates.any? %>
+          <div class="entry-editor__templates" id="entry-template" hidden>
+            <div class="entry-editor__template">
+              <label for="entry-template-picker" class="sr-only">Template</label>
+              <select id="entry-template-picker"<%= " hidden" if templates.one? %>>
+                <% templates.each do |template| %>
+                  <option value="<%= template["id"] %>" data-preview="<%= template_preview(template) %>" data-html="<%= EntryTemplates.to_html(template["runs"]) %>"><%= template["name"] %></option>
+                <% end %>
+              </select>
+              <span class="min-w-0 flex-1" aria-hidden="true">
+                <span class="block truncate font-reading font-semibold text-primary" id="entry-template-name"><%= templates.first["name"] %></span>
+                <span class="block truncate text-sm text-muted" id="entry-template-preview"><%= template_preview(templates.first) %></span>
+              </span>
+              <% unless templates.one? %>
+                <svg class="size-5 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7.5 4-4 4 4M6 12.5l4 4 4-4"/></svg>
+              <% end %>
+            </div>
+            <button type="button" class="button bg-accent/12 min-h-11 text-accent hover:bg-accent/20" id="entry-template-use">Use<span class="sr-only"> this template</span></button>
+          </div>
+        <% end %>
+      </div>
+      <%# The writer's tags that start like the one being typed. %>
+      <div class="entry-editor__chips entry-editor__typing" id="entry-typing" role="group" aria-label="Finish this tag" hidden></div>
+    <% end %>
+
+    <div class="entry-editor__text" id="entry-text">
+      <% if entry&.errors&.any? || alert.present? %>
+        <div class="entry-editor__problem" id="error_explanation" role="alert">
+          <% [*alert, *entry&.errors&.full_messages].each do |message| %><p><%= sanitize(message) %></p><% end %>
+        </div>
+      <% end %>
+      <p class="entry-editor__problem" id="entry-problem" role="alert" hidden></p>
+      <p class="entry-editor__note" id="entry-day-note" role="status"<%= " hidden" unless adds %>>You've already written on this day. This goes at the end of that entry.</p>
+      <% if can_write %>
+        <%= render "entries/draft_restored" %>
+        <%= f.label :entry, class: "sr-only" %>
+        <%= f.text_area :entry, value: format_body(entry&.formatted_body)&.to_str, rows: 15, class: "summernote", toolparamdescription: (editing ? "Updated journal entry body." : "Journal entry body to save for the selected date.") %>
+      <% else %>
+        <%= render "shared/pro_card", title: "Edit this entry", body: "PRO lets you change the words and photos in anything you've written." %>
+        <div class="s-journal-text mt-6"><%= format_body(entry.formatted_body) %></div>
+      <% end %>
+    </div>
+
+    <% if can_write %>
+      <div class="entry-editor__photos"><%= render "entries/photo_picker", f: f, entry: entry %></div>
+      <div class="entry-editor__status"><%= render "entries/draft_status" %></div>
+    <% end %>
+  <% end %>
+</main>

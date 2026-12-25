@@ -110,7 +110,7 @@ module Mcp
       if user.deletion_pending?
         'This account is pending deletion. Journal tools are disabled.'
       elsif user.is_pro?
-        'Search, list, and analyze run against this browser session. Draft a new entry on the write page and leave Create Entry for the user.'
+        'Search, list, and analyze run against this browser session. Draft a new entry on the write page and leave Save for the user.'
       else
         'This signed-in account can open existing entries. Search, analysis, and web drafts require Dabble Me PRO.'
       end

@@ -103,9 +103,9 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       visit new_entry_path
       expect(page).to have_content("Restored your unsaved draft.")
       expect(editor).to have_css("b, strong", text: "Bold")
-      expect(page).to have_field("entry[date]", with: (today - 3).strftime("%B %-d, %Y"))
+      expect(page).to have_field("entry[date]", with: (today - 3).strftime("%B %-d, %Y"), visible: :all)
 
-      click_button "Create Entry"
+      click_button "Save"
       expect(page).to have_content("Entry created successfully!")
       expect(user.entries.sole.date.to_date).to eq(today - 3)
       expect(stored_drafts).to be_empty
@@ -118,16 +118,16 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       sleep 1 # past the wait before a save
       visit new_entry_path
       expect(page).to have_content("Restored your unsaved draft.")
-      expect(page).to have_field("entry[date]", with: (today - 4).strftime("%B %-d, %Y"))
+      expect(page).to have_field("entry[date]", with: (today - 4).strftime("%B %-d, %Y"), visible: :all)
     end
 
     it "keeps the draft when a save fails" do
       entry = FactoryBot.create(:entry, user: user, body: "<p>First words</p>", date: today - 1)
-      { new_entry_path => "Create Entry", edit_entry_path(entry) => "Update Entry" }.each do |path, button|
+      [new_entry_path, edit_entry_path(entry)].each do |path|
         visit path
         editor.send_keys([:control, :end], " still here")
         page.execute_script("document.querySelector('.pickadate').value = 'January 1, 1850'")
-        click_button button
+        click_button "Save"
         expect(page).to have_css("#error_explanation")
         sleep 1
         expect(stored_drafts.size).to eq 1
@@ -150,7 +150,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       visit new_entry_path
       expect(page).to have_content("Restored your unsaved draft.")
       expect(editor_html).to eq "<p>One &lt;b&gt;line&lt;/b&gt;<br>and another</p><p>New paragraph</p>"
-      expect(page).to have_field("entry[date]", with: today.strftime("%B %-d, %Y"))
+      expect(page).to have_field("entry[date]", with: today.strftime("%B %-d, %Y"), visible: :all)
       expect(page).to have_content("Draft saved")
 
       user.update!(plan: "Free")
@@ -190,7 +190,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       entry.update!(date: today - 5)
       visit edit_entry_path(entry)
       expect(editor).to have_content("First words and more")
-      expect(page).to have_field("entry[date]", with: (today - 5).strftime("%B %-d, %Y"))
+      expect(page).to have_field("entry[date]", with: (today - 5).strftime("%B %-d, %Y"), visible: :all)
     end
 
     it "doesn't put back an edit the entry already has" do

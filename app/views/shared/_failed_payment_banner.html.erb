@@ -1,4 +1,4 @@
-<%# On every app page while a PRO renewal is unpaid (FailedPayment). %>
+<%# On every app page with the navigation (so not in the PRO editor) while a PRO renewal is unpaid (FailedPayment). %>
 <% if current_user&.payment_failed? %>
   <div class="col-md-8 col-md-offset-2 alert alert-warning" role="status">
     <%= FailedPayment.notice(current_user) %>

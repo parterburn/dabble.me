@@ -32,8 +32,7 @@ RSpec.describe "Navigation", type: :request do
         spotify_path => "Journal",
         rewind_path(Date.current.year) => "Journal",
         entries_calendar_path => "Journal",
-        edit_entry_path(paid_entry) => "Journal",
-        new_entry_path => "Write",
+        day_entry_path(year: paid_entry.date.year, month: paid_entry.date.month, day: paid_entry.date.day) => "Journal",
         search_path => "Search",
         edit_user_registration_path => "Settings",
         security_path => "Settings",
@@ -97,6 +96,13 @@ RSpec.describe "Navigation", type: :request do
         expect(doc.at_css('link[rel="stylesheet"][href*="Instrument+Sans"]')).to be_present, path
       end
     end
+  end
+
+  it "marks Write on a Free account's page (PRO's has no navigation: entry_editor_spec)" do
+    sign_in user
+    get new_entry_path
+
+    expect(current("Main")).to eq(["Write"])
   end
 
   it "offers Log in, and none of the journal's pages, to someone signed out" do

@@ -2,6 +2,8 @@
     TodayEntriesController; pages/entries/new_today.js does the rest. PRO's page is new.html.erb. %>
 <% title "Write — Dabble me." %>
 <% content_for :tailwind, true %>
+<% prompts = editor_prompts %>
+<% templates = editor_templates %>
 <% posting_address = "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}" %>
 
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8" id="today-entry">
@@ -17,33 +19,20 @@
     <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
                     class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-none border-0 sm:resize-y bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
-    <%# Opened by the light bulb and just above it, as in the iPhone app, with another prompt each
-        time. A tap puts it in the entry. Coming from Today's prompt, that one is open. %>
-    <div aria-live="polite">
-      <div class="border-t border-subtle px-5 py-2" id="today-entry-prompts" hidden>
-        <p class="text-xs font-semibold tracking-wide text-accent uppercase">Writing idea</p>
-        <% @prompts.each do |prompt| %>
-          <button type="button" class="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 text-left font-reading text-base/snug text-primary hover:bg-surface-elevated" hidden>
-            <span class="sr-only">Add to your entry:</span>
-            <span class="min-w-0 flex-1 text-balance j-question"><%= strip_tags(prompt.body) %></span>
-            <span class="slab-icon slab-icon--plus text-xs text-accent" aria-hidden="true"></span>
-          </button>
-        <% end %>
-      </div>
-    </div>
+    <div aria-live="polite" class="*:border-t *:border-subtle"><%= render "entries/prompts", prompts: prompts if prompts.any? %></div>
     <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">
-      <% if @prompts.any? %>
-        <button type="button" class="button-quiet min-w-11 aria-expanded:bg-accent/20" id="today-entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="today-entry-prompts"<% if params[:prompt].present? %> data-open="true"<% end %> hidden>
+      <% if prompts.any? %>
+        <button type="button" class="button-quiet min-w-11 aria-expanded:bg-accent/20" id="entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="entry-prompts"<% if params[:prompt].present? %> data-open="true"<% end %> hidden>
           <span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span> <span class="sr-only">Writing prompt</span>
         </button>
       <% end %>
-      <% if @templates.any? %>
+      <% if templates.any? %>
         <%# Only while there's nothing written: a template never replaces words. %>
         <div class="min-w-32 flex-1 sm:flex-none" id="today-entry-templates" hidden>
           <label for="today-entry-template" class="sr-only">Start from a template</label>
           <select id="today-entry-template" class="field-input">
             <option value="">Templates</option>
-            <% @templates.each do |template| %>
+            <% templates.each do |template| %>
               <option value="<%= template["runs"].map { |run| run["text"] }.join %>"><%= template["name"] %></option>
             <% end %>
           </select>

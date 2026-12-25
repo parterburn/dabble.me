@@ -62,7 +62,7 @@ RSpec.describe 'Closing Dabble Me', type: :request do
 
     it 'leaves the journal working, with the last day and a link to export above it' do
       sign_in user
-      get new_entry_path
+      get today_path
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Dabble Me is closing. Its last day is #{long_date(closes_on)}", 'Export your journal')

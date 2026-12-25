@@ -32,13 +32,11 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
     page.evaluate_script("Array.prototype.map.call(document.getElementById('entry_image').files, function(f) { return f.name; })")
   end
 
-  # The test browser has a mouse (spec/support/config/capybara.rb). Touch
-  # emulation makes it match (hover: none) like a phone until turned off.
-  def with_touch_screen
-    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 5)
+  def with_phone
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
     yield
   ensure
-    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   def write_body(text)
@@ -58,18 +56,29 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       expect(page).to have_no_css("label:not(.sr-only)", text: /\A(Date|Entry|Photo)\z/, visible: :all)
     end
 
-    it "says to drag or click with a mouse" do
+    it "takes photos dropped on the words or pasted into them" do
       visit new_entry_path
+      expect(page).to have_content("Or drop them anywhere on the page.")
 
-      expect(page).to have_css(".photo-picker__hint", text: "Drag up to #{CollageGenerator::MAX_IMAGES} photos or click to browse")
-      expect(page).to have_no_content("photos per entry")
+      %w[drop paste].each_with_index do |type, index|
+        page.execute_script(<<~JS, type)
+          var files = new DataTransfer();
+          files.items.add(new File(["x"], arguments[0] + ".png", { type: "image/png" }));
+          var event = arguments[0] === "drop" ? new DragEvent("drop", { dataTransfer: files, bubbles: true, cancelable: true })
+            : new ClipboardEvent("paste", { clipboardData: files, bubbles: true, cancelable: true });
+          document.querySelector(".note-editable").dispatchEvent(event);
+        JS
+        expect(page).to have_css(".photo-picker__thumb", count: index + 1)
+      end
+      expect(selected_file_names).to eq(["drop.png", "paste.png"])
+      expect(page).to have_no_css(".note-editable img", visible: :all)
     end
 
-    it "shows only the title on a touch screen" do
-      with_touch_screen do
+    it "keeps the name of the button for screen readers on a phone" do
+      with_phone do
         visit new_entry_path
 
-        expect(page).to have_css(".photo-picker__drop", text: "Add photos")
+        expect(page).to have_css("label.photo-picker__drop[for='entry_image'] .photo-picker__title", text: "Add photos", visible: :all)
         expect(page).to have_no_css(".photo-picker__hint", visible: true)
       end
     end
@@ -86,17 +95,16 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       attach_file "entry_image", photo_files(3), make_visible: true
 
       expect(page).to have_css(".photo-picker__thumb", count: 3)
-      expect(page).to have_css(".photo-picker__drop.is-compact", text: "Add more photos")
-      expect(page).to have_css(".photo-picker__count", text: "3 of #{CollageGenerator::MAX_IMAGES} photos")
+      expect(page).to have_css(".photo-picker__hint", text: "3 of #{CollageGenerator::MAX_IMAGES}")
 
       thumbnails[1].find(".photo-picker__remove").click
 
       expect(page).to have_css(".photo-picker__thumb", count: 2)
-      expect(page).to have_css(".photo-picker__count", text: "2 of #{CollageGenerator::MAX_IMAGES} photos")
+      expect(page).to have_css(".photo-picker__hint", text: "2 of #{CollageGenerator::MAX_IMAGES}. Drop more anywhere on the page.")
       expect(selected_file_names).to eq(["photo-1.png", "photo-3.png"])
 
       write_body("<p>Pictures from the weekend.</p>")
-      click_button "Create Entry"
+      click_button "Save"
 
       expect(page).to have_content("Merged with existing entry").or have_content("Entry created successfully")
       expect(received).to eq(["photo-1.png", "photo-3.png"])
@@ -109,12 +117,12 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       attach_file "entry_image", photo_files(max + 1), make_visible: true
 
       expect(page).to have_css(".photo-picker__thumb", count: max)
-      expect(page).to have_css(".photo-picker__message", text: "You can add up to #{max} photos, so 1 photo didn't fit.")
+      expect(page).to have_css(".j-photo-message", text: "You can add up to #{max} photos, so 1 photo didn't fit.")
       expect(page).to have_no_css(".photo-picker__drop", visible: true)
       expect(selected_file_names.size).to eq(max)
 
       thumbnails.first.find(".photo-picker__remove").click
-      expect(page).to have_css(".photo-picker__drop", text: "Add more photos")
+      expect(page).to have_css(".photo-picker__drop", text: "Add photos")
     end
 
     it "adds to the photos already chosen instead of replacing them" do
@@ -153,18 +161,18 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
     it "removes the photo from the page with the ×, and from the entry on save" do
       visit edit_entry_path(paid_entry)
 
-      expect(page).to have_css(".photo-picker__current img")
+      expect(page).to have_css(".j-photo-current img")
       expect(page).to have_no_css(".photo-picker__drop", visible: true)
       expect(page).to have_no_content("Remove Photo")
 
       find(".j-photo-remove-current").click
 
-      expect(page).to have_no_css(".photo-picker__current", visible: true)
+      expect(page).to have_no_css(".j-photo-current", visible: true)
       expect(page).to have_content("Photo will be deleted when you save.")
       expect(page).to have_css(".photo-picker__drop", text: "Add photos")
       expect(find("#entry_remove_image", visible: :all).value).to eq("1")
 
-      click_button "Update Entry"
+      click_button "Save"
 
       expect(page).to have_content("Entry successfully updated!")
       expect(paid_entry.reload[:image]).to be_nil
@@ -176,7 +184,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       find(".j-photo-remove-current").click
       click_button "Undo"
 
-      expect(page).to have_css(".photo-picker__current img")
+      expect(page).to have_css(".j-photo-current img")
       expect(page).to have_no_css(".photo-picker__drop", visible: true)
       expect(find("#entry_remove_image", visible: :all).value).to eq("0")
     end

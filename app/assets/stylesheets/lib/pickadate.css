@@ -27,7 +27,7 @@
  * When the picker is opened, the input element is “activated”.
  */
 .picker__input.picker__input--active {
-  border-color: #0089ec;
+  border-color: #5c6654;
 }
 /**
  * The holder is the only “scrollable” top-level container element.
@@ -221,7 +221,7 @@
 }
 .picker__select--month:focus,
 .picker__select--year:focus {
-  border-color: #0089ec;
+  border-color: #5c6654;
 }
 /**
  * The month navigation buttons.
@@ -278,7 +278,7 @@
 .picker__nav--next:hover {
   cursor: pointer;
   color: #000;
-  background: #b1dcfb;
+  background: #e4e6e1;
 }
 .picker__nav--disabled,
 .picker__nav--disabled:hover,
@@ -345,7 +345,7 @@
   right: 2px;
   width: 0;
   height: 0;
-  border-top: 0.5em solid #0059bc;
+  border-top: 0.5em solid #5c6654;
   border-left: .5em solid transparent;
 }
 .picker__day--disabled:before {
@@ -358,21 +358,21 @@
 .picker__day--outfocus:hover {
   cursor: pointer;
   color: #000;
-  background: #b1dcfb;
+  background: #e4e6e1;
 }
 .picker__day--highlighted {
-  border-color: #0089ec;
+  border-color: #5c6654;
 }
 .picker__day--highlighted:hover,
 .picker--focused .picker__day--highlighted {
   cursor: pointer;
   color: #000;
-  background: #b1dcfb;
+  background: #e4e6e1;
 }
 .picker__day--selected,
 .picker__day--selected:hover,
 .picker--focused .picker__day--selected {
-  background: #0089ec;
+  background: #5c6654;
   color: #fff;
 }
 .picker__day--disabled,
@@ -410,14 +410,14 @@
 .picker__button--close:hover {
   cursor: pointer;
   color: #000;
-  background: #b1dcfb;
-  border-bottom-color: #b1dcfb;
+  background: #e4e6e1;
+  border-bottom-color: #e4e6e1;
 }
 .picker__button--today:focus,
 .picker__button--clear:focus,
 .picker__button--close:focus {
-  background: #b1dcfb;
-  border-color: #0089ec;
+  background: #e4e6e1;
+  border-color: #5c6654;
   outline: none;
 }
 .picker__button--today:before,
@@ -435,7 +435,7 @@
 .picker__button--today:before {
   top: -0.05em;
   width: 0;
-  border-top: 0.66em solid #0059bc;
+  border-top: 0.66em solid #5c6654;
   border-left: .66em solid transparent;
 }
 .picker__button--clear:before {

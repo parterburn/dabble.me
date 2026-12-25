@@ -7,6 +7,7 @@
 
   var PREFIX = "draft:";
   var SENT = "draft-sent";
+  var SAVED = "draft-saved";
 
   function toBase64(bytes) {
     return btoa(Array.from(bytes, function(byte) { return String.fromCharCode(byte); }).join(""));
@@ -68,9 +69,13 @@
     //   accepts(draft)  whether a draft belongs on this page
     //   write(draft)    puts one back
     //   reset()         puts the page back as it opened
-    // Returns a function to call after a change the form doesn't hear about.
+    // Returns null where drafts can't be kept. Otherwise:
+    //   changed()  to call after a change the form doesn't hear about
+    //   save()     keeps it now, and resolves to whether it could
+    //   saved()    whether the server has saved what this page sent
+    //   discard()  deletes it and keeps no more, for a writer who is leaving
     keep: function(form, editor) {
-      if (!form.dataset.draftKey || !window.crypto || !crypto.subtle) { return function() {}; }
+      if (!form.dataset.draftKey || !window.crypto || !crypto.subtle) { return null; }
 
       var isNew = form.dataset.draft === "new";
       // Each new entry has its own name, so two in progress never replace each other.
@@ -78,27 +83,33 @@
       var restoredNote = form.querySelector(".j-draft-restored");
       var status = form.querySelector(".j-draft-status");
       var timer;
+      var discarded = false;
       var saving = Promise.resolve();
       var key = crypto.subtle.importKey("raw", fromBase64(form.dataset.draftKey), "AES-GCM", false, ["encrypt", "decrypt"]);
 
       var save = function() {
         clearTimeout(timer);
         timer = null;
-        var draft = editor.read();
+        var draft = discarded ? null : editor.read();
         var to = name;
         // One at a time, in order: an older one never lands on top of a newer one.
         saving = saving.then(function() {
           if (!draft) {
             localStorage.removeItem(to);
             status.hidden = true;
-            return;
+            return true;
           }
           draft.savedAt = Date.now();
           return key.then(function(key) { return lock(key, draft); }).then(function(locked) {
             localStorage.setItem(to, locked);
             status.hidden = false;
+            return true;
           });
-        }).catch(function() { status.hidden = true; }); // no room, or storage is turned off
+        }).catch(function() { // no room, or storage is turned off
+          status.hidden = true;
+          return false;
+        });
+        return saving;
       };
 
       var changed = function() {
@@ -145,10 +156,23 @@
       form.addEventListener("submit", function(event) {
         if (event.defaultPrevented) { return; }
         save();
-        try { sessionStorage.setItem(SENT, name); } catch (error) { /* storage is turned off */ }
+        try {
+          sessionStorage.setItem(SENT, name);
+          sessionStorage.removeItem(SAVED);
+        } catch (error) { /* storage is turned off */ }
       });
 
-      return changed;
+      return {
+        changed: changed,
+        save: save,
+        saved: function() {
+          try { return sessionStorage.getItem(SAVED) === name; } catch (error) { return false; }
+        },
+        discard: function() {
+          discarded = true;
+          return save();
+        }
+      };
     },
 
     // After a save, the server's next page says so (flash[:entry_saved]). Until then the draft stays,
@@ -157,7 +181,10 @@
       try {
         var name = sessionStorage.getItem(SENT);
         sessionStorage.removeItem(SENT);
-        if (name && document.querySelector("meta[name='entry-saved']")) { localStorage.removeItem(name); }
+        if (!name || !document.querySelector("meta[name='entry-saved']")) { return; }
+
+        sessionStorage.setItem(SAVED, name);
+        localStorage.removeItem(name);
       } catch (error) { /* storage is turned off */ }
     }
   };

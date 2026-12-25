@@ -5,7 +5,6 @@
     var form = document.getElementById("today-entry-form");
     var body = document.getElementById("today-entry-body");
     var save = form.querySelector("button[type=submit]");
-    var changed = function() {}; // once drafts are kept, saves this one
 
     // On a phone this would cover half the page with the keyboard.
     if (window.matchMedia("(pointer: fine)").matches) { body.focus({ preventScroll: true }); }
@@ -26,31 +25,7 @@
       body.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
-    // The light bulb shows a prompt, and another one each time it's opened.
-    var bulb = document.getElementById("today-entry-bulb");
-    if (bulb) {
-      var panel = document.getElementById("today-entry-prompts");
-      var prompts = Array.from(panel.querySelectorAll("button"));
-      var current = -1;
-      var show = function(open) {
-        panel.hidden = !open;
-        bulb.setAttribute("aria-expanded", String(open));
-        prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
-      };
-      var toggle = function() {
-        if (panel.hidden) { current = (current + 1) % prompts.length; }
-        show(panel.hidden);
-      };
-      bulb.hidden = false;
-      bulb.addEventListener("click", toggle);
-      if (bulb.dataset.open) { toggle(); }
-      prompts.forEach(function(prompt) {
-        prompt.addEventListener("click", function() {
-          insert(prompt.querySelector(".j-question").textContent);
-          show(false);
-        });
-      });
-    }
+    var closePrompts = DABBLE.prompts(insert);
 
     // Templates are offered while there's nothing written.
     var templates = document.getElementById("today-entry-templates");
@@ -62,7 +37,7 @@
         body.value = picker.value;
         picker.selectedIndex = 0;
         offerTemplates();
-        changed();
+        if (drafts) { drafts.changed(); }
         body.focus();
         body.setSelectionRange(0, 0);
       });
@@ -79,7 +54,7 @@
       day.textContent = new Date(to + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
       if (help) { help.hidden = to !== today; }
     };
-    changed = DABBLE.drafts.keep(form, {
+    var drafts = DABBLE.drafts.keep(form, {
       read: function() {
         if (!body.value.trim()) { return null; }
         return { text: body.value, date: date.value };
@@ -93,7 +68,7 @@
       reset: function() {
         body.value = "";
         setDay(today);
-        if (bulb) { show(false); }
+        closePrompts();
         offerTemplates();
         body.focus();
       }

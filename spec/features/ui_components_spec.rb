@@ -80,23 +80,4 @@ RSpec.describe "Navigation, tooltips and the entry editor", type: :feature, js: 
     expect(page).to have_no_css(".tooltip")
     expect(tip_target["aria-describedby"]).to be_nil
   end
-
-  it "inserts a link from the editor's link dialog" do
-    visit new_entry_path
-    # Type and select with the keyboard: Summernote only records a selection
-    # from key and mouse events, not one set from script.
-    editor = find(".note-editable")
-    editor.click
-    editor.send_keys("see example", [:shift, :home])
-
-    find(".note-toolbar button[aria-label^='Link']").click
-    within(".note-modal.link-dialog") do
-      expect(find(".note-link-text").value).to eq("see example")
-      find(".note-link-url").set("example.com")
-      find(".note-link-btn").click
-    end
-
-    expect(page).to have_css(".note-editable a[href='http://example.com']", text: "see example")
-    expect(page).to have_no_css(".note-modal.link-dialog.open")
-  end
 end

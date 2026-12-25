@@ -197,22 +197,17 @@ describe 'Day Entries' do
   end
 
   describe 'edit' do
-    it 'shows free users that editing is PRO, with Delete Entry still below the update button' do
+    it "shows free users that editing is PRO, next to the entry, and lets them change its date" do
       sign_in user
       visit edit_entry_url(entry)
 
-      expect(page).to have_css('.s-pro-card', text: "PRO lets you change the words and photos in anything you've written.")
-      expect(page).to have_css('form + .delete-entry-action a.s-delete', text: 'Delete Entry')
-    end
+      expect(page).to have_css(".s-pro-card", text: "PRO lets you change the words and photos in anything you've written.")
+      expect(page).to have_css(".s-journal-text", text: ActionController::Base.helpers.strip_tags(entry.body))
+      expect(page).to have_no_field("entry[entry]")
 
-    it 'shows a clear delete link below the update button' do
-      sign_in paid_user
-      visit edit_entry_url(paid_entry)
-
-      delete_link = page.find('form + .delete-entry-action a.s-delete', text: 'Delete Entry')
-      expect(delete_link['data-method']).to eq('delete')
-      expect(delete_link['data-confirm']).to eq('Are you sure you want to delete this entry? There is no undo.')
-      expect(page).not_to have_css('.s-entry-date .fa-trash')
+      fill_in "Entry date", with: "August 9, 2026"
+      click_button "Save"
+      expect(entry.reload.date.to_date).to eq(Date.new(2026, 8, 9))
     end
   end
 

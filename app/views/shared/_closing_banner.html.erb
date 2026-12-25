@@ -1,4 +1,4 @@
-<%# Shown on every app page once a closing is announced (SiteClosure). %>
+<%# Shown on every app page with the navigation (so not in the PRO editor) once a closing is announced (SiteClosure). %>
 <% if site_closure %>
   <% date = ->(day) { day.strftime("%B %-d, %Y") } %>
   <div class="col-md-8 col-md-offset-2 alert alert-warning" role="status">

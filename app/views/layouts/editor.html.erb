@@ -1,0 +1,10 @@
+<%# Write and Edit on PRO (entries/_editor): the page fills the window, with no navigation or footer
+    around it, as in the iPhone app. %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale.to_s %>">
+  <%= render "layouts/head" %>
+
+  <body class="<%= @body_class %>">
+    <%= yield %>
+  </body>
+</html>

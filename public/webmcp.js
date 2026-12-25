@@ -91,7 +91,8 @@
     return document.querySelector('form[toolname="write_journal_entry"], form[toolname="update_journal_entry"]');
   }
 
-  function fillWriteForm(input) {
+  // opening: the page has just opened, so any words there are a restored draft, and stay.
+  function fillWriteForm(input, opening) {
     var form = writeForm();
     if (!form) {
       return false;
@@ -107,9 +108,11 @@
     if (bodyField && input.body) {
       var html = toHtmlParagraphs(input.body);
       if (window.jQuery && window.jQuery.fn && window.jQuery.fn.summernote && window.jQuery(bodyField).next('.note-editor').length) {
-        window.jQuery(bodyField).summernote('code', html);
+        var editor = window.jQuery(bodyField);
+        editor.summernote('code', (opening && !editor.summernote('isEmpty') ? editor.summernote('code') : '') + html);
       } else {
-        bodyField.value = input.body;
+        // An editor that isn't there yet will read this as HTML.
+        bodyField.value = bodyField.classList.contains('summernote') ? html : input.body;
       }
       bodyField.dispatchEvent(new Event('input', { bubbles: true }));
     }
@@ -127,9 +130,9 @@
     }
     try {
       var draft = JSON.parse(raw);
-      if (fillWriteForm(draft)) {
+      if (fillWriteForm(draft, true)) {
         sessionStorage.removeItem(DRAFT_KEY);
-        showStatus('Agent draft ready. Review the entry and click Create Entry if you want to save it.');
+        showStatus('Agent draft ready. Review the entry and click Save if you want to save it.');
       }
     } catch (error) {
       sessionStorage.removeItem(DRAFT_KEY);
@@ -260,12 +263,12 @@
           return toolResult('body is required.', true);
         }
         if (fillWriteForm(draft)) {
-          showStatus('Draft filled. Ask the user to review and click Create Entry. Do not submit the form.');
+          showStatus('Draft filled. Ask the user to review and click Save. Do not submit the form.');
           return toolResult(JSON.stringify({
             drafted: true,
             submitted: false,
             date: draft.date,
-            message: 'The write form is filled. Leave Create Entry for the user.'
+            message: 'The write form is filled. Leave Save for the user.'
           }, null, 2), false);
         }
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -298,7 +301,12 @@
   }
 
   async function registerTools() {
-    applyPendingDraft();
+    // After the page's own scripts, which wait for jQuery's ready, have set up the form.
+    if (window.jQuery) {
+      window.jQuery(applyPendingDraft);
+    } else {
+      applyPendingDraft();
+    }
     var context = modelContext();
     if (!context) {
       return;
