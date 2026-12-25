@@ -61,7 +61,7 @@ module NavigationHelper
 
   # The parts of the Settings page itself (devise/registrations/edit), by id once parameterized.
   def settings_parts
-    parts = ["Posting address", "Plan", "Email schedule", "Past entries", "Tag dates", "Profile", "Updates"]
+    parts = ["Plan", "Posting address", "Email schedule", "Past entries", "Tag dates", "Profile", "Updates"]
     current_user.is_pro? ? parts : parts - ["Tag dates"]
   end
 
