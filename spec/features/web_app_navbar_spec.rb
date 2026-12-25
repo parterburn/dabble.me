@@ -51,8 +51,8 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
         # Where iOS looks for something solid.
         expect(page.evaluate_script("document.elementFromPoint(195, 4).className")).to eq("site-header")
         expect(page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).backgroundColor")).to eq("rgb(255, 255, 255)")
-        # The date of the entry being read sticks right under it.
-        expect(page.evaluate_script("Array.from(document.querySelectorAll('.entry--sticky-header .s-entry-header'), function(header) { return header.getBoundingClientRect().top; })")).to include(8)
+        # The month being read sticks right under it.
+        expect(page.evaluate_script("document.querySelector('.s-journal-month').getBoundingClientRect().top")).to eq(8)
       end
     end
   end

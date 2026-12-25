@@ -1,0 +1,27 @@
+<%# The three dots on an entry: Edit, Reflect and Delete (entry_menu.js). %>
+<div class="relative md:order-last md:-my-1 md:flex-none md:self-start j-entry-menu">
+  <button type="button" class="flex size-11 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-surface-elevated aria-expanded:bg-surface-elevated"
+          aria-expanded="false" aria-controls="entry-menu-<%= entry.id %>" aria-label="Actions for <%= entry.date_format_short %>">
+    <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.75"/><circle cx="10" cy="10" r="1.75"/><circle cx="16" cy="10" r="1.75"/></svg>
+  </button>
+  <% item = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left font-sans text-base whitespace-nowrap hover:bg-surface-elevated" %>
+  <ul class="absolute top-full left-0 z-3 rounded-xl border border-default bg-surface p-1 shadow-lg data-up:top-auto data-up:bottom-full md:right-0 md:left-auto" id="entry-menu-<%= entry.id %>" hidden>
+    <li>
+      <%= link_to edit_entry_path(entry), class: item do %>
+        <span class="slab-icon slab-icon--edit text-accent" aria-hidden="true"></span> Edit Entry
+      <% end %>
+    </li>
+    <% if current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
+      <li>
+        <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long } do %>
+          <span class="slab-icon slab-icon--sparkles text-accent" aria-hidden="true"></span> Reflect on Entry
+        <% end %>
+      </li>
+    <% end %>
+    <li>
+      <%= link_to entry_path(entry), method: :delete, class: "#{item} text-red-700", data: { confirm: "Delete your entry from #{entry.date_format_short}? There is no undo." } do %>
+        <span class="slab-icon slab-icon--trash" aria-hidden="true"></span> Delete Entry
+      <% end %>
+    </li>
+  </ul>
+</div>

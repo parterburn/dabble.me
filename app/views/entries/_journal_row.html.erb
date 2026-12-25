@@ -1,0 +1,58 @@
+<%# An entry in the Journal, as in the iOS app: the day on a badge at the left, then the words, any
+    songs and dated #tags, and the photo. On a phone a long entry shows its first lines and
+    "Show more" (pages/entries/index.js). The badge stays in view while a long entry scrolls by. %>
+<% years_back = entry.exactly_past_years(current_user, @user_today) ? @user_today.year - entry.date.year : 0 %>
+<article class="flex gap-3 border-t border-subtle px-3 py-4 first:border-t-0 md:gap-5 md:p-5" id="entry-<%= entry.id %>">
+  <div class="s-journal-day sticky flex flex-none flex-col items-center gap-1 self-start has-aria-expanded:z-3 md:contents">
+    <h3 class="s-journal-day md:sticky md:self-start">
+      <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
+                  class: "flex h-13 w-11 flex-col items-center justify-center rounded-xl bg-cream-100 font-sans text-primary hover:bg-cream-300",
+                  rel: "tooltip", title: photo_tooltip(entry, @user_today) do %>
+        <span class="text-[11px]/[13px] font-semibold text-subtle uppercase" aria-hidden="true"><%= entry.date.strftime("%a") %></span>
+        <span class="text-[21px]/[25px] font-semibold tabular-nums" aria-hidden="true"><%= entry.date.day %></span>
+        <span class="sr-only"><%= entry.date.strftime("%A, %B %-d, %Y") %></span>
+      <% end %>
+    </h3>
+    <%= render "entries/entry_menu", entry: entry %>
+  </div>
+
+  <div class="min-w-0 flex-1 md:pt-1">
+    <% if years_back.positive? %>
+      <p class="mb-1 text-sm font-semibold text-accent">On this day <%= pluralize(years_back, "year") %> ago</p>
+    <% end %>
+
+    <% cache ["journal", entry, current_user.is_pro?, tags_changed] do %>
+      <% if (text = journal_text(entry)) %>
+        <div class="s-journal-text" tabindex="-1"><%= text %></div>
+        <button type="button" class="min-h-11 cursor-pointer text-sm font-semibold text-accent hover:underline md:hidden j-show-more" hidden>Show more</button>
+      <% elsif entry.display_image_url.blank? %>
+        <p class="text-muted">Entry has no content.</p>
+      <% end %>
+
+      <% if current_user.is_pro? %>
+        <% if entry.songs.present? %>
+          <div class="s-journal-songs mt-3"><%= entry.spotify_embed %></div>
+        <% end %>
+        <%# Every #tag in the words is a link already. One with a date says how long it had been. %>
+        <% dated = (entry.hashtags || []).filter_map { |tag| @hashtags[tag.downcase]&.then { |hashtag| [tag, hashtag.date] } } %>
+        <% if dated.any? %>
+          <ul class="mt-3 flex flex-col gap-1 text-sm text-subtle">
+            <% dated.each do |tag, date| %>
+              <li>
+                <span class="slab-icon slab-icon--tag" aria-hidden="true"></span>
+                <%= link_to "##{tag}", search_path(search: { term: "##{tag}" }), class: "font-semibold text-accent hover:underline" %>
+                <%= dated_tag_relative_date(date, entry.date) %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if entry.display_image_url.present? %>
+      <%= link_to entry.display_image_url(cloudflare: false), target: "_blank", rel: "noopener", class: "mt-3 block w-fit max-w-full cursor-zoom-in first:mt-0 j-photo" do %>
+        <%= image_tag entry.display_image_url, alt: "Photo from #{entry.date_format_short}", loading: "lazy", class: "block max-h-104 w-auto max-w-full rounded-xl" %>
+      <% end %>
+    <% end %>
+  </div>
+</article>
