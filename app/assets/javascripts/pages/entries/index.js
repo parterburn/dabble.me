@@ -4,7 +4,7 @@
   // the list. Left and right go to the entry before and after, as on an entry's own page.
   window.DABBLE.pages.Entries_index = function(){
     var page = document.getElementById("journal");
-    if (!page) { return; } // Photos
+    if (!page) { return DABBLE.photoYears(); }
     var list = page.querySelector(".s-journal-days");
     var links = Array.from(list.querySelectorAll("a[href^='#entry-']"));
     var following = DABBLE.followPage(list, links);
@@ -50,15 +50,7 @@
       }).fail(load);
     });
 
-    // The years, where the list isn't: closed by Escape, or a click somewhere else.
-    var years = page.querySelector("details");
-    document.addEventListener("click", function(event) {
-      if (!years.contains(event.target)) { years.open = false; }
-    });
-    years.addEventListener("keydown", function(event) {
-      if (event.key !== "Escape" || !years.open) { return; }
-      years.open = false;
-      years.querySelector("summary").focus();
-    });
+    // The years, where the list isn't.
+    DABBLE.closingMenu(page.querySelector("details"));
   };
 }());

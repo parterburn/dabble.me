@@ -74,11 +74,18 @@ RSpec.describe "The Journal's list", type: :request do
     end
 
     it "has the Journal's pages, and the years with the months of the latest" do
-      [entries_path, group_entries_path("photos"), spotify_path, rewind_path("2026"), entries_calendar_path].each do |path|
+      [entries_path, spotify_path, rewind_path("2026"), entries_calendar_path].each do |path|
         get path
         expect(side_links).to eq(["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2026 2", "March 1", "January 1", "2025 1"]), path
         expect(side).to have_css("a[aria-current='page']", count: 1)
       end
+    end
+
+    it "has the years with photos on Photos" do
+      get group_entries_path("photos")
+      expect(side_links).to eq(["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2025 1"])
+      expect(side.all("a").last["href"]).to eq "/entries/photos/2025#photos-2025"
+      expect(side).to have_css("a[aria-current='page']", text: "Photos", count: 1)
     end
 
     it "opens the year being read, and marks where that is" do

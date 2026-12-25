@@ -1,22 +1,48 @@
-<%# Every photo in the journal, each opening its day. %>
+<%# Every photo in the journal under its year, each opening its day. A year that wasn't sent with its
+    photos has as many empty squares, so nothing moves when they come (photo_years.js), and a tap on
+    them opens this page with that year's. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
 
-<div class="tw mx-auto max-w-5xl">
+<div class="tw mx-auto max-w-5xl" id="photos">
   <h1 class="sr-only">Photos</h1>
-  <% if @entries.empty? %>
+  <% if @photo_years.empty? %>
     <p class="rounded-2xl border border-default bg-surface p-5 text-center text-muted">Photos you add to your entries show up here.</p>
-  <% else %>
-    <% unless @entries.first_page? %>
-      <div class="pb-4"><%= paginate @entries, theme: "tw" %></div>
-    <% end %>
-    <div class="s-photo-grid">
-      <% @entries.each do |entry| %>
-        <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: photo_tooltip(entry, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
-          <%= photo_thumbnail(entry) %>
+  <% end %>
+
+  <% if @photo_years.many? %>
+    <%# Where the list down the side isn't: the years, across from whichever is at the top. %>
+    <div class="sticky top-(--top-bar) z-4 h-0 panes:hidden">
+      <details class="group absolute top-0.5 right-0">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-accent hover:bg-surface-elevated max-md:-mr-3 [&::-webkit-details-marker]:hidden">
+          Years <span class="slab-icon slab-icon--angle-right rotate-90 group-open:-rotate-90" aria-hidden="true"></span>
+        </summary>
+        <nav class="absolute top-full right-0 mt-1 max-h-[60vh] w-56 overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg" aria-label="Years">
+          <%= render "entries/photo_years", link: "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated" %>
+        </nav>
+      </details>
+    </div>
+  <% end %>
+
+  <% @photo_years.each do |year, count| %>
+    <section class="s-photo-year outline-none" id="photos-<%= year %>" tabindex="-1" aria-labelledby="photos-<%= year %>-name">
+      <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-cream-100 px-[15px] py-3 md:mx-0 md:px-0 font-sans text-base font-semibold text-accent" id="photos-<%= year %>-name">
+        <%= year %> <span class="ml-1 text-sm font-normal text-subtle"><%= pluralize(format_number(count), "photo") %></span>
+      </h2>
+      <% if @photos_by_year.key?(year) %>
+        <div class="s-photo-grid">
+          <% @photos_by_year[year].each do |entry| %>
+            <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: photo_tooltip(entry, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
+              <%= photo_thumbnail(entry) %>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= link_to group_entries_path("photos", year, anchor: "photos-#{year}"), class: "s-photo-grid j-photos-to-come" do %>
+          <span class="sr-only">Photos from <%= year %></span>
+          <%= safe_join(Array.new(count, tag.span(class: "s-photo-grid__photo"))) %>
         <% end %>
       <% end %>
-    </div>
-    <div class="pt-4"><%= paginate @entries, theme: "tw" %></div>
+    </section>
   <% end %>
 </div>

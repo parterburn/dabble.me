@@ -68,6 +68,7 @@
 @source "../../views/entries/calendar.html.erb";
 @source "../../views/entries/index.html.erb";
 @source "../../views/entries/new_today.html.erb";
+@source "../../views/entries/_photo_years.html.erb";
 @source "../../views/entries/photos.html.erb";
 @source "../../views/entries/review.html.erb";
 @source "../../views/entries/show.html.erb";

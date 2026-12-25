@@ -5,7 +5,7 @@
   <ul class="space-y-0.5">
     <% journal_links.each do |label, path, current| %>
       <li>
-        <%= link_to path, class: "side-link", "aria-current": ("page" if current && !(label == "Entries" && params[:group])) do %>
+        <%= link_to path, class: "side-link", "aria-current": ("page" if current && !(label == "Entries" && params[:group])), data: { parent: label == "Photos" && @photo_years.present? || nil } do %>
           <%= label %>
           <% if counts[label].to_i.positive? %><span class="font-normal text-subtle tabular-nums"><%= format_number(counts[label]) %></span><% end %>
         <% end %>
@@ -14,8 +14,13 @@
     <li><%= link_to "Random", random_entry_path, class: "side-link" %></li>
   </ul>
 
-  <% if @entries_by_year.present? %>
-    <h2 class="mt-4 mb-1 px-3 font-sans text-[13px] font-semibold text-subtle">Years</h2>
+  <% years = "mt-4 mb-1 px-3 font-sans text-[13px] font-semibold text-subtle" %>
+  <% if @photo_years.present? %>
+    <%# On Photos, the years go to that year's (photo_years.js). %>
+    <h2 class="<%= years %>">Years</h2>
+    <%= render "entries/photo_years", link: "side-link" %>
+  <% elsif @entries_by_year.present? %>
+    <h2 class="<%= years %>">Years</h2>
     <%= render "entries/years", link: "side-link" %>
   <% end %>
 </nav>

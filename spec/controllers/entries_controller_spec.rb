@@ -854,12 +854,33 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).to include('Photos you add to your entries show up here.')
     end
 
-    it 'sends a page past the last photo back to the home page' do
-      sign_in paid_user
-      photo_entry(paid_user, Date.new(2026, 3, 1))
-      get :index, params: { group: 'photos', page: 9 }
+    # The years on the page and how many photos each has, then those sent with their photos.
+    def years_shown
+      page = Nokogiri::HTML(response.body)
+      headings = page.css('.s-photo-year h2').map { |heading| heading.text.squish }
+      sent = page.css('.s-photo-year').select { |year| year.at_css('a.s-photo-grid__photo') }
+      [headings, sent.map { |year| year['id'] }]
+    end
 
-      expect(response).to redirect_to(today_path)
+    it 'puts every photo under its year, with squares for the years that are not sent yet' do
+      sign_in paid_user
+      stub_const('EntriesController::PHOTOS_AT_ONCE', 2)
+      [[2026, 1, 1], [2025, 12, 31], [2025, 1, 1], [2024, 2, 29], [2019, 7, 4], [2019, 7, 3]].each { |day| photo_entry(paid_user, Date.new(*day)) }
+      photo_entry(user, Date.new(2020, 1, 1))
+      headings = ['2026 1 photo', '2025 2 photos', '2024 1 photo', '2019 2 photos']
+
+      get :index, params: { group: 'photos' }
+      expect(years_shown).to eq([headings, %w[photos-2026 photos-2025]])
+      page = Nokogiri::HTML(response.body)
+      expect(page.css('#photos-2025 a').map { |link| link['href'] }).to eq(%w[/entries/2025/12/31 /entries/2025/1/1])
+      expect(page.css('#photos-2019 a').map { |link| link['href'] }).to eq(%w[/entries/photos/2019#photos-2019])
+      expect(page.css('#photos-2019 .s-photo-grid__photo').size).to eq(2)
+
+      get :index, params: { group: 'photos', subgroup: '2024' }
+      expect(years_shown).to eq([headings, %w[photos-2024 photos-2019]])
+
+      get :index, params: { group: 'photos', subgroup: '2020' }
+      expect(years_shown).to eq([headings, %w[photos-2026 photos-2025]])
     end
   end
 
