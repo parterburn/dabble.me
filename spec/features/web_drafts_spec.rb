@@ -26,7 +26,8 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
 
   it "puts back what wasn't saved, and forgets it once it is" do
     start_writing("A fox on the porch.")
-    expect(stored_drafts.sole).not_to include("fox")
+    # The whole phrase: scrambled text holds no spaces, but can spell out a short word by chance.
+    expect(stored_drafts.sole).not_to include("fox on the porch")
 
     visit new_entry_path
     expect(page).to have_content("Restored your unsaved draft.")

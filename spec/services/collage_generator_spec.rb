@@ -41,19 +41,35 @@ RSpec.describe CollageGenerator do
       expect(tile.width).to eq(200)
     end
 
-    it "builds a justified row that fills the inner width without cropping" do
+    it "builds a justified row that fills its width without cropping" do
       gen = described_class.new(urls: [], size: 1200)
-      inner_w = 1200 - (2 * CollageGenerator::SHIM)
       land = Vips::Image.black(400, 200, bands: 3) # 2:1
       port = Vips::Image.black(200, 400, bands: 3) # 1:2
 
-      row = gen.send(:build_justified_row, [land, port], inner_w)
+      row = gen.send(:build_justified_row, [land, port], 1200)
 
-      # Row width fills the canvas inner width (within rounding of the shim/join).
-      expect(row.width).to be_within(2).of(inner_w)
+      # Row width fills the canvas (within rounding of the shim/join).
+      expect(row.width).to be_within(2).of(1200)
       # Both tiles share one height and neither is cropped: the wide one stays
       # wider than the tall one.
       expect(row.height).to be > 0
+    end
+
+    it "runs the photos to the edges, with white only between them" do
+      gen = described_class.new(urls: [], size: 1200)
+      photos = [[1600, 1200], [1500, 1000], [900, 1600], [1200, 1600]].map do |width, height|
+        Vips::Image.black(width, height, bands: 3).linear(1, [40, 80, 40]).cast(:uchar).copy(interpretation: :srgb)
+      end
+
+      grid = gen.send(:build_grid, photos)
+      across, down = grid.width, grid.height
+      expect(across).to be_within(4).of(1200)
+
+      # Two rows of two. Along the top and bottom the only white is between two photos, and down the
+      # sides it's between the rows.
+      edges = [[0, 0, across, 1], [0, down - 1, across, 1], [0, 0, 1, down], [across - 1, 0, 1, down]]
+      white = edges.map { |edge| grid.crop(*edge).to_a.flatten(1).count { |color| color.min > 200 } }
+      expect(white).to all(be_within(1).of(CollageGenerator::SHIM))
     end
 
     it "refuses local filesystem paths unless allow_local_paths is true" do

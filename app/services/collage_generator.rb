@@ -15,7 +15,8 @@ require "uri"
 # and canvas WIDTH stays fixed at @size while HEIGHT floats with the content.
 # For fixed row plans (e.g. eight photos → two rows of four), input order is
 # re-sorted by aspect ratio so each row groups similar orientations. White SHIM
-# separates tiles and an outer margin mattes the whole canvas. A pathologically
+# separates tiles, and nothing goes around them: a white edge would set the photo
+# in from the words beside it, and frame it on a dark screen. A pathologically
 # tall row (e.g. a lone portrait) is capped via MAX_ROW_HEIGHT_RATIO and then
 # centered. Duplicate URLs are collapsed.
 class CollageGenerator
@@ -34,8 +35,8 @@ class CollageGenerator
   MAX_TRUNCATION_RETRIES = 1
   TRUNCATION_RETRY_DELAY = 1 # seconds
 
-  # Gutter (px) between tiles AND around the outer canvas edge. White.
-  SHIM = 16
+  # Gutter (px) between tiles. White.
+  SHIM = 8
   BACKGROUND = [255, 255, 255].freeze
 
   # Hand-tuned row breakdowns that fill the grid completely (no empty cells).
@@ -52,7 +53,7 @@ class CollageGenerator
     9 => [3, 3, 3]
   }.freeze
 
-  # Upper bound on a justified row's height, as a multiple of the canvas inner
+  # Upper bound on a justified row's height, as a multiple of the canvas
   # width. A row of mostly-portrait photos (small aspect-ratio sum) would
   # otherwise solve to an enormous height; we cap it and center the row instead.
   # We only ever cap DOWN — capping a height up would widen tiles past the
@@ -142,41 +143,41 @@ class CollageGenerator
   def build_grid(images)
     plan = row_plan(images)
     images = reorder_images_for_aspect_rows(images, plan)
-    inner_w = @size - (2 * SHIM)
 
     idx = 0
     rows = plan.map do |cols|
       row_imgs = images[idx, cols]
       idx += cols
-      build_justified_row(row_imgs, inner_w)
+      build_justified_row(row_imgs, @size)
     end
 
-    # Stack rows vertically, centering any capped (narrower-than-canvas) row.
-    grid = join_images(rows, :vertical)
+    # Rounding leaves the full rows a pixel or two apart. Trim them to the narrowest for straight edges.
+    full = rows.map(&:width).select { |width| width > @size - SHIM }.min
+    rows.map! { |row| full && row.width > full ? row.crop(0, 0, full, row.height) : row }
 
-    total_h = grid.height + (2 * SHIM)
-    grid.embed(SHIM, SHIM, @size, total_h, extend: :background, background: BACKGROUND)
+    # Stack rows vertically, centering any capped (narrower-than-canvas) row.
+    join_images(rows, :vertical)
   end
 
   # One justified row: every tile keeps its true aspect ratio and the row is
   # scaled to a single shared height so its tiles + inter-tile shims fill
-  # `inner_w` exactly. Solving the row height this way is what removes both the
+  # `width` exactly. Solving the row height this way is what removes both the
   # cropping and the letterbox whitespace of the old per-cell layout.
   #
-  #   total_w = Σ(aspect_i · h) + (cols - 1)·SHIM = inner_w
-  #   ⇒ h = (inner_w - (cols - 1)·SHIM) / Σ(aspect_i)
+  #   total_w = Σ(aspect_i · h) + (cols - 1)·SHIM = width
+  #   ⇒ h = (width - (cols - 1)·SHIM) / Σ(aspect_i)
   #
   # We only cap the height DOWN (MAX_ROW_HEIGHT_RATIO): capping up would push
   # tile widths past the canvas edge and force a crop. A capped row is narrower
-  # than the canvas and gets centered by the outer arrayjoin/embed.
-  def build_justified_row(images, inner_w)
+  # than the canvas and gets centered when the rows are joined.
+  def build_justified_row(images, width)
     cols = images.size
-    avail_w = inner_w - ((cols - 1) * SHIM)
+    avail_w = width - ((cols - 1) * SHIM)
     sum_aspect = images.sum { |img| aspect_ratio(img) }
     sum_aspect = 1.0 if sum_aspect <= 0
 
     row_h = (avail_w / sum_aspect).round
-    row_h = [row_h, (inner_w * MAX_ROW_HEIGHT_RATIO).round].min
+    row_h = [row_h, (width * MAX_ROW_HEIGHT_RATIO).round].min
     row_h = [row_h, 1].max
 
     tiles = images.map { |img| scale_to_height(img, row_h) }
