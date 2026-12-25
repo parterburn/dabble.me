@@ -79,6 +79,10 @@
     });
 
     $('.pickadate').pickadate();
+
+    // The parts of the page, in the list down the side.
+    var parts = document.querySelector(".j-settings-parts");
+    if (parts) { DABBLE.followPage(parts.closest("nav"), Array.from(parts.querySelectorAll("a"))); }
     
     $("#add-passkey").on("click", function(e) {
       e.preventDefault();

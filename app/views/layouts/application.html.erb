@@ -6,8 +6,12 @@
     <div id="wrap">
       <%= render 'shared/navbar' %>
 
-      <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %><%= " s-journal-layout" if journal_list? %>">
-        <%= render "shared/journal_nav" if journal_list? %>
+      <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %><%= " s-side-layout" if journal_list? || settings_page? %>">
+        <% if journal_list? %>
+          <%= render "shared/journal_nav" %>
+        <% elsif settings_page? %>
+          <%= render "shared/settings_nav" %>
+        <% end %>
         <main class="s-page">
           <%= render 'shared/section_nav' %>
           <%= render 'shared/closing_banner' %>

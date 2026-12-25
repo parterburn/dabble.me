@@ -8,7 +8,7 @@
       <% end %>
     </ul>
   </nav>
-<% elsif user_signed_in? && controller_path.in?(NavigationHelper::SETTINGS_CONTROLLERS) %>
+<% elsif settings_page? %>
   <nav class="section-nav" aria-label="Settings">
     <ul class="section-nav__list">
       <% settings_links.each do |label, path, current| %>

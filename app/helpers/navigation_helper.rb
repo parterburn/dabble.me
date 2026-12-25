@@ -24,6 +24,11 @@ module NavigationHelper
     user_signed_in? && nav_place == :journal && action_name.in?(JOURNAL_LIST_ACTIONS)
   end
 
+  # One of the pages under Settings. Admin pages have their own row of tabs (admin/_header).
+  def settings_page?
+    user_signed_in? && controller_path.in?(SETTINGS_CONTROLLERS)
+  end
+
   # [label, path, current?] for each page under Journal.
   def journal_links
     photos = params[:group] == "photos"
@@ -46,6 +51,12 @@ module NavigationHelper
       ["Import", import_path, controller_path == "import"],
       ["Export", export_entries_path, controller_path == "exports"]
     ]
+  end
+
+  # The parts of the Settings page itself (devise/registrations/edit), by id once parameterized.
+  def settings_parts
+    parts = ["Posting address", "Plan", "Email schedule", "Past entries", "Tag dates", "Profile", "Updates"]
+    current_user.is_pro? ? parts : parts - ["Tag dates"]
   end
 
   # [label, path, current?] for each admin page, in the menu and on the pages themselves.

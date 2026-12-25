@@ -79,6 +79,7 @@
 @source "../../views/passkeys/offers/*.html.erb";
 @source "../../views/searches/*.html.erb";
 @source "../../views/shared/_journal_nav.html.erb";
+@source "../../views/shared/_settings_nav.html.erb";
 @source "../../views/welcome/pro_subscribed.html.erb";
 @source "../../views/welcome/_app_store_badge.html.erb";
 
@@ -140,6 +141,11 @@
 @utility border-default {
   border-color: var(--color-cream-400);
 }
+@utility divide-subtle {
+  & > :not(:last-child) {
+    border-color: var(--color-cream-300);
+  }
+}
 @utility placeholder-muted {
   &::placeholder {
     color: var(--color-cream-700);
@@ -177,6 +183,17 @@
 /* No outline or fill, for tools beside a page's main button. */
 @utility button-quiet {
   @apply button min-h-11 bg-transparent px-3 text-accent hover:bg-surface-elevated hover:text-primary;
+}
+/* A page in the list down the side (shared/_journal_nav, shared/_settings_nav) or in a menu of them. */
+@utility side-link {
+  @apply flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary pointer-coarse:min-h-11 hover:bg-surface-elevated hover:text-primary;
+  /* This page's, until another is tapped (page_loading.js). data-parent: one under it is marked. */
+  &:is([aria-current]:not([data-leaving]), [data-opening]) {
+    @apply font-semibold text-accent;
+    &:not([data-parent]) {
+      @apply bg-accent/10;
+    }
+  }
 }
 /* A square-ish secondary button holding just an icon. */
 @utility button-icon {

@@ -14,7 +14,7 @@
     </section>
   <% end %>
 
-  <section class="card p-6 sm:p-8">
+  <section class="card p-6 sm:p-8" id="email-schedule" tabindex="-1">
     <h2 class="font-serif text-2xl text-primary">Email schedule</h2>
     <p class="mt-1 text-sm text-muted">When Dabble Me emails you a prompt to write.</p>
 
@@ -54,7 +54,7 @@
   </section>
 
   <% unless from_email_link %>
-    <section class="card p-6 sm:p-8">
+    <section class="card p-6 sm:p-8" id="past-entries" tabindex="-1">
       <h2 class="font-serif text-2xl text-primary">Past entries</h2>
 
       <%# Which past entries only matters with them on: unticked, the two choices under it are
@@ -114,7 +114,7 @@
     </section>
 
     <% if user.is_pro? %>
-      <section class="card p-6 sm:p-8">
+      <section class="card p-6 sm:p-8" id="tag-dates" tabindex="-1">
         <h2 class="font-serif text-2xl text-primary">Dates for your tags</h2>
         <p class="mt-1 text-sm text-muted">
           Associate dates to your tags to see the relative age in your posts. This works great for seeing how old kids were in your posts, anniversaries, etc.
@@ -131,7 +131,7 @@
       </section>
     <% end %>
 
-    <section class="card p-6 sm:p-8">
+    <section class="card p-6 sm:p-8" id="profile" tabindex="-1">
       <h2 class="font-serif text-2xl text-primary">Profile</h2>
 
       <div class="mt-5 space-y-5">
@@ -160,7 +160,7 @@
     </section>
   <% end %>
 
-  <section class="card p-6 sm:p-8">
+  <section class="card p-6 sm:p-8" id="updates" tabindex="-1">
     <h2 class="font-serif text-2xl text-primary">Updates</h2>
     <p class="mt-1 text-sm text-muted">The occasional letter about what's new in Dabble Me. Separate from your journal emails.</p>
 

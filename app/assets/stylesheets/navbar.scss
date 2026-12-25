@@ -368,6 +368,55 @@
   }
 }
 
+// The same pages down the left (shared/_journal_nav, shared/_settings_nav), on computers with room
+// for it. The page itself scrolls. A column on the left stays put, and scrolls on its own.
+$side: 184px;
+
+.s-side-nav,
+.s-journal-days {
+  @media (max-width: $panes - 0.02px) {
+    display: none;
+  }
+  @media (min-width: $panes) {
+    top: var(--top-bar);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: $panes) {
+  body:has(.s-side-layout) {
+    padding-top: $header-height;
+  }
+
+  .s-side-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: $side;
+  }
+
+  // The footer goes under the page, not the list.
+  body:has(.s-side-layout) .footer {
+    margin-left: $side;
+    .container {
+      width: auto;
+      padding: 0 24px;
+    }
+  }
+
+  .s-side-layout {
+    width: auto;
+    padding: 0 0 0 $side;
+    .section-nav {
+      display: none;
+    }
+    .s-page {
+      padding: 24px;
+    }
+  }
+}
+
 // Touch screens need 44px to tap.
 @media (pointer: coarse) {
   .section-nav__link {
@@ -379,7 +428,8 @@
 // High contrast modes drop the backgrounds that mark the current page.
 @media (forced-colors: active) {
   .site-nav__link[aria-current],
-  .section-nav__link[aria-current] {
+  .section-nav__link[aria-current],
+  .side-link[aria-current]:not([data-parent]) {
     outline: 2px solid;
     outline-offset: -2px;
   }
