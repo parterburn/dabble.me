@@ -10,8 +10,10 @@
   var EDITORS = "#entry-editor, #today-entry"; // PRO's, and a Free account's
   var before = null; // the page Write took the place of
   var opening = false;
+  var shown = location.pathname; // the page that's on the screen
 
-  DABBLE.writesInPlace = function() { return Boolean(before); };
+  // Whether Back goes to the page Write was opened from, also once Write has been loaded again.
+  DABBLE.writesInPlace = function() { return Boolean(before || (history.state && history.state.writing)); };
 
   // Whether a new entry's page takes the cursor as it opens. On other phones Chrome (since 142) lets a
   // page do that when a tap opened it. Where it can't, the first tap brings up the keyboard.
@@ -48,6 +50,8 @@
     document.title = page.title;
     window.action = "Entries_new";
     history.pushState({ writing: true }, "", link.href);
+    before.path = shown;
+    shown = WRITE;
     window.scrollTo(0, 0);
 
     DABBLE.pages.Entries_new();
@@ -58,6 +62,7 @@
   function putBack() {
     var page = before;
     before = null;
+    shown = page.path;
     document.body.replaceChildren(page.nodes);
     document.body.className = page.look;
     document.title = page.title;
@@ -73,7 +78,7 @@
     document.addEventListener("click", function(event) {
       var link = event.target.closest("a[href]");
       if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
-      if (link.origin !== location.origin || link.pathname !== WRITE || location.pathname === WRITE) { return; }
+      if (link.origin !== location.origin || link.pathname !== WRITE || shown === WRITE || link.isContentEditable) { return; }
 
       event.preventDefault();
       if (opening) { return; }
@@ -96,9 +101,11 @@
         });
     });
 
-    window.addEventListener("popstate", function(event) {
-      if (before && location.pathname !== WRITE) { return putBack(); }
-      if (!before && event.state && event.state.writing) { location.reload(); } // Forward again
+    // To the browser, Write and the page under it are one. So where that page isn't here any more
+    // (Write was loaded again), or on Forward to Write, the address has to be loaded.
+    window.addEventListener("popstate", function() {
+      if (location.pathname === shown) { return; }
+      if (before) { putBack(); } else { location.reload(); }
     });
   };
 }());

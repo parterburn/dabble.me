@@ -249,8 +249,9 @@
   // opened again instead: nothing is saved twice, and a discarded draft is gone. Otherwise the save
   // didn't work, so the button does again.
   function returning(finished, ready) {
+    var form = document.getElementById("entry-editor");
     window.addEventListener("pageshow", function(event) {
-      if (!event.persisted || !document.getElementById("entry-editor")) { return; }
+      if (!event.persisted || !form.isConnected) { return; }
       finished() ? location.reload() : ready(true);
     });
   }

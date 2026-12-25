@@ -78,6 +78,21 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
     page.go_forward
     expect(page).to have_css("#entry-editor")
     expect(same_page?).to be false
+
+    # The page underneath went with the one that was loaded again.
+    page.go_back
+    expect(page).to have_css("#journal")
+    expect(page).to have_no_css("#entry-editor")
+  end
+
+  it "goes back to the page it was opened from after it's loaded again" do
+    open_write
+    expect(page).to have_css("#entry-editor")
+    page.refresh
+    expect(page).to have_css("#entry-editor")
+    click_link "Cancel"
+    expect(page).to have_css("#journal")
+    expect(page).to have_no_css("#entry-editor")
   end
 
   it "follows the link when Write doesn't load" do
