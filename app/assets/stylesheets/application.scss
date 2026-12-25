@@ -48,7 +48,7 @@ body {
 // --top-bar: the bar at the top. It scrolls away on phones, all but its edge in
 // the Home Screen web app.
 // --tab-bar: on phones, how far up the tabs along the bottom reach (signed-out
-// pages have none). The page ends above them (.footer), and so does anything
+// pages have none). The page ends above them, and so does anything
 // stuck to the bottom.
 // --over-tabs: what floats just over them (.s-entry-steps).
 body {
@@ -108,6 +108,10 @@ hr {
 }
 
 #main-container {
+  padding-bottom: calc(40px + var(--tab-bar) + var(--over-tabs));
+}
+
+#wrap:has(+ .footer) #main-container {
   padding-bottom:150px; /* this needs to be bigger than footer height*/
 }
 

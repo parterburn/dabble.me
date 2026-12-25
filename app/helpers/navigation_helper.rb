@@ -29,6 +29,11 @@ module NavigationHelper
     user_signed_in? && controller_path.in?(SETTINGS_CONTROLLERS)
   end
 
+  # Whether a page ends with the site's own links (shared/_footer). Signed in, only Settings does.
+  def footer?
+    !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
+  end
+
   # [label, path, current?] for each page under Journal.
   def journal_links
     photos = params[:group] == "photos"
