@@ -311,6 +311,7 @@
       },
       photos: function(files) { photos.add(files); }
     });
+    DABBLE.entryLists(words);
     tags = DABBLE.entryTags(words, form.dataset.tagsUrl);
     var close = function() { tools.show(null); };
     var link = DABBLE.entryLink(words, close);

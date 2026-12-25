@@ -12,9 +12,4 @@
       if (!event.repeat) { form.querySelector("[type=submit]").click(); }
     });
   };
-
-  // The editor's own use for it was adding a line across the page.
-  var keys = $.summernote.options.keyMap;
-  delete keys.mac["CMD+ENTER"];
-  delete keys.pc["CTRL+ENTER"];
 })();

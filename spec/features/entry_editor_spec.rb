@@ -296,6 +296,114 @@ RSpec.describe "The entry editor", :js, type: :feature do
     expect(entry.reload.date.to_date).to eq(today - 2)
   end
 
+  describe "a list, as it's typed" do
+    before { visit new_entry_path(day: today.iso8601) }
+
+    it "starts from a bullet and a space, goes on with Enter and ends on an empty line" do
+      type "- Milk", :enter, "Eggs", :enter, :enter, "Done"
+      expect(html).to eq("<ul><li>Milk</li><li>Eggs</li></ul><p>Done</p>")
+      expect(page).to have_css("button[aria-label='Bulleted list'][aria-pressed='false']")
+
+      type :enter, "* One", :enter, :enter, "• Two"
+      expect(html).to eq("<ul><li>Milk</li><li>Eggs</li></ul><p>Done</p><ul><li>One</li><li>Two</li></ul>")
+
+      type [:control, :enter]
+      expect(page).to have_content("Entry created successfully!")
+      expect(user.entries.sole.body).to include("<ul><li>Milk</li><li>Eggs</li></ul>")
+    end
+
+    it "starts from a 1 and a period, and goes on from the list right above" do
+      type "1. Wake", :enter, "Run", :enter, :enter, "2. No", :enter, "3. Rest"
+      expect(html).to eq("<ol><li>Wake</li><li>Run</li></ol><p>2. No</p><p>3. Rest</p>")
+
+      type :enter, "- Tea", :enter, :enter, "1. Bed"
+      expect(html).to end_with("<ul><li>Tea</li></ul><ol><li>Bed</li></ol>")
+      type :enter, :enter, "2. Sleep"
+      expect(html).to end_with("<ol><li>Bed</li><li>Sleep</li></ol>")
+      type :enter, :enter, "1. Again"
+      expect(html).to end_with("<ol><li>Bed</li><li>Sleep</li></ol><ol><li>Again</li></ol>")
+    end
+
+    it "takes the words that are on the line, and any format turned on for it" do
+      type "Milk", :home, "- "
+      expect(html).to eq("<ul><li>Milk</li></ul>")
+
+      page.execute_script("document.querySelector('.note-editable').innerHTML = '<p>See <a href=\"https://example.com\">this</a></p>'")
+      editor.send_keys([:control, :home], "- ", "Now ")
+      expect(html).to match(%r{\A<ul><li>Now(&nbsp;| )See <a href="https://example.com">this</a></li></ul>\z})
+
+      type [:control, :end], :enter, :enter
+      click_button "Bold"
+      type "1. Loud"
+      expect(html).to match(%r{</ul><ol><li><(b|strong)>Loud</\1></li></ol>\z})
+    end
+
+    it "is only for a marker at the start of a line of plain text" do
+      type "Out at 5 - 6 or 1. so", :enter, "2024. A year", :enter, "-5 out", :enter, "- ", "1. - x"
+      expect(page).to have_css(".note-editable li", count: 1, text: "1. - x")
+      expect(page).to have_css(".note-editable p", count: 3)
+    end
+
+    it "leaves lists and quotes alone, with paragraphs inside them too" do
+      ["<ul><li><p>Milk</p></li></ul>", "<ol><li>Milk</li></ol>", "<blockquote><p>Milk</p></blockquote>"].each do |body|
+        page.execute_script("document.querySelector('.note-editable').innerHTML = arguments[0]", body)
+        editor.send_keys([:control, :home], "- ")
+        expect(html.gsub("&nbsp;", " ")).to eq(body.sub("Milk", "- Milk"))
+      end
+    end
+
+    it "gives back what was typed with one undo, or Backspace right after" do
+      [[:control, "z"], :backspace].each do |key|
+        type "Fox", :enter, "- "
+        expect(html).to eq("<p>Fox</p><ul><li><br></li></ul>")
+        type key, "he said"
+        expect(html).to match(%r{\A<p>Fox</p><p>-(&nbsp;| )he said</p>\z})
+        type [:control, "a"], :backspace
+      end
+
+      type "Milk", :home, "1. ", :backspace
+      expect(editor.text).to eq("1. Milk")
+    end
+
+    it "leaves Backspace alone once there's more on the line" do
+      type "- Milk", :enter, "Eg", :backspace, :backspace, :backspace, "!"
+      expect(html).to eq("<ul><li>Milk!</li></ul>")
+    end
+
+    it "works in an entry with no paragraphs of its own" do
+      page.execute_script("document.querySelector('.note-editable').innerHTML = ''")
+      type "- Milk"
+      expect(html).to eq("<ul><li>Milk</li></ul>")
+    end
+  end
+
+  it "keeps only the basic keyboard shortcuts" do
+    visit new_entry_path(day: today.iso8601)
+    type "Fox", [:control, "a"], [:control, "b"], [:control, "i"], [:control, "u"]
+    expect(html).to match(%r{\A<p><(b|strong)><(i|em)><u>Fox</u></\2></\1></p>\z})
+    type [:control, "u"], [:control, "i"], [:control, "b"]
+    expect(html).to eq("<p>Fox</p>")
+
+    # As they'd come from either kind of computer, whatever the browser itself would do with them.
+    unchanged = page.evaluate_script(<<~JS)
+      (function() {
+        var node = document.querySelector(".note-editable");
+        [76, 69, 82, 74, 83, 55, 56, 219, 221, 220, 48, 49, 50, 51, 52, 53, 54, 13].forEach(function(code) {
+          [true, false].forEach(function(shift) {
+            if (code === 13 && shift) { return; }
+            node.dispatchEvent(new KeyboardEvent("keydown", { keyCode: code, ctrlKey: true, shiftKey: shift, bubbles: true, cancelable: true }));
+          });
+        });
+        return node.innerHTML;
+      })()
+    JS
+    expect(unchanged).to eq("<p>Fox</p>")
+    expect(page.evaluate_script("Object.keys($.summernote.options.keyMap.mac)")).to contain_exactly("ESC", "ENTER", "CMD+Z", "CMD+SHIFT+Z", "TAB", "SHIFT+TAB", "CMD+B", "CMD+I", "CMD+U")
+
+    type [:control, "k"]
+    expect(page).to have_field("Link address", focused: true)
+  end
+
   describe "Cmd+Enter or Ctrl+Enter" do
     it "saves, and adds no line to the entry" do
       visit new_entry_path(day: today.iso8601)
