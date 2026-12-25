@@ -115,7 +115,7 @@
       <% if can_write %>
         <%= render "entries/draft_restored" %>
         <%= f.label :entry, class: "sr-only" %>
-        <%= f.text_area :entry, value: format_body(entry&.formatted_body)&.to_str, rows: 15, class: "summernote", toolparamdescription: (editing ? "Updated journal entry body." : "Journal entry body to save for the selected date.") %>
+        <%= f.text_area :entry, value: format_body(entry&.formatted_body)&.to_str, rows: 15, class: "summernote", toolparamdescription: (editing ? "Updated journal entry body, in plain text." : "Journal entry body to save for the selected date, in plain text.") %>
       <% else %>
         <%= render "shared/pro_card", title: "Edit this entry", body: "PRO lets you change the words and photos in anything you've written." %>
         <div class="s-journal-text mt-6"><%= format_body(entry.formatted_body) %></div>

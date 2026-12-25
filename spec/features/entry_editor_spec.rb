@@ -69,6 +69,11 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(html).to include('href="mailto:fox@example.com"')
 
       click_button "Edit link"
+      fill_in "Link address", with: 'example.com/a "b"%20c'
+      click_button "Update"
+      expect(html).to include('href="https://example.com/a%20%22b%22%20c"')
+
+      click_button "Edit link"
       click_button "Remove"
       expect(html).to include("Dabble Me")
       expect(editor).to have_no_css("a")
@@ -209,11 +214,11 @@ RSpec.describe "The entry editor", :js, type: :feature do
     # Filling in the form's own field (toolparamdescription).
     page.execute_script(<<~JS)
       var field = document.getElementById("entry_entry");
-      field.value = "<article><h2>A title</h2><p onclick='window.ran = true'>Kept <b>bold</b><img src=x onerror='window.ran = true'> <a href='javascript:window.ran = true'>link</a></p><script>window.ran = true</" + "script></article>";
+      field.value = "Kept <b onclick='window.ran = true'>as text</b><img src=x onerror='window.ran = true'>\\n\\nThen tea";
       field.dispatchEvent(new Event("input", { bubbles: true }));
     JS
-    expect(editor).to have_css("p", text: "A title").and have_css("b", text: "bold")
-    expect(html).not_to match(/onclick|onerror|javascript|<img|window/)
+    expect(editor).to have_css("p", text: "Kept <b onclick='window.ran = true'>as text</b><img src=x onerror='window.ran = true'>")
+    expect(editor).to have_css("p", text: "Then tea").and have_no_css("b, img")
     expect(page.evaluate_script("window.ran")).to be_nil
   end
 

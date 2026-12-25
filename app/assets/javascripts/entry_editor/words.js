@@ -7,32 +7,6 @@
 (function() {
   window.DABBLE = window.DABBLE || {};
 
-  // What an AI assistant wrote, with only the formatting an entry can have. It's read away from the
-  // page, so nothing in it loads or runs.
-  var KEPT = "a, b, strong, i, em, u, p, br, ul, ol, li, blockquote, hr, div, span";
-  var NOT_WORDS = "script, style, template, noscript, iframe, object, embed, svg, math, select, textarea, title";
-  function clean(written) {
-    if (!/<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/i.test(written)) { return DABBLE.drafts.toHtml({ text: written }); }
-
-    var body = new DOMParser().parseFromString(written, "text/html").body;
-    body.querySelectorAll(NOT_WORDS).forEach(function(element) { element.remove(); });
-    body.querySelectorAll("*").forEach(function(element) {
-      if (!element.matches(KEPT)) { // its words stay, a heading's or a table row's on a line of their own
-        var words = Array.from(element.childNodes);
-        if (!/^(H[1-6]|TR|PRE)$/.test(element.tagName)) { return element.replaceWith.apply(element, words); }
-
-        var line = document.createElement("p");
-        line.append.apply(line, words);
-        return element.replaceWith(line);
-      }
-      Array.from(element.attributes).forEach(function(attribute) {
-        var address = attribute.name === "href" && /^(https?:|mailto:|tel:)/i.test(attribute.value);
-        if (!address) { element.removeAttribute(attribute.name); }
-      });
-    });
-    return body.innerHTML;
-  }
-
   DABBLE.entryWords = function(textarea, on) {
     var $text = $(textarea);
     var cursor = null; // a Range, which the browser keeps in step with the text
@@ -124,9 +98,10 @@
       on.changed();
       on.moved();
     });
-    // An AI assistant fills in the field the form sends (toolparamdescription).
+    // An AI assistant fills in the field the form sends (toolparamdescription). As with the ones
+    // that write through the connector, it's plain text: any HTML in it is just words.
     textarea.addEventListener("input", function() {
-      if (textarea.value !== words.html()) { words.set(clean(textarea.value)); }
+      if (textarea.value !== words.html()) { words.set(DABBLE.drafts.toHtml({ text: textarea.value })); }
     });
 
     return words;

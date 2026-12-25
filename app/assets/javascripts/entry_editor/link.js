@@ -3,9 +3,13 @@
 (function() {
   window.DABBLE = window.DABBLE || {};
 
+  // Adds https:// where it's left off, and turns a space or a quote into its code (%20), so nothing
+  // typed can end the address early. Codes already in it stay as they are.
   function toAddress(typed) {
-    if (/^(https?:\/\/|mailto:|tel:)/i.test(typed)) { return typed; }
-    return (/^[^\s\/@]+@[^\s\/@]+$/.test(typed) ? "mailto:" : "https://") + typed;
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(typed)) {
+      typed = (/^[^\s\/@]+@[^\s\/@]+$/.test(typed) ? "mailto:" : "https://") + typed;
+    }
+    return encodeURI(typed).replace(/%25/g, "%");
   }
 
   DABBLE.entryLink = function(words, close) {
