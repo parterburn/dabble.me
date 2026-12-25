@@ -914,6 +914,25 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.at_css("#entry-#{only.id} iframe")).to be_present
     end
 
+    it "keeps an album's address, which has no player" do
+      sign_in paid_user
+      song = song_entry("<p>https://open.spotify.com/track/abc123?si=1<br></p><p>From https://open.spotify.com/album/abc123</p>")
+
+      get :spotify
+
+      words = Nokogiri::HTML(response.body).at_css("#entry-#{song.id} .s-journal-text")
+      expect(words.css('p').map { |line| line.text.strip }).to eq(['From https://open.spotify.com/album/abc123'])
+    end
+
+    it 'goes back to the first page from one past the last' do
+      sign_in paid_user
+      song_entry('<p>Short and sweet.</p>')
+
+      get :spotify, params: { page: 2 }
+
+      expect(response).to redirect_to(spotify_path)
+    end
+
     it 'says how to add one when there are none' do
       sign_in paid_user
 

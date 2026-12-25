@@ -68,19 +68,26 @@ module EntriesHelper
     entry.plain_text.presence && h(entry.plain_text)
   end
 
-  # The Songs page has a song's player under the words, so the address pasted for it adds nothing.
-  def without_song_links(html)
-    return html if html.blank? || !html.include?("open.spotify.com")
+  # The Songs page has a player for each of an entry's songs under the words, so the address pasted
+  # for one adds nothing there. (An album's has no player, so it stays.)
+  def without_song_links(html, song_address)
+    return html if html.blank? || !html.match?(song_address)
 
     fragment = Entry.html_fragment(html)
-    fragment.css("a[href*='open.spotify.com']").each do |link|
-      next unless link.text.strip.start_with?("http")
+    fragment.css("a").each do |link|
+      next unless link.text.strip.match?(/\A#{song_address}\z/)
 
       line = link.parent
       link.remove
-      line.remove if line.element? && line.element_children.empty? && line.text.blank?
+      line.remove if line.element? && line.text.blank? && line.element_children.all? { |child| child.name == "br" }
     end
     fragment.to_html.html_safe
+  end
+
+  # Matches the address of any of an entry's songs in its words.
+  def song_address(entry)
+    ids = entry.songs.map { |song| Regexp.escape(song["spotify_id"].to_s) }
+    %r{(?:https?://)?open\.spotify\.com/track/(?:#{ids.join('|')})\b(?:\?[^\s<]*)?}
   end
 
   # Marks what a search looked for (Search#pattern) in an entry's HTML. Only its text: a match
