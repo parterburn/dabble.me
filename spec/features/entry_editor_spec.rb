@@ -224,7 +224,8 @@ RSpec.describe "The entry editor", :js, type: :feature do
 
   describe "Save" do
     it "can't happen twice by going back" do
-      visit new_entry_path
+      # A day by name: before 10 AM, Write picks yesterday, and today once that's written.
+      visit new_entry_path(day: 3.days.ago.to_date.iso8601)
       type "Pancakes"
       click_button "Save"
       expect(page).to have_content("Entry created successfully!")
