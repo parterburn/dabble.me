@@ -278,31 +278,6 @@ mark {
   border-bottom-right-radius: 0px;
 }
 
-.s-year-in-review {
-  .col-md-12 {
-    margin-bottom: 20px;
-  }
-  .s-twitter-comparison {
-    font-size: 40px;
-    color: #55acee;
-  }
-  .s-book-cover {
-    height: 500px;
-    position: absolute;
-    top: 0px;
-    display: inline-block;
-    z-index: 1;
-    background-color: rgba(252, 251, 249, 0.7);
-  }
-  .s-review-details, .s-review-details p {
-    font-size: 18px;
-    color: #333333;
-  }
-  .s-review-details span.middot {
-    color: $light-gray;
-  }
-}
-
 .s-scrollable {
   overflow-x:auto;
   // font-family: Georgia,Cambria,"Times New Roman",Times,serif !important;

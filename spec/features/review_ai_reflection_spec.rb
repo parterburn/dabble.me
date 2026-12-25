@@ -13,7 +13,7 @@ RSpec.describe "Year in review AI Reflection", type: :feature do
   it "links straight to the Claude and ChatGPT plugins, with other apps going to the connector guide" do
     visit rewind_path(2026)
 
-    expect(page).to have_css("h2", text: "AI Reflection")
+    expect(page).to have_css("h2", text: "Ask ChatGPT or Claude")
     expect(page).to have_link("Add to Claude", href: ApplicationHelper.claude_plugin_directory_url)
     expect(page).to have_link("Add to ChatGPT", href: ApplicationHelper.chatgpt_plugin_directory_url)
     expect(page).to have_link("Other AI apps", href: mcp_server_docs_path)

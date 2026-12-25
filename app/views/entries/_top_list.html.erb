@@ -1,0 +1,23 @@
+<%# The words or hashtags used most in a year (Stats): five, then the rest behind a link. rows:
+    [word, count] for each. more: what they are. %>
+<% list = lambda do |some| %>
+  <ol class="divide-y divide-subtle">
+    <% some.each do |word, count| %>
+      <li class="flex items-center justify-between gap-3">
+        <% if word.start_with?("#") %>
+          <%= link_to word, search_path(search: { term: word }), class: "flex min-h-11 min-w-0 flex-1 items-center text-accent wrap-anywhere hover:underline" %>
+        <% else %>
+          <span class="flex min-h-11 min-w-0 items-center wrap-anywhere"><%= word %></span>
+        <% end %>
+        <span class="text-subtle tabular-nums"><%= number_with_delimiter(count) %></span>
+      </li>
+    <% end %>
+  </ol>
+<% end %>
+<% list.call(rows.first(5)) %>
+<% if (rest = rows.drop(5)).any? %>
+  <details class="group open:border-t open:border-subtle">
+    <summary class="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-accent hover:underline group-open:hidden">Show <%= pluralize(rest.size, "more #{more.singularize}") %></summary>
+    <% list.call(rest) %>
+  </details>
+<% end %>

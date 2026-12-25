@@ -332,12 +332,12 @@ class EntriesController < ApplicationController
     @total_count = @entries.count
     @years_with_entries = current_user.entries.pluck(:date).compact.map(&:year).uniq.sort
     set_sidebar_stats
-    entry_days = @entries.pluck(:date).compact.map(&:to_date).uniq.sort
+    @entry_dates = @entries.pluck(:date).compact.map(&:to_date)
+    entry_days = @entry_dates.uniq.sort
+    @days_written = entry_days.size
     @longest_streak = entry_days.slice_when { |day, next_day| next_day != day + 1 }.map(&:size).max.to_i
     if @total_count.positive?
-      @body_text = @entries.map { |e| ActionView::Base.full_sanitizer.sanitize(e.body) }.join(" ")
-      tokeniser = WordsCounted::Tokeniser.new(@body_text)
-      @words_counter = tokeniser.tokenise(exclude: Entry::WORDS_NOT_TO_COUNT)
+      count_words unless current_user.is_free?
       if @total_count > 20
         all_user_entry_count = Entry.where(date: year_range).group(:user_id).reorder("count_all").count.values
         @pctile = (((all_user_entry_count.find_index(@total_count) + 1).to_f / all_user_entry_count.count) * 100).round
@@ -585,6 +585,20 @@ class EntriesController < ApplicationController
 
   def set_hashtags
     @hashtags = current_user.original_hashtags.to_a.index_by { |h| h.tag&.downcase }
+  end
+
+  # What Stats says about a year's words (review).
+  def count_words
+    text = @entries.map { |entry| ActionView::Base.full_sanitizer.sanitize(entry.body) }.join(" ")
+    words = WordsCounted::Tokeniser.new(text).tokenise(exclude: Entry::WORDS_NOT_TO_COUNT)
+    @word_count = words.size
+    @top_words = most_used(words - Entry::COMMON_WORDS)
+    @top_hashtags = most_used(current_user.used_hashtags(@entries, false).map { |tag| "##{tag}" })
+  end
+
+  # The 25 there are most of, with how many.
+  def most_used(words)
+    words.tally.sort_by { |word, count| [-count, word] }.first(25)
   end
 
   def set_sidebar_stats

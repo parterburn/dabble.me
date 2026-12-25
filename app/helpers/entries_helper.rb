@@ -128,4 +128,11 @@ module EntriesHelper
 
     dates
   end
+
+  # A number in large type, with what it counts under it, for a <dl> (Stats).
+  def stat(number, label)
+    tag.div(class: "flex min-w-20 flex-1 flex-col-reverse justify-end") do
+      tag.dt(label, class: "text-sm font-normal text-subtle") + tag.dd(number, class: "font-serif text-[32px]/tight")
+    end
+  end
 end
