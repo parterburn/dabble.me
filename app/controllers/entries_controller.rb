@@ -387,14 +387,23 @@ class EntriesController < ApplicationController
   # Where the arrow on an entry's page goes, as [name, path]: the list it was opened from, or else
   # its month in the Journal.
   def back_from_entry
-    referrer = URI(url_from(request.referer).to_s)
-    list = Rails.application.routes.recognize_path(referrer.path) if referrer.path.present?
+    from = opened_from
+    list = Rails.application.routes.recognize_path(from.path) if from
     name = LISTS["#{list[:controller]}##{list[:action]}"] if list
-    name ? [name, referrer.request_uri] : ["Journal", group_entries_path(@entry.date.year, @entry.date.strftime("%m"))]
-  rescue URI::InvalidURIError, ActionController::RoutingError
+    name ? [name, from.request_uri] : ["Journal", group_entries_path(@entry.date.year, @entry.date.strftime("%m"))]
+  rescue ActionController::RoutingError
     ["Journal", group_entries_path(@entry.date.year, @entry.date.strftime("%m"))]
   end
   helper_method :back_from_entry
+
+  # The address of the page before this one, if it could be a list. (Looking up an address under
+  # /admin would ask for an admin.)
+  def opened_from
+    referrer = URI(url_from(request.referer).to_s)
+    referrer if referrer.is_a?(URI::HTTP) && referrer.path.match?(%r{\A/(?:entries|today|search|rewind)(?:/|\z)})
+  rescue URI::InvalidURIError
+    nil
+  end
 
   # On This Day under an entry: the same day in the journal's other years. A Free account sees
   # how many there are.

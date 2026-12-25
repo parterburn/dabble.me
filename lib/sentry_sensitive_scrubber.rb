@@ -44,7 +44,13 @@ module SentrySensitiveScrubber
     first_name
     last_name
     tracks
+    term
+    q
+    return_to
   ].freeze
+
+  # The same search words in an address (a request's, its Referer, or a redirect's).
+  SEARCH_IN_URL = /([?&](?:search(?:\[|%5B)term(?:\]|%5D)|q|return_to)=)[^&#\s"']+/i
 
   module_function
 
@@ -149,6 +155,7 @@ module SentrySensitiveScrubber
     out = str.dup
     out.gsub!(/Bearer\s+\S+/i, "Bearer #{FILTERED}")
     out.gsub!(/([?&]access_token=)[^&\s"']+/i, "\\1#{FILTERED}")
+    out.gsub!(SEARCH_IN_URL, "\\1#{FILTERED}")
     out.gsub!(%r{(https?://)[^/@\s]+@}i, "\\1#{FILTERED}@")
     out
   end

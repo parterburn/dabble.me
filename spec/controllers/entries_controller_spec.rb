@@ -1,6 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe EntriesController, type: :controller do
+  include ActiveSupport::Testing::TimeHelpers
   include_context 'has all objects'
 
   # Initiate objects
@@ -170,6 +171,16 @@ RSpec.describe EntriesController, type: :controller do
         .to eq(['1 year later · December 2026', '1 year earlier · December 2024', '3 years earlier · December 2022'])
     end
 
+    it 'comes back to the same entry after deleting one from another year, on a random entry too' do
+      sign_in paid_user
+      christmases(paid_user)
+      allow_any_instance_of(User).to receive(:random_entry).and_return(paid_user.entries.find_by(date: Date.new(2025, 12, 25)))
+      get :random
+      delete_link = Nokogiri::HTML(response.body).at_css('section[aria-labelledby=other-years] a[data-method=delete]')
+
+      expect(delete_link['href']).to end_with("?return_to=#{CGI.escape('/entries/2025/12/25')}")
+    end
+
     it 'tells a free account how many entries the day has in other years, without showing them' do
       sign_in user
       page = christmases(user)
@@ -195,7 +206,8 @@ RSpec.describe EntriesController, type: :controller do
       expect(back.call('http://test.host/entries?page=3')).to eq(['Back to Journal', "/entries?page=3#entry-#{entry.id}"])
 
       month = ['Back to Journal', "/entries/2026/07#entry-#{entry.id}"]
-      [nil, 'http://test.host/entries/2026/7/16', 'http://test.host/no/such/page', 'https://elsewhere.example/today', 'http://test.host/%zz'].each do |referrer|
+      [nil, 'http://test.host/entries/2026/7/16', 'http://test.host/no/such/page', 'http://test.host/entries/%zz', 'http://test.host/admin/users',
+       'http://test.host//today', '/today', 'https://elsewhere.example/today', 'http://['].each do |referrer|
         expect(back.call(referrer)).to eq(month)
       end
     end
@@ -238,8 +250,6 @@ RSpec.describe EntriesController, type: :controller do
     end
 
     context 'in the morning (up to 10 AM in the journal\'s time zone)' do
-      include ActiveSupport::Testing::TimeHelpers
-
       let(:zone) { Time.find_zone(paid_user.send_timezone) }
       let(:date_field) { Nokogiri::HTML(response.body).at_css('input[name="entry[date]"]')['value'] }
 
@@ -729,6 +739,26 @@ RSpec.describe EntriesController, type: :controller do
       expect(note.text.squish).to include("2 entries from #{today.strftime('%B %-d')}", 'PRO brings them back to you here each year.')
       expect(note.at_css('a')['href']).to eq(subscribe_path)
       expect(response.body).not_to include('One year back', 'Five years back')
+    end
+
+    it 'links to the stats of a year with entries, early in a new one too' do
+      sign_in pro
+      write(pro, 'New Year’s Eve', Date.new(2026, 12, 31))
+      travel_to Time.zone.local(2027, 1, 2, 18) do
+        get :today
+        page = Capybara.string(response.body)
+        expect(page).to have_css(".site-header__days[href='#{rewind_path(2026)}']")
+        expect(page).to have_css('#year-so-far', text: '0 entries so far')
+        expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your 2026 Rewind')
+        expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
+      end
+    end
+
+    it "says when a past entry's photo couldn't be saved" do
+      sign_in pro
+      write(pro, 'One year back', today.prev_year(1)).update_columns(image_error: 'It was too large.')
+      get :today
+      expect(response.body).to have_css('article [role=alert]', text: 'It was too large.')
     end
 
     it 'shows every entry written on this day in earlier years, however far back' do

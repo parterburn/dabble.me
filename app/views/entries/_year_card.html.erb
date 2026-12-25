@@ -9,7 +9,7 @@
   <h2 class="font-reading text-xl font-semibold" id="year-so-far-title">Your <%= year %></h2>
   <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
   <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
-  <% unless rewind_year == year %>
+  <% if count.positive? && rewind_year != year %>
     <%= link_to rewind_path(year), class: stats_link do %>
       See your <%= year %> stats <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
     <% end %>

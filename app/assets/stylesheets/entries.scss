@@ -367,7 +367,8 @@ a.s-delete {
 
 // What a search looked for, in the entries it found.
 mark {
-  padding: 1px 3px;
+  // No room taken at the sides: a match can be part of a word.
+  padding: 1px 0;
   border-radius: 3px;
   color: inherit;
   background: #EFE4B4;

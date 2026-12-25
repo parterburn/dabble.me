@@ -43,7 +43,7 @@
     </nav>
   </div>
 
-  <article class="-mx-[15px] border-b border-default bg-surface px-[15px] pt-2 pb-5 md:mx-0 md:rounded-xl md:border md:p-8 j-swipe-entry" id="entry-<%= @entry.id %>">
+  <article class="-mx-[15px] border-b border-default bg-surface px-[15px] pt-3 pb-5 md:mx-0 md:rounded-xl md:border md:p-8 j-swipe-entry" id="entry-<%= @entry.id %>">
     <header class="mb-3 flex items-center gap-2 md:mb-4 j-swipe-date">
       <%= link_to back_to_row, class: "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-accent hover:bg-surface-elevated md:hidden", "aria-label": "Back to #{back_name}" do %>
         <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span>
@@ -67,7 +67,8 @@
       <% if @other_years.present? %>
         <div class="-mx-[15px] md:mx-0">
           <% @other_years.each do |entry| %>
-            <%= render "entries/journal_row", entry: entry, line: other_year_line(entry, @entry.date.year), on_paper: true %>
+            <%= render "entries/journal_row", entry: entry, line: other_year_line(entry, @entry.date.year), on_paper: true,
+                  return_to: day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day) %>
           <% end %>
         </div>
       <% else %>
