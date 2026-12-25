@@ -33,6 +33,7 @@
 }
 
 .site-header__wordmark {
+  position: relative;
   flex: none;
   color: $ink;
   font-family: $font-display;
@@ -40,8 +41,40 @@
   line-height: 44px;
   &:hover,
   &:focus {
-    color: $olive;
+    color: $ink;
     text-decoration: none;
+  }
+}
+
+.site-header__dot,
+.site-header__cursor {
+  color: $olive;
+}
+
+// The signed-out logo's blinking cursor (marketing.tailwind.css), here only while a mouse is over the
+// logo. It sits outside the link's box, so nothing beside it moves.
+.site-header__cursor {
+  position: absolute;
+  left: 100%;
+  margin-left: 6px;
+  visibility: hidden;
+
+  @media (hover: hover) {
+    .site-header__wordmark:hover & {
+      visibility: visible;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header__wordmark:hover & {
+      animation: wordmark-cursor 1.3s step-end infinite;
+    }
+  }
+}
+
+@keyframes wordmark-cursor {
+  50% {
+    opacity: 0;
   }
 }
 
