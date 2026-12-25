@@ -64,8 +64,6 @@ RSpec.describe "Today's entry", type: :request do
   end
 
   context "with a Free account" do
-    let(:question) { Inspiration.create!(category: "Question", body: "What surprised you today?") }
-
     before do
       user.update!(plan: "Free")
       sign_in user
@@ -117,20 +115,13 @@ RSpec.describe "Today's entry", type: :request do
       expect(user.existing_entry(today).body).to include("A tab left open all week")
     end
 
-    it "saves the prompt that was showing, and only a real one" do
+    it "offers the prompts there are, without their markup" do
       get new_entry_path
       expect(response.body).not_to include("today-entry-bulb") # no prompts yet
 
-      question
+      Inspiration.create!(category: "Question", body: "What <i>surprised</i> you today?")
       get new_entry_path
-      expect(page.at_css("[data-prompt='#{question.id}']").text).to eq "What surprised you today?"
-
-      post today_entry_path, params: { body: "A fox", date: today.iso8601, inspiration_id: question.id }
-      expect(user.entries.sole.inspiration).to eq question
-
-      user.entries.destroy_all
-      post today_entry_path, params: { body: "A fox", date: today.iso8601, inspiration_id: "0" }
-      expect(Entry.where(user: user).sole.inspiration).to be_nil
+      expect(page.at_css("#today-entry-prompts .j-question").text).to eq "What surprised you today?"
     end
 
     it "offers their templates as plain text" do

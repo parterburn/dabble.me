@@ -74,23 +74,18 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
     expect(stored_drafts).to be_empty
   end
 
-  it "puts back the prompt, and keeps yesterday's draft on yesterday" do
-    Inspiration.create!(category: "Question", body: "What surprised you today?")
+  it "keeps yesterday's draft on yesterday" do
     visit new_entry_path
-    click_button "Writing prompt"
     page.execute_script("document.getElementById('today-entry-date').value = arguments[0]", (today - 1).iso8601)
     body.set("The neighbor's cat.")
     expect(page).to have_content("Draft saved")
 
     visit new_entry_path
     expect(page).to have_css("h1", text: (today - 1).strftime("%A, %B %-d"))
-    expect(page).to have_content("What surprised you today?")
     click_button "Save"
 
     expect(page).to have_content("The neighbor's cat.")
-    entry = user.entries.sole
-    expect(entry.date.to_date).to eq(today - 1)
-    expect(entry.inspiration.body).to eq "What surprised you today?"
+    expect(user.entries.sole.date.to_date).to eq(today - 1)
   end
 
   context "with PRO" do
@@ -146,10 +141,8 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
     end
 
     it "carries a draft across a change of plan, either way" do
-      Inspiration.create!(category: "Question", body: "What surprised you today?")
       user.update!(plan: "Free")
       visit new_entry_path
-      click_button "Writing prompt"
       body.set("One <b>line</b>\nand another\n\nNew paragraph")
       expect(page).to have_content("Draft saved")
 
@@ -158,15 +151,12 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       expect(page).to have_content("Restored your unsaved draft.")
       expect(editor_html).to eq "<p>One &lt;b&gt;line&lt;/b&gt;<br>and another</p><p>New paragraph</p>"
       expect(page).to have_field("entry[date]", with: today.strftime("%B %-d, %Y"))
-      expect(page).to have_content("What surprised you today?")
-      expect(find("input[name='entry[inspiration_id]']", visible: :hidden).value).to eq Inspiration.last.id.to_s
       expect(page).to have_content("Draft saved")
 
       user.update!(plan: "Free")
       visit new_entry_path
       expect(page).to have_content("Restored your unsaved draft.")
       expect(body.value).to eq "One <b>line</b>\nand another\n\nNew paragraph"
-      expect(page).to have_content("What surprised you today?")
     end
 
     it "keeps an edit, and what the entry has gained since" do

@@ -44,15 +44,13 @@ module Mcp
     # The entry is marked uploading_image before the job is queued so clients can show
     # a "processing" placeholder right away.
     #
-    # inspiration_id: the writing prompt the text answers. A day that has one keeps it.
-    #
     # Optional image (only one):
     # - image_url: https URL to an image on an AI app's file host (Mcp::ImageUrlHosts), fetched server-side.
     # - uploaded_image_key: key returned by get_image_upload_url after the client uploads directly.
     # - image_base64: raw base64 or a data URL (data:image/png;base64,...). Callers should
     #   resize to fit within 800x800 before encoding; the server enforces that limit too.
     #   With raw base64, pass image_mime_type (e.g. image/png) or it defaults to image/jpeg.
-    def create(date_string:, body_text:, body_html: nil, merge_with_existing: true, image_url: nil, image_base64: nil, image_mime_type: nil, uploaded_image_key: nil, uploaded_image_keys: nil, inspiration_id: nil)
+    def create(date_string:, body_text:, body_html: nil, merge_with_existing: true, image_url: nil, image_base64: nil, image_mime_type: nil, uploaded_image_key: nil, uploaded_image_keys: nil)
       date = parse_date(date_string)
       return date if date.is_a?(Hash)
 
@@ -109,7 +107,6 @@ module Mcp
 
         if merge_with_existing
           existing.body = plain.present? ? "#{existing.body}<hr>#{html_body}" : existing.body
-          existing.inspiration_id ||= inspiration_id
           assign_entry_image!(existing, image_upload)
           return persist(existing, merged: true, uploaded_image_key: uploaded_key, photo_keys: photo_keys)
         end
@@ -122,7 +119,7 @@ module Mcp
         }
       end
 
-      entry = @user.entries.build(date: calendar_day_start(date), body: html_body, inspiration_id: inspiration_id)
+      entry = @user.entries.build(date: calendar_day_start(date), body: html_body)
       assign_entry_image!(entry, image_upload)
       persist(entry, merged: false, uploaded_image_key: uploaded_key, photo_keys: photo_keys)
     end

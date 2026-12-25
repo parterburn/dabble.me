@@ -234,8 +234,7 @@ RSpec.describe EntriesController, type: :controller do
       { entry: {
         entry: 'Testing body',
         date: Time.now,
-        image_url: 'https://dabble.me/favicon-32x32.png',
-        inspiration_id: inspiration.id } }
+        image_url: 'https://dabble.me/favicon-32x32.png' } }
     end
 
     it 'should redirect to sign in if not logged in' do
@@ -290,8 +289,7 @@ RSpec.describe EntriesController, type: :controller do
       merge_params = {
         entry: {
           entry: 'Afternoon addition',
-          date: Time.utc(2026, 8, 1, 9, 0, 0),
-          inspiration_id: inspiration.id
+          date: Time.utc(2026, 8, 1, 9, 0, 0)
         }
       }
 

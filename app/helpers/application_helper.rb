@@ -353,7 +353,7 @@ module ApplicationHelper
           },
           {
             q: "What are \"Inspirations\"?",
-            a: "Little quotes or questions in your prompt emails, there to spark an idea when you're not sure what to write. Ignore them anytime. An entry written in reply to one gets a lightbulb icon you can hover over to see what inspired it."
+            a: "Little quotes or questions in your prompt emails, there to spark an idea when you're not sure what to write. Ignore them anytime. When you write on the website, tap one to add it to your entry and answer it there."
           }
         ]
       },

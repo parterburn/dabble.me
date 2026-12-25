@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# The writing prompt on PRO's Write page (entries/new): a tap puts it in the entry.
+RSpec.describe "The writing prompt with PRO", :js, type: :feature do
+  let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
+  let(:editor) { find(".note-editable") }
+  let(:question) { "What's surprised you & yours?" }
+
+  def editor_html
+    page.evaluate_script("document.querySelector('.note-editable').innerHTML")
+  end
+
+  before do
+    Inspiration.create!(category: "Question", body: question)
+    sign_in user
+    visit new_entry_path
+  end
+
+  it "goes in in bold, with the cursor under it, and isn't saved apart from the words" do
+    click_button question
+    expect(page).to have_no_css("#entry-prompt")
+    page.active_element.send_keys("The fox.")
+    expect(editor_html).to eq "<p><b>What's surprised you &amp; yours?</b></p><p>The fox.</p>"
+
+    click_button "Create Entry"
+    expect(page).to have_content("Entry created successfully!")
+    entry = user.entries.sole
+    expect(entry.body).to include(ERB::Util.html_escape_once("surprised you & yours?"), "The fox.")
+    expect(entry.inspiration_id).to be_nil
+  end
+
+  it "goes under the line the writer is on" do
+    editor.send_keys("One", :enter, "Two", :up)
+    click_button question
+    page.active_element.send_keys("Answer")
+    expect(editor_html).to eq "<p>One</p><p><b>What's surprised you &amp; yours?</b></p><p>Answer</p><p>Two</p>"
+  end
+
+  it "is kept in the draft, and offered again after starting over" do
+    click_button question
+    expect(page).to have_content("Draft saved")
+
+    visit new_entry_path
+    expect(page).to have_content("Restored your unsaved draft.")
+    expect(editor).to have_content(question)
+    click_button question
+    accept_confirm { click_button "Start over" }
+    expect(page).to have_button(question)
+    expect(editor).to have_no_content(question)
+  end
+end

@@ -6,19 +6,13 @@
     <div>
       <%= form_for :entry, url: entries_path, html: { toolname: "write_journal_entry", tooldescription: "Draft a new private journal entry on the signed-in user's Dabble Me write page. Fill the date and body, then leave the form for the user to review and submit.", data: draft_data.merge(day_chosen: params[:day].present?) } do |f| %>
         <div class="s-entry-date s-new-entry">
-          <div class="center s-inspiration">
-            <% if @entry&.inspiration.present? %>
-              <%= @entry&.inspiration.body.html_safe %>
-              <% if @entry&.inspiration.category != "Tip" %>
-                <%= f.hidden_field :inspiration_id, :value => @entry&.inspiration.id %>
-              <% end %>
-            <% elsif (random_inspiration = Inspiration.random).present? %>
-              <%= random_inspiration.body.html_safe %>
-              <% if random_inspiration.category != "Tip" %>
-                <%= f.hidden_field :inspiration_id, :value => random_inspiration.id %>
-              <% end %>
-            <% end %>
-          </div>
+          <% if (prompt = Inspiration.for_writing(1).first) %>
+            <button type="button" class="s-inspiration" id="entry-prompt">
+              <span class="sr-only">Add to your entry:</span>
+              <span class="j-question"><%= strip_tags(prompt.body) %></span>
+              <span class="slab-icon slab-icon--plus" aria-hidden="true"></span>
+            </button>
+          <% end %>
           <h3 style="color: #333333;">
             <span>NEW ENTRY</span>
           </h3>

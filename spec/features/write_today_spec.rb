@@ -16,28 +16,41 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     visit new_entry_path
   end
 
-  it "shows another prompt each time the light bulb is opened, and saves the one that's showing" do
+  let(:body) { find_by_id("today-entry-body") }
+
+  def prompt
+    find_button(text: "you", exact: false).find(".j-question").text
+  end
+
+  it "shows another prompt each time the light bulb is opened, and adds one with a tap" do
     click_button "Writing prompt"
-    first = find("[data-prompt]").text
+    first = prompt
     2.times { click_button "Writing prompt" }
-    second = find("[data-prompt]").text
+    second = prompt
     expect(second).not_to eq first
 
-    find_by_id("today-entry-body").set("A fox on the porch.")
+    click_button second
+    expect(page).to have_no_css(".j-question")
+    expect(page).to have_no_select("Start from a template")
+    page.active_element.send_keys("A fox on the porch.")
     click_button "Save"
 
     expect(page).to have_content("A fox on the porch.")
-    expect(user.entries.reorder(:id).last.inspiration.body).to eq second
+    entry = user.entries.reorder(:id).last
+    expect(entry.body).to eq "<p>#{second}\n<br />A fox on the porch.</p>"
+    expect(entry.inspiration_id).to be_nil
   end
 
-  it "saves no prompt when the light bulb is closed again" do
-    2.times { click_button "Writing prompt" }
-    expect(page).to have_no_css("[data-prompt]")
-    find_by_id("today-entry-body").set("Quiet day.")
-    click_button "Save"
+  it "adds a prompt under the line the writer is on" do
+    body.set("One\nTwo")
+    page.execute_script("document.getElementById('today-entry-body').setSelectionRange(1, 1)")
+    click_button "Writing prompt"
+    question = prompt
+    click_button question
+    expect(body.value).to eq "One\n\n#{question}\n\nTwo"
 
-    expect(page).to have_content("Quiet day.")
-    expect(user.entries.reorder(:id).last.inspiration).to be_nil
+    page.active_element.send_keys("Answer")
+    expect(body.value).to eq "One\n\n#{question}\nAnswer\nTwo"
   end
 
   it "offers templates only while nothing is written" do

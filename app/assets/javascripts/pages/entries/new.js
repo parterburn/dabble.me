@@ -1,24 +1,39 @@
 (function(){
+  // The writing prompt over a new entry: a tap puts it in the entry in bold, on a line of its own
+  // where the writer is, with the cursor under it for the answer, as in the iPhone app.
+  function insertPrompt($text, question) {
+    if ($text.summernote("codeview.isActivated")) { $text.summernote("codeview.deactivate"); }
+
+    var editable = $text.data("summernote").layoutInfo.editable[0];
+    var line = $text.summernote("getLastRange").sc;
+    if (line === editable || !editable.contains(line)) { line = editable.lastChild; }
+    while (line && line.parentNode !== editable) { line = line.parentNode; }
+
+    var asked = $("<p>").append($("<b>").text(question))[0];
+    var answer = $("<p><br></p>")[0];
+    $text.summernote("beforeCommand");
+    if (line) { line.after(asked, answer); } else { editable.append(asked, answer); }
+    if ($(line).is("p, div") && !line.textContent.trim() && !line.querySelector("img")) { line.remove(); }
+    $text.summernote("setLastRange", $.summernote.range.create(answer, 0).select());
+    $text.summernote("afterCommand");
+  }
+
   // What a draft keeps from the formatted editor, on the new and edit pages (drafts.js).
   function keepDraft(form) {
     var isNew = form.dataset.draft === "new";
     var $text = $("#entry_entry");
     var $date = $(form).find(".pickadate");
     var picker = $date.pickadate("picker");
-    var inspiration = form.querySelector(".s-inspiration"); // a new entry's prompt, over the form
+    var question = document.getElementById("entry-prompt"); // on a new entry
     var photos = form.querySelector("input[type=file]");
 
     var day = function() { return picker.get("select", "yyyy-mm-dd"); };
-    var prompt = function() {
-      var id = inspiration && inspiration.querySelector("input");
-      return id ? { id: id.value, text: inspiration.textContent.trim() } : null;
-    };
     var show = function(html, date) {
       $text.summernote("code", html);
       if (date && date !== day()) { picker.set("select", date, { format: "yyyy-mm-dd" }); }
     };
     var outdated = function(draft) { return draft.version !== form.dataset.draftVersion; };
-    var opened = { text: $text.summernote("code"), date: day(), inspiration: inspiration && inspiration.innerHTML };
+    var opened = { text: $text.summernote("code"), date: day() };
 
     var changed = DABBLE.drafts.keep(form, {
       read: function() {
@@ -29,7 +44,7 @@
 
         // An edit keeps its day only when the writer moved it, so it can't undo a move made elsewhere.
         var date = isNew || form.dataset.draftUnsaved || day() !== opened.date ? day() : null;
-        return { text: text, html: true, date: date, prompt: prompt(), photos: photos.files.length > 0, version: form.dataset.draftVersion };
+        return { text: text, html: true, date: date, photos: photos.files.length > 0, version: form.dataset.draftVersion };
       },
       // A new entry's comes back to Write, or to its own day. An edit's always does, unless the
       // entry already says the same.
@@ -42,16 +57,18 @@
         var both = !isNew && outdated(draft);
         show((both ? opened.text + "<hr>" : "") + DABBLE.drafts.toHtml(draft), draft.date);
         form.querySelector(".j-draft-outdated").hidden = !both;
-        if (!inspiration) { return; }
-
-        inspiration.textContent = draft.prompt ? draft.prompt.text : "";
-        if (draft.prompt) { $("<input>", { type: "hidden", name: "entry[inspiration_id]", value: draft.prompt.id }).appendTo(inspiration); }
       },
       reset: function() {
         show(opened.text, opened.date);
-        if (inspiration) { inspiration.innerHTML = opened.inspiration; }
+        if (question) { question.hidden = false; }
       }
     });
+    if (question) {
+      question.addEventListener("click", function() {
+        insertPrompt($text, question.querySelector(".j-question").textContent);
+        question.hidden = true;
+      });
+    }
     $text.on("summernote.change", changed);
     $date.on("change", changed); // the date picker's own event, which the form doesn't hear
   }

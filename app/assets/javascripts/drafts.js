@@ -33,9 +33,9 @@
   }
 
   DABBLE.drafts = {
-    // A draft is { text, html, date, prompt, photos }: `html` says whether the text is formatted
-    // (PRO's editor) or plain (a Free account's), the date is YYYY-MM-DD, and the prompt { id, text }.
-    // Either page can put back the other's, since a plan can change with a draft waiting.
+    // A draft is { text, html, date, photos }: `html` says whether the text is formatted (PRO's
+    // editor) or plain (a Free account's), and the date is YYYY-MM-DD. Either page can put back the
+    // other's, since a plan can change with a draft waiting.
     toHtml: function(draft) {
       if (draft.html) { return draft.text; }
 

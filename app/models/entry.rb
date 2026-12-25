@@ -50,6 +50,8 @@ class Entry < ActiveRecord::Base
   class PhotoChanged < StandardError; end
 
   belongs_to :user
+  # Where an import came from (JournalImporter). Entries from before December 2026 can have the
+  # writing prompt they answered instead; that isn't saved any more.
   belongs_to :inspiration, optional: true
 
   validates :date, presence: true, valid_date: true
@@ -69,7 +71,6 @@ class Entry < ActiveRecord::Base
   scope :only_email, -> { where("original_email_body IS NOT null").order('date DESC') }
   scope :only_spotify, -> { where("songs::text NOT IN ('[]', '{}')").order('date DESC') }
 
-  before_save :associate_inspiration
   before_save :strip_out_base64
   before_save :find_songs
   before_save :set_word_count
@@ -357,14 +358,6 @@ class Entry < ActiveRecord::Base
     return if old_date.to_date == new_date.to_date
 
     image.relocate_between_dates!(old_date, new_date)
-  end
-
-  def associate_inspiration
-    return if inspiration.blank?
-    # Keep import/source tags (OhLife, Day One, etc.) so importers can label origin.
-    return if inspiration.category.in?(Inspiration::IMPORT_CATEGORIES)
-
-    self.inspiration = nil unless inspiration.in?(Inspiration.without_imports_or_email_or_tips)
   end
 
   def strip_out_base64
