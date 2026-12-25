@@ -35,14 +35,15 @@ RSpec.describe "Going to another page", :js, type: :feature do
     expect(page).to have_no_css(".site-nav [data-leaving]")
   end
 
-  it "does nothing for a link that opens somewhere else, or stays on the page" do
+  it "does nothing for a link that opens somewhere else, stays on the page, or is a download" do
     visit entries_path
     stay_here
     page.execute_script(<<~JS)
       document.getElementById("main-container").insertAdjacentHTML("afterbegin",
-        "<a href='/today' target='_blank'>New window</a> <a href='#here'>Same page</a> <a href='https://example.com/'>Other site</a>");
+        "<a href='/today' target='_blank'>New window</a> <a href='#here'>Same page</a> <a href='https://example.com/'>Other site</a> <a href='/file' data-file='true'>File</a>" +
+        "<div contenteditable><a href='/today'>Being written</a></div>");
     JS
-    ["New window", "Same page", "Other site"].each { |link| click_link link }
+    ["New window", "Same page", "Other site", "File", "Being written"].each { |link| click_link link }
 
     expect(page).to have_no_css("[data-loading], [data-opening]")
   end

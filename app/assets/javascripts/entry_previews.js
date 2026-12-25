@@ -50,13 +50,27 @@
       text.addEventListener("scroll", function() {
         if (text.classList.contains("is-cut")) { text.scrollTop = 0; show(text); }
       });
-      text.addEventListener("click", function(event) {
-        if (!text.classList.contains("is-cut") || event.target.closest("a") || String(getSelection())) { return; }
-        show(text);
-      });
       button(text).addEventListener("click", function() {
         show(text);
         text.focus({ preventScroll: true }); // the button is gone
+      });
+    });
+
+    // A tap anywhere on an entry, as in the iOS app: a cut one shows the rest, any other opens its
+    // page. Its links and buttons keep their own, but for the photo, which is on that page too.
+    var phone = window.matchMedia("(max-width: 767px)");
+    var closedMenu;
+    window.addEventListener("pointerdown", function() {
+      closedMenu = !!document.querySelector(".j-entry-menu [aria-expanded=true]"); // entry_menu.js
+    }, true);
+    // On each entry, as an iPhone sends no click to the document for a tap on plain text.
+    document.querySelectorAll("[data-entry-page]").forEach(function(entry) {
+      entry.addEventListener("click", function(event) {
+        if (!phone.matches || closedMenu || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+        if (event.target.closest("a:not(.j-photo), button") || String(getSelection())) { return; }
+        event.preventDefault();
+        var cut = entry.querySelector(".is-cut");
+        if (cut) { show(cut); } else { DABBLE.openPage(entry.dataset.entryPage, entry); }
       });
     });
 

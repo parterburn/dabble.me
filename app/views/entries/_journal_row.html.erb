@@ -1,10 +1,11 @@
 <%# An entry in a list, as in the iOS app: the day on a badge at the left, then what it holds. The
     badge stays in view while a long entry scrolls by. line: what goes above the words, in place of
     "On this day 2 years ago". search: a Search, whose words are marked. on_paper: the list has no
-    white behind it. return_to: the page to show after Delete, if not this one. %>
+    white behind it. return_to: the page to show after Delete, if not this one.
+    data-entry-page: where a tap on it goes, on a phone (entry_previews.js). %>
 <% line = local_assigns.fetch(:line) { "On this day #{pluralize(@user_today.year - entry.date.year, 'year')} ago" if entry.exactly_past_years(current_user, @user_today) && entry.date.year < @user_today.year } %>
 <% on_paper = local_assigns[:on_paper] %>
-<article class="s-journal-row flex gap-3 border-t border-subtle px-[15px] py-4 first:border-t-0 md:gap-5 md:p-5" id="entry-<%= entry.id %>">
+<article class="s-journal-row flex gap-3 border-t border-subtle px-[15px] py-4 first:border-t-0 md:gap-5 md:p-5" id="entry-<%= entry.id %>" data-entry-page="<%= day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day) %>">
   <div class="s-journal-day sticky flex flex-none flex-col items-center self-start has-aria-expanded:z-3 md:contents">
     <h3 class="s-journal-day md:sticky md:self-start">
       <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),

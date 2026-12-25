@@ -22,7 +22,7 @@
           <%= pluralize(@export.skipped_image_count, "photo") %> couldn't be read and <%= @export.skipped_image_count == 1 ? "was" : "were" %> left out.
         </p>
       <% end %>
-      <%= link_to "Download", download_export_path(@export), class: "button-primary mt-5 inline-block w-full text-center sm:w-auto" %>
+      <%= link_to "Download", download_export_path(@export), class: "button-primary mt-5 inline-block w-full text-center sm:w-auto", data: { file: true } %>
     <% elsif @export.preparing? %>
       <p class="text-primary">This export is still being prepared. We'll email you when it's ready.</p>
     <% elsif @export.failed? %>

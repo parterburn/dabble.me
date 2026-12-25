@@ -479,6 +479,16 @@ $journal-month-height: 48px;
   scroll-margin-top: var(--month-name, 0px);
 }
 
+// A tap on an entry on a phone opens its page (entry_previews.js).
+@media screen and (max-width: 767px) {
+  [data-entry-page] {
+    cursor: pointer;
+    &[data-opening] {
+      background-color: $olive-tint;
+    }
+  }
+}
+
 // An entry's words there. .tw takes the space off paragraphs and the marks off lists.
 .s-journal-text {
   background: none !important; // Today's are on paper, and so are other years' under an entry
@@ -515,7 +525,6 @@ $journal-month-height: 48px;
       overflow: hidden;
     }
     &.is-cut {
-      cursor: pointer;
       // The songs wait for "Show more" too.
       ~ .s-journal-songs {
         display: none;

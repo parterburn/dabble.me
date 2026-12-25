@@ -258,7 +258,7 @@
   animation: loading-line 1.1s ease-in-out 0.15s infinite both;
   @media (prefers-reduced-motion: reduce) {
     width: 100%;
-    animation: loading-line-still 0.2s linear 0.15s both;
+    animation: loading-line-still 1.2s ease-in-out 0.15s infinite alternate both;
   }
 }
 
@@ -269,19 +269,20 @@
 
 @keyframes loading-line-still {
   from { opacity: 0; }
+  to { opacity: 0.8; }
 }
 
 [data-loading] {
   @media (min-width: 768px) {
     .site-header::after {
       @include loading-line;
-      bottom: -2px;
+      bottom: -1px;
     }
   }
   @media (max-width: 767px) {
     .site-nav::after {
       @include loading-line;
-      top: -2px;
+      top: -1px;
     }
   }
 }

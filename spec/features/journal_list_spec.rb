@@ -41,6 +41,35 @@ RSpec.describe "The Journal", :js, type: :feature do
       expect(cut?).to be(false)
     end
 
+    it "opens an entry on a tap, once all of it shows" do
+      visit entries_path
+      expect(page).to have_button("Show more")
+      words.click(x: 40, y: 20)
+      expect(page).to have_no_button("Show more")
+      expect(page).to have_current_path(entries_path)
+      words.click(x: 40, y: 20)
+      expect(page).to have_current_path("/entries/2026/3/9")
+    end
+
+    it "opens its page from the photo too, not the photo by itself" do
+      entry.update_columns(image: "photo.jpg", body: "<p>A short day.</p>")
+      visit entries_path
+      find(".j-photo").click
+      expect(page).to have_current_path("/entries/2026/3/9")
+      expect(page.windows.size).to eq 1
+    end
+
+    it "leaves a tap on a link, or one that closes the menu, alone" do
+      entry.update!(body: "<p>A short day, with <a href=\"#here\">a link</a>.</p>")
+      visit entries_path
+      click_link "a link"
+      find("button[aria-label='Actions for March 9, 2026']").click
+      expect(page).to have_link("Edit Entry")
+      words.click(x: 5, y: 5)
+      expect(page).to have_no_link("Edit Entry")
+      expect(page).to have_current_path(entries_path)
+    end
+
     it "shows the rest when the keyboard reaches a link in it" do
       visit entries_path
       expect(page).to have_button("Show more")
@@ -63,6 +92,8 @@ RSpec.describe "The Journal", :js, type: :feature do
     expect(page).to have_content("Last words")
     expect(page).to have_no_button("Show more")
     expect(cut?).to be(false)
+    words.click
+    expect(page).to have_current_path(entries_path)
   end
 
   describe "an entry's menu" do
