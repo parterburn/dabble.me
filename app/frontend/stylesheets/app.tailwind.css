@@ -229,9 +229,27 @@
   }
 }
 
+/* A line of text has room over its capitals and under them, which adds to a card's padding at the top
+   and bottom but not at the sides. These take it back, so the space looks the same all around. */
+@utility trim-top {
+  margin-top: calc((1cap - 1lh) / 2);
+}
+@utility trim-bottom {
+  margin-bottom: calc((1cap - 1lh) / 2);
+}
+/* For a card: the heading it starts with, and the words it ends with. */
+@utility even-edges {
+  & > :is(h1, h2, h3):first-child {
+    @apply trim-top;
+  }
+  & > p:last-child:not(:only-child) {
+    @apply trim-bottom;
+  }
+}
 /* Building blocks the restyled pages share, matching the marketing sign-in
    form and cards. */
 @utility card {
+  @apply even-edges;
   background-color: var(--color-surface);
   border: 1px solid var(--color-cream-300);
   border-radius: 0.75rem;

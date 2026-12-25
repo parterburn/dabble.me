@@ -13,7 +13,7 @@
   <% end %>
 
   <div class="tw mx-auto max-w-5xl max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
-    <div class="-mx-[15px] border-b border-default bg-surface pt-3 pb-4 md:mx-0 md:rounded-xl md:border md:pt-8">
+    <div class="-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5">
       <div class="px-[15px] md:px-5">
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
@@ -25,7 +25,7 @@
         </div>
 
         <% if @today_entry %>
-          <div class="mt-2 rounded-2xl border border-default bg-cream-100 p-4 md:p-5" id="entry-<%= @today_entry.id %>" data-entry-page="<%= day_entry_path(year: @today_entry.date.year, month: @today_entry.date.month, day: @today_entry.date.day) %>">
+          <div class="s-today-entry mt-2 rounded-2xl border border-default bg-cream-100 p-4 md:p-5" id="entry-<%= @today_entry.id %>" data-entry-page="<%= day_entry_path(year: @today_entry.date.year, month: @today_entry.date.month, day: @today_entry.date.day) %>">
             <%= render "entries/entry_content", entry: @today_entry %>
             <%# The same by keyboard. In a list the day's badge is the link. %>
             <%= link_to "Open this entry", day_entry_path(year: @today_entry.date.year, month: @today_entry.date.month, day: @today_entry.date.day), class: "sr-only focus:not-sr-only focus:mt-3 focus:inline-block" %>
@@ -35,16 +35,16 @@
           <div class="mt-2 rounded-2xl border border-default bg-cream-100 p-5 md:flex md:items-center md:gap-6">
             <div class="min-w-0 flex-1">
               <% if @prompt %>
-                <h2 class="font-sans text-sm font-semibold text-accent">Today's prompt</h2>
-                <p class="mt-1 font-reading text-xl/snug text-pretty text-primary"><%= strip_tags(@prompt.body) %></p>
+                <h2 class="trim-top font-sans text-sm font-semibold text-accent">Today's prompt</h2>
+                <p class="mt-1 md:trim-bottom font-reading text-xl/snug text-pretty text-primary"><%= strip_tags(@prompt.body) %></p>
               <% else %>
-                <p class="font-reading text-xl/snug text-primary">How was your day?</p>
+                <p class="trim-top md:trim-bottom font-reading text-xl/snug text-primary">How was your day?</p>
               <% end %>
             </div>
             <div class="mt-4 flex flex-none flex-col items-stretch gap-1 md:mt-0">
               <%= link_to "Write Today's Entry", new_entry_path(day: @user_today.iso8601, prompt: @prompt&.id), class: "button-primary min-h-12 text-base" %>
               <% if @yesterday_unwritten %>
-                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "button-quiet -mb-2" %>
+                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "button-quiet -mb-3" %>
               <% end %>
             </div>
           </div>
@@ -67,7 +67,7 @@
           <% if @rewind_entry %>
             <div><%= render "entries/look_back", entry: @rewind_entry %></div>
           <% else %>
-            <p class="px-[15px] pt-2 text-muted md:px-5">This is where your past entries come back to you. Write a little today, and one day you'll find it waiting here.</p>
+            <p class="px-[15px] pt-2 pb-4 text-muted md:px-5 md:pb-5">This is where your past entries come back to you. Write a little today, and one day you'll find it waiting here.</p>
           <% end %>
         </section>
       <% elsif @years_ago_count.positive? %>
@@ -81,7 +81,7 @@
       <% end %>
 
       <% if rewind_year || current_user.is_free? %>
-        <div class="flex flex-col items-start px-[15px] pt-4 md:px-5">
+        <div class="flex flex-col items-start px-[15px] pt-4 pb-1.5 md:px-5<%= " md:hidden" unless current_user.is_free? %>">
           <% if rewind_year %>
             <%= link_to rewind_path(rewind_year), class: "button-quiet -ml-3 md:hidden" do %>
               <span class="slab-icon slab-icon--trophy" aria-hidden="true"></span> See your <%= rewind_year %> Rewind
@@ -96,7 +96,16 @@
       <% end %>
     </div>
 
-    <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
+    <div class="max-md:hidden md:max-lg:mt-6">
+      <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
+      <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
+      <ul class="mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1" id="site-links">
+        <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>
+        <li><%= link_to "Privacy", privacy_path, class: "hover:text-primary hover:underline" %></li>
+        <li><%= link_to "Terms", terms_path, class: "hover:text-primary hover:underline" %></li>
+        <li><%= link_to "© #{@user_today.year} Dabble Dev LLC", "https://paularterburn.com/", class: "hover:text-primary hover:underline" %></li>
+      </ul>
+    </div>
   </div>
 <% else %>
   <%= render "entries/no_entries" %>

@@ -12,11 +12,11 @@
       <%= form_tag export_entries_path, method: :post do %>
         <% if @search_term %>
           <%= hidden_field_tag "search[term]", @search_term %>
-          <p class="field-label">What to export</p>
+          <p class="field-label trim-top">What to export</p>
           <p class="text-primary">Entries matching <mark><%= @search_term %></mark></p>
           <p class="field-help"><%= link_to "Export all entries instead", export_entries_path, class: "text-link" %></p>
         <% else %>
-          <%= label_tag :year, "Year", class: "field-label" %>
+          <%= label_tag :year, "Year", class: "field-label trim-top" %>
           <%= select_tag :year, options_for_select([["All", ""]] + @years.map { |year| [year, year] }, @year.to_i), class: "field-input sm:w-48" %>
         <% end %>
 

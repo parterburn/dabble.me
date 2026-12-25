@@ -293,6 +293,13 @@ $journal-month-height: 48px;
       margin-bottom: 0;
     }
   }
+  // Under and over the words in Today's card, the space their lines add to its own (trim-top).
+  .s-today-entry > &:first-child {
+    margin-top: calc((1cap - 1lh) / 2);
+    &:not(:has(~ :is(ul, .s-journal-songs, .j-photo, .j-show-more:not([hidden])))) {
+      margin-bottom: calc((1cap - 1lh) / 2);
+    }
+  }
   ul, ol {
     padding-left: 1.4em;
   }
