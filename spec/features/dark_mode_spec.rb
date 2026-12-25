@@ -34,7 +34,9 @@ RSpec.describe "Dark mode", :js, type: :feature do
   end
 
   it "keeps words readable whose colors can't be overruled" do
-    entry.update!(body: '<div style="background: white !important; color: black">On white</div><p style="margin: 0 !important">In ink</p>')
+    entry.update!(body: '<div style="background: white !important; color: black">On white</div><p style="margin: 0 !important">In ink</p>' \
+                        '<blockquote style="color: black !important; background-color: transparent">On nothing</blockquote>' \
+                        '<em style="color: black !important; background: none">On none</em>')
     emulate(scheme: "dark")
     visit day_entry_path(year: 2026, month: 3, day: entry.date.day)
 
@@ -43,6 +45,8 @@ RSpec.describe "Dark mode", :js, type: :feature do
     expect(style(".s-journal-text div[style]", "color")).to eq("rgb(0, 0, 0)")
     expect(style(".s-journal-text p[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
     expect(style(".s-journal-text p[style]", "color")).to eq("rgb(12, 12, 9)")
+    expect(style(".s-journal-text blockquote[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
+    expect(style(".s-journal-text em[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
   end
 
   it "stays light on paper, and on a light device" do

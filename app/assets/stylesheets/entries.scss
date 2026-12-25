@@ -76,6 +76,10 @@
         background-color: transparent;
         color: inherit;
       }
+      // Its own background may be there to say there isn't one.
+      &[style*="transparent"], &[style*="background:none"], &[style*="background: none"] {
+        background-color: $cream-100 !important;
+      }
     }
   }
 }
