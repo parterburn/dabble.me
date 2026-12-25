@@ -2,16 +2,17 @@
   // The writing prompt over a new entry: a tap puts it in the entry in bold, on a line of its own
   // where the writer is, with the cursor under it for the answer, as in the iPhone app.
   function insertPrompt($text, question) {
-    if ($text.summernote("codeview.isActivated")) { $text.summernote("codeview.deactivate"); }
-
     var editable = $text.data("summernote").layoutInfo.editable[0];
+    // Where the writer last was, or the end if they haven't been in the text, or a draft or template
+    // has replaced it since. Read first: what follows focuses the editor, which moves it to the start.
+    var place = $text.summernote("getLastRange");
+
+    if ($text.summernote("codeview.isActivated")) { $text.summernote("codeview.deactivate"); }
     $text.data("summernote").modules.editor.history.recordUndo(); // so undo takes away only the prompt
     $text.summernote("beforeCommand");
+    if (place.sc === editable || !editable.contains(place.sc)) { place = $.summernote.range.createFromBodyElement(editable); }
 
-    // Where the writer last was, or the end once a draft or template has replaced that text. Its line
-    // gets a paragraph if it has none, as the first one typed doesn't.
-    var place = $text.summernote("getLastRange");
-    if (!editable.contains(place.sc)) { place = $.summernote.range.createFromBodyElement(editable); }
+    // A line gets a paragraph if it has none, as the first one typed doesn't.
     var line = place.wrapBodyInlineWithPara().sc;
     if (line === editable) { line = editable.lastChild; }
     while (line.parentNode !== editable) { line = line.parentNode; }

@@ -203,7 +203,7 @@ The Admin emails are accounts that see an Admin group at the top of the Settings
 
 ### Inspirations and importers
 
-If you want random bits of inspiration, you can load up different quotes in the Inspiration table to be shown on the Write page, where a tap adds one to the entry, and at the bottom of emails. Import sources are tagged via Inspiration categories — each importer creates its own on first use.
+If you want random bits of inspiration, you can load up different quotes in the Inspiration table to be shown at the bottom of emails. Those in the “Question” category are also the writing prompts on the Write page, where a tap adds one to the entry. Import sources are tagged via Inspiration categories — each importer creates its own on first use.
 
 ```ruby
 Inspiration.create(category: 'OhLife', body: 'Imported from OhLife')
