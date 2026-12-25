@@ -9,21 +9,23 @@
       var request = latest = $.get(url);
       var leaving = false; // for another page, which ends the request too
       var leave = function() { leaving = true; };
+      // Write can have opened in this page's place meanwhile (write_in_place.js), which stays.
+      var load = function() { if (page.isConnected) { window.location = url; } };
       window.addEventListener("beforeunload", leave);
       page.setAttribute("aria-busy", "true");
       request.done(function(html) {
         if (request !== latest) { return; }
         var month = new DOMParser().parseFromString(html, "text/html").getElementById("calendar");
-        if (!month) { window.location = url; return; } // signed out since
+        if (!month) { return load(); } // signed out since
         var focused = page.contains(document.activeElement) && document.activeElement.id;
         page.innerHTML = month.innerHTML;
-        page.removeAttribute("aria-busy");
-        history.replaceState(null, "", url);
+        if (page.isConnected) { history.replaceState(null, "", url); }
         // The arrow that was pressed is gone at the last month.
         if (focused) { (document.getElementById(focused) || document.getElementById("calendar-month")).focus(); }
       }).fail(function() {
-        if (request === latest && !leaving) { window.location = url; }
+        if (request === latest && !leaving) { load(); }
       }).always(function() {
+        if (request === latest) { page.removeAttribute("aria-busy"); }
         window.removeEventListener("beforeunload", leave);
       });
     };

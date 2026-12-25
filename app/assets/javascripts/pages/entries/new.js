@@ -181,7 +181,8 @@
     var leave = function() {
       left = true;
       // Back, so the page they came from is where they left it.
-      if (document.referrer === cancel.href && history.length > 1) { history.back(); } else { location.href = cancel.href; }
+      var cameFrom = DABBLE.writesInPlace() || (document.referrer === cancel.href && history.length > 1);
+      if (cameFrom) { history.back(); } else { location.href = cancel.href; }
     };
 
     // A second click closes the menu, which the press has already done by the time of the click.
@@ -248,8 +249,10 @@
   // opened again instead: nothing is saved twice, and a discarded draft is gone. Otherwise the save
   // didn't work, so the button does again.
   function returning(finished, ready) {
+    var form = document.getElementById("entry-editor");
     window.addEventListener("pageshow", function(event) {
-      if (event.persisted) { finished() ? location.reload() : ready(true); }
+      if (!event.persisted || !form.isConnected) { return; }
+      finished() ? location.reload() : ready(true);
     });
   }
 
@@ -375,8 +378,8 @@
     DABBLE.entryScreen(document.querySelector(".entry-page"), text, words.caret);
     // The words fill the white space. A tap at its very edge, beside them, is for writing too.
     text.addEventListener("click", function(event) { if (event.target === text) { words.focus(); } });
-    // On a phone this would cover half the page with the keyboard.
-    if (window.matchMedia("(pointer: fine)").matches) { words.focus(); }
+    // Edit on a phone doesn't: the keyboard would cover half of what's there to read.
+    if (isNew ? DABBLE.opensWriting() : window.matchMedia("(pointer: fine)").matches) { words.focus(); }
   };
 
 }());

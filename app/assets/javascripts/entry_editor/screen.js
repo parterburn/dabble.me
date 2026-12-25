@@ -22,6 +22,7 @@
         page.style.setProperty("--view-height", keyboard ? view.height + "px" : "");
         page.style.setProperty("--view-top", keyboard ? view.offsetTop + "px" : "");
       };
+      fit(); // the keyboard can be up already (write_in_place.js)
       view.addEventListener("resize", fit);
       view.addEventListener("scroll", fit);
     }

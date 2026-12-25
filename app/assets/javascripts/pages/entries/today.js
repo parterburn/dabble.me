@@ -49,11 +49,11 @@
 
     // Back from replying to the email: show the entry it made, unless they've started writing here.
     document.addEventListener("visibilitychange", function() {
-      if (document.hidden || body.value.trim()) { return; }
+      if (document.hidden || !page.isConnected || body.value.trim()) { return; }
       fetch(window.location.href, { credentials: "same-origin" })
         .then(function(response) { return response.ok ? response.text() : null; })
         .then(function(html) {
-          if (html && html.indexOf('id="first-entry"') === -1 && !body.value.trim()) { window.location.reload(); }
+          if (html && page.isConnected && html.indexOf('id="first-entry"') === -1 && !body.value.trim()) { window.location.reload(); }
         })
         .catch(function() {});
     });
