@@ -73,6 +73,15 @@ module EntriesHelper
     fragment.to_html.html_safe
   end
 
+  # An entry's words in the Journal, or nil when it has none: a photo sent on its
+  # own can leave an empty paragraph behind.
+  def journal_text(entry)
+    html = format_body(entry.formatted_body)
+    return if html.nil? || Entry.html_fragment(html).content.blank?
+
+    current_user.is_pro? ? link_hashtags(html) : html
+  end
+
   def contribution_calendar_data(entries, year)
     start_date = Date.new(year.to_i, 1, 1)
     end_date = Date.new(year.to_i, 12, 31)

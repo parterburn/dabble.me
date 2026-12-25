@@ -1,34 +1,39 @@
+<%# The Journal: every entry, or a year's or a month's, under a heading for each month. %>
 <% title "#{@title} — Dabble me." %>
+<% content_for :tailwind, true %>
 <div class="row">
   <%= render "sidebar" %>
-  <%= render "search" %>
+  <%# Phones have Search in the tabs at the bottom. %>
+  <div class="max-md:hidden"><%= render "search" %></div>
 
   <div class="col-md-8 col-md-offset-1">
-    <div class="center">
-      <%= paginate @entries %>
+    <%# As wide as the search box. %>
+    <div class="tw md:-mx-[15px]" id="journal">
+      <% unless @entries.first_page? %>
+        <div class="py-4"><%= paginate @entries, theme: "tw" %></div>
+      <% end %>
+
+      <% @entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, entries| %>
+        <section>
+          <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
+          <div class="-mx-[15px] border-b border-default bg-surface md:mx-0 md:rounded-xl md:border">
+            <% entries.each do |entry| %>
+              <%= render "entries/journal_row", entry: entry %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+
+      <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
+
+      <% if current_user.is_pro? && params[:group] && params[:group] =~ /\A(19|20)\d{2}\z/ %>
+        <div class="pt-6 text-center">
+          <%= link_to export_entries_path(year: params[:group]), class: "button-secondary min-h-11" do %>
+            <span class="slab-icon slab-icon--arrow-down-to-line" aria-hidden="true"></span>
+            Export Entries from <%= params[:group] %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
   </div>
-
-  <% @entries.each do |entry| %>
-    <div class="col-md-8 col-md-offset-1 well entry entry--sticky-header" id="entry-<%= entry.id %>">
-      <%= render partial: 'entries/entry', locals: { entry: entry } %>
-    </div>
-  <% end %>
-
-  <div class="col-md-8 col-md-offset-1">
-    <div class="center">
-      <%= paginate @entries %>
-    </div>
-  </div>
-
-  <% if current_user.is_pro? && params[:group] && params[:group] =~ /\A(19|20)\d{2}\z/ %>
-    <div class="col-md-8 col-md-offset-1">
-      <div class="center">
-        <%= link_to export_entries_path(year: params[:group]), class: "btn btn-default", style: "margin: 15px auto;" do %>
-          <span class="slab-icon slab-icon--arrow-down-to-line" aria-hidden="true"></span>
-          Export Entries from <%= params[:group] %>
-        <% end %>
-      </div>
-    </div>
-  <% end %>
 </div>

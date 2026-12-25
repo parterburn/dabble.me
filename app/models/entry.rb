@@ -94,7 +94,8 @@ class Entry < ActiveRecord::Base
   def spotify_embed
     embeds = []
     self.songs.each do |song|
-      embeds << "<p class='spotify'><iframe src='https://open.spotify.com/embed?uri=spotify:track:#{song['spotify_id']}' width='100%' height='80' frameborder='0' allowtransparency='true'></iframe></p>"
+      title = ERB::Util.html_escape("#{song['title']} on Spotify")
+      embeds << "<p class='spotify'><iframe title='#{title}' src='https://open.spotify.com/embed?uri=spotify:track:#{song['spotify_id']}' width='100%' height='80' frameborder='0' allowtransparency='true' loading='lazy'></iframe></p>"
     end
     embeds.join.html_safe
   end

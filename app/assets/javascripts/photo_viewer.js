@@ -34,7 +34,7 @@
   }
 
   document.addEventListener('click', function(e) {
-    var opener = e.target.closest && e.target.closest('.pictureFrame > a');
+    var opener = e.target.closest && e.target.closest('.pictureFrame > a, .j-photo');
     // A new tab or window asked for (Cmd, Ctrl, Shift, a middle click): the link as it is.
     if (!opener || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!window.HTMLDialogElement) return;

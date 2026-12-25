@@ -155,7 +155,7 @@ a.s-delete {
   margin-top:30px;
 }
 
-.note-editable, .summernote, .s-scrollable{
+.note-editable, .summernote, .s-scrollable, .s-journal-text {
   background:white !important;
   text-rendering: optimizeLegibility !important;
   -webkit-font-smoothing: antialiased !important;
@@ -572,6 +572,97 @@ mark {
   .web-app .entry--sticky-header .s-entry-header {
     top: $web-app-edge;
   }
+}
+
+// The Journal (entries/index). A month's name sticks under the top bar, and the day of the entry
+// being read sticks under that.
+$journal-month-height: 48px;
+
+.s-journal-month {
+  top: $header-height;
+  height: $journal-month-height;
+}
+
+.s-journal-day {
+  top: $header-height + $journal-month-height + 8px;
+}
+
+// The three dots go under the day on a phone, and across from it on wider screens.
+@media screen and (min-width: 768px) {
+  .s-journal-menu {
+    position: sticky;
+    top: $header-height + $journal-month-height + 8px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  // The top bar scrolls away on phones, all but its edge in the Home Screen web app.
+  .s-journal-month {
+    top: 0;
+  }
+  .s-journal-day {
+    top: $journal-month-height + 8px;
+  }
+  .web-app .s-journal-month {
+    top: $web-app-edge;
+  }
+  .web-app .s-journal-day {
+    top: $web-app-edge + $journal-month-height + 8px;
+  }
+}
+
+// An entry's words there. .tw takes the space off paragraphs and the marks off lists.
+.s-journal-text {
+  overflow-wrap: anywhere;
+  &:focus {
+    outline: none;
+  }
+  p, ul, ol, blockquote {
+    margin: 0 0 0.6em;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  ul, ol {
+    padding-left: 1.4em;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+
+  @media screen and (max-width: 767px) {
+    line-height: 1.55 !important;
+    * {
+      font-size: inherit !important;
+      line-height: inherit !important;
+    }
+
+    // Seven lines, as in the iOS app. pages/entries/index.js ends it on a whole one.
+    &:not(.is-open, .is-whole) {
+      max-height: 1.55em * 7;
+      overflow: hidden;
+    }
+    &.is-cut {
+      cursor: pointer;
+      // The songs wait for "Show more" too.
+      ~ .s-journal-songs {
+        display: none;
+      }
+    }
+  }
+}
+
+@media (scripting: none) {
+  .s-journal-text.s-journal-text {
+    max-height: none !important;
+  }
+}
+
+.s-journal-songs p {
+  margin-top: 8px;
 }
 
 .entry.well {
