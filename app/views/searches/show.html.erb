@@ -48,7 +48,7 @@
     <section class="pt-8" aria-labelledby="your-tags">
       <h2 class="font-reading text-xl font-semibold" id="your-tags">Your tags</h2>
       <% if @tag_counts.any? %>
-        <% first, rest = @tag_counts.first(30), @tag_counts.drop(30) %>
+        <% first, rest = @tag_counts.first(10), @tag_counts.drop(10) %>
         <%= render "searches/tags", tags: first %>
         <% if rest.any? %>
           <details class="group">

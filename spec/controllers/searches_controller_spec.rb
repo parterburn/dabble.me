@@ -80,6 +80,17 @@ RSpec.describe SearchesController, type: :controller do
       expect(tags).to eq(['#hiking 3 entries', '#leo 2 entries'])
     end
 
+    it "shows ten tags, with the rest behind a link" do
+      FactoryBot.create(:entry, user: paid_user, date: 1.day.ago, body: ("a".."l").map { |letter| "#tag#{letter}" }.join(" "))
+      sign_in paid_user
+      get :show
+
+      section = Nokogiri::HTML(response.body).at_css("section[aria-labelledby=your-tags]")
+      expect(section.css("li").size).to eq 12
+      expect(section.css("details li").size).to eq 2
+      expect(section.at_css("summary").text).to eq "Show 2 more tags"
+    end
+
     it 'lists results a page at a time' do
       sign_in paid_user
       3.times { |n| FactoryBot.create(:entry, user: paid_user, date: Date.new(2026, 3, 1 + n), body: "Snow, day #{n + 1}") }
