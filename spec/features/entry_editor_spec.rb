@@ -344,6 +344,14 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(page).to have_css(".note-editable p", count: 3)
     end
 
+    it "leaves lists and quotes alone, with paragraphs inside them too" do
+      ["<ul><li><p>Milk</p></li></ul>", "<ol><li>Milk</li></ol>", "<blockquote><p>Milk</p></blockquote>"].each do |body|
+        page.execute_script("document.querySelector('.note-editable').innerHTML = arguments[0]", body)
+        editor.send_keys([:control, :home], "- ")
+        expect(html.gsub("&nbsp;", " ")).to eq(body.sub("Milk", "- Milk"))
+      end
+    end
+
     it "gives back what was typed with one undo, or Backspace right after" do
       [[:control, "z"], :backspace].each do |key|
         type "Fox", :enter, "- "

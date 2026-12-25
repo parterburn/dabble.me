@@ -20,8 +20,10 @@
       var text = cursor.startContainer;
       if (!cursor.collapsed || text.nodeType !== Node.TEXT_NODE) { return null; }
 
-      var line = text.parentElement.closest("p, div, li, blockquote, pre, h1, h2, h3, h4, h5, h6, td, th");
-      if (!line.matches("p, div") || (line !== words.node && line.querySelector("p, div, ul, ol, blockquote"))) { return null; }
+      // An emailed or pasted one can have paragraphs inside it.
+      if (text.parentElement.closest("li, blockquote, pre, h1, h2, h3, h4, h5, h6, td, th")) { return null; }
+      var line = text.parentElement.closest("p, div");
+      if (line !== words.node && line.querySelector("p, div, ul, ol, blockquote")) { return null; }
 
       cursor.setStart(line, 0);
       return /^([-*•]|\d+\.)[ \u00a0]$/.test(cursor.toString()) && !cursor.cloneContents().querySelector("br") ? cursor : null;
