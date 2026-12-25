@@ -53,7 +53,7 @@
     .box {
       width: 100%;
       // Whole pixels, or some weeks come out thinner than others.
-      width: #{"round(down, 100%, 1px)"};
+      width: calc(round(down, 100%, 1px)); // calc(), or Sass takes round() for its own
       max-width: 5px;
       border-radius: 3px;
     }
