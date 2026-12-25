@@ -122,6 +122,22 @@ RSpec.describe "The entry editor", :js, type: :feature do
     end
   end
 
+  it "starts writing from a tap anywhere in the white space" do
+    visit new_entry_path(day: today.iso8601)
+    corners = page.evaluate_script(<<~JS)
+      (function(space) {
+        return [[space.left + 4, space.top + 4], [space.right - 4, space.top + 4], [space.left + 4, space.bottom - 4],
+                [(space.left + space.right) / 2, space.bottom - 4]];
+      })(document.getElementById("entry-text").getBoundingClientRect())
+    JS
+
+    corners.each do |x, y|
+      page.execute_script("document.activeElement.blur()")
+      page.driver.browser.action.move_to_location(x.round, y.round).click.perform
+      expect(page).to have_css(".note-editable:focus")
+    end
+  end
+
   it "says tags will be there when there are none yet" do
     visit new_entry_path
     click_button "Tags"
