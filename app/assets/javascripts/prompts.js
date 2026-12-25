@@ -28,7 +28,6 @@
         add(prompt.querySelector(".j-question").textContent);
       });
     });
-    if (bulb.dataset.open) { show(true); } // from the prompt on Today
 
     return function() { show(false); };
   };
