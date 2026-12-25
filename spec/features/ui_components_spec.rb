@@ -53,6 +53,7 @@ RSpec.describe "Navigation, tooltips and the entry editor", type: :feature, js: 
   it "keeps Save Settings above the tabs on a phone" do
     on_phone do
       visit edit_user_registration_path
+      page.execute_script("document.getElementById('user_send_time_5i').scrollIntoView()")
 
       covered = page.evaluate_script(<<~JS)
         document.querySelector("[type=submit][value='Save Settings']").getBoundingClientRect().bottom >
