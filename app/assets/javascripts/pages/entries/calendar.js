@@ -36,7 +36,8 @@
       if (!page.hasAttribute("aria-busy")) { open(link.href); }
     });
     page.addEventListener("change", function() {
-      open(page.dataset.path + "?day=" + document.getElementById("calendar-year").value + "-" + document.getElementById("calendar-month").value);
+      var month = document.getElementById("calendar-year").value + "-" + document.getElementById("calendar-month").value;
+      open(window.location.pathname + "?day=" + encodeURIComponent(month));
     });
   };
 }());
