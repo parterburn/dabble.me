@@ -3,41 +3,16 @@
 <% from_email_link = form_path.include?('unsubscribe') %>
 
 <%= form_for(resource, as: resource_name, url: form_path, html: { method: :put, class: "space-y-6" }) do |f| %>
-  <section class="card p-6 sm:p-8">
-    <h2 class="font-serif text-2xl text-primary"><%= from_email_link ? "Your account" : "Profile" %></h2>
-
-    <div class="mt-5 grid gap-5 sm:grid-cols-2">
-      <% if from_email_link %>
-        <div class="sm:col-span-2">
-          <%= f.label :email, class: "field-label" %>
-          <%= f.email_field :email, value: user.masked_email, class: "field-input", disabled: 'disabled' %>
-          <p class="field-help"><%= link_to "Log in to change your email and other settings", edit_user_registration_path, class: "text-link" %></p>
-        </div>
-      <% else %>
-        <div class="sm:col-span-2">
-          <%= f.label :first_name, "What should we call you? (optional)", class: "field-label" %>
-          <%= f.text_field :first_name, class: "field-input", autocomplete: "given-name" %>
-          <p class="field-help">Only used to greet you in emails and so journal features don't mistake you for someone else in your own entries.</p>
-        </div>
-        <%# Sign-up no longer asks for a last name. Older accounts that have one see it here, so they can clear it. %>
-        <% if user.last_name.present? %>
-          <div class="sm:col-span-2">
-            <%= f.label :last_name, class: "field-label" %>
-            <%= f.text_field :last_name, class: "field-input" %>
-          </div>
-        <% end %>
-        <div class="sm:col-span-2">
-          <%= f.label :email, class: "field-label" %>
-          <%= f.email_field :email, class: "field-input", disabled: 'disabled' %>
-          <p class="field-help">
-            Visit <%= link_to "Account Security", security_path, class: "text-link" %> to change your email or password,
-            <%= link_to "set up a passkey", security_path, class: "text-link" %>, or
-            <%= link_to "delete account", delete_account_path, class: "text-link" %>.
-          </p>
-        </div>
-      <% end %>
-    </div>
-  </section>
+  <% if from_email_link %>
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Your account</h2>
+      <div class="mt-5">
+        <%= f.label :email, class: "field-label" %>
+        <%= f.email_field :email, value: user.masked_email, class: "field-input", disabled: 'disabled' %>
+        <p class="field-help"><%= link_to "Log in to change your email and other settings", edit_user_registration_path, class: "text-link" %></p>
+      </div>
+    </section>
+  <% end %>
 
   <section class="card p-6 sm:p-8">
     <h2 class="font-serif text-2xl text-primary">Email schedule</h2>
@@ -65,7 +40,7 @@
       <% end %>
     </fieldset>
 
-    <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    <div class="mt-5 grid gap-5 sm:grid-cols-[1fr_2fr]">
       <div>
         <%# combined_time_select renders one select, id user_send_time_5i, after a stray ":". %>
         <%= f.label :send_time, for: "user_send_time_5i", class: "field-label" %>
@@ -76,15 +51,19 @@
         <%= f.time_zone_select :send_timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "field-input" } %>
       </div>
     </div>
+  </section>
 
-    <% unless from_email_link %>
+  <% unless from_email_link %>
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Past entries</h2>
+
       <%# Which past entries only matters with them on: unticked, the two choices under it are
           put away (by CSS alone, so they're still sent with the form and keep their values;
           a browser without :has() just shows them all). Not for someone on the iOS app: its
           push reminder and widget go by the same two choices whatever the email does. %>
       <% uses_app = user.uses_mobile_app? %>
       <% with_emails = uses_app ? "" : "group-has-[[data-past-entries]:not(:checked)]:hidden" %>
-      <div class="group mt-5 space-y-5 border-t border-subtle pt-5">
+      <div class="group mt-5 space-y-5">
         <%= f.label :send_past_entry, class: "flex cursor-pointer items-start gap-3" do %>
           <%= f.check_box :send_past_entry, class: "checkbox mt-1", data: { past_entries: true } %>
           <span class="text-primary">Include past entries in emails</span>
@@ -123,33 +102,8 @@
           <p class="field-help">These also choose the past entries in the iOS app's reminders and widget.</p>
         <% end %>
       </div>
+    </section>
 
-      <%# The posting address: an email sent to it is an entry, without waiting for a prompt. %>
-      <% email_address = "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" %>
-      <div class="mt-5">
-        <div class="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-elevated p-3 sm:flex-row sm:items-center">
-          <code class="min-w-0 flex-1 break-all px-1 font-mono text-sm text-primary"><%= email_address %></code>
-          <div class="flex shrink-0 items-center gap-2">
-            <%= link_to posting_address_path, class: "button-icon", rel: "tooltip", title: "Get a new address", "aria-label": "Get a new posting address" do %>
-              <span class="slab-icon slab-icon--arrows-rotate" aria-hidden="true"></span>
-            <% end %>
-            <button type="button" class="j-copy-to-clipboard button-secondary" data-content="<%= email_address %>">
-              <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
-              Copy
-            </button>
-          </div>
-        </div>
-
-        <p class="mt-4 text-sm text-muted">
-          Emailing this address creates a new Dabble Me entry in your account — keep it secret! If it gets out,
-          <%= link_to "get a new address", posting_address_path, class: "text-link" %>.
-          If the subject line is blank, the entry is saved under the date the email is sent. To save it under a different date, put that date in the subject line as YYYY-MM-DD.
-        </p>
-      </div>
-    <% end %>
-  </section>
-
-  <% unless from_email_link %>
     <section class="card p-6 sm:p-8">
       <h2 class="font-serif text-2xl text-primary">Entry templates</h2>
       <% template_count = (EntryTemplates.list(user.app_settings_hash) || []).size %>
@@ -158,9 +112,7 @@
       </p>
       <%= link_to "Manage templates", entry_templates_path, class: "button-secondary mt-5" %>
     </section>
-  <% end %>
 
-  <% unless from_email_link %>
     <% if user.is_pro? %>
       <section class="card p-6 sm:p-8">
         <h2 class="font-serif text-2xl text-primary">Dates for your tags</h2>
@@ -178,6 +130,34 @@
         </div>
       </section>
     <% end %>
+
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Profile</h2>
+
+      <div class="mt-5 space-y-5">
+        <div>
+          <%= f.label :first_name, "What should we call you? (optional)", class: "field-label" %>
+          <%= f.text_field :first_name, class: "field-input", autocomplete: "given-name" %>
+          <p class="field-help">Only used to greet you in emails and so journal features don't mistake you for someone else in your own entries.</p>
+        </div>
+        <%# Sign-up no longer asks for a last name. Older accounts that have one see it here, so they can clear it. %>
+        <% if user.last_name.present? %>
+          <div>
+            <%= f.label :last_name, class: "field-label" %>
+            <%= f.text_field :last_name, class: "field-input" %>
+          </div>
+        <% end %>
+        <div>
+          <%= f.label :email, class: "field-label" %>
+          <%= f.email_field :email, class: "field-input", disabled: 'disabled' %>
+          <p class="field-help">
+            Visit <%= link_to "Account Security", security_path, class: "text-link" %> to change your email or password,
+            <%= link_to "set up a passkey", security_path, class: "text-link" %>, or
+            <%= link_to "delete account", delete_account_path, class: "text-link" %>.
+          </p>
+        </div>
+      </div>
+    </section>
   <% end %>
 
   <section class="card p-6 sm:p-8">

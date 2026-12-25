@@ -4,10 +4,27 @@
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8">
   <header class="mb-8">
     <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Settings</h1>
-    <p class="mt-2 text-muted">Your email schedule, posting address, and subscription.</p>
+    <p class="mt-2 text-muted">Your posting address, plan, and email schedule.</p>
   </header>
 
   <div class="space-y-6">
+    <%# An email sent to it is an entry, without waiting for a prompt. %>
+    <% email_address = "#{user.user_key}@#{ENV["SMTP_DOMAIN"]}" %>
+    <section class="card p-6 sm:p-8">
+      <h2 class="font-serif text-2xl text-primary">Your posting address</h2>
+      <code class="mt-3 block font-mono text-base break-all text-primary"><%= email_address %></code>
+      <p class="mt-2 text-sm text-muted">
+        Email it to add an entry for that day. To pick another day, put its date in the subject line, like <%= (@user_today - 4).iso8601 %>. Keep the address secret.
+      </p>
+      <div class="mt-5 flex flex-wrap gap-2">
+        <button type="button" class="j-copy-to-clipboard button-primary min-h-11" data-content="<%= email_address %>">
+          <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
+          Copy
+        </button>
+        <%= link_to "Get a New Address", posting_address_path, class: "button-secondary min-h-11" %>
+      </div>
+    </section>
+
     <% if current_user.is_pro? %>
       <section class="card p-6 sm:p-8">
         <p class="text-primary">

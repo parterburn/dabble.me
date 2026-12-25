@@ -153,6 +153,17 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(response.body).to have_content("#{user.user_key}@#{ENV['SMTP_DOMAIN']}")
     end
 
+    it "puts the posting address first, over what can be saved" do
+      sign_in paid_user
+      get :edit
+      page = Capybara.string(response.body)
+
+      expect(page.all(".tw h2").map(&:text)).to eq ["Your posting address", "Email schedule", "Past entries", "Entry templates",
+                                                    "Dates for your tags", "Profile", "Updates"]
+      expect(page.first(".tw section")).to have_content("#{paid_user.user_key}@#{ENV.fetch('SMTP_DOMAIN')}")
+        .and have_link("Get a New Address", href: posting_address_path).and have_button("Copy")
+    end
+
     it 'leaves the past-entry choices out for a journal they would not apply to yet' do
       sign_in paid_user
       get :edit
