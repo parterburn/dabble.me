@@ -242,6 +242,12 @@ RSpec.describe Newsletter do
     # Only PRO members, who pay already, are asked to pass on a gift.
     [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
     [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
+    # Photos and On This Day are PRO, so the free letters say what a free account can do instead.
+    [writer, quiet].each { |letter| expect(letter.text).to include('all your photos by year, and On This Day') }
+    [waiting, plain].each do |letter|
+      expect(letter.text).to include("write today's entry on the website (https://test/write)")
+      expect(letter.text).not_to include('On This Day', 'photos by year')
+    end
     letters = [writer, quiet, waiting, plain]
     expect(rewind.letter).not_to be_unfinished
 
