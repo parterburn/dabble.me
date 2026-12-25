@@ -36,7 +36,7 @@ class CollageGenerator
   TRUNCATION_RETRY_DELAY = 1 # seconds
 
   # Gutter (px) between tiles. White.
-  SHIM = 16
+  SHIM = 8
   BACKGROUND = [255, 255, 255].freeze
 
   # Hand-tuned row breakdowns that fill the grid completely (no empty cells).
