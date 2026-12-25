@@ -7,8 +7,8 @@ require "rails_helper"
 RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
   include_context "has all objects"
 
-  def on_phone
-    page.current_window.resize_to(390, 844)
+  def on_phone(height: 844)
+    page.current_window.resize_to(390, height)
     yield
   ensure
     page.current_window.resize_to(1400, 1400)
@@ -51,6 +51,19 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
         # Where iOS looks for something solid.
         expect(page.evaluate_script("document.elementFromPoint(195, 4).className")).to eq("site-header")
         expect(page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).backgroundColor")).to eq("rgb(255, 255, 255)")
+        # The date of the entry being read sticks right under it.
+        expect(page.evaluate_script("Array.from(document.querySelectorAll('.entry--sticky-header .s-entry-header'), function(header) { return header.getBoundingClientRect().top; })")).to include(8)
+      end
+    end
+  end
+
+  it "ends a page shorter than the screen at the tabs in a phone web app" do
+    on_phone(height: 1400) do
+      as_home_screen_app do
+        visit search_path
+        expect(page).to have_css("html.web-app", visible: :all)
+        bottom = page.evaluate_script("document.querySelector('.footer').getBoundingClientRect().bottom")
+        expect(bottom).to be_within(1).of(page.evaluate_script("document.querySelector('.site-nav').getBoundingClientRect().top"))
       end
     end
   end
