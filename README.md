@@ -109,11 +109,11 @@ Start free. Upgrade when it feels right.
 | Write by replying to the email | ✓ | ✓ |
 | Write in the iPhone &amp; iPad app | ✓ text entries | ✓ with photos, links and editing |
 | Write on the website | ✓ today, in plain text | ✓ any day, with photos, formatting and editing |
-| Read your journal online | ✓ | ✓ |
+| Read your journal online, by list or calendar | ✓ | ✓ |
 | A past entry in your email | ✓ | ✓ |
 | Export everything (TXT or JSON) | ✓ | ✓ |
 | Photos (up to 8 per entry) | | ✓ |
-| Search, calendar and #hashtags | | ✓ |
+| Search and #hashtags | | ✓ |
 | On This Day and your year in review | | ✓ |
 | Writing stats by year | | ✓ |
 | Import from Day One, Apple Journal, Diarium, 750 Words, plain text, JSON | | ✓ |
