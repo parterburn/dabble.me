@@ -1,6 +1,5 @@
 <%# The first page after sign-up, and until there's an entry: write one here, or by email, or in the
     app. The form saves through TodayEntriesController; pages/entries/today.js does the rest. %>
-<% title "Your first entry — Dabble me." %>
 <% content_for :tailwind, true %>
 <% content_for :notice_in_page, "true" %>
 <% posting_address = "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}" %>

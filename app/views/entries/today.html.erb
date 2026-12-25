@@ -1,8 +1,9 @@
 <%# The home page: today's entry or a prompt to write it, in the same paper card, then what was
     written on this day in earlier years. On computers and tablets the year so far goes with it;
     on phones the last five days are in the top bar instead, as in the iOS app. %>
+<%# Just the name, as some browsers call a page added to the Home Screen by its title. %>
+<% title "Dabble me." %>
 <% if @has_entries %>
-  <% title "Today — Dabble me." %>
   <% content_for :tailwind, true %>
   <%# Around the new year, the year that's ending is worth a look back. %>
   <% rewind_year = @user_today.month == 12 && @user_today.day > 1 ? @user_today.year : (@user_today.year - 1 if @user_today.yday < 15) %>
