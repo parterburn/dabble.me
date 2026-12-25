@@ -1,0 +1,22 @@
+<%# The Journal's years, with the months of the one that's open (or of the latest). link: classes. %>
+<ul class="space-y-0.5">
+  <% @entries_by_year.each do |year, count| %>
+    <li>
+      <%= link_to group_entries_path(year), class: link, "aria-current": ("page" if params[:group] == year && params[:subgroup].blank?) do %>
+        <%= year %> <span class="font-normal text-subtle tabular-nums"><%= format_number(count) %></span>
+      <% end %>
+      <% if year == @open_year && @entries_by_month.present? %>
+        <ul class="mt-0.5 space-y-0.5">
+          <% @entries_by_month.sort.reverse_each do |month, in_month| %>
+            <% number = format("%02d", month) %>
+            <li>
+              <%= link_to group_entries_path(year, number), class: "#{link} pl-6.5", "aria-current": ("page" if params[:group] == year && params[:subgroup] == number) do %>
+                <%= Date::MONTHNAMES[month] %> <span class="font-normal text-subtle tabular-nums"><%= format_number(in_month) %></span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

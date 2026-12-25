@@ -1,0 +1,22 @@
+<%# The Journal's pages and years, down the left on computers with room for it (.s-journal-layout,
+    entries.scss). Everywhere else it's the tabs in shared/_section_nav. %>
+<nav class="tw s-journal-nav border-r border-default bg-cream-100 px-3 py-4" aria-label="Journal">
+  <% link = "flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
+  <% counts = { "Entries" => @total_entries_count, "Photos" => @only_images_count, "Songs" => @only_spotify_count } %>
+  <ul class="space-y-0.5">
+    <% journal_links.each do |label, path, current| %>
+      <li>
+        <%= link_to path, class: link, "aria-current": ("page" if current && !(label == "Entries" && params[:group])) do %>
+          <%= label %>
+          <% if counts[label].to_i.positive? %><span class="font-normal text-subtle tabular-nums"><%= format_number(counts[label]) %></span><% end %>
+        <% end %>
+      </li>
+    <% end %>
+    <li><%= link_to "Random", random_entry_path, class: link %></li>
+  </ul>
+
+  <% if @entries_by_year.present? %>
+    <h2 class="mt-4 mb-1 px-3 font-sans text-[13px] font-semibold text-subtle">Years</h2>
+    <%= render "entries/years", link: link %>
+  <% end %>
+</nav>

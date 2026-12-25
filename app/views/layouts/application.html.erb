@@ -6,27 +6,30 @@
     <div id="wrap">
       <%= render 'shared/navbar' %>
 
-      <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %>">
-        <%= render 'shared/section_nav' %>
-        <%= render 'shared/closing_banner' %>
-        <%= render 'shared/failed_payment_banner' %>
-        <%# A page can show the notice itself, in its own style (content_for :notice_in_page). %>
-        <% if notice && !content_for?(:notice_in_page) %>
-          <div class="col-md-8 col-md-offset-2 alert alert-success"><%= notice.html_safe %></div>
-          <div class="clearfix"></div>
-        <% end %>
-        <% if alert && alert.class == Array %>
-          <% alert.each do |message| %>
-            <div class="col-md-8 col-md-offset-2">
-              <div class="alert alert-danger"><%= message %></div>
-            </div>
+      <div id="main-container" class="clear-top <%= params[:controller].in?(['admin', 'payments', 'inspirations']) ? 'container-fluid' : 'container' %><%= " s-journal-layout" if journal_list? %>">
+        <%= render "shared/journal_nav" if journal_list? %>
+        <main class="s-page">
+          <%= render 'shared/section_nav' %>
+          <%= render 'shared/closing_banner' %>
+          <%= render 'shared/failed_payment_banner' %>
+          <%# A page can show the notice itself, in its own style (content_for :notice_in_page). %>
+          <% if notice && !content_for?(:notice_in_page) %>
+            <div class="col-md-8 col-md-offset-2 alert alert-success"><%= notice.html_safe %></div>
+            <div class="clearfix"></div>
           <% end %>
-        <% elsif alert %>
-          <div class="col-md-8 col-md-offset-2 alert alert-danger"><%= alert.html_safe %></div>
-          <div class="clearfix"></div>
-        <% end %>
+          <% if alert && alert.class == Array %>
+            <% alert.each do |message| %>
+              <div class="col-md-8 col-md-offset-2">
+                <div class="alert alert-danger"><%= message %></div>
+              </div>
+            <% end %>
+          <% elsif alert %>
+            <div class="col-md-8 col-md-offset-2 alert alert-danger"><%= alert.html_safe %></div>
+            <div class="clearfix"></div>
+          <% end %>
 
-        <%= yield %>
+          <%= yield %>
+        </main>
       </div>
     </div>
 

@@ -31,6 +31,15 @@ module Api
            .reorder(date: :desc)
     end
 
+    # The years with an entry on each of these entries' calendar days, newest first:
+    # { "1223" => [2026, 2025] }.
+    def years_by_day(user, entries)
+      day = Arel.sql("TO_CHAR(date, 'MMDD')")
+      user.entries.unscope(:order).where(day.in(entries.map { |entry| entry.date.strftime("%m%d") }.uniq))
+          .pluck(day, Arel.sql("DATE_PART('year', date)::int"))
+          .group_by(&:first).transform_values { |days| days.map(&:last).uniq.sort.reverse }
+    end
+
     # A calendar day's date in the journal's other years, newest first: On This Day for a day
     # that may have no entry of its own (the app steps through days one at a time).
     # One day range per year of the journal (index-backed, as `entries` is); Feb 29 only in leap years.
