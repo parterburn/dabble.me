@@ -12,7 +12,7 @@ struct ShareView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color("Paper").ignoresSafeArea())
-                .navigationTitle("Dabble Me")
+                .navigationTitle("Dabble me.")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
         }

@@ -1,14 +1,10 @@
-Try Again when the connection drops
-On a poor connection, some screens could get stuck: a spinner that never stopped at the end of a list, or an error with no way to try again. Now each one has a Try Again button.
-Turn on Airplane Mode for each of these, then turn it off and tap Try Again:
-- Today: turn on Airplane Mode, force-quit the app and open it. "Couldn't load today" has the button, and it loads Today.
-- Search: search for something new. "Search failed" has the button, and it runs the same search.
-- Search, Photos and Songs, with enough entries to scroll: load the first ones, turn on Airplane Mode, then scroll to the end. It says "Couldn't load more." and the button loads the next ones.
-- Journal: pull down to refresh. The message at the top has the button, and it goes once the journal has loaded.
-- Journal: with Airplane Mode on, scroll quickly to a month that hasn't loaded, so it stays grey. Turn it off and pull down to refresh with a grey month on screen: it should fill in.
-- A photo in an entry: if it didn't load, tap it to try again. It should show that it's loading.
+The app is now called "Dabble me."
+Same name as the logo: lowercase m, with the period.
+- Home Screen: the name under the icon is "Dabble me." and isn't cut off.
+- Share Sheet: share a photo or a web page. The app is listed as "Dabble me.", and so is the title of the screen that opens.
+- Widgets: adding one lists the app as "Dabble me.". The rectangular Lock Screen widget says it too.
 
 Should be the same as before
-- The Journal's pills (Entries, Photos, Songs, Stats): tap them, and slide a finger along them. On iPad too.
-- With Apple Intelligence: search "camping trips in 2019", and ask a question in Stats. Both should answer as they did.
-- Sign out and sign in with an emailed code.
+- Siri: "Hey Siri, add to my Dabble Me journal", "Hey Siri, search Dabble Me" and "Hey Siri, new Dabble Me entry" still open the right thing.
+- Spotlight: searching for "dabble me" finds the app.
+- You're still signed in, and your widgets are still in place.
