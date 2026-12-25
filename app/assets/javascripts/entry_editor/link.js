@@ -54,6 +54,7 @@
     add.addEventListener("click", save);
     address.addEventListener("keydown", function(event) {
       if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) { return; }
+      if ((event.metaKey || event.ctrlKey) && !address.value.trim()) { return; } // saves the entry (save_shortcut.js)
       event.preventDefault(); // or it would save the entry
       save();
     });

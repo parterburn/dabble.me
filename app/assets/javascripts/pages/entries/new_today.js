@@ -88,6 +88,7 @@
       save.disabled = true;
       save.textContent = "Saving…";
     });
+    DABBLE.saveShortcut(form);
     // Back from the entry page: the button works again.
     window.addEventListener("pageshow", function(event) {
       if (!event.persisted) { return; }

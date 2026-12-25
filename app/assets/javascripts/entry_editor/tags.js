@@ -99,6 +99,7 @@
     find.addEventListener("input", show);
     find.addEventListener("keydown", function(event) {
       if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) { return; }
+      if ((event.metaKey || event.ctrlKey) && !find.value.trim()) { return; } // saves the entry (save_shortcut.js)
       event.preventDefault(); // or it would save the entry
       var typed = find.value.trim().replace(/^#/, "").replace(/\s+/g, "");
       if (!typed) { return; }
@@ -181,9 +182,14 @@
       close: function() {},
       refresh: function() { if (!row.hidden) { show(); } },
       offer: offer,
+      // Whether there were any to put away.
+      closeOffer: function() {
+        var offered = !typing.hidden;
+        typing.hidden = true;
+        return offered;
+      },
       // Tab takes the first one. Enter always starts a new line.
       key: function(event) {
-        if (event.key === "Escape") { typing.hidden = true; }
         if (event.key !== "Tab" || event.shiftKey || typing.hidden) { return; }
 
         event.preventDefault();

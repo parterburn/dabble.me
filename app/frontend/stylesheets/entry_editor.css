@@ -44,6 +44,8 @@
     color: inherit;
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   }
+  /* Escape opens it and puts the focus on all of it, so a stray key right after doesn't choose for them. */
+  .entry-editor__leave:focus { outline: none; }
   /* The date reads as one phrase, with the field (which says it in full) laid over it. */
   .entry-editor__date {
     position: relative;

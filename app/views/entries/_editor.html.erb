@@ -21,7 +21,7 @@
       <div class="flex-1">
         <%= link_to "Cancel", leave_editor_path, class: "button-secondary min-h-11", id: "entry-cancel" %>
         <%# In place of a warning, when there's something to lose. Escape or a click elsewhere goes back to writing. %>
-        <div class="entry-editor__leave" id="entry-leave" popover>
+        <div class="entry-editor__leave" id="entry-leave" role="group" aria-label="Leave without saving?" tabindex="-1" popover>
           <button type="button" class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 text-left text-base hover:bg-surface-elevated" id="entry-leave-draft">Save Draft</button>
           <button type="button" class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 text-left text-base text-red-700 hover:bg-surface-elevated" id="entry-leave-discard">Discard</button>
           <p class="px-4 pt-1 pb-2 text-sm text-muted" id="entry-leave-photos" hidden>Drafts don't keep changes to photos.</p>
