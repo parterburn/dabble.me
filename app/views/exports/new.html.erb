@@ -48,7 +48,7 @@
                 <span class="text-primary"><%= export.description %></span>
                 <span class="block text-sm text-muted"><%= export.created_at.strftime("%B %-d, %Y") %> · <%= number_to_human_size(export.byte_size) %> · until <%= export.expires_at.strftime("%B %-d") %></span>
               </span>
-              <%= link_to "Download", download_export_path(export), class: "button-secondary" %>
+              <%= link_to "Download", download_export_path(export), class: "button-secondary", data: { file: true } %>
             </li>
           <% end %>
         </ul>

@@ -1,5 +1,18 @@
 @import 'vars';
 
+// The tab for this page, until another is tapped: then that one, while its page is on the way
+// (page_loading.js).
+@mixin current-tab {
+  &[aria-current]:not([data-leaving]),
+  &[data-opening] {
+    &,
+    &:hover,
+    &:focus {
+      @content;
+    }
+  }
+}
+
 // The signed-in navigation (shared/_navbar): a bar across the top on
 // computers. On phones the top bar holds just the wordmark, and the links are
 // tabs along the bottom of the screen, as in the iOS app.
@@ -89,9 +102,7 @@
     color: $ink;
     text-decoration: none;
   }
-  &[aria-current],
-  &[aria-current]:hover,
-  &[aria-current]:focus {
+  @include current-tab {
     color: $olive;
     font-weight: 600;
   }
@@ -131,8 +142,7 @@
     &:hover {
       background-color: $cream-dark;
     }
-    &[aria-current],
-    &[aria-current]:hover {
+    @include current-tab {
       background-color: $olive-tint;
     }
   }
@@ -200,11 +210,27 @@
   }
 
   .site-nav__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     height: 26px;
     font-size: 21px;
+    .slab-icon {
+      grid-area: 1 / 1;
+    }
+    .slab-icon + .slab-icon {
+      opacity: 0;
+    }
+  }
+
+  .site-nav__link {
+    @include current-tab {
+      .slab-icon + .slab-icon {
+        opacity: 1;
+      }
+      .slab-icon:has(+ .slab-icon) {
+        opacity: 0;
+      }
+    }
   }
 
   .site-nav__item--write .site-nav__icon {
@@ -217,6 +243,47 @@
 
   .site-header__write {
     display: none;
+  }
+}
+
+// The next page is on its way (page_loading.js): a line runs along the edge of the navigation. A
+// page that's quick to come doesn't get one.
+@mixin loading-line {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 35%;
+  height: 3px;
+  background-color: $olive;
+  animation: loading-line 1.1s ease-in-out 0.15s infinite both;
+  @media (prefers-reduced-motion: reduce) {
+    width: 100%;
+    animation: loading-line-still 1.2s ease-in-out 0.15s infinite alternate both;
+  }
+}
+
+@keyframes loading-line {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+@keyframes loading-line-still {
+  from { opacity: 0; }
+  to { opacity: 0.8; }
+}
+
+[data-loading] {
+  @media (min-width: 768px) {
+    .site-header::after {
+      @include loading-line;
+      bottom: -1px;
+    }
+  }
+  @media (max-width: 767px) {
+    .site-nav::after {
+      @include loading-line;
+      top: -1px;
+    }
   }
 }
 
@@ -253,9 +320,7 @@
     color: $ink;
     text-decoration: none;
   }
-  &[aria-current],
-  &[aria-current]:hover,
-  &[aria-current]:focus {
+  @include current-tab {
     background-color: $olive-tint;
     border-color: $olive;
     color: $olive;
@@ -296,9 +361,7 @@
     &:hover {
       background-color: rgba(#fff, 0.6);
     }
-    &[aria-current],
-    &[aria-current]:hover,
-    &[aria-current]:focus {
+    @include current-tab {
       background-color: #fff;
       box-shadow: 0 1px 2px rgba($ink, 0.12);
     }
