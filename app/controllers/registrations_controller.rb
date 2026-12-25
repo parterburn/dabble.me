@@ -344,15 +344,10 @@ class RegistrationsController < Devise::RegistrationsController
     @user ||= user_signed_in? ? current_user : user_from_email_link
   end
 
-  # Settings links in emails carry ?token=. Emails sent before that put the
-  # posting address in the path instead; those keep working until the user
-  # resets their address. Drop the user_key lookup once those emails are old.
+  # Settings links in emails carry ?token=, a signed token. The posting address
+  # must never open this page: anyone who has it could change the settings.
   def user_from_email_link
-    if params[:token].present?
-      User.find_by_token_for(:email_settings, params[:token])
-    elsif params[:user_key].present?
-      User.find_by(user_key: params[:user_key])
-    end
+    User.find_by_token_for(:email_settings, params[:token]) if params[:token].present?
   end
   helper_method :user
 

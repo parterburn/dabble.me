@@ -82,23 +82,27 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(response.body).not_to include(user.user_key)
     end
 
-    it 'still opens from an old link with the posting address in the path' do
+    it 'sends an old link with the posting address in the path to log in' do
       get :settings, params: { user_key: user.user_key }
 
-      expect(response.status).to eq 200
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:alert]).to include('no longer works')
     end
 
-    it 'retires both old and token links when the posting address is reset' do
+    it 'changes nothing for someone who has only the posting address' do
+      expect do
+        put :unsubscribe, params: { user_key: user.user_key, unsub_all: 'yes' }
+      end.not_to(change { user.reload.frequency })
+
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it 'retires token links when the posting address is reset' do
       token = user.email_settings_token
-      old_key = user.user_key
       user.rotate_user_key!
 
       get :settings, params: { token: token }
       expect(response).to redirect_to(new_user_session_path)
-
-      get :settings, params: { user_key: old_key }
-      expect(response).to redirect_to(new_user_session_path)
-      expect(flash[:alert]).to include('no longer works')
     end
 
     it 'sends someone with no link at all to their own settings' do
@@ -209,21 +213,21 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(response.body).to include('resilience')
     end
 
-    it 'should let user edit if visiting /settings/user_key without signing in' do
-      get :settings, params: { user_key: user.user_key }
+    it 'should let user edit from an email link without signing in' do
+      get :settings, params: { token: user.email_settings_token }
       expect(response.status).to eq 200
       expect(response.body).to have_css('input[type=checkbox][disabled]', count: 6)
     end
 
     it 'should let paid user edit all settings' do
-      get :settings, params: { user_key: paid_user.user_key }
+      get :settings, params: { token: paid_user.email_settings_token }
       expect(response.status).to eq 200
       expect(response.body).to have_css('input[type=checkbox][disabled]', count: 0)
     end
 
     it 'should let user easily unsubscribe' do
       params = {
-        user_key: user.user_key,
+        token: user.email_settings_token,
         unsub_all: 'yes',
         user: {
           'send_time(5i)': '16:00:00',
@@ -239,7 +243,7 @@ RSpec.describe RegistrationsController, type: :controller do
 
     it 'should let paid user easily update settings' do
       params = {
-        user_key: paid_user.user_key,
+        token: paid_user.email_settings_token,
         frequency: { 'Mon' => '1', 'Wed'=>'1', 'Fri'=>'1'},
         user: {
           'send_time(5i)': '16:00:00',
@@ -258,7 +262,7 @@ RSpec.describe RegistrationsController, type: :controller do
 
     it 'should prevent free users from changing frequency' do
       params = {
-        user_key: user.user_key,
+        token: user.email_settings_token,
         frequency: { 'Mon' => '1', 'Wed'=>'1', 'Fri'=>'1'},
         user: {
           'send_time(5i)': '16:00:00',
@@ -275,12 +279,12 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(user.send_past_entry).to eq true
     end
 
-    it 'does not allow changing email or password via unsubscribe user_key endpoint' do
+    it 'does not allow changing email or password through an email link' do
       original_email = user.email
       original_password_hash = user.encrypted_password
 
       put :unsubscribe, params: {
-        user_key: user.user_key,
+        token: user.email_settings_token,
         user: {
           email: 'attacker@example.net',
           password: 'NewPassword123!',
