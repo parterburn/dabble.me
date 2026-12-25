@@ -1,0 +1,42 @@
+<%# What an entry holds: its words, any songs and dated #tags, and its photo. The Journal, Today,
+    Search and the entry's own page all show it. On a phone a long one is cut to its first lines,
+    with "Show more" (entry_previews.js), but not on its own page (full), where its photo also
+    runs to the screen's edges. search: a Search, whose words are marked. %>
+<% full = local_assigns[:full] %>
+<% search = local_assigns[:search] %>
+<% photo = entry.image_stored? || entry.uploading_image? %>
+<% cache_if !search, ["entry_content", entry, current_user.is_pro?, @hashtags.values, entry.uploading_image?, PhotoLink.cache_stamp, full] do %>
+  <% if (text = journal_text(entry)) %>
+    <div class="s-journal-text<%= " s-journal-preview" unless full %>"<% unless full %> tabindex="-1"<% end %>><%= search ? mark_matches(text, search.pattern) : text %></div>
+    <% unless full %>
+      <button type="button" class="min-h-11 cursor-pointer text-sm font-semibold text-accent hover:underline md:hidden j-show-more" hidden>Show more</button>
+    <% end %>
+  <% elsif !photo %>
+    <p class="text-muted">Entry has no content.</p>
+  <% end %>
+
+  <% if current_user.is_pro? %>
+    <% if entry.songs.present? %>
+      <div class="s-journal-songs mt-3"><%= entry.spotify_embed %></div>
+    <% end %>
+    <%# Every #tag in the words is a link already. One with a date says how long it had been. %>
+    <% dated = (entry.hashtags || []).filter_map { |tag| (date = @hashtags[tag.downcase]&.date) && [tag, date] } %>
+    <% if dated.any? %>
+      <ul class="mt-3 flex flex-col gap-1 text-sm text-subtle">
+        <% dated.each do |tag, date| %>
+          <li>
+            <span class="slab-icon slab-icon--tag" aria-hidden="true"></span>
+            <%= link_to "##{tag}", search_path(search: { term: "##{tag}" }), class: "font-semibold text-accent hover:underline" %>
+            <%= dated_tag_age(date, entry.date) %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <% if photo %>
+    <%= link_to entry.display_image_url(cloudflare: false), target: "_blank", rel: "noopener", class: "mt-3 block cursor-zoom-in first:mt-0 #{full ? "-mx-[15px] max-md:last:-mb-5 md:mx-0 md:w-fit md:max-w-full" : "w-fit max-w-full"} j-photo", data: { uploading: entry.uploading_image? || nil } do %>
+      <%= image_tag entry.display_image_url, alt: "Photo from #{entry.date_format_short}", loading: "lazy", class: "block #{full ? "w-full md:max-h-[85vh] md:w-auto md:max-w-full md:rounded-xl" : "max-h-104 w-auto max-w-full rounded-xl"}" %>
+    <% end %>
+  <% end %>
+<% end %>

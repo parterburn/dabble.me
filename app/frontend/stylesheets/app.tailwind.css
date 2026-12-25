@@ -37,11 +37,19 @@
 @source "../../views/devise/registrations/delete_account.html.erb";
 @source "../../views/devise/registrations/posting_address.html.erb";
 @source "../../views/devise/registrations/email_change.html.erb";
+@source "../../views/entries/_die.html.erb";
+@source "../../views/entries/_entry_content.html.erb";
 @source "../../views/entries/_entry_menu.html.erb";
 @source "../../views/entries/_journal_row.html.erb";
+@source "../../views/entries/_months.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
+@source "../../views/entries/_photo_error.html.erb";
+@source "../../views/entries/_search.html.erb";
+@source "../../views/entries/_year_card.html.erb";
 @source "../../views/entries/index.html.erb";
 @source "../../views/entries/new_today.html.erb";
+@source "../../views/entries/show.html.erb";
+@source "../../views/entries/today.html.erb";
 @source "../../views/entry_templates/*.html.erb";
 @source "../../views/devise/otp_credentials/*.html.erb";
 @source "../../views/devise/otp_tokens/*.html.erb";
@@ -58,6 +66,7 @@
 @source "../../views/kaminari/tw/*.html.erb";
 @source "../../views/passkeys/verifications/*.html.erb";
 @source "../../views/passkeys/offers/*.html.erb";
+@source "../../views/searches/*.html.erb";
 @source "../../views/welcome/pro_subscribed.html.erb";
 @source "../../views/welcome/_app_store_badge.html.erb";
 

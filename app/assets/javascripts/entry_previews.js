@@ -1,9 +1,11 @@
 (function(){
-  // The Journal on a phone: an entry longer than a few lines is cut (.s-journal-text, entries.scss)
-  // and gets "Show more".
-  window.DABBLE.pages.Entries_index = function(){
+  window.DABBLE = window.DABBLE || {};
+
+  // Lists of entries on a phone: one longer than a few lines is cut (.s-journal-preview,
+  // entries.scss) and gets "Show more".
+  DABBLE.entryPreviews = function(){
     var LINES_LET_BE = 2; // no button for a line or two more
-    var texts = document.querySelectorAll(".s-journal-text");
+    var texts = document.querySelectorAll(".s-journal-preview");
 
     var button = function(text) { return text.nextElementSibling; };
 
@@ -24,12 +26,18 @@
       }, 0);
     }
 
+    // A search found this entry for words further down, so it's not cut.
+    function hidesMatch(text) {
+      var match = text.querySelector("mark");
+      return !!match && match.getBoundingClientRect().bottom > text.getBoundingClientRect().bottom;
+    }
+
     function check(text) {
       if (text.classList.contains("is-open")) { return; }
       text.classList.remove("is-cut", "is-whole");
       text.style.maxHeight = "";
       var more = text.scrollHeight - text.clientHeight;
-      var cut = more > parseFloat(getComputedStyle(text).lineHeight) * LINES_LET_BE;
+      var cut = more > parseFloat(getComputedStyle(text).lineHeight) * LINES_LET_BE && !hidesMatch(text);
       button(text).hidden = !cut;
       text.classList.toggle("is-whole", !cut);
       text.classList.toggle("is-cut", cut);
@@ -59,5 +67,12 @@
       width = window.innerWidth;
       texts.forEach(check);
     });
+  };
+
+  // A photo that's still being saved shows up once it's done. (Not in the Journal: loading a long
+  // list again loses the reader's place.)
+  DABBLE.uploadingPhotos = function(){
+    if (window.action === "Entries_index" || !document.querySelector(".j-photo[data-uploading]")) { return; }
+    setTimeout(function() { window.location.reload(); }, 4500);
   };
 }());

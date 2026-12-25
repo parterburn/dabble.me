@@ -39,6 +39,11 @@ Rails.application.config.filter_parameters += [
   :gift_code, # a gift link's code (Gift) works for anyone who has it
   :first_name,
   :last_name,
+  # What a writer searches their journal for: search[term] on the website, q in the app's API, and
+  # the address of a search to go back to.
+  /(?:\A|\[|%5B)term(?:\]|%5D|\z)/i,
+  /\Aq\z/,
+  :return_to,
   # Songs from a Journaling Suggestions moment (/api/v1/song_matches): listening history.
   :tracks,
   # Apple-signed transactions and notifications (they carry the account's appAccountToken).

@@ -365,78 +365,13 @@ a.s-delete {
   }
 }
 
+// What a search looked for, in the entries it found.
 mark {
-  color: darken($olive,20);
-  background: lighten($olive,30);
-}
-
-.s-hashtag {
-  margin: 5px;
-  &:first-child {
-    margin-left: 0;
-  }
-  &.s-hashtag-size-0 {
-    font-size:16px;
-  }
-  &.s-hashtag-size-1 {
-    font-size:20px;
-  }
-  &.s-hashtag-size-2 {
-    font-size:26px;
-  }
-  &.s-hashtag-size-3 {
-    font-size:34px;
-  }
-}
-
-.s-search-with-clear {
-  padding-right:40px;
-}
-
-// Search box and its button, filling the width of their column.
-.s-search-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-// Inside a padded column whose neighbours (entry wells) are columns
-// themselves: reach the column's edges so the box lines up with them.
-.s-search-row--edge {
-  margin-left: -15px;
-  margin-right: -15px;
-  // On phones the wells sit in from the edge by the same 15px (application.scss).
-  @media screen and (max-width: 767px) {
-    margin-left: 0;
-    margin-right: 0;
-  }
-}
-
-.s-search-row__field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.s-clear-search {
-  color:$light-gray;
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  font-size: 20px;
-  &:hover {
-    color:$mid-gray;
-  }
-}
-
-@keyframes border-pulsate {
-  0%   { border-color: rgba(100, 156, 199, 0); }
-  50%  { border-color: rgba(100, 156, 199, 1); }
-  100% { border-color: rgba(100, 156, 199, 0); }
-}
-
-.pulse {
-  animation: border-pulsate 1s infinite;
+  // No room taken at the sides: a match can be part of a word.
+  padding: 1px 0;
+  border-radius: 3px;
+  color: inherit;
+  background: #EFE4B4;
 }
 
 .label-past-years {
@@ -574,45 +509,39 @@ mark {
   }
 }
 
-// The Journal (entries/index). A month's name sticks under the top bar, and the day of the entry
-// being read sticks under that.
+// Entries in the Journal's look (entries/_journal_row). In a list by month (entries/_months), a
+// month's name sticks under the top bar. The day of the entry being read sticks under that.
 $journal-month-height: 48px;
 
+.s-journal-months {
+  --month-name: #{$journal-month-height};
+}
+
 .s-journal-month {
-  top: $header-height;
+  top: var(--top-bar);
   height: $journal-month-height;
 }
 
 .s-journal-day {
-  top: $header-height + $journal-month-height + 8px;
+  top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
 }
 
 // The three dots go under the day on a phone, and across from it on wider screens.
 @media screen and (min-width: 768px) {
   .s-journal-menu {
     position: sticky;
-    top: $header-height + $journal-month-height + 8px;
+    top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
   }
 }
 
-@media screen and (max-width: 767px) {
-  // The top bar scrolls away on phones, all but its edge in the Home Screen web app.
-  .s-journal-month {
-    top: 0;
-  }
-  .s-journal-day {
-    top: $journal-month-height + 8px;
-  }
-  .web-app .s-journal-month {
-    top: $web-app-edge;
-  }
-  .web-app .s-journal-day {
-    top: $web-app-edge + $journal-month-height + 8px;
-  }
+// Linked to (the arrow back from an entry), it stops clear of its month's name.
+.s-journal-row {
+  scroll-margin-top: var(--month-name, 0px);
 }
 
 // An entry's words there. .tw takes the space off paragraphs and the marks off lists.
 .s-journal-text {
+  background: none !important; // Today's are on paper, and so are other years' under an entry
   overflow-wrap: anywhere;
   &:focus {
     outline: none;
@@ -640,8 +569,8 @@ $journal-month-height: 48px;
       line-height: inherit !important;
     }
 
-    // Seven lines, as in the iOS app. pages/entries/index.js ends it on a whole one.
-    &:not(.is-open, .is-whole) {
+    // Seven lines, as in the iOS app. entry_previews.js ends it on a whole one.
+    &.s-journal-preview:not(.is-open, .is-whole) {
       max-height: 1.55em * 7;
       overflow: hidden;
     }
@@ -663,6 +592,26 @@ $journal-month-height: 48px;
 
 .s-journal-songs p {
   margin-top: 8px;
+}
+
+// The way to other entries, on an entry's own page: over the tabs on phones.
+@media screen and (max-width: 767px) {
+  .s-entry-steps {
+    position: fixed;
+    bottom: calc(var(--tab-bar) + 12px);
+    left: 50%;
+    z-index: 2;
+    transform: translateX(-50%);
+  }
+  // Room for it past the end of the page.
+  body:has(.s-entry-steps) {
+    --over-tabs: 72px;
+  }
+}
+
+// The search box has a clear button of its own.
+.s-search-field::-webkit-search-cancel-button {
+  display: none;
 }
 
 .entry.well {

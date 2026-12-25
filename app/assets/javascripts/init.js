@@ -42,16 +42,9 @@
       UI.tooltips("[rel='tooltip']");
     }
 
-    $(".j-entry-link").click(function(e) {
-      var $entry = $("#entry-"+$(this).attr('data-id'));
-      $('body,html').animate({scrollTop: $entry.offset().top - $(".site-header").outerHeight() - 16}, 600);
-      $entry.addClass("pulse");
-      setTimeout( function() {
-        $entry.removeClass("pulse");
-      }, 2000);
-    });
+    DABBLE.entryPreviews();
+    DABBLE.uploadingPhotos();
 
-    
     $(".pictureFrame img").unveil(300);
 
     $(document).on('click', '.j-copy-to-clipboard', function(e) {

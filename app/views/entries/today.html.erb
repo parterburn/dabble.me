@@ -1,78 +1,96 @@
+<%# The home page: today's entry or a prompt to write it, in the same paper card, then what was
+    written on this day in earlier years. On computers and tablets the year so far goes with it;
+    on phones the last five days are in the top bar instead, as in the iOS app. %>
 <% if @has_entries %>
   <% title "Today — Dabble me." %>
-  <% graph_year = @user_today.year %>
-  <% review_year = @user_today.month > 11 ? @user_today.year : @user_today.year - 1 %>
-  <% highlight_year_in_review = @user_today > Date.parse("#{review_year}-12-1") && @user_today < Date.parse("#{review_year + 1}-01-15") %>
+  <% content_for :tailwind, true %>
+  <%# Around the new year, the year that's ending is worth a look back. %>
+  <% rewind_year = @user_today.month == 12 && @user_today.day > 1 ? @user_today.year : (@user_today.year - 1 if @user_today.yday < 15) %>
 
-  <div class="row">
-    <%= render "sidebar", dashboard: true %>
+  <% content_for :header_side do %>
+    <%= render "entries/last_five_days" %>
+  <% end %>
 
-    <% year_entries = current_user.entries.where("date >= '#{graph_year}-01-01'::DATE AND date <= '#{graph_year}-12-31'::DATE") %>
-    <%= javascript_include_tag "//www.gstatic.com/charts/loader.js", "chartkick" %>
-    <% total_count = year_entries.count %>
-    <% days_with_entries = year_entries.where("date <= ?", @user_today).distinct.count(:date) %>
-    <% percent_with_entries = (days_with_entries.to_f / elapsed_days_in_year(graph_year) * 100).round %>
+  <div class="tw mx-auto max-w-5xl max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
+    <div class="-mx-[15px] border-b border-default bg-surface pt-3 pb-4 md:mx-0 md:rounded-xl md:border md:pt-8">
+      <div class="px-[15px] md:px-5">
+        <div class="flex min-h-11 items-center justify-between gap-3">
+          <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
+            <%= link_to entries_calendar_path, class: "flex min-h-11 items-center gap-2.5 hover:text-accent", title: "Open the calendar" do %>
+              <span class="slab-icon slab-icon--calendar flex-none text-olive-500" aria-hidden="true"></span> <%= @user_today.strftime("%A, %B %-d") %>
+            <% end %>
+          </h1>
+          <%= render "entries/entry_menu", entry: @today_entry, in_title: true if @today_entry %>
+        </div>
 
-    <% if @today_entry %>
-      <div class="col-md-8 well entry entry--sticky-header col-md-offset-1" id="entry-<%= @today_entry.id %>" style="margin-top: 30px;">
-        <%= render partial: 'entries/entry', locals: { entry: @today_entry, label: "TODAY" } %>
+        <% if @today_entry %>
+          <div class="mt-2 rounded-2xl border border-default bg-cream-100 p-4 md:p-5" id="entry-<%= @today_entry.id %>">
+            <%= render "entries/entry_content", entry: @today_entry %>
+          </div>
+          <%= render "entries/photo_error", entry: @today_entry %>
+        <% else %>
+          <div class="mt-2 rounded-2xl border border-default bg-cream-100 p-5 md:flex md:items-center md:gap-6">
+            <div class="min-w-0 flex-1">
+              <% if @prompt %>
+                <h2 class="font-sans text-sm font-semibold text-accent">Today's prompt</h2>
+                <p class="mt-1 font-reading text-xl/snug text-pretty text-primary"><%= strip_tags(@prompt.body) %></p>
+              <% else %>
+                <p class="font-reading text-xl/snug text-primary">How was your day?</p>
+              <% end %>
+            </div>
+            <div class="mt-4 flex flex-none flex-col items-stretch gap-1 md:mt-0">
+              <%= link_to "Write Today's Entry", new_entry_path(day: @user_today.iso8601, prompt: @prompt&.id), class: "button-primary min-h-12 text-base" %>
+              <% if @yesterday_unwritten %>
+                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "button-quiet -mb-2" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
       </div>
-    <% else %>
-      <div class="col-md-8 well col-md-offset-1 entry" style="margin-top: 30px;">
-        <div class="center">
-          <div class="label label-past-years" style="text-transform: uppercase;"><%= @user_today.strftime("%A, %B %-d") %></div>
-        </div>
-        <div class="text-center" style="margin: 0 0 20px;">
-          <%= link_to "Write today's entry »", new_entry_path, class: "btn btn-link btn-lg" %>
-        </div>
-      </div>
-    <% end %>
 
-    <div class="col-md-8 well col-md-offset-1" id="year-in-review" style="padding-top: 0; padding-left: 0; padding-right: 0;">
-      <div class="center">
-        <div class="s-entry-date">
-          <h2>
-            <%= link_to "Year in Progress", rewind_path %>
-          </h2>
-          <h3>
-            <span rel="tooltip" title="<%= percent_with_entries %>% of days so far in <%= graph_year %> have entries."><%= "#{total_count} entries in #{graph_year}" %></span>
-          </h3>
-        </div>
-        <div class="s-review-details">
-          <%= render 'contribution_graph', data: contribution_calendar_data(year_entries, graph_year), year: graph_year, new_tab: false %>
-          <div class="clearfix"></div>
-          <% if highlight_year_in_review %>
-            <h4 style="font-size: 16px; margin-top: 10px; font-weight: 600;">
-              <span>See more stats in your </span>
-              <%= link_to "#{review_year} Rewind", rewind_path %><span>!</span>
-            </h4>
+      <% look_back = "flex items-center gap-2.5 pt-8 font-reading text-xl font-semibold" %>
+      <% if @years_ago_entries.present? %>
+        <section aria-labelledby="look-back">
+          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day</h2>
+          <div>
+            <% @years_ago_entries.each do |_years_back, entry| %>
+              <%= render "entries/journal_row", entry: entry, line: look_back_line(entry, @user_today) %>
+            <% end %>
+          </div>
+        </section>
+      <% elsif current_user.is_pro? %>
+        <section aria-labelledby="look-back">
+          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> Rewind</h2>
+          <% if @rewind_entry %>
+            <div><%= render "entries/journal_row", entry: @rewind_entry, line: look_back_line(@rewind_entry, @user_today) %></div>
+          <% else %>
+            <p class="px-[15px] pt-2 text-muted md:px-5">This is where your past entries come back to you. Write a little today, and one day you'll find it waiting here.</p>
           <% end %>
-        </div>
+        </section>
+      <% elsif @years_ago_count.positive? %>
+        <%# A free account: that they're there, and what shows them. %>
+        <section class="px-[15px] md:px-5" aria-labelledby="look-back">
+          <h2 class="<%= look_back %>" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day</h2>
+          <%= render "shared/pro_card",
+                title: "#{pluralize(@years_ago_count, "entry")} from #{@user_today.strftime("%B %-d")}",
+                body: "You wrote on this day in past years. PRO brings #{@years_ago_count == 1 ? "it" : "them"} back to you here each year." %>
+        </section>
+      <% end %>
+
+      <div class="flex flex-col items-start px-[15px] pt-4 md:px-5">
+        <% if rewind_year %>
+          <%= link_to rewind_path(rewind_year), class: "button-quiet -ml-3 md:hidden" do %>
+            <span class="slab-icon slab-icon--trophy" aria-hidden="true"></span> See your <%= rewind_year %> Rewind
+          <% end %>
+        <% end %>
+        <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
+          <%= render "entries/die" %> Show me a random entry
+        <% end %>
       </div>
     </div>
 
-    <% if @rewind_entry %>
-      <div class="col-md-8 col-md-offset-1 well entry entry--sticky-header" id="entry-<%= @rewind_entry.id %>">
-        <%= render partial: 'entries/entry', locals: { entry: @rewind_entry, label: "REWIND" } %>
-      </div>
-    <% end %>
-
-    <% if @years_ago_count.to_i.positive? %>
-      <%# A free account: that they're there, and what shows them. %>
-      <%= render "shared/pro_card", column: "col-md-8 col-md-offset-1",
-            title: "#{pluralize(@years_ago_count, 'entry')} from #{@user_today.strftime('%B %-d')}",
-            body: "You wrote on this day in past years. PRO brings #{@years_ago_count == 1 ? 'it' : 'them'} back to you here each year." %>
-    <% end %>
-
-    <% if current_user.is_pro? && @years_ago_entries.present? %>
-      <% @years_ago_entries.each do |_years_back, back_year_entry| %>
-        <div class="col-md-8 col-md-offset-1 well entry entry--sticky-header" id="entry-<%= back_year_entry.id %>">
-          <%= render partial: 'entries/entry', locals: { entry: back_year_entry } %>
-        </div>
-      <% end %>
-    <% end %>
+    <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
   </div>
-
 <% else %>
-  <%= render partial: 'no_entries' %>
+  <%= render "entries/no_entries" %>
 <% end %>

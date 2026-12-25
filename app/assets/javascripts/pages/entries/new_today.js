@@ -37,11 +37,13 @@
         bulb.setAttribute("aria-expanded", String(open));
         prompts.forEach(function(prompt, index) { prompt.hidden = index !== current; });
       };
-      bulb.hidden = false;
-      bulb.addEventListener("click", function() {
+      var toggle = function() {
         if (panel.hidden) { current = (current + 1) % prompts.length; }
         show(panel.hidden);
-      });
+      };
+      bulb.hidden = false;
+      bulb.addEventListener("click", toggle);
+      if (bulb.dataset.open) { toggle(); }
       prompts.forEach(function(prompt) {
         prompt.addEventListener("click", function() {
           insert(prompt.querySelector(".j-question").textContent);

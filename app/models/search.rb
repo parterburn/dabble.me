@@ -19,6 +19,12 @@ class Search
     Entry::Matcher.every(matchers).filter(relation)
   end
 
+  # What to mark in the entries it found, or nil.
+  def pattern
+    found = matchers.compact
+    Entry::Matcher.every(found).to_regexp if found.any?
+  end
+
   private
 
   def matchers

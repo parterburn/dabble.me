@@ -1,30 +1,81 @@
+<%# One entry, and under it the same day in other years. On phones the way to other entries floats
+    over the tabs, as in the iOS app; on computers it's a row at the top. pages/entries/show.js
+    adds the arrow keys and swipes. %>
 <% title "Entry on #{@entry.date_format_short}" %>
-
+<% content_for :tailwind, true %>
 <% previous_entry = @entry.previous %>
 <% next_entry = @entry.next %>
+<% back_name, back_path = back_from_entry %>
+<% back_to_row = "#{back_path}#entry-#{@entry.id}" %>
+<% step = "flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-lg font-semibold text-accent hover:bg-surface-elevated md:text-sm disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent md:px-4" %>
 
-<div class="row">
-  <div class="col-md-8 col-md-offset-2">
-    <div class="center">
-      <div class="pagination">
-        <% if previous_entry.present? %>
-          <%= link_to "« Prev", day_entry_path(year: previous_entry.date.year, month: previous_entry.date.month, day: previous_entry.date.day), id: "previous-entry", rel: "tooltip", title: "#{previous_entry.date_format_short}" %>
-        <% else %>
-          <span style="color: #999; cursor: not-allowed;">« Prev</span>
+<div class="tw mx-auto max-w-3xl max-md:first:-mt-4" id="entry-page">
+  <div class="md:mb-3 md:flex md:items-center md:justify-between">
+    <%= link_to back_to_row, class: "button-quiet max-md:hidden md:-ml-3" do %>
+      <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span> <%= back_name %>
+    <% end %>
+
+    <nav class="s-entry-steps flex items-center max-md:border max-md:border-default max-md:bg-surface max-md:p-1 max-md:shadow-lg max-md:rounded-full" aria-label="Other entries">
+      <% if previous_entry %>
+        <%= link_to day_entry_path(year: previous_entry.date.year, month: previous_entry.date.month, day: previous_entry.date.day), id: "previous-entry", class: step, rel: "tooltip", title: previous_entry.date_format_short, "aria-label": "Previous entry, #{previous_entry.date_format_short}" do %>
+          <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span> <span class="max-md:hidden">Previous</span>
         <% end %>
-
-        <%= link_to "Random", random_entry_path, style: "margin: 0 30px;" %>
-
-        <% if next_entry.present? %>
-          <%= link_to "Next »", day_entry_path(year: next_entry.date.year, month: next_entry.date.month, day: next_entry.date.day), id: "next-entry", rel: "tooltip", title: "#{next_entry.date_format_short}" %>
-        <% else %>
-          <span style="color: #999; cursor: not-allowed;">Next »</span>
+      <% else %>
+        <button type="button" class="<%= step %>" disabled aria-label="Previous entry: none, this is your first">
+          <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span> <span class="max-md:hidden">Previous</span>
+        </button>
+      <% end %>
+      <%= link_to random_entry_path, class: step, "aria-label": "Random entry" do %>
+        <%= render "entries/die" %> <span class="max-md:hidden">Random</span>
+      <% end %>
+      <%= link_to entries_calendar_path(day: @entry.date.strftime("%Y-%m-%d")), class: step, "aria-label": "Calendar" do %>
+        <span class="slab-icon slab-icon--calendar" aria-hidden="true"></span> <span class="max-md:hidden">Calendar</span>
+      <% end %>
+      <% if next_entry %>
+        <%= link_to day_entry_path(year: next_entry.date.year, month: next_entry.date.month, day: next_entry.date.day), id: "next-entry", class: step, rel: "tooltip", title: next_entry.date_format_short, "aria-label": "Next entry, #{next_entry.date_format_short}" do %>
+          <span class="max-md:hidden">Next</span> <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
         <% end %>
+      <% else %>
+        <button type="button" class="<%= step %>" disabled aria-label="Next entry: none, this is your latest">
+          <span class="max-md:hidden">Next</span> <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
+        </button>
+      <% end %>
+    </nav>
+  </div>
+
+  <article class="-mx-[15px] border-b border-default bg-surface px-[15px] pt-3 pb-5 md:mx-0 md:rounded-xl md:border md:p-8 j-swipe-entry" id="entry-<%= @entry.id %>">
+    <header class="mb-3 flex items-center gap-2 md:mb-4 j-swipe-date">
+      <%= link_to back_to_row, class: "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-accent hover:bg-surface-elevated md:hidden", "aria-label": "Back to #{back_name}" do %>
+        <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span>
+      <% end %>
+      <div class="min-w-0 flex-1 text-balance max-md:text-center">
+        <h1 class="font-sans text-base/snug font-semibold text-accent md:text-lg/snug"><%= @entry.date.strftime("%A, %B %-d, %Y") %></h1>
+        <p class="text-sm text-subtle"><%= day_from_today(@entry.date, @user_today) %></p>
       </div>
-    </div>
-    <div class="clearfix"></div>
-  </div>
-  <div class="col-md-8 col-md-offset-2 well entry" id="entry-<%= @entry.id %>">
-    <%= render partial: 'entry', locals: { entry: @entry } %>
-  </div>
+      <%= render "entries/entry_menu", entry: @entry, in_title: true, return_to: back_path %>
+    </header>
+
+    <%= render "entries/entry_content", entry: @entry, full: true %>
+    <%= render "entries/photo_error", entry: @entry %>
+  </article>
+
+  <% if @other_years.present? || @other_years_count.to_i.positive? %>
+    <section class="pt-6 md:pt-8" aria-labelledby="other-years">
+      <h2 class="flex items-center gap-2 font-reading text-xl font-semibold md:px-5" id="other-years">
+        <span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day
+      </h2>
+      <% if @other_years.present? %>
+        <div class="-mx-[15px] md:mx-0">
+          <% @other_years.each do |entry| %>
+            <%= render "entries/journal_row", entry: entry, line: other_year_line(entry, @entry.date.year), on_paper: true,
+                  return_to: day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day) %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render "shared/pro_card",
+              title: "#{pluralize(@other_years_count, "other entry")} from #{@entry.date.strftime("%B %-d")}",
+              body: "You wrote on this day in #{@other_years_count == 1 ? "another year" : "other years"}. PRO shows #{@other_years_count == 1 ? "it" : "them"} under every entry." %>
+      <% end %>
+    </section>
+  <% end %>
 </div>

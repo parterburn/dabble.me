@@ -81,21 +81,24 @@ class EntriesController < ApplicationController
   def show
     if @entry
       set_hashtags
-      set_sidebar_stats
-      render 'show'
+      set_other_years
+      render "show"
     else
       redirect_to entries_path
     end
   end
 
-  # The home page: today's entry (or a nudge to write it), the year so far,
+  # The home page: today's entry (or a prompt to write it), the year so far,
   # and what was written on this day in earlier years.
   def today
-    @title = "Today — Dabble me."
     @has_entries = current_user.entries.exists?
+    return unless @has_entries
+
     @today_entry = current_user.entries.where(date: @user_today.all_day).first
+    @prompt = Inspiration.for_day(@user_today) unless @today_entry
+    # Free accounts write only today's entry here.
+    @yesterday_unwritten = current_user.is_pro? && current_user.existing_entry((@user_today - 1).to_s).nil?
     set_hashtags
-    set_sidebar_stats
     # A free account: how many entries there are from this day in past years, not the entries
     # (the daily email's "You have 3 entries from this day in past years" links here).
     @years_ago_count = on_this_day_entries.count unless current_user.is_pro?
@@ -105,18 +108,17 @@ class EntriesController < ApplicationController
     set_rewind_entry if @years_ago_entries.empty?
   end
 
-  # With nothing written on this day in an earlier year, one past entry picked
-  # the way the reminder emails pick theirs. The pick is kept for the day, so
-  # it is worked out once and the page shows the same entry on every visit.
+  # With nothing written on this day in an earlier year, one from the past, the same as in the
+  # iPhone app. It's kept for the day, as finding it can mean reading every entry (for the words
+  # the writer leaves out).
   def set_rewind_entry
-    key = ["rewind_entry", current_user.id, current_user.updated_at.to_i, @user_today.to_date.iso8601]
+    key = ["throwback", current_user.id, current_user.updated_at.to_i, @user_today.to_date.iso8601]
     id = Rails.cache.read(key)
-    entry = current_user.entries.find_by(id: id) if id
-    unless entry
-      entry = current_user.random_entry(@user_today.to_date)
-      Rails.cache.write(key, entry.id, expires_in: 1.day) if entry
-    end
-    @rewind_entry = entry unless entry.nil? || entry == @today_entry
+    @rewind_entry = current_user.entries.find_by(id: id) if id
+    return if @rewind_entry
+
+    @rewind_entry = Api::Throwback.new(current_user, today: @user_today.to_date).entry
+    Rails.cache.write(key, @rewind_entry.id, expires_in: 1.day) if @rewind_entry
   end
 
   # Every entry written on this month and day in an earlier year, as
@@ -135,8 +137,8 @@ class EntriesController < ApplicationController
     @entry = current_user.random_entry
     if @entry
       set_hashtags
-      set_sidebar_stats
-      render 'show'
+      set_other_years
+      render "show"
     else
       redirect_to entries_path
     end
@@ -366,7 +368,7 @@ class EntriesController < ApplicationController
 
   # Clear the image_error banner that ImageCollageJob / ProcessEntryImageJob
   # writes to `entries.image_error` when async image processing fails. Called
-  # via the × on the alert in `_entry.html.erb`.
+  # via the × on the alert in `_photo_error.html.erb`.
   def dismiss_image_error
     @entry.update(image_error: nil)
     redirect_back fallback_location: day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day)
@@ -374,10 +376,46 @@ class EntriesController < ApplicationController
 
   private
 
+  # The lists an entry can be opened from, by controller and action, and what the arrow back
+  # to each is called.
+  LISTS = {
+    "entries#index" => "Journal", "entries#today" => "Today", "entries#spotify" => "Songs", "entries#review" => "Stats",
+    "entries#calendar" => "Calendar", "searches#show" => "Search"
+  }.freeze
+
+  # Where the arrow on an entry's page goes, as [name, path]: the list it was opened from, or else
+  # its month in the Journal.
+  def back_from_entry
+    from = opened_from
+    list = Rails.application.routes.recognize_path(from.path) if from
+    name = LISTS["#{list[:controller]}##{list[:action]}"] if list
+    name ? [name, from.request_uri] : ["Journal", group_entries_path(@entry.date.year, @entry.date.strftime("%m"))]
+  rescue ActionController::RoutingError
+    ["Journal", group_entries_path(@entry.date.year, @entry.date.strftime("%m"))]
+  end
+  helper_method :back_from_entry
+
+  # The address of the page before this one, if it could be a list. (Looking up an address under
+  # /admin would ask for an admin.)
+  def opened_from
+    referrer = URI(url_from(request.referer).to_s)
+    referrer if referrer.is_a?(URI::HTTP) && referrer.path.match?(%r{\A/(?:entries|today|search|rewind)(?:/|\z)})
+  rescue URI::InvalidURIError
+    nil
+  end
+
+  # On This Day under an entry: the same day in the journal's other years. A Free account sees
+  # how many there are.
+  def set_other_years
+    other_years = Api::OnThisDay.other_years(@entry)
+    @other_years = other_years.to_a if current_user.is_pro?
+    @other_years_count = other_years.count unless current_user.is_pro?
+  end
+
   # Write on a Free account: today's entry, as plain text.
   def new_today
     @today_written = current_user.existing_entry(@user_today.to_s).present?
-    @prompts = Inspiration.for_writing(5)
+    @prompts = Inspiration.for_writing(5, first: params[:prompt])
     @templates = (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
     render "new_today"
   end

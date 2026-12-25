@@ -1,0 +1,13 @@
+<%# In the top bar on phones, on Today: a mark for each of the last five days, filled for one with
+    an entry, as in the iOS app. It opens Stats, for the last year written in. With none written, how many entries there are. %>
+<% days = (@user_today - 4..@user_today).to_a %>
+<% written = current_user.entries.where(date: days.first.beginning_of_day..days.last.end_of_day).pluck(:date).map(&:to_date) & days %>
+<% year = (written.max || current_user.entries.maximum(:date)).year %>
+<%= link_to rewind_path(year), class: "site-header__days" do %>
+  <% if written.any? %>
+    <% days.each do |day| %><span class="site-header__day<%= " is-written" if day.in?(written) %>" aria-hidden="true"></span><% end %>
+    <span class="sr-only">Stats: you wrote on <%= written.size %> of the last 5 days</span>
+  <% else %>
+    <%= pluralize(number_with_delimiter(current_user.entries.count), "entry") %> <span class="sr-only">(Stats)</span>
+  <% end %>
+<% end %>

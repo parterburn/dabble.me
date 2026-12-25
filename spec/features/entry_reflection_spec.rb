@@ -13,9 +13,14 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     sign_in paid_user_ai
   end
 
-  it "explains the feature and sends nothing to Anthropic until Generate Reflection is pressed" do
+  def open_reflection
     visit day_entry_path(year: 2026, month: 6, day: 10)
-    find(".j-reflect").click
+    find("button[aria-label='Actions for June 10, 2026']").click
+    click_button "Reflect on Entry"
+  end
+
+  it "explains the feature and sends nothing to Anthropic until Generate Reflection is pressed" do
+    open_reflection
 
     within("dialog.s-reflection-dialog[open]") do
       expect(page).to have_content("sends this entry to Anthropic")
@@ -29,8 +34,7 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
   end
 
   it "shows the reflection in a dialog and saves nothing" do
-    visit day_entry_path(year: 2026, month: 6, day: 10)
-    find(".j-reflect").click
+    open_reflection
 
     within("dialog.s-reflection-dialog[open]") do
       expect(page).to have_css(".s-reflection-date", text: /Wednesday, Jun 10, 2026/i) # uppercased by CSS

@@ -83,4 +83,34 @@ RSpec.describe EntriesHelper, type: :helper do
       expect(helper.link_hashtags(nil)).to be_nil
     end
   end
+
+  describe '#mark_matches' do
+    def marked(html, term)
+      helper.mark_matches(html.html_safe, Search.new(term: term).pattern)
+    end
+
+    it 'marks every match, keeping its case and the markup around it' do
+      expect(marked('<p>Snow, then <b>more snow</b>.</p>', 'snow')).to eq('<p><mark>Snow</mark>, then <b>more <mark>snow</mark></b>.</p>')
+    end
+
+    it 'marks each of the words in an OR search, and only whole words in a quoted one' do
+      expect(marked('<p>coffee and tea</p>', 'coffee OR tea')).to eq('<p><mark>coffee</mark> and <mark>tea</mark></p>')
+      expect(marked('<p>The cat concatenates.</p>', '"cat"')).to eq('<p>The <mark>cat</mark> concatenates.</p>')
+    end
+
+    it "marks the words of a link, and leaves its address and other tags alone" do
+      expect(marked('<p class="snow"><a href="/snow">snow</a></p>', 'snow')).to eq('<p class="snow"><a href="/snow"><mark>snow</mark></a></p>')
+    end
+
+    it 'keeps escaped text escaped' do
+      html = marked('<p>&lt;script&gt;alert(1)&lt;/script&gt; R&amp;D</p>', '<script>')
+      expect(html).to eq('<p><mark>&lt;script&gt;</mark>alert(1)&lt;/script&gt; R&amp;D</p>')
+      expect(html).to be_html_safe
+    end
+
+    it 'treats what was typed as words, not as a pattern' do
+      expect(marked('<p>c++ (code) c</p>', '(code)')).to eq('<p>c++ <mark>(code)</mark> c</p>')
+      expect(marked('<p>grew 100%</p>', '.')).to eq('<p>grew 100%</p>')
+    end
+  end
 end

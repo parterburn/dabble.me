@@ -20,6 +20,15 @@ RSpec.describe SentrySensitiveScrubber do
       expect(scrubbed).to eq("https://#{described_class::FILTERED}@api.mailgun.net/v3/domains/messages/1/attachments/0?photo.jpg")
       expect(scrubbed).not_to include("key-secret-12345")
     end
+
+    it "redacts search words, in a search's address and in one to go back to" do
+      ["https://dabble.me/search?search%5Bterm%5D=burnout&page=2", "/search?page=2&search[term]=burnout",
+       "/entries/7?return_to=%2Fsearch%3Fsearch%255Bterm%255D%3Dburnout", "/api/v1/search?q=burnout"].each do |url|
+        expect(described_class.scrub_string(url)).to include("=#{described_class::FILTERED}")
+        expect(described_class.scrub_string(url)).not_to include("burnout")
+      end
+      expect(described_class.scrub_string("/search?search%5Bterm%5D=burnout#entry-7")).to end_with("#{described_class::FILTERED}#entry-7")
+    end
   end
 
   describe ".scrub_value" do
@@ -37,6 +46,16 @@ RSpec.describe SentrySensitiveScrubber do
 
       expect(described_class.scrub_value(input).values.uniq).to eq([described_class::FILTERED])
       expect(log_filter.filter(input).values.uniq).to eq(["[FILTERED]"])
+    end
+
+    it "filters what a writer searched for, in Sentry and in the logs" do
+      input = { "search" => { "term" => "burnout" }, "q" => "burnout", "return_to" => "/search?search%5Bterm%5D=burnout" }
+      log_filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+      expect(described_class.scrub_value(input).to_s).not_to include("burnout")
+      expect(log_filter.filter(input).to_s).not_to include("burnout")
+      # As Rails filters a logged address: each name as it's written there.
+      expect(log_filter.filter("search%5Bterm%5D" => "burnout", "search[term]" => "burnout").values.uniq).to eq(["[FILTERED]"])
     end
 
     it "filters private journal content keys including entry[entry]" do

@@ -41,6 +41,14 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     expect(entry.inspiration_id).to be_nil
   end
 
+  it "opens with the prompt that Today showed" do
+    visit today_path
+    question = find("h2", text: "Today's prompt").find(:xpath, "following-sibling::p").text
+    click_link "Write Today's Entry"
+    expect(page).to have_css(".j-question", text: question)
+    expect(page).to have_button("Writing prompt", exact: false)
+  end
+
   it "adds a prompt under the line the writer is on" do
     body.set("One\nTwo")
     page.execute_script("document.getElementById('today-entry-body').setSelectionRange(1, 1)")

@@ -5,6 +5,7 @@
 <% on_write = place == :write %>
 <header class="site-header">
   <%= link_to "Dabble me.", root_path, class: "site-header__wordmark" %>
+  <%= yield :header_side %>
 
   <% if user_signed_in? %>
     <%# First-week hint about when emails arrive. ui.js shows it under Settings on computers,

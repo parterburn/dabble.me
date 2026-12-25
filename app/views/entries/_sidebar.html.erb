@@ -1,13 +1,7 @@
-<% dashboard = local_assigns[:dashboard] || false %>
-
 <div class="col-md-8 col-md-offset-1">
   <h3 class="visible-sm visible-xs" style="font-size: 18px;">
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <% if dashboard %>
-        <span><%= @user_today.strftime("%A, %B %-d").upcase %></span>
-      <% else %>
-        <%= @title.upcase.html_safe %>
-      <% end %>
+      <%= @title.upcase %>
 
       <%= link_to "javascript:void(0);", onclick: "$('.j-calendar').slideToggle('fast');", class: "s-toggle-calendar", style: "text-decoration: none; flex-shrink: 0;" do %>
         <span style="font-size: 13px; position: relative; top: -1px; ">FILTERS ▾</span>
@@ -17,27 +11,6 @@
 </div>
 
 <div class="col-xs-11 col-sm-5 col-md-2 s-date-groups j-calendar">
-  <% if current_page?(today_path) %>
-    <%# One link down the page: to the entries from this day in earlier years
-        when there are any, otherwise to the past entry picked for today. %>
-    <% on_this_day = current_user.is_pro? ? @years_ago_entries&.first&.last : nil %>
-    <% past_entry = on_this_day || @rewind_entry %>
-    <% if past_entry %>
-      <h4>
-        <%= link_to "#entry-#{past_entry.id}", "data-id": past_entry.id.to_s, class: "j-entry-link" do %>
-          <div class="s-date-left">
-            <span class="slab-icon slab-icon--backward" aria-hidden="true"></span>
-            &nbsp;<%= on_this_day ? "ON THIS DAY" : "REWIND" %>
-          </div>
-          <div class="clearfix"></div>
-        <% end %>
-      </h4>
-      <script>
-        $(".j-date-header").show();
-      </script>
-    <% end %>
-  <% end %>
-
   <h3 style="margin-bottom: 15px;">
     <%= link_to entries_path, class: "#{'active' if current_page?(entries_path)}" do %>
       <div class="s-date-left">

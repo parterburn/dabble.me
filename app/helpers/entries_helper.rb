@@ -12,22 +12,6 @@ module EntriesHelper
     image_tag url, alt: entry.date_format_short, loading: "lazy"
   end
 
-  # "March 1, 2024 • 2 years and 8 months ago", for a photo's tooltip.
-  def photo_tooltip(entry, today)
-    date = entry.date.to_date
-    today = today.to_date
-    relative = if date == today
-                 "Today"
-               elsif date == today - 1
-                 "Yesterday"
-               elsif date > today
-                 "in #{distance_of_time_in_words(today, date)}"
-               else
-                 "#{distance_of_time_in_words(date, today)} ago"
-               end
-    "#{entry.date_format_short} • #{relative}"
-  end
-
   # For a form that keeps unsaved writing in the browser (drafts.js): which entry it's writing, and
   # the key only its writer's pages have. An edit also has the saved words' fingerprint, so a draft
   # of older ones isn't put back, and whether the page shows words that didn't save.
@@ -80,6 +64,26 @@ module EntriesHelper
     return if html.nil? || Entry.html_fragment(html).content.blank?
 
     current_user.is_pro? ? link_hashtags(html) : html
+  end
+
+  # Marks what a search looked for (Search#pattern) in an entry's HTML. Only its text: a match
+  # can't touch a tag or a link's address.
+  def mark_matches(html, pattern)
+    return html if html.blank? || pattern.nil?
+
+    fragment = Entry.html_fragment(html)
+    fragment.xpath("descendant::text()").each do |node|
+      next unless node.content.match?(pattern)
+
+      node.content.split(/(#{pattern})/).each_with_index do |part, index|
+        next if part.empty?
+
+        text = node.document.create_text_node(part)
+        node.add_previous_sibling(index.odd? ? node.document.create_element("mark").tap { |mark| mark.add_child(text) } : text)
+      end
+      node.remove
+    end
+    fragment.to_html.html_safe
   end
 
   def contribution_calendar_data(entries, year)

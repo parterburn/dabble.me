@@ -32,6 +32,37 @@
   }
 }
 
+// The last five days, on Today on phones (entries/_last_five_days).
+.site-header__days {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  padding-left: 12px;
+  color: $olive;
+  font-size: 15px;
+  font-weight: 600;
+  &:hover,
+  &:focus {
+    color: $ink;
+    text-decoration: none;
+  }
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+.site-header__day {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid $olive;
+  border-radius: 50%;
+  &.is-written {
+    background-color: $olive;
+  }
+}
+
 .site-nav {
   display: flex;
   flex: 1;

@@ -25,7 +25,7 @@ $slab-icons-url: "/icons/slab";
 }
 
 // Every icon on the CDN that the app uses.
-@each $name in arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, book, book-full, calendar, calendar-full, check, clipboard, close, cloud, compress, copy, edit, gear, gear-full, heart, image, images, lightbulb, lock, music, plus, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
+@each $name in angle-left, angle-right, arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, book, book-full, calendar, calendar-full, check, clipboard, close, cloud, compress, copy, edit, gear, gear-full, heart, image, images, lightbulb, lock, music, plus, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
   .slab-icon--#{$name} {
     @include slab-mask($name);
   }

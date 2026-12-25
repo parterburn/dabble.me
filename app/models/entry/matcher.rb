@@ -61,6 +61,13 @@ class Entry
       @substrings.any? { |term| lowered.include?(term) }
     end
 
+    # What it looks for, to mark in an entry's words.
+    def to_regexp
+      return Regexp.union(@all.map(&:to_regexp)) if @all
+
+      @pattern || Regexp.new(Regexp.union(@substrings).source, Regexp::IGNORECASE)
+    end
+
     # Ids of every entry in the relation whose body matches.
     def ids(relation)
       matched = []
