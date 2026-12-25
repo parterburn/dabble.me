@@ -1,6 +1,6 @@
 <%# Marks a Home Screen web app before the page paints. Both layouts keep a
-    solid navbar fixed to the top for it: iOS 26 and later blur the top of a
-    web app unless an opaque bar is fixed to the top edge. %>
+    solid navbar, or its bottom edge, at the top of the screen for it: iOS 26
+    and later blur the top of a web app unless something opaque stays there. %>
 <script>
   if (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
     document.documentElement.classList.add("web-app");

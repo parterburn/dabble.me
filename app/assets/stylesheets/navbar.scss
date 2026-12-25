@@ -121,10 +121,21 @@
     padding-left: calc(16px + env(safe-area-inset-left, 0px));
   }
 
-  // Keep the bar pinned in a Home Screen web app. iOS 26 and later blur the
-  // top of the page there unless a solid bar stays fixed to the top edge.
+  // In a Home Screen web app the bar scrolls away too, all but its bottom edge.
+  // iOS 26 and later show the page, blurred, behind the clock and battery
+  // unless something solid stays at the top of the screen: WebKit looks 4px
+  // down for a fixed or sticky element (LocalFrameView::fixedContainerEdges).
   .web-app .site-header {
-    position: fixed;
+    position: sticky;
+    top: $web-app-edge - $header-height-phone;
+    right: auto;
+    left: auto;
+    margin: 0 calc(-1 * env(safe-area-inset-right, 0px)) 16px calc(-1 * env(safe-area-inset-left, 0px));
+  }
+
+  // There the bar takes up its own space on the page.
+  .web-app body {
+    padding-top: 0;
   }
 
   .site-nav {

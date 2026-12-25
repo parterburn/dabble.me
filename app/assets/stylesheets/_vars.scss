@@ -37,6 +37,7 @@ $font-reading: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 // Space the navigation takes up (navbar.scss). Entry headers stick under it.
 $header-height: 64px;
 $header-height-phone: 52px;
+$web-app-edge: 8px; // what stays of the top bar in a Home Screen web app (navbar.scss)
 $tab-bar-height: 60px;
 
 $brand-warning: $olive-500;
