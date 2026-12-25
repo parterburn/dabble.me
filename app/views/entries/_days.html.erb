@@ -18,11 +18,9 @@
               <span class="text-[21px]/[25px] font-semibold tabular-nums" aria-hidden="true"><%= entry.date.day %></span>
               <span class="sr-only"><%= entry.date.strftime("%A, %B %-d") %></span>
             </span>
-            <% cache ["entry_day", entry, entry.uploading_image?, PhotoLink.cache_stamp] do %>
-              <% photo = entry.image_stored? %>
-              <span class="min-w-0 flex-1"><span class="line-clamp-3 font-reading text-[15px]/[1.5] wrap-break-word"><%= entry.plain_text.truncate(200, separator: " ").presence || (photo ? "Photo" : "Entry") %></span></span>
-              <% if photo %><span class="flex-none [&_img]:size-15 [&_img]:rounded-lg [&_img]:bg-cream-200 [&_img]:object-cover"><%= photo_thumbnail(entry, alt: "") %></span><% end %>
-            <% end %>
+            <% photo = entry.image_stored? %>
+            <span class="min-w-0 flex-1"><span class="line-clamp-3 font-reading text-[15px]/[1.5] wrap-break-word"><%= entry.plain_text.truncate(200, separator: " ").presence || (photo ? "Photo" : "Entry") %></span></span>
+            <% if photo %><span class="flex-none [&_img]:size-15 [&_img]:rounded-lg [&_img]:bg-cream-200 [&_img]:object-cover"><%= photo_thumbnail(entry, alt: "") %></span><% end %>
           </a>
         </li>
       <% end %>

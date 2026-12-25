@@ -107,6 +107,12 @@
             if (element.hasAttribute(name)) { element.setAttribute(name, years.id + "-" + element.getAttribute(name)); }
           });
         });
+        // Delete comes back here, not to the page this is from.
+        section.querySelectorAll("a[data-method='delete']").forEach(function(link) {
+          var url = new URL(link.href);
+          url.searchParams.set("return_to", window.location.pathname + window.location.search);
+          link.href = url;
+        });
         years.replaceChildren.apply(years, Array.from(section.childNodes));
       }).fail(function() { window.location = link.href; });
     });

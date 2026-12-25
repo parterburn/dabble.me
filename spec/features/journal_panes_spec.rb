@@ -96,6 +96,34 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     expect(page).to have_no_css("article article")
   end
 
+  it "stays on the Journal's page after a delete from On This Day" do
+    write(Date.new(2024, 3, 12), "<p>Two years before</p>")
+    visit entries_path(per: 5)
+    find("a", text: "On This Day", match: :first).click
+
+    accept_confirm do
+      within("article article") do
+        find("button[aria-label='Actions for March 12, 2024']").click
+        click_link "Delete Entry"
+      end
+    end
+    expect(page).to have_no_css("a", text: "On This Day")
+    expect(page).to have_current_path(entries_path(per: 5))
+    expect(user.entries.where(date: Date.new(2024, 3, 12))).to be_empty
+  end
+
+  it "opens On This Day to what PRO has, on a Free account" do
+    user.update!(plan: "Free")
+    write(Date.new(2024, 3, 12), "<p>Two years before</p>")
+    visit entries_path
+
+    find("a", text: "On This Day", match: :first).click
+    within("article", match: :first) do
+      expect(page).to have_link("See PRO plans")
+      expect(page).to have_no_text("Two years before")
+    end
+  end
+
   it "has the years in a menu, and no list, on a smaller window" do
     page.current_window.resize_to(900, 900)
     visit entries_path

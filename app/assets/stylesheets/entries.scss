@@ -461,6 +461,15 @@ $journal-nav-width: 184px;
     border-radius: 0 0 12px 12px;
   }
 
+  // The entries it opens to are inside one whose date is already stuck there.
+  .j-on-this-day .s-journal-row {
+    .s-journal-day,
+    .s-journal-menu {
+      position: relative;
+      top: auto;
+    }
+  }
+
   // Nothing's over an entry's date here, so that sticks right under the top bar.
   .s-journal-panes .s-journal-months {
     --month-name: 0px;

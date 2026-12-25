@@ -1,6 +1,6 @@
 <%# The Journal's pages and years, down the left on computers with room for it (.s-journal-layout,
     entries.scss). Everywhere else it's the tabs in shared/_section_nav. %>
-<nav class="tw s-journal-nav border-r border-default bg-cream-100 px-3 py-4" aria-label="Journal">
+<nav class="tw s-journal-nav border-r border-default bg-cream-100 px-3 pt-[19px] pb-4" aria-label="Journal">
   <% link = "flex min-h-9 items-center pointer-coarse:min-h-11 justify-between gap-2 rounded-lg px-3 text-sm font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
   <% counts = { "Entries" => @total_entries_count, "Photos" => @only_images_count, "Songs" => @only_spotify_count } %>
   <ul class="space-y-0.5">

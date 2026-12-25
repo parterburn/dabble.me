@@ -80,8 +80,8 @@ hr {
 // A well (or the PRO card) that is its own column would run to the screen's edges on a phone:
 // keep it in line with the text around it.
 @media screen and (max-width: 767px) {
-  #main-container > .row > .well,
-  #main-container > .row > .s-pro-card {
+  .s-page > .row > .well,
+  .s-page > .row > .s-pro-card {
     margin-left: 15px;
     margin-right: 15px;
   }
@@ -181,6 +181,7 @@ hr {
 }
 
 .s-back-to-top {
+  z-index: 5; // over the dates that stick in the Journal
   position:fixed;
   right:25px;
   bottom:15px;
