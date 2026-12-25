@@ -15,9 +15,12 @@
   function show(tapped) {
     clear();
     tapped.setAttribute("data-opening", "");
-    var tabs = tapped.closest("nav ul");
-    var tab = tabs && tabs.querySelector("[aria-current]");
-    if (tab && tab !== tapped) { tab.setAttribute("data-leaving", ""); }
+    var tabs = tapped.closest("nav");
+    if (tabs) {
+      tabs.querySelectorAll("[aria-current]").forEach(function(tab) {
+        if (tab !== tapped) { tab.setAttribute("data-leaving", ""); }
+      });
+    }
     document.documentElement.setAttribute("data-loading", "");
     timer = setTimeout(clear, 10000); // the page never came
   }
