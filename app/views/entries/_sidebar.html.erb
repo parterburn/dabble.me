@@ -1,7 +1,7 @@
 <div class="col-md-8 col-md-offset-1">
   <h3 class="visible-sm visible-xs" style="font-size: 18px;">
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <%= @title.upcase.html_safe %>
+      <%= @title.upcase %>
 
       <%= link_to "javascript:void(0);", onclick: "$('.j-calendar').slideToggle('fast');", class: "s-toggle-calendar", style: "text-decoration: none; flex-shrink: 0;" do %>
         <span style="font-size: 13px; position: relative; top: -1px; ">FILTERS ▾</span>

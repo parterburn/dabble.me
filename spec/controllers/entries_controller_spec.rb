@@ -670,7 +670,7 @@ RSpec.describe EntriesController, type: :controller do
       sign_in pro
       write(pro, 'Something from last week', today - 6)
       mine = write(pro, 'What I wrote today', today)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
+      allow_any_instance_of(Api::Throwback).to receive(:entry).and_return(nil)
       get :today
       page = Capybara.string(response.body)
 
@@ -689,7 +689,7 @@ RSpec.describe EntriesController, type: :controller do
       prompt = Inspiration.create!(category: 'Question', body: 'What made you <em>laugh</em>?')
       sign_in pro
       write(pro, 'Something from last week', today - 6)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
+      allow_any_instance_of(Api::Throwback).to receive(:entry).and_return(nil)
       get :today
       page = Capybara.string(response.body)
 
@@ -732,7 +732,7 @@ RSpec.describe EntriesController, type: :controller do
       write(free, 'One year back', today.prev_year(1))
       write(free, 'Five years back', today.prev_year(5))
       write(free, 'Same year, other day', today - 40)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(nil)
+      allow_any_instance_of(Api::Throwback).to receive(:entry).and_return(nil)
       get :today
       note = Nokogiri::HTML(response.body).at_css('.s-pro-card')
 
@@ -783,7 +783,6 @@ RSpec.describe EntriesController, type: :controller do
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
       write(pro, 'What I wrote today', today)
-      allow_any_instance_of(User).to receive(:random_entry).with(today).and_return(past)
       get :today
 
       expect(response.body).to have_css('h2', text: 'Rewind')
@@ -792,10 +791,9 @@ RSpec.describe EntriesController, type: :controller do
       expect(lines.sole).to end_with("ago · #{past.date.strftime('%B %Y')}")
     end
 
-    it "shows no Rewind entry when there are entries from this day, or when the pick is today's own" do
+    it 'shows no Rewind entry when there are entries from this day, or no past ones yet' do
       sign_in pro
-      mine = write(pro, 'What I wrote today', today)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(mine)
+      write(pro, 'What I wrote today', today)
       get :today
       expect(lines).to be_empty
       expect(response.body).to have_content('This is where your past entries come back to you.')
@@ -811,7 +809,7 @@ RSpec.describe EntriesController, type: :controller do
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
       write(pro, 'Another old one', today.prev_year(2) + 3)
-      expect_any_instance_of(User).to receive(:random_entry).once.and_return(past)
+      expect_any_instance_of(Api::Throwback).to receive(:entry).once.and_return(past)
 
       2.times do
         get :today
@@ -824,10 +822,10 @@ RSpec.describe EntriesController, type: :controller do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
-      other = write(pro, 'Another old one', today.prev_year(2) + 3)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(past, other)
+      write(pro, 'Another old one', today.prev_year(2) + 3)
 
       get :today
+      expect(response.body).to include('Last year, a day off')
       past.destroy
       get :today
       expect(response.body).to include('Another old one')
