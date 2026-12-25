@@ -4,7 +4,7 @@
 <% place = nav_place %>
 <% on_write = place == :write %>
 <header class="site-header">
-  <%= link_to "Dabble me.", root_path, class: "site-header__wordmark" %>
+  <%= link_to root_path, class: "site-header__wordmark" do %>Dabble me<span class="site-header__dot">.</span><span class="site-header__cursor" aria-hidden="true">|</span><% end %>
   <%= yield :header_side %>
 
   <% if user_signed_in? %>
