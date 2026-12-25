@@ -233,6 +233,14 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.status).to eq 200
       expect(response.body).to have_content(entry.formatted_body)
     end
+
+    it "shows a < or > in the words as they were written" do
+      paid_entry.update!(body: "<p>Use &lt;b&gt; for <b>bold</b></p>")
+      sign_in paid_user
+      get :edit, params: { id: paid_entry.id }
+
+      expect(Nokogiri::HTML(response.body).at_css("textarea").text.strip).to eq("<p>Use &lt;b&gt; for <b>bold</b></p>")
+    end
   end
 
   describe 'new' do
