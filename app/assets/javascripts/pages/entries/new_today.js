@@ -84,12 +84,16 @@
         body.reportValidity();
         return;
       }
+      form.classList.add("is-saving");
       save.disabled = true;
       save.textContent = "Saving…";
     });
     // Back from the entry page: the button works again.
     window.addEventListener("pageshow", function(event) {
-      if (event.persisted) { save.disabled = false; save.textContent = "Save"; }
+      if (!event.persisted) { return; }
+      form.classList.remove("is-saving");
+      save.disabled = false;
+      save.textContent = "Save";
     });
   };
 })();

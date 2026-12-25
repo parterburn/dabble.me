@@ -19,7 +19,7 @@
     --paper: var(--color-cream-100);
     position: relative;
     display: grid;
-    grid-template: "bar" auto "text" minmax(0, 1fr) "rows" auto "photos" auto "tools" auto / minmax(0, 1fr);
+    grid-template: "bar" auto "text" minmax(0, 1fr) "rows" auto "template" auto "photos" auto "tools" auto / minmax(0, 1fr);
     height: 100%;
   }
 
@@ -373,11 +373,16 @@
   .entry-editor__typing kbd {
     display: none;
   }
+  .entry-editor__offer {
+    grid-area: template;
+    min-width: 0;
+    padding: 0.75rem var(--edge-right) 0 var(--edge-left);
+    background-color: var(--paper);
+  }
   .entry-editor__templates {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin: 0.75rem var(--edge-right) 0 var(--edge-left);
     padding: 0.5rem;
     border: 1px solid var(--color-cream-400);
     border-radius: 1rem;
@@ -529,7 +534,7 @@
   @media (min-width: 768px) {
     .entry-editor {
       --side: max(1.5rem, calc((100% - 42rem) / 2));
-      grid-template: "bar" auto "tools" auto "rows" auto "text" minmax(0, 1fr) "photos" auto / minmax(0, 1fr);
+      grid-template: "bar" auto "tools" auto "rows" auto "text" minmax(0, 1fr) "template" auto "photos" auto / minmax(0, 1fr);
     }
     .entry-editor__bar {
       padding-block: calc(0.625rem + env(safe-area-inset-top, 0px)) 0.625rem;
@@ -574,10 +579,12 @@
     .entry-editor__rows:not(:has(> :not([hidden], [aria-live]), > [aria-live] > :not([hidden]))) {
       display: none;
     }
-    .entry-editor__templates {
-      margin: 0;
-      border: 0;
+    .entry-editor__offer {
+      padding-inline: var(--side);
       background: none;
+    }
+    .entry-editor__templates {
+      border-radius: 0.875rem;
     }
     .entry-editor__tags {
       display: flex;

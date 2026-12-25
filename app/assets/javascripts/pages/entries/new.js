@@ -53,7 +53,7 @@
       button.addEventListener("click", function() { show(open === button.dataset.row ? null : button.dataset.row); });
     });
     // A tap on a button leaves the cursor in the text, and a phone's keyboard up.
-    [tools, document.getElementById("entry-rows"), document.getElementById("entry-typing")].forEach(function(area) {
+    document.querySelectorAll("#entry-tools, #entry-rows, #entry-typing, #entry-template").forEach(function(area) {
       area.addEventListener("mousedown", function(event) {
         if (!event.target.closest("input, select, label")) { event.preventDefault(); }
       });
@@ -221,6 +221,7 @@
   function saving(form, words, photos) {
     var save = form.querySelector("button[type=submit]");
     var ready = function(on) {
+      form.classList.remove("is-saving");
       save.disabled = !on;
       save.textContent = "Save";
     };
@@ -236,6 +237,7 @@
         }
         document.getElementById("entry_entry").value = ""; // not the empty paragraph the editor keeps
       }
+      form.classList.add("is-saving");
       save.disabled = true;
       save.textContent = "Saving…";
     });
