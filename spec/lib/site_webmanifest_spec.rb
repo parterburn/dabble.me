@@ -9,6 +9,10 @@ RSpec.describe "public/site.webmanifest" do
     expect(manifest).to include("start_url" => "/today", "display" => "standalone")
   end
 
+  it "calls it by the logo's name" do
+    expect(manifest).to include("name" => "Dabble me.", "short_name" => "Dabble me.")
+  end
+
   # Chrome won't install a site whose only icons are maskable.
   it "has a plain icon and a maskable one at both sizes, and every file exists" do
     icons = manifest["icons"].map { |icon| icon.values_at("purpose", "sizes") }
