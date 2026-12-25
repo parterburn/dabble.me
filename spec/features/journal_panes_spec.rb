@@ -35,6 +35,16 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     page.evaluate_script("document.getElementById('entry-#{entry.id}').getBoundingClientRect().top") - 64
   end
 
+  it "heads each entry with a date larger than its words, here and on its own page" do
+    size = "parseFloat(getComputedStyle(document.querySelector('%s')).fontSize)"
+    visit entries_path
+    words = page.evaluate_script(size % ".s-journal-text p")
+    expect(page.evaluate_script(size % ".s-journal-row h3 a")).to eq(24).and be > words
+
+    visit day_entry_path(year: 2026, month: 3, day: 12)
+    expect(page.evaluate_script(size % "#entry-page h1")).to eq(24)
+  end
+
   it "goes to the day that's clicked, then up and down from there" do
     visit entries_path
     expect(page).to have_marked("THU 12")

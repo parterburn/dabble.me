@@ -11,7 +11,7 @@
   <div class="s-journal-day sticky flex flex-none flex-col items-center self-start has-aria-expanded:z-3 md:contents<%= " panes:z-2 panes:flex panes:flex-row panes:justify-between panes:bg-surface panes:pt-3 panes:pb-2" if panes %>">
     <%= content_tag local_assigns.fetch(:day_tag, "h3"), class: "s-journal-day md:sticky md:self-start#{" panes:static panes:self-center" if panes}" do %>
       <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
-                  class: "flex h-13 w-11 flex-col items-center justify-center rounded-xl bg-cream-100 font-sans text-primary hover:bg-cream-300#{" panes:h-auto panes:w-auto panes:bg-transparent panes:text-base panes:font-semibold panes:text-accent panes:hover:bg-transparent panes:hover:underline" if panes}",
+                  class: "flex h-13 w-11 flex-col items-center justify-center rounded-xl bg-cream-100 font-sans text-primary hover:bg-cream-300#{" panes:h-auto panes:w-auto panes:bg-transparent panes:text-2xl panes:font-semibold panes:text-accent panes:hover:bg-transparent panes:hover:underline" if panes}",
                   rel: "tooltip", title: photo_tooltip(entry, @user_today) do %>
         <span class="text-[11px]/[13px] font-semibold text-subtle uppercase<%= " panes:hidden" if panes %>" aria-hidden="true"><%= entry.date.strftime("%a") %></span>
         <span class="text-[21px]/[25px] font-semibold tabular-nums<%= " panes:hidden" if panes %>" aria-hidden="true"><%= entry.date.day %></span>
