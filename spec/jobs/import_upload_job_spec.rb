@@ -44,4 +44,15 @@ RSpec.describe ImportUploadJob, type: :job do
     failures = ActionMailer::Base.deliveries.select { |mail| mail.subject == "Plain text import failed" }
     expect(failures.size).to eq(1)
   end
+
+  it "does not call a finished import failed when the completion email cannot be queued" do
+    allow_any_instance_of(ImportTextJob).to receive(:deliver_completion_email).and_raise(RedisClient::CannotConnectError)
+    allow(Sentry).to receive(:capture_exception)
+
+    ImportTextJob.perform_now(paid_user.id, upload_key)
+
+    expect(paid_user.existing_entry("2014-10-02").body).to eq("<p>Hello</p>")
+    expect(ActionMailer::Base.deliveries.map(&:subject)).not_to include("Plain text import failed")
+    expect(Sentry).to have_received(:capture_exception)
+  end
 end
