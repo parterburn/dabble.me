@@ -41,6 +41,21 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     expect(entry.inspiration_id).to be_nil
   end
 
+  it "saves on Cmd+Enter or Ctrl+Enter" do
+    body.send_keys("A fox on the porch.", [:control, :enter])
+    expect(page).to have_content("A fox on the porch.")
+    expect(page).to have_no_css("#today-entry-form")
+    expect(user.entries.reorder(:id).last.body).to eq "<p>A fox on the porch.</p>"
+  end
+
+  it "takes Cmd+Enter in a template too" do
+    visit new_entry_template_path
+    fill_in "Name", with: "Evening"
+    find(".note-editable").send_keys("Best part of today", [:control, :enter])
+    expect(page).to have_no_css("#entry-template-form")
+    expect(EntryTemplates.list(user.reload.app_settings_hash).last).to include("name" => "Evening", "runs" => [{ "text" => "Best part of today" }])
+  end
+
   it "keeps the prompt that Today showed behind the light bulb, first in line" do
     visit today_path
     question = find("h2", text: "Today's prompt").find(:xpath, "following-sibling::p").text

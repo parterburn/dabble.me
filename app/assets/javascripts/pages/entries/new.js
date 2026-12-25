@@ -58,10 +58,6 @@
         if (!event.target.closest("input, select, label")) { event.preventDefault(); }
       });
     });
-    document.getElementById("entry-rows").addEventListener("keydown", function(event) {
-      if (event.key !== "Escape" || !open) { return; }
-      show(null);
-    });
 
     // One Tab stop, with the arrow keys between the buttons: what focusgroup does where it's supported.
     if (!("focusGroup" in HTMLElement.prototype)) {
@@ -168,6 +164,7 @@
     return {
       value: day,
       opened: opened,
+      picking: function() { return picker.get("open"); },
       set: function(date) { if (date !== day()) { picker.set("select", date, { format: "yyyy-mm-dd" }); } }
     };
   }
@@ -214,6 +211,32 @@
     });
 
     return function() { return left; };
+  }
+
+  // Escape closes what's open, one thing at a time. With nothing open, it's Cancel. closeOne() closes
+  // something and says whether there was anything. back() goes back to the words.
+  function escaping(form, date, closeOne, back) {
+    var menu = document.getElementById("entry-leave");
+    var asking = function() { return Boolean(menu.showPopover) && menu.matches(":popover-open"); };
+
+    document.addEventListener("keydown", function(event) {
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) { return; }
+      if (!form.isConnected || form.classList.contains("is-saving") || event.target.matches("select")) { return; }
+      if (event.repeat) { return event.preventDefault(); } // one press, one step
+      if (asking() || date.picking()) { return; } // they close by themselves
+      event.preventDefault();
+      if (closeOne()) { return; }
+
+      document.getElementById("entry-cancel").click();
+      if (!asking()) { return; }
+
+      menu.focus();
+      menu.addEventListener("toggle", function closed(change) {
+        if (change.newState !== "closed") { return; }
+        menu.removeEventListener("toggle", closed);
+        if (!document.activeElement.matches("input, a, button")) { back(); }
+      });
+    }, true); // before a key does anything else
   }
 
   // One save at a time, and none without words or a photo. Returns [clear, ready]: one clears what it
@@ -270,6 +293,8 @@
 
     if (!document.getElementById("entry-tools")) { // Edit on a Free account changes only the date
       var opened = dayPicker(form, function() {});
+      escaping(form, opened, function() { return false; }, function() {});
+      DABBLE.saveShortcut(form);
       return returning(leaving(function() { return opened.value() !== opened.opened; }), saving(form)[1]);
     }
 
@@ -361,6 +386,13 @@
       reset: function() { show(before, date.opened); }
     });
     var left = leaving(read, drafts, photos);
+    escaping(form, date, function() {
+      if (tags.closeOffer()) { return true; }
+      if (tools.open()) { close(); return true; }
+      if (prompting) { closePrompts(); return true; }
+      return false;
+    }, function() { words.focus(); });
+    DABBLE.saveShortcut(form);
     returning(function() { return left() || Boolean(drafts && drafts.saved()); }, save[1]);
 
     refresh = function(typed) {

@@ -224,6 +224,112 @@ RSpec.describe "The entry editor", :js, type: :feature do
     end
   end
 
+  describe "Escape" do
+    let(:menu) { "#entry-leave:popover-open" }
+
+    it "is Cancel, which leaves at once when there's nothing to lose" do
+      visit today_path
+      visit new_entry_path
+      type :escape
+      expect(page).to have_current_path(today_path)
+    end
+
+    it "asks before it leaves words, and goes back to them where the writer was" do
+      visit new_entry_path(day: today.iso8601)
+      type "A fox", :left, :left, :escape
+      expect(page).to have_css(menu)
+      type " ", :enter # a stray key chooses nothing
+      expect(page).to have_css(menu)
+
+      type :escape
+      expect(page).to have_no_css(menu)
+      type "big "
+      expect(editor).to have_text("A fbig ox")
+
+      type :escape, :tab
+      expect(page.active_element.text).to eq("Save Draft")
+      type :enter
+      expect(page).to have_no_css("#entry-editor")
+      visit new_entry_path(day: today.iso8601)
+      expect(editor).to have_text("A fbig ox")
+    end
+
+    it "closes what's open first, one thing at a time" do
+      write(today - 3, "<p>#fox</p>")
+      visit new_entry_path(day: today.iso8601)
+      type "One #f"
+      expect(page).to have_css("#entry-typing button")
+      type :escape
+      expect(page).to have_no_css("#entry-typing button")
+      expect(page).to have_no_css(menu)
+
+      type "ish "
+      click_button "Link"
+      editor.click
+      type :escape
+      expect(page).to have_no_field("Link address")
+      expect(page).to have_no_css(menu)
+
+      page.execute_script("$('.pickadate').pickadate('picker').open()")
+      expect(page).to have_css(".picker--opened")
+      page.find("body").send_keys(:escape)
+      expect(page).to have_no_css(".picker--opened")
+      expect(page).to have_no_css(menu)
+
+      type :escape
+      expect(page).to have_css(menu)
+    end
+  end
+
+  it "takes both keys on a Free account, where Edit changes only the date" do
+    user.update!(plan: "Free")
+    entry = write(today - 3, "<p>One</p>")
+    visit edit_entry_path(entry)
+    page.execute_script("$('.pickadate').pickadate('picker').set('select', '#{today - 2}', { format: 'yyyy-mm-dd' })")
+    page.find("body").send_keys(:escape)
+    expect(page).to have_css("#entry-leave:popover-open")
+    page.active_element.send_keys(:escape)
+    expect(page).to have_no_css("#entry-leave:popover-open")
+
+    page.find("body").send_keys([:control, :enter])
+    expect(page).to have_no_css("#entry-editor")
+    expect(entry.reload.date.to_date).to eq(today - 2)
+  end
+
+  describe "Cmd+Enter or Ctrl+Enter" do
+    it "saves, and adds no line to the entry" do
+      visit new_entry_path(day: today.iso8601)
+      type "The fox came back.", [:control, :enter]
+      expect(page).to have_content("Entry created successfully!")
+      expect(user.entries.sole.body).to eq("<p>The fox came back.</p>")
+
+      visit edit_entry_path(user.entries.sole)
+      expect(editor).to have_text("The fox came back.")
+      editor.send_keys(" Twice.", [:meta, :enter])
+      expect(page).to have_content("Entry successfully updated!")
+      expect(user.entries.sole.body).to include("Twice.")
+      expect(user.entries.sole.body).not_to include("<hr")
+    end
+
+    it "wants words or a photo first, like the button" do
+      visit new_entry_path(day: today.iso8601)
+      type [:control, :enter]
+      expect(page).to have_content("Write a few words or add a photo first.")
+      expect(user.entries).to be_empty
+    end
+
+    it "adds the tag that's typed in the tag row, and saves from there once it's empty" do
+      visit new_entry_path(day: today.iso8601)
+      type "One"
+      click_button "Tags"
+      fill_in "Find or add a tag", with: "fox"
+      type [:control, :enter]
+      expect(editor).to have_text("One #fox")
+      type [:control, :enter]
+      expect(page).to have_content("Entry created successfully!")
+    end
+  end
+
   it "stays when the browser can't keep the draft" do
     visit new_entry_path
     type "Half a thought"
