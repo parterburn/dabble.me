@@ -1,0 +1,12 @@
+<%# An entry in a few lines, inside a link to it: its day on a badge, the start of its words, and its
+    photo small beside them. The Journal's list of days (entries/_days) and On This Day under an
+    entry (entries/show) are made of these, as in the iOS app. The link sets the size of the words. %>
+<span class="flex h-13 w-10.5 flex-none flex-col items-center justify-center rounded-xl bg-cream-100 font-sans">
+  <span class="text-[11px]/[13px] font-semibold text-subtle uppercase" aria-hidden="true"><%= entry.date.strftime("%a") %></span>
+  <span class="text-[21px]/[25px] font-semibold tabular-nums" aria-hidden="true"><%= entry.date.day %></span>
+  <span class="sr-only"><%= entry.date.strftime("%A, %B %-d, %Y") %></span>
+</span>
+<span class="min-w-0 flex-1"><span class="line-clamp-3 font-reading wrap-break-word"><%= day_preview(entry) %></span></span>
+<% if entry.image_stored? %>
+  <span class="flex-none [&_img]:size-16 [&_img]:rounded-lg [&_img]:bg-cream-200 [&_img]:object-cover"><%= photo_thumbnail(entry, alt: "") %></span>
+<% end %>

@@ -44,6 +44,7 @@
 @source "../../views/entries/_bars.html.erb";
 @source "../../views/entries/_blurb.html.erb";
 @source "../../views/entries/_days.html.erb";
+@source "../../views/entries/_day_row.html.erb";
 @source "../../views/entries/_die.html.erb";
 @source "../../helpers/entry_editor_helper.rb";
 @source "../../helpers/stats_helper.rb";

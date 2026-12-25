@@ -162,23 +162,16 @@ RSpec.describe EntriesController, type: :controller do
       Nokogiri::HTML(response.body)
     end
 
-    it 'shows the same day in other years under a PRO entry' do
+    it 'shows the start of the same day in other years under a PRO entry, each a link to it' do
+      travel_to Time.utc(2026, 12, 27, 18)
       sign_in paid_user
-      rows = christmases(paid_user).css('section[aria-labelledby=other-years] article')
+      others = christmases(paid_user).css('section[aria-labelledby=other-years] li')
 
-      expect(rows.map { |row| row.at_css('.s-journal-text').text }).to eq(['Christmas 2026', 'Christmas 2024', 'Christmas 2022'])
-      expect(rows.map { |row| row.at_css('.s-journal-text').previous_element.text })
-        .to eq(['1 year later · December 2026', '1 year earlier · December 2024', '3 years earlier · December 2022'])
-    end
-
-    it 'comes back to the same entry after deleting one from another year, on a random entry too' do
-      sign_in paid_user
-      christmases(paid_user)
-      allow_any_instance_of(User).to receive(:random_entry).and_return(paid_user.entries.find_by(date: Date.new(2025, 12, 25)))
-      get :random
-      delete_link = Nokogiri::HTML(response.body).at_css('section[aria-labelledby=other-years] a[data-method=delete]')
-
-      expect(delete_link['href']).to end_with("?return_to=#{CGI.escape('/entries/2025/12/25')}")
+      expect(others.map { |other| other.at_css('h3').text })
+        .to eq(['December 2026 • 2 days ago', 'December 2024 • 2 years ago', 'December 2022 • 4 years ago'])
+      expect(others.map { |other| other.at_css('.line-clamp-3').text }).to eq(['Christmas 2026', 'Christmas 2024', 'Christmas 2022'])
+      expect(others.map { |other| other.css('a, button').pluck('href') })
+        .to eq([['/entries/2026/12/25'], ['/entries/2024/12/25'], ['/entries/2022/12/25']])
     end
 
     it 'tells a free account how many entries the day has in other years, without showing them' do

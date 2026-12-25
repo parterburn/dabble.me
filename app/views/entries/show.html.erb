@@ -61,16 +61,22 @@
 
   <% if @other_years.present? || @other_years_count.to_i.positive? %>
     <section class="pt-6 md:pt-8" aria-labelledby="other-years">
-      <h2 class="flex items-center gap-2 font-reading text-xl font-semibold md:px-5" id="other-years">
+      <h2 class="flex items-center gap-2 font-reading text-xl font-semibold md:px-4" id="other-years">
         <span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day
       </h2>
       <% if @other_years.present? %>
-        <div class="-mx-[15px] md:mx-0">
+        <%# As the iOS app has them: a few lines of each, and all of it a link to that entry. %>
+        <ul class="-mx-[15px] md:mx-0">
           <% @other_years.each do |entry| %>
-            <%= render "entries/journal_row", entry: entry, line: other_year_line(entry, @entry.date.year), on_paper: true,
-                  return_to: day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day) %>
+            <li class="pt-4">
+              <h3 class="px-[15px] font-sans text-[15px] font-semibold text-accent md:px-4"><%= other_year_line(entry, @user_today) %></h3>
+              <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
+                          class: "flex gap-3.5 px-[15px] py-2 text-base/[1.45] text-primary hover:bg-cream-200 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:rounded-xl md:px-4" do %>
+                <%= render "entries/day_row", entry: entry %>
+              <% end %>
+            </li>
           <% end %>
-        </div>
+        </ul>
       <% else %>
         <%= render "shared/pro_card",
               title: "#{pluralize(@other_years_count, "other entry")} from #{@entry.date.strftime("%B %-d")}",

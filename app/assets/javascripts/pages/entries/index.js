@@ -44,18 +44,6 @@
         var section = new DOMParser().parseFromString(html, "text/html").querySelector("[aria-labelledby='other-years']");
         if (!section) { window.location = link.href; return; } // signed out since, or changed
         section.querySelector("#other-years").remove();
-        // Some of these entries are on this page too, under the same ids.
-        section.querySelectorAll("[id], [aria-controls]").forEach(function(element) {
-          ["id", "aria-controls"].forEach(function(name) {
-            if (element.hasAttribute(name)) { element.setAttribute(name, years.id + "-" + element.getAttribute(name)); }
-          });
-        });
-        // Delete comes back here, not to the page this is from.
-        section.querySelectorAll("a[data-method='delete']").forEach(function(link) {
-          var url = new URL(link.href);
-          url.searchParams.set("return_to", window.location.pathname + window.location.search);
-          link.href = url;
-        });
         years.replaceChildren.apply(years, Array.from(section.childNodes));
       }).fail(function() { window.location = link.href; });
     });

@@ -89,29 +89,13 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
 
     link = find("a", text: "On This Day", match: :first)
     link.click
-    expect(page).to have_css("article article", text: "Two years before")
+    expect(page).to have_css("article li a[href='/entries/2024/3/12']", text: "Two years before")
     expect(link["aria-expanded"]).to eq "true"
     ids = page.evaluate_script("Array.from(document.querySelectorAll('[id]'), function(element) { return element.id; })")
     expect(ids).to eq ids.uniq
 
     link.click
-    expect(page).to have_no_css("article article")
-  end
-
-  it "stays on the Journal's page after a delete from On This Day" do
-    write(Date.new(2024, 3, 12), "<p>Two years before</p>")
-    visit entries_path(per: 5)
-    find("a", text: "On This Day", match: :first).click
-
-    accept_confirm do
-      within("article article") do
-        find("button[aria-label='Actions for March 12, 2024']").click
-        click_link "Delete Entry"
-      end
-    end
-    expect(page).to have_no_css("a", text: "On This Day")
-    expect(page).to have_current_path(entries_path(per: 5))
-    expect(user.entries.where(date: Date.new(2024, 3, 12))).to be_empty
+    expect(page).to have_no_css("article li a")
   end
 
   it "opens On This Day to what PRO has, on a Free account" do

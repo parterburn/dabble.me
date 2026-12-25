@@ -21,9 +21,9 @@ module EntryDatesHelper
     "#{day_from_today(entry.date, today)} · #{entry.date.strftime('%B %Y')}"
   end
 
-  # "1 year earlier · December 2025", over an entry from the same day in another year.
-  def other_year_line(entry, year)
-    years = entry.date.year - year
-    "#{pluralize(years.abs, 'year')} #{years.negative? ? 'earlier' : 'later'} · #{entry.date.strftime('%B %Y')}"
+  # "December 2023 • 3 years ago", over an entry from the same day in another year. From today, as
+  # everywhere else, not from the entry it's under.
+  def other_year_line(entry, today)
+    "#{entry.date.strftime('%B %Y')} • #{day_from_today(entry.date, today)}"
   end
 end

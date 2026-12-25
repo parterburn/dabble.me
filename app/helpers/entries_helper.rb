@@ -12,6 +12,18 @@ module EntriesHelper
     image_tag url, alt: alt, loading: "lazy"
   end
 
+  # The start of an entry's words, for a few lines of it (entries/_day_row). A song's address isn't
+  # words: one with only that has the song's name, and one with only a photo says so.
+  def day_preview(entry)
+    text = entry.plain_text
+    words = text.gsub(%r{https?://open\.spotify\.com/\S+}, "").squish
+    return "Photo" if words.blank? && entry.image_stored?
+
+    song = Array(entry.songs).first
+    song_name = "#{Array(song['artists']).to_sentence} - #{song['title']}" if song
+    (words.presence || song_name || text.presence || "Entry").truncate(200, separator: " ")
+  end
+
   # For a form that keeps unsaved writing in the browser (drafts.js): which entry it's writing, and
   # the key only its writer's pages have. An edit also has the saved words' fingerprint, so a draft
   # of older ones isn't put back, and whether the page shows words that didn't save.

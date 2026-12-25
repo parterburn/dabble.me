@@ -17,10 +17,10 @@ RSpec.describe EntryDatesHelper, type: :helper do
   end
 
   describe "#other_year_line" do
-    it "counts the years between two entries, either way" do
-      line = ->(date) { helper.other_year_line(Entry.new(date: date), 2025) }
-      expect(line.call(Date.new(2024, 12, 25))).to eq("1 year earlier · December 2024")
-      expect(line.call(Date.new(2028, 12, 25))).to eq("3 years later · December 2028")
+    it "has the month it's from, and how long ago that was" do
+      line = ->(date) { helper.other_year_line(Entry.new(date: date), Date.new(2026, 12, 25)) }
+      expect(line.call(Date.new(2023, 12, 25))).to eq("December 2023 • 3 years ago")
+      expect(line.call(Date.new(2023, 7, 4))).to eq("July 2023 • 3 years and 5 months ago")
     end
   end
 end
