@@ -55,7 +55,11 @@ targets:
     info:
       path: DabbleMe/Info.plist
       properties:
-        CFBundleDisplayName: Dabble Me
+        CFBundleDisplayName: Dabble me.
+        # Siri's phrases use the display name (SiriIntents.swift): the name without its period
+        # keeps working too.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Dabble Me
         # The build number from CURRENT_PROJECT_VERSION (the app and widget must match).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # The version from MARKETING_VERSION (left out, the generated file says 1.0 whatever it is).
@@ -132,7 +136,7 @@ targets:
     info:
       path: DabbleMeWidget/Info.plist
       properties:
-        CFBundleDisplayName: Dabble Me
+        CFBundleDisplayName: Dabble me.
         # The build number from CURRENT_PROJECT_VERSION (the app and widget must match).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # The version from MARKETING_VERSION (left out, the generated file says 1.0 whatever it is).
@@ -174,7 +178,7 @@ targets:
     info:
       path: DabbleMeShare/Info.plist
       properties:
-        CFBundleDisplayName: Dabble Me
+        CFBundleDisplayName: Dabble me.
         # The build number from CURRENT_PROJECT_VERSION (the app and its extensions must match).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)

@@ -169,7 +169,7 @@ final class FlowTests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         func quickAction(_ title: String) {
             XCUIDevice.shared.press(.home)
-            let icon = springboard.icons["Dabble Me"]
+            let icon = springboard.icons["Dabble me."]
             XCTAssertTrue(icon.waitForExistence(timeout: 10), "The app icon is on the Home Screen")
             icon.press(forDuration: 1.5)
             let action = springboard.buttons[title]

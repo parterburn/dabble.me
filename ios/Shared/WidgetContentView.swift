@@ -238,7 +238,7 @@ VStack(spacing: 0) {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Dabble Me")
+            Text("Dabble me.")
                 .font(.headline)
                 .widgetAccentable()
             Text(entry.date.formatted(.dateTime.weekday(.wide).day()))
