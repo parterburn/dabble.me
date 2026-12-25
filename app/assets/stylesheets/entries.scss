@@ -587,6 +587,14 @@ $journal-month-height: 48px;
   top: $header-height + $journal-month-height + 8px;
 }
 
+// The three dots go under the day on a phone, and across from it on wider screens.
+@media screen and (min-width: 768px) {
+  .s-journal-menu {
+    position: sticky;
+    top: $header-height + $journal-month-height + 8px;
+  }
+}
+
 @media screen and (max-width: 767px) {
   // The top bar scrolls away on phones, all but its edge in the Home Screen web app.
   .s-journal-month {
@@ -632,14 +640,13 @@ $journal-month-height: 48px;
       line-height: inherit !important;
     }
 
-    // Seven lines, as in the iOS app.
-    &:not(.is-open) {
+    // Seven lines, as in the iOS app. pages/entries/index.js ends it on a whole one.
+    &:not(.is-open, .is-whole) {
       max-height: 1.55em * 7;
       overflow: hidden;
     }
     &.is-cut {
       cursor: pointer;
-      mask-image: linear-gradient(to top, transparent, #000 2lh);
       // The songs wait for "Show more" too.
       ~ .s-journal-songs {
         display: none;

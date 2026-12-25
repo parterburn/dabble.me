@@ -35,19 +35,35 @@ RSpec.describe "The Journal's list", type: :request do
     expect(html.all("p", text: "On this day").map(&:text)).to eq ["On this day 2 years ago"]
   end
 
-  it "says how long it had been for a #tag with a date, and keeps up when the date changes" do
-    allow_any_instance_of(EntriesController).to receive_messages(perform_caching: true, cache_store: ActiveSupport::Cache::MemoryStore.new)
-    hashtag = user.original_hashtags.create!(tag: "Leo", date: Date.new(2024, 3, 9))
-    write("2026-03-09", "<p>#Leo and #work</p>")
-    get entries_path
-    expect(html).to have_css("li", text: "#Leo 2 years since entry", normalize_ws: true)
-    expect(html).to have_css(".s-journal-text a", text: "#work")
-    expect(html).to have_no_css("li", text: "#work")
+  describe "a #tag with a date" do
+    let!(:leo) { user.original_hashtags.create!(tag: "Leo", date: Date.new(2024, 3, 9)) }
 
-    hashtag.update!(date: Date.new(2023, 3, 9), updated_at: 1.minute.from_now)
-    sign_in User.find(user.id) # without the tags the last request loaded
-    get entries_path
-    expect(Capybara.string(response.body)).to have_css("li", text: "#Leo 3 years since entry", normalize_ws: true)
+    def tag_lines
+      sign_in User.find(user.id) # without the tags the last request loaded
+      get entries_path
+      Capybara.string(response.body).all("#journal li").map { |line| line.text.squish }
+    end
+
+    it "says how long it had been that day" do
+      user.original_hashtags.create!(tag: "Trip", date: Date.new(2026, 6, 9))
+      write("2026-03-09", "<p>#Leo and #work before the #trip</p>")
+
+      expect(tag_lines).to eq ["#Leo 2 years", "#trip in 3 months"]
+      expect(html).to have_css(".s-journal-text a", text: "#work")
+    end
+
+    it "keeps up when a date changes or goes" do
+      allow_any_instance_of(EntriesController).to receive_messages(perform_caching: true, cache_store: ActiveSupport::Cache::MemoryStore.new)
+      user.original_hashtags.create!(tag: "work", date: Date.new(2025, 1, 9), updated_at: 1.hour.from_now)
+      write("2026-03-09", "<p>#Leo</p>")
+      expect(tag_lines).to eq ["#Leo 2 years"]
+
+      leo.update!(date: Date.new(2023, 3, 9), updated_at: 1.minute.from_now)
+      expect(tag_lines).to eq ["#Leo 3 years"]
+
+      leo.destroy!
+      expect(tag_lines).to be_empty
+    end
   end
 
   it "leaves out #tag links and songs on a Free account" do
@@ -85,5 +101,29 @@ RSpec.describe "The Journal's list", type: :request do
     write("2026-03-09", "<p>Monday</p>")
     get group_entries_path("2026")
     expect(html).to have_link("Export Entries from 2026", href: export_entries_path(year: "2026"))
+  end
+
+  describe "deleting an entry from it" do
+    let!(:monday) { write("2026-03-09", "<p>Monday</p>") }
+
+    it "comes back to the page it was on" do
+      write("2026-03-02", "<p>The week before</p>")
+      get group_entries_path("2026", "03")
+      delete html.find_link("Delete Entry", visible: :all, match: :first)["href"]
+      expect(response).to redirect_to("/entries/2026/03")
+    end
+
+    it "says it's gone when it was the last one there" do
+      delete entry_path(monday, return_to: "/entries/2026/03")
+      follow_redirect!
+      expect(response).to redirect_to(today_path)
+      expect(flash[:notice]).to eq "Entry deleted successfully."
+      expect(flash[:alert]).to be_nil
+    end
+
+    it "doesn't go to another site" do
+      delete entry_path(monday, return_to: "https://example.com/entries")
+      expect(response).to redirect_to(entries_path)
+    end
   end
 end

@@ -1,8 +1,6 @@
 <%# The Journal: every entry, or a year's or a month's, under a heading for each month. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
-<%# When the writer last changed the dates on their #tags, which show on entries. %>
-<% tags_changed = @hashtags.values.filter_map(&:updated_at).max %>
 <div class="row">
   <%= render "sidebar" %>
   <%# Phones have Search in the tabs at the bottom. %>
@@ -20,7 +18,7 @@
           <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-cream-100 px-[15px] py-3 md:mx-0 font-sans text-base font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
           <div class="-mx-[15px] border-y border-default bg-surface md:mx-0 md:rounded-xl md:border-x">
             <% entries.each do |entry| %>
-              <%= render "entries/journal_row", entry: entry, tags_changed: tags_changed %>
+              <%= render "entries/journal_row", entry: entry %>
             <% end %>
           </div>
         </section>

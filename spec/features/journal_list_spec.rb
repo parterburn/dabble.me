@@ -23,6 +23,8 @@ RSpec.describe "The Journal", :js, type: :feature do
       visit entries_path
       expect(page).to have_button("Show more")
       expect(cut?).to be(true)
+      height = page.evaluate_script("document.querySelector('.s-journal-text').clientHeight")
+      expect(height).to be_between(130, 185) # seven lines at most, and no half lines
 
       click_button "Show more"
       expect(page).to have_no_button("Show more")
@@ -85,6 +87,13 @@ RSpec.describe "The Journal", :js, type: :feature do
       dots.hover
       expect(page).to have_link("Edit Entry")
       find("h2", text: "March 2026").hover
+      expect(page).to have_no_link("Edit Entry")
+    end
+
+    it "stays closed under the mouse that closed it" do
+      dots.click
+      dots.click
+      page.driver.browser.action.move_by(3, 3).perform
       expect(page).to have_no_link("Edit Entry")
     end
 

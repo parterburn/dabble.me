@@ -56,7 +56,11 @@ class EntriesController < ApplicationController
 
     # Photos is always in the navigation, so with none yet it says so on its own page.
     if @entries.empty? && params[:format] != "json" && !(photo_grid && params[:page].blank?)
-      flash[:alert] = "No entries found." if params[:group].present? || params[:subgroup].present?
+      if flash[:notice].present? # an entry was just deleted, and it was the last one there
+        flash.keep(:notice)
+      elsif params[:group].present? || params[:subgroup].present?
+        flash[:alert] = "No entries found."
+      end
       redirect_to today_path and return
     end
 
@@ -309,7 +313,8 @@ class EntriesController < ApplicationController
   def destroy
     @entry.destroy
     flash[:notice] = 'Entry deleted successfully.'
-    redirect_to entries_path
+    # Back to the page of the Journal it was deleted from (entries/_entry_menu).
+    redirect_to url_from(params[:return_to]) || entries_path
   end
 
   def review

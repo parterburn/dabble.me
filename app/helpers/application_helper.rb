@@ -192,6 +192,11 @@ module ApplicationHelper
     tag_relative_date(tag_date, entry_date)
   end
 
+  # That age beside the tag itself, as the iOS app puts it: "#Leo 2 years", "#Trip in 3 months".
+  def dated_tag_age(tag_date, entry_date)
+    dated_tag_relative_date(tag_date, entry_date).delete_suffix(" since entry").sub(/\A(.+) from entry\z/, 'in \1')
+  end
+
   # Overrides Rails' helper for our own two-date labels ("2 years and 3 months").
   # Rails' time_ago_in_words calls this with a third options argument; send those
   # calls to the stock helper so "about 2 hours ago" keeps working.
