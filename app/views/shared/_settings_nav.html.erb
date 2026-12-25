@@ -1,0 +1,31 @@
+<%# The pages under Settings, down the left on computers with room for it (.s-side-layout,
+    navbar.scss), with the parts of the Settings page itself. Everywhere else it's the tabs in
+    shared/_section_nav. pages/registrations/edit.js marks the part being read. %>
+<nav class="tw s-side-nav border-r border-default bg-cream-100 px-3 pt-[19px] pb-4" aria-label="Settings">
+  <ul class="space-y-0.5">
+    <% settings_links.each do |label, path, current| %>
+      <li>
+        <% whole = label == "Settings" # the page with all the parts, with one of them marked while it's read %>
+        <%= link_to label, path, class: "side-link", "aria-current": ("page" if current && !(whole && action_name == "posting_address")), data: { parent: whole || nil } %>
+        <% if whole %>
+          <% here = current && action_name.in?(%w[edit update]) %>
+          <ul class="mt-0.5 space-y-0.5<%= " j-settings-parts" if here %>">
+            <% settings_parts.each do |part| %>
+              <li><%= link_to part, "#{path unless here}##{part.parameterize}", class: "side-link pl-6.5", "aria-current": ("page" if part.parameterize(separator: "_") == action_name) %></li>
+            <% end %>
+          </ul>
+        <% end %>
+      </li>
+    <% end %>
+    <li><%= link_to "Log out", destroy_user_session_path, method: :delete, class: "side-link" %></li>
+  </ul>
+
+  <% if current_user.admin? %>
+    <h2 class="mt-4 mb-1 px-3 font-sans text-[13px] font-semibold text-subtle">Admin</h2>
+    <ul class="space-y-0.5">
+      <% admin_links.each do |label, path, _current| %>
+        <li><%= link_to label, path, class: "side-link" %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</nav>

@@ -38,6 +38,8 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
   it "goes to the day that's clicked, then up and down from there" do
     visit entries_path
     expect(page).to have_marked("THU 12")
+    # Right beside the pages down the left, and under the top bar.
+    expect(page.evaluate_script("(function(box) { return [box.left, box.top]; })(document.querySelector('aside').getBoundingClientRect())")).to eq [184, 64]
 
     list.all("li a")[4].click
     expect(page).to have_marked("SUN 8")
@@ -127,7 +129,7 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
   it "has the years in a menu, and no list, on a smaller window" do
     page.current_window.resize_to(900, 900)
     visit entries_path
-    expect(page).to have_no_css("aside").and have_no_css(".s-journal-nav")
+    expect(page).to have_no_css("aside").and have_no_css(".s-side-nav")
 
     find("summary", text: "All Entries").click
     expect(page).to have_link("2026 12")

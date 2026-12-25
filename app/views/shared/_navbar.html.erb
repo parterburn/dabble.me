@@ -23,7 +23,7 @@
     <%# Chrome and Edge ask for a tab's page as the button or finger goes down, before the click. Not
         any sooner: every ask counts toward the limit in rack_attack.rb. %>
     <script type="speculationrules">
-      { "prefetch": [{ "where": { "selector_matches": ".site-nav a, .section-nav:not(.section-nav--admin) a:not([data-method])" }, "eagerness": "conservative" }] }
+      { "prefetch": [{ "where": { "selector_matches": ".site-nav a, .section-nav:not(.section-nav--admin) a:not([data-method]), .s-side-nav > ul:first-of-type a:not([data-method], [href^='#'])" }, "eagerness": "conservative" }] }
     </script>
     <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">

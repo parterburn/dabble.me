@@ -7,67 +7,10 @@
     if (!page) { return; } // Photos
     var list = page.querySelector(".s-journal-days");
     var links = Array.from(list.querySelectorAll("a[href^='#entry-']"));
-    var entries = links.map(function(link) { return document.getElementById(link.hash.slice(1)); });
-    var hasList = window.matchMedia("(min-width: 1100px)");
-    var top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-    var current = -1;
-    var asked = null; // the entry gone to from the list, and how far down the page that is
-
-    function mark(index) {
-      if (index === current) { return; }
-      if (links[current]) { links[current].removeAttribute("aria-current"); }
-      links[current = index].setAttribute("aria-current", "true");
-
-      // Keeps it in view in the list, clear of the month that's stuck at the top there.
-      var row = links[index].getBoundingClientRect();
-      var box = list.getBoundingClientRect();
-      var over = row.top - box.top - parseFloat(getComputedStyle(list).scrollPaddingTop);
-      if (over < 0) { list.scrollTop += over; }
-      if (row.bottom > box.bottom) { list.scrollTop += row.bottom - box.bottom; }
-    }
-
-    // The entry whose date is at the top of the window.
-    function reading() {
-      return Math.max(0, entries.filter(function(entry) { return entry.getBoundingClientRect().top <= top + 40; }).length - 1);
-    }
-
-    function follow() {
-      if (!hasList.matches) { return; }
-      // The last few can't get to the top, so the one that was asked for stays marked.
-      if (asked && Math.abs(window.scrollY - asked.y) < 2) { return; }
-      asked = null;
-      mark(reading());
-    }
-
-    function go(index) {
-      entries[index].scrollIntoView();
-      asked = { index: index, y: window.scrollY };
-      mark(index);
-    }
-
-    var waiting = false;
-    window.addEventListener("scroll", function() {
-      if (waiting) { return; }
-      waiting = true;
-      requestAnimationFrame(function() { waiting = false; follow(); });
-    }, { passive: true });
-    hasList.addEventListener("change", follow);
-    follow();
-
-    // Photos above it are still loading, which moves it in Safari.
-    page.addEventListener("load", function() { if (asked) { go(asked.index); } }, true);
-
-    list.addEventListener("click", function(event) {
-      var index = links.indexOf(event.target.closest("a"));
-      if (index < 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
-      event.preventDefault();
-      go(index);
-      // A mouse stays in the list, for the up and down keys. Enter goes on to the entry.
-      (event.detail ? links[index] : entries[index]).focus({ preventScroll: true });
-    });
+    var following = DABBLE.followPage(list, links);
 
     document.addEventListener("keydown", function(event) {
-      if (!hasList.matches) { return; }
+      if (!following.shown()) { return; }
       var key = DABBLE.arrowKey(event);
       var from = links.indexOf(document.activeElement);
       var step;
@@ -77,12 +20,12 @@
       } else if (key === "ArrowLeft" || key === "ArrowRight") {
         // Left is the day before, wherever that is.
         step = (key === "ArrowLeft") === (list.dataset.order === "newest") ? 1 : -1;
-        from = current;
+        from = following.current();
       } else { return; }
 
       if (!links[from + step]) { return; }
       event.preventDefault();
-      go(from + step);
+      following.go(from + step);
       if (list.contains(document.activeElement)) { links[from + step].focus({ preventScroll: true }); }
     });
 

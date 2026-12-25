@@ -66,7 +66,7 @@ RSpec.describe "The Journal's list", type: :request do
     end
 
     def side
-      Capybara.string(response.body).find("nav.s-journal-nav")
+      Capybara.string(response.body).find("nav.s-side-nav")
     end
 
     def side_links
@@ -93,7 +93,7 @@ RSpec.describe "The Journal's list", type: :request do
     it "isn't on other pages" do
       [today_path, search_path, day_entry_path(year: 2026, month: 3, day: 9)].each do |path|
         get path
-        expect(response.body).not_to include("s-journal-nav"), path
+        expect(Nokogiri::HTML(response.body).at_css(".s-side-nav")).to be_nil, path
       end
     end
   end

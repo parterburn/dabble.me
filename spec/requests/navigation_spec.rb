@@ -14,6 +14,19 @@ RSpec.describe "Navigation", type: :request do
     doc.css(%(nav[aria-label="#{label}"] a)).map { |link| link.text.squish }
   end
 
+  # The pages under Journal or Settings: tabs, and down the side of a window with room for it.
+  def tabs
+    doc.css(".section-nav[aria-label] a")
+  end
+
+  def side_links
+    doc.css("nav.s-side-nav a")
+  end
+
+  def marked(links)
+    links.select { |link| link["aria-current"] == "page" }.map(&:text)
+  end
+
   # The places marked as the current one, once each: Write is in the page
   # twice, for phones and for computers.
   def current(label)
@@ -58,10 +71,8 @@ RSpec.describe "Navigation", type: :request do
       }.each do |path, view|
         get path
 
-        # The tabs, for screens without room for shared/_journal_nav down the side.
-        tabs = doc.css(".section-nav--journal a")
         expect(tabs.map(&:text)).to eq(%w[Entries Photos Songs Stats Calendar])
-        expect(tabs.select { |tab| tab["aria-current"] == "page" }.map(&:text)).to eq([view]), path
+        expect(marked(tabs)).to eq([view]), path
       end
     end
 
@@ -75,9 +86,31 @@ RSpec.describe "Navigation", type: :request do
       }.each do |path, page|
         get path
 
-        expect(links("Settings")).to eq(["Settings", "Templates", "Security", "Import", "Export", "Log out"])
-        expect(current("Settings")).to eq([page]), "#{path}: #{current('Settings').inspect}"
+        expect(tabs.map(&:text)).to eq(["Settings", "Templates", "Security", "Import", "Export", "Log out"])
+        expect(marked(tabs)).to eq([page]), path
+        expect(marked(side_links)).to eq([page]), path
       end
+    end
+
+    it "lists the parts of the Settings page down the side, all of them on the page" do
+      [paid_user, user].each do |someone|
+        sign_in someone
+        get edit_user_registration_path
+
+        parts = side_links.select { |link| link["href"].start_with?("#") }
+        expect(parts.map(&:text)).to eq(["Posting address", "Plan", "Email schedule", "Past entries", ("Tag dates" if someone == paid_user), "Profile", "Updates"].compact)
+        expect(parts.map { |link| doc.css(link["href"]).size }).to all(eq(1))
+      end
+
+      here = side_links.map(&:text)
+
+      get entry_templates_path
+      expect(side_links.map(&:text)).to eq(here)
+      expect(side_links.map { |link| link["href"] }).to include("#{edit_user_registration_path}#profile")
+
+      get posting_address_path
+      expect(marked(side_links)).to eq(["Posting address"])
+      expect(marked(tabs)).to eq(["Settings"])
     end
 
     it "lists the admin pages under Settings for admins only" do
@@ -88,6 +121,7 @@ RSpec.describe "Navigation", type: :request do
       get edit_user_registration_path
       admin = doc.css('nav[aria-labelledby="section-nav-admin"] a').map { |link| link.text.squish }
       expect(admin).to eq(["Closing", "Inspirations", "Notices", "OAuth apps", "Payments", "Stats", "Users"])
+      expect(side_links.map(&:text).last(7)).to eq(admin)
     end
 
     it "lets people pinch to zoom, and loads the site's fonts on every page" do

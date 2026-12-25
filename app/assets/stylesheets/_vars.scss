@@ -47,3 +47,6 @@ $brand-success: $olive-800;
 
 // Variables only: this file is @imported by many stylesheets, so any rule here
 // would be repeated in the compiled CSS. Rules go in ui/ instead.
+
+// From here up a page has its links down the left. The Tailwind pages' `panes:` is the same width.
+$panes: 1100px;
