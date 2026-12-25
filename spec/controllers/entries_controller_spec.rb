@@ -828,6 +828,7 @@ RSpec.describe EntriesController, type: :controller do
 
     it 'picks again when the kept entry has been deleted' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      pro.update!(way_back_past_entries: false) # the past year's entry comes first, whatever the account's id
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
       write(pro, 'Another old one', today.prev_year(2) + 3)
