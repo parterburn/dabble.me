@@ -27,12 +27,15 @@ RSpec.describe "Going to another page", :js, type: :feature do
   end
 
   it "leaves the main tab alone for a page under it" do
+    page.current_window.resize_to(390, 844)
     visit entries_path
     stay_here
     within(".section-nav") { click_link "Stats" }
 
     expect(page).to have_css(".section-nav [data-opening]", text: "Stats").and have_css(".section-nav [data-leaving]", text: "Entries")
     expect(page).to have_no_css(".site-nav [data-leaving]")
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 
   it "does nothing for a link that opens somewhere else, stays on the page, or is a download" do
