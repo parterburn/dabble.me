@@ -1,0 +1,10 @@
+<%# What an entry on the Songs page shows: the start of its words, its photo beside them, small, and
+    its songs. %>
+<div class="flex items-start gap-4">
+  <div class="min-w-0 flex-1"><%= render "entries/blurb", entry: entry %></div>
+  <% if entry.image_stored? %>
+    <%= link_to photo_thumbnail(entry, alt: "Photo from #{entry.date_format_short}"), day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
+                class: "flex-none [&_img]:size-15 [&_img]:rounded-lg [&_img]:bg-cream-200 [&_img]:object-cover" %>
+  <% end %>
+</div>
+<div class="s-journal-songs mt-3 first:mt-0"><%= entry.spotify_embed %></div>

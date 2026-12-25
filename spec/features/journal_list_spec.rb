@@ -72,6 +72,17 @@ RSpec.describe "The Journal", :js, type: :feature do
       expect(page).to have_current_path(entries_path)
     end
 
+    it "opens the rest of a long entry on Songs from Read more, and its page from the rest" do
+      entry.update_columns(songs: [{ spotify_id: "abc", title: "Song", artists: ["Someone"] }])
+      visit spotify_path
+      find("summary", text: "Read more").click
+      expect(page).to have_no_css("summary", text: "Read more")
+      expect(page).to have_css(".s-journal-text", count: 1)
+      expect(page).to have_no_css("[data-loading]")
+      find(".s-journal-text").click(x: 5, y: 5)
+      expect(page).to have_current_path("/entries/2026/3/9")
+    end
+
     it "shows the rest when the keyboard reaches a link in it" do
       visit entries_path
       expect(page).to have_button("Show more")

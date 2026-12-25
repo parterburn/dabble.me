@@ -1,10 +1,5 @@
 @import 'vars';
 
-.s-show-url img {
-  max-width:450px;
-  max-height:450px;
-}
-
 .pagination {
   font-size: 15px;
   span {
@@ -12,60 +7,7 @@
   }
 }
 
-// Round buttons beside the date: reflect on the left, edit on the right.
-.s-edit-entry {
-  margin-top: -6px; // centers the buttons on the date line
-  padding: 0 24px;
-  @media screen and (max-width: 767px) {
-    padding: 0 12px;
-  }
-}
-
-.s-entry-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid $olive-300;
-  border-radius: 50%;
-  background-color: $cream;
-  color: $olive-600;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  .slab-icon {
-    width: 20px;
-    height: 20px;
-  }
-  &:hover,
-  &:focus-visible {
-    background-color: $olive-300;
-    border-color: $olive-400;
-    color: $olive-900;
-    text-decoration: none;
-  }
-  &:focus {
-    text-decoration: none;
-  }
-}
-
-.s-entry-action--spacer {
-  visibility: hidden;
-}
-
-a.s-delete {
-  color: $red;
-  opacity: 0.8;
-  &:hover{
-    color:$red;
-    opacity:1.0;
-  }
-}
-
-.s-show-date {
-  margin-top:30px;
-}
-
-.note-editable, .summernote, .s-scrollable, .s-journal-text {
+.note-editable, .summernote, .s-journal-text {
   background:white !important;
   text-rendering: optimizeLegibility !important;
   -webkit-font-smoothing: antialiased !important;
@@ -114,43 +56,6 @@ a.s-delete {
   }
   @media screen and (max-width: 767px) {
     font-size:17px !important;
-  }
-}
-
-.s-entry-date {
-  margin-top:20px;
-  padding-bottom: 5px;
-  > h2 {
-    color: $olive;
-    font-size: 22px;
-    font-weight: 600;
-    border: none;
-    padding: 0px;
-    text-align: center;
-    margin: 0;
-    margin-left:20px;
-    margin-right:20px;
-    a {
-      color: $olive;
-      &:hover {
-        color: darken($olive, 10);
-        text-decoration: none;
-      }
-    }
-  }
-  > h3 {
-    margin-top: 20px;
-    margin-bottom: 0px;
-    font-size: 16px;
-    font-weight: 500;
-    padding: 0px;
-    background: url(image_path("bg_h3.gif")) repeat-x 0 50%;
-    color: $mid-gray;
-    text-align: center;
-    span {
-      padding: 0 15px;
-      background-color: #fff;
-    }
   }
 }
 
@@ -262,116 +167,6 @@ mark {
   border-radius: 3px;
   color: inherit;
   background: #EFE4B4;
-}
-
-.label-past-years {
-  display:block;
-  background-color: #D8D8D0;
-  letter-spacing: 1px;
-  font-size: 10px;
-  color: #474739;
-  margin-bottom: 20px;
-  padding: 7px;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
-  border-bottom-left-radius: 0px;
-  border-bottom-right-radius: 0px;
-}
-
-.s-scrollable {
-  overflow-x:auto;
-  // font-family: Georgia,Cambria,"Times New Roman",Times,serif !important;
-  // font-size: 18.5px;
-  // font-style: normal;
-  // font-weight: 400;
-  // letter-spacing: 0;
-  // line-height: 1.4;
-  // text-rendering: optimizeLegibility;
-  // -webkit-font-smoothing: antialiased;
-  // -moz-osx-font-smoothing: grayscale;
-  // -moz-font-feature-settings: "liga" on;
-  padding: 20px;
-  overflow-wrap: break-word;
-  word-wrap: break-word;
-  word-break: break-word;
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
-  p {
-    // font-family: Georgia,Cambria,"Times New Roman",Times,serif;
-    // font-weight: 400;
-    // font-style: normal;
-    // font-size: 18.5px;
-    // line-height: 1.58;
-    // letter-spacing: -.003em;
-    // @media screen and (max-width: 767px) {
-    //   font-size: 17px;
-    //   font-weight: 400;
-    // }
-    &.spotify {
-      margin: 20px auto 10px;
-    }
-    &.tags {
-      margin: 10px auto;
-      a {
-        margin: 0 2px;
-        &.noline {
-          text-decoration: none;
-        }
-        span {
-          font-weight: 300;
-          letter-spacing: 0.5px;
-          -webkit-transition: all 0.3s;
-          transition: all 0.3s;
-          position: relative;
-          &:hover {
-            top: 1px;
-            background-color: darken($olive,20);
-            text-shadow: 0px 0px 3px darken($olive,40);
-          }
-        }
-      }
-    }
-  }
-  // @media screen and (max-width: 767px) {
-  //   font-size:16px;
-  //   font-weight:400;
-  // }
-}
-
-// Entries list and search results: an entry's header (date, day, actions)
-// sticks under the top bar while that entry scrolls past, then the next
-// entry's header takes over.
-//
-// The card rounds the header, not the header itself: at the top of the card its
-// corners are clipped, and once stuck they're square against the screen's edge.
-// clip, not hidden: hidden would stop the header from sticking.
-.entry--sticky-header {
-  overflow: clip;
-
-  .label-past-years {
-    border-radius: 0;
-  }
-}
-
-.entry--sticky-header .s-entry-header {
-  position: sticky;
-  top: $header-height;
-  z-index: 2;
-  // flow-root keeps .s-entry-date's top margin inside the header, so a stuck
-  // header keeps its spacing below the bar instead of butting against it.
-  display: flow-root;
-  background-color: #fff;
-
-  @media screen and (max-width: 767px) {
-    top: 0; // the top bar scrolls away on phones
-  }
-}
-
-@media screen and (max-width: 767px) {
-  // The top bar's edge stays put in the Home Screen web app.
-  .web-app .entry--sticky-header .s-entry-header {
-    top: $web-app-edge;
-  }
 }
 
 // On computers with room for it, entries/index has a list of its days beside the entries (the
@@ -531,52 +326,6 @@ $journal-month-height: 48px;
   display: none;
 }
 
-.entry.well {
-  padding: 0px;
-  // box-shadow: none;
-  img {
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
-  }
-  p:last-child {
-    margin-bottom: 0px;
-  }
-}
-
-.entry-panel {
-  max-height: 250px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  content: "";
-  position: relative;
-  transition: max-height 0.2s ease;
-  -webkit-transition: max-height 0.2s ease;
-  &:before {
-    content: '';
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 200px;
-    opacity: 1;
-    height: 50px;
-    background-image: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 95%);
-    transition: opacity 0.2s ease 0.2s;
-    -webkit-transition: opacity 0.2s ease 0.2s;
-  }
-}
-
-.entry-panel.permahover {
-  max-height: 2000px;
-  &:before {
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    -webkit-transition: opacity 0.2s ease;
-  }
-}
-
-
 .pickadate[readonly] {
     cursor: pointer;
     background-color: white;
@@ -618,7 +367,7 @@ $journal-month-height: 48px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
-  // Same type as entry bodies (.s-scrollable).
+  // Same type as entry bodies (.s-journal-text).
   .s-reflection-body {
     font-family: $font-reading;
     font-size: 18.5px;
@@ -697,35 +446,6 @@ body:has(.s-reflection-dialog[open]) {
     height: 100%;
     object-fit: cover;
   }
-}
-
-// Start of an entry with "Read more" (entries/_blurb).
-.s-blurb__text {
-  margin: 0 0 4px;
-}
-
-.s-blurb__more > summary {
-  display: inline-block;
-  color: $olive;
-  cursor: pointer;
-  list-style: none;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.s-blurb__more[open] > summary {
-  display: none;
-}
-
-// Opened: the whole entry replaces the blurb.
-.s-blurb:has(> .s-blurb__more[open]) > .s-blurb__text {
-  display: none;
 }
 
 // The words a link is being added to, while its address has the cursor (entry_editor/link.js).

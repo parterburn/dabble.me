@@ -1,16 +1,17 @@
-<%# An entry's text on the Songs page: a short one whole, a long one as its
-    first words, with "Read more" to open the rest in place. No JavaScript:
-    the full text sits in a <details>. %>
-<% text = entry.plain_text %>
+<%# An entry's words on the Songs page: a short one whole, a long one as its first words, with "Read
+    more" to open the rest in place. No JavaScript: the full text sits in a <details>. A phone shows
+    four lines of either, and a tap opens the entry (entry_previews.js). %>
+<% text = entry.plain_text.gsub(%r{https?://open\.spotify\.com/\S*}, "").squish %>
 <% if text.present? %>
+  <% words = without_song_links(journal_text(entry)) %>
   <% if text.length <= Entry::BLURB_LENGTH %>
-    <div class="s-blurb__text"><%= journal_text(entry) %></div>
+    <div class="s-journal-text max-md:line-clamp-4"><%= words %></div>
   <% else %>
-    <div class="s-blurb">
-      <p class="s-blurb__text"><%= text.truncate(Entry::BLURB_LENGTH, separator: " ") %></p>
-      <details class="s-blurb__more">
-        <summary>Read more</summary>
-        <%= journal_text(entry) %>
+    <div class="group">
+      <p class="s-journal-text max-md:line-clamp-4 group-has-[details[open]]:hidden"><%= text.truncate(Entry::BLURB_LENGTH, separator: " ") %></p>
+      <details>
+        <summary class="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-accent group-has-[details[open]]:hidden hover:underline [&::-webkit-details-marker]:hidden">Read more</summary>
+        <div class="s-journal-text"><%= words %></div>
       </details>
     </div>
   <% end %>

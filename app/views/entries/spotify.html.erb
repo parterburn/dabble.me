@@ -1,37 +1,22 @@
+<%# Every entry with a song, as in the iOS app's Playlist: the start of its words, then its songs. %>
 <% title "#{@title} — Dabble me." %>
-<div class="row">
-  <% if spotify_entries.present? %>
-    <% entries = Kaminari.paginate_array(spotify_entries).page(params[:page]).per(params[:per]) %>
-    <% entries.each do |entry| %>
-      <div class="col-md-8 col-md-offset-2 well entry entry--sticky-header" id="entry-<%= entry.id %>">
-        <%= render "entry_header", entry: entry %>
-        <div class="s-scrollable">
-          <%= render "blurb", entry: entry %>
-          <%= entry.spotify_embed %>
-        </div>
-      </div>
-    <% end %>
+<% content_for :tailwind, true %>
 
-    <div class="col-md-8 col-md-offset-2">
-      <div class="center">
-        <%= paginate entries %>
-      </div>
+<div class="tw mx-auto max-w-[780px]">
+  <h1 class="sr-only">Songs</h1>
+  <% if @entries.empty? %>
+    <div class="rounded-2xl border border-default bg-surface p-5 text-center text-muted">
+      <p>Paste a Spotify song link into an entry and it shows up here, ready to play.</p>
+      <%= link_to "https://support.spotify.com/us/using_spotify/share_music/sharing-music/", target: "_blank", rel: "noopener", class: "mt-4 block text-accent hover:underline" do %>
+        <%= image_tag "copy-spotify-link.gif", alt: "", loading: "lazy", class: "mx-auto mb-3 block w-full max-w-md rounded-xl" %>
+        How to copy a song's link
+      <% end %>
     </div>
   <% else %>
-    <div class="col-md-8 col-md-offset-2 well s-faqs">
-      <div class="s-entry-date">
-        <h2 class="center"><%= @title %></h2>
-      </div>
-      <p class="center">
-        <br>
-        Add links to songs from Spotify to your entries and you'll see them here, ready to listen to!
-        <br>
-        <br>
-        <%= link_to "How To Copy Song Link on All Devices »", "https://support.spotify.com/us/using_spotify/share_music/sharing-music/", target: "_blank" %>
-      </p>
-      <p>
-        <%= link_to image_tag("copy-spotify-link.gif", style: "width: 100%;"), "https://support.spotify.com/us/using_spotify/share_music/sharing-music/", target: "_blank" %>
-      </p>
-    </div>
+    <% unless @entries.first_page? %>
+      <div class="pb-4"><%= paginate @entries, theme: "tw" %></div>
+    <% end %>
+    <%= render "entries/months", entries: @entries, content: "entries/song_content" %>
+    <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
   <% end %>
 </div>

@@ -3,7 +3,6 @@
 //= link ohlifelogo.gif
 //= link born-a-crime.jpg
 //= link bg_pattern.gif
-//= link bg_h3.gif
 //= link copy-spotify-link.gif
 //= link baby.jpg
 //= link first-date.jpg
