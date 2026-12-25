@@ -50,7 +50,7 @@
         <%= render "entries/draft_restored" %>
         <div class="<%= add_class %>"<%= " inert" if add_class %>>
           <%= f.label :entry, class: "sr-only" %>
-          <%= f.text_area :entry, class: "form-control summernote", rows: 15, value: format_body(@entry.formatted_body), toolparamdescription: "Updated journal entry body." %>
+          <%= f.text_area :entry, class: "form-control summernote", rows: 15, value: format_body(@entry.formatted_body)&.to_str, toolparamdescription: "Updated journal entry body." %>
         </div>
 
         <div>

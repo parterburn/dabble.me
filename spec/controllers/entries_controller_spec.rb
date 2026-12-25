@@ -233,6 +233,14 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.status).to eq 200
       expect(response.body).to have_content(entry.formatted_body)
     end
+
+    it "shows a < or > in the words as they were written" do
+      paid_entry.update!(body: "<p>Use &lt;b&gt; for <b>bold</b></p>")
+      sign_in paid_user
+      get :edit, params: { id: paid_entry.id }
+
+      expect(Nokogiri::HTML(response.body).at_css("textarea").text.strip).to eq("<p>Use &lt;b&gt; for <b>bold</b></p>")
+    end
   end
 
   describe 'new' do
@@ -820,6 +828,7 @@ RSpec.describe EntriesController, type: :controller do
 
     it 'picks again when the kept entry has been deleted' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      pro.update!(way_back_past_entries: false) # the past year's entry comes first, whatever the account's id
       sign_in pro
       past = write(pro, 'Last year, a day off', today.prev_year(1) + 1)
       write(pro, 'Another old one', today.prev_year(2) + 3)
