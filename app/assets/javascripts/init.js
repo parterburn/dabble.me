@@ -42,6 +42,7 @@
       UI.tooltips("[rel='tooltip']");
     }
 
+    DABBLE.pageLoading();
     DABBLE.entryPreviews();
     DABBLE.uploadingPhotos();
 

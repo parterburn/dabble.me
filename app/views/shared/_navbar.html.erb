@@ -20,6 +20,10 @@
       <% end %>
     <% end %>
 
+    <%# Chrome and Edge start on a tab's page once the mouse rests on it, or a finger's down. %>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "selector_matches": ".site-nav a, .section-nav a:not([data-method])" }, "eagerness": "moderate" }] }
+    </script>
     <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">
         <% [
@@ -33,7 +37,11 @@
           <%# On computers Write is the button after the tabs instead, so the Tab key's order matches the screen at both sizes. %>
           <li class="site-nav__item site-nav__item--<%= key %>"<% if key == :settings && settings_popover %> rel="<%= settings_popover %>" data-content="<%= current_settings %>" data-placement="bottom"<% end %>>
             <%= link_to path, class: "site-nav__link", "aria-current": ("page" if current) do %>
-              <span class="site-nav__icon" aria-hidden="true"><span class="slab-icon slab-icon--<%= icon %><%= "-full" if current && icon.in?(%w[calendar book gear]) %>"></span></span>
+              <span class="site-nav__icon" aria-hidden="true">
+                <span class="slab-icon slab-icon--<%= icon %>"></span>
+                <%# Filled in for the current tab. Both are here so a tap on another shows at once. %>
+                <% if icon.in?(%w[calendar book gear]) %><span class="slab-icon slab-icon--<%= icon %>-full"></span><% end %>
+              </span>
               <span><%= label %></span>
             <% end %>
           </li>
