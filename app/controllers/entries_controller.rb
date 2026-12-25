@@ -46,7 +46,7 @@ class EntriesController < ApplicationController
       @title = 'All Entries'
     end
 
-    photo_grid = params[:group] == 'photos' && !request.format.json?
+    photo_grid = params[:group] == 'photos'
     if photo_grid
       # The grid shows only photos, so skip the entry text (and decrypting it).
       # uploading_image_at is needed by Entry#uploading_image?.
@@ -57,7 +57,7 @@ class EntriesController < ApplicationController
     end
 
     # Photos is always in the navigation, so with none yet it says so on its own page.
-    if @entries.empty? && params[:format] != "json" && !(photo_grid && params[:page].blank?)
+    if @entries.empty? && !(photo_grid && params[:page].blank?)
       if flash[:notice].present? # an entry was just deleted, and it was the last one there
         flash.keep(:notice)
         redirect_to url_for(group: params[:group], subgroup: params[:subgroup]) and return if params[:page].to_i > 1
@@ -70,14 +70,7 @@ class EntriesController < ApplicationController
     set_hashtags
     set_sidebar_stats
 
-    respond_to do |format|
-      format.json {
-        start_date = parse_iso_date(params[:start]) || (@user_today - 1.year)
-        end_date = parse_iso_date(params[:end]) || @user_today
-        render json: calendar_json(current_user.entries
-          .where("date >= ? AND date < ?", start_date, end_date)) }
-      format.html { render 'photos' if photo_grid }
-    end
+    render "photos" if photo_grid
   end
 
   def show
@@ -152,13 +145,18 @@ class EntriesController < ApplicationController
     @entry = Entry.new(date: parse_iso_date(params[:day]) || morning_entry_date || @user_today)
   end
 
+  # A month of days: one with an entry opens it, an empty one opens Write.
   def calendar
-    @calendar_date = parse_calendar_date(params[:day]) || @user_today
-    min_entry_year = current_user.entries.minimum(:date)&.year
-    max_entry_year = current_user.entries.maximum(:date)&.year
-    start_year = min_entry_year || @calendar_date.year
-    end_year = [max_entry_year, @calendar_date.year, @user_today.year].compact.max
-    @calendar_years = (start_year..end_year).to_a.reverse
+    @month = [(parse_calendar_date(params[:day]) || @user_today).beginning_of_month, Date.new(1900)].max
+    @entries_by_day = current_user.entries.where(date: @month.in_time_zone.all_month).index_by { |entry| entry.date.to_date }
+    # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
+    @writable_days = current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+
+    first = [[current_user.entries.minimum(:date)&.to_date, @user_today].compact.min, Date.new(1900)].max
+    last = [current_user.entries.maximum(:date)&.to_date, @user_today].compact.max
+    @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
+    @previous_month = @month.prev_month if @month > Date.new(1900)
+    @next_month = @month.next_month if @month.next_month <= [last, @writable_days.last].max
   end
 
   def spotify
@@ -504,30 +502,6 @@ class EntriesController < ApplicationController
     return Kaminari.config.default_per_page if per.nil? || per <= 0
 
     per.clamp(1, 50)
-  end
-
-  def calendar_json(entries)
-    # A Free account sees which days have an entry, not what's in it.
-    unless current_user.is_pro?
-      return entries.pluck(:id, :date).map { |id, date| { id: id, title: "Entry", start: date.strftime("%Y-%m-%d"), allDay: "true" } }.to_json
-    end
-
-    json_hash = []
-    entries.each do |entry|
-      if entry.image_stored?
-        title = "📸#{ActionController::Base.helpers.strip_tags(entry.sanitized_body&.gsub(/\n/, ''))&.truncate(40, separator: ' ')}"
-      else
-        title = ActionController::Base.helpers.strip_tags(entry.sanitized_body&.gsub(/\n/, ''))&.truncate(50, separator: ' ')
-      end
-      json_hash << {
-        id: entry.id,
-        title: title,
-        url: day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day),
-        start: entry.date.strftime('%Y-%m-%d'),
-        allDay: 'true'
-      }
-    end
-    json_hash.to_json
   end
 
   def spotify_entries
