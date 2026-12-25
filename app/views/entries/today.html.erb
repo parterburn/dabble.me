@@ -26,6 +26,8 @@
         <% if @today_entry %>
           <div class="mt-2 rounded-2xl border border-default bg-cream-100 p-4 md:p-5" id="entry-<%= @today_entry.id %>" data-entry-page="<%= day_entry_path(year: @today_entry.date.year, month: @today_entry.date.month, day: @today_entry.date.day) %>">
             <%= render "entries/entry_content", entry: @today_entry %>
+            <%# The same by keyboard. In a list the day's badge is the link. %>
+            <%= link_to "Open this entry", day_entry_path(year: @today_entry.date.year, month: @today_entry.date.month, day: @today_entry.date.day), class: "sr-only focus:not-sr-only focus:mt-3 focus:inline-block" %>
           </div>
           <%= render "entries/photo_error", entry: @today_entry %>
         <% else %>

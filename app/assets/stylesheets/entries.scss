@@ -484,7 +484,7 @@ $journal-month-height: 48px;
   [data-entry-page] {
     cursor: pointer;
     &[data-opening] {
-      background-color: $olive-tint;
+      background-color: $olive-tint !important; // Today's has a color of its own
     }
   }
 }

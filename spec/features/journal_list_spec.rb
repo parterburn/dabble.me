@@ -46,6 +46,7 @@ RSpec.describe "The Journal", :js, type: :feature do
       expect(page).to have_button("Show more")
       words.click(x: 40, y: 20)
       expect(page).to have_no_button("Show more")
+      expect(page).to have_no_css("[data-loading]") # as it would on its way to another page
       expect(page).to have_current_path(entries_path)
       words.click(x: 40, y: 20)
       expect(page).to have_current_path("/entries/2026/3/9")
@@ -67,6 +68,7 @@ RSpec.describe "The Journal", :js, type: :feature do
       expect(page).to have_link("Edit Entry")
       words.click(x: 5, y: 5)
       expect(page).to have_no_link("Edit Entry")
+      expect(page).to have_no_css("[data-loading]")
       expect(page).to have_current_path(entries_path)
     end
 
@@ -93,6 +95,7 @@ RSpec.describe "The Journal", :js, type: :feature do
     expect(page).to have_no_button("Show more")
     expect(cut?).to be(false)
     words.click
+    expect(page).to have_no_css("[data-loading]")
     expect(page).to have_current_path(entries_path)
   end
 

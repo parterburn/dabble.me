@@ -66,9 +66,11 @@
     // On each entry, as an iPhone sends no click to the document for a tap on plain text.
     document.querySelectorAll("[data-entry-page]").forEach(function(entry) {
       entry.addEventListener("click", function(event) {
-        if (!phone.matches || closedMenu || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
-        if (event.target.closest("a:not(.j-photo), button") || String(getSelection())) { return; }
+        if (!phone.matches || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+        if (event.target.closest("a:not(.j-photo), button")) { return; }
         event.preventDefault();
+        // That tap was to close the menu, or let go of selected words.
+        if (closedMenu || String(getSelection())) { closedMenu = false; return; }
         var cut = entry.querySelector(".is-cut");
         if (cut) { show(cut); } else { DABBLE.openPage(entry.dataset.entryPage, entry); }
       });
