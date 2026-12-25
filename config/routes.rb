@@ -173,7 +173,7 @@ Rails.application.routes.draw do
   get 'updates/unsubscribe', to: 'email_updates#show', as: 'email_updates'
   post 'updates/unsubscribe', to: 'email_updates#destroy'
 
-  # Settings → Entry templates (EntryTemplatesController). Before settings/(:user_key).
+  # Settings → Entry templates (EntryTemplatesController). Before settings/:user_key.
   scope "settings" do
     resources :entry_templates, path: "templates", only: %i[index new create edit update destroy] do
       patch :move, on: :member
@@ -187,17 +187,18 @@ Rails.application.routes.draw do
   devise_scope :user do
     get 'settings/mcp', to: redirect { |_params, req| "#{req.protocol}#{req.host_with_port}/mcp-server" }
     get 'settings/delete-account'  => 'registrations#delete_account', as: 'delete_account'
-    # Before settings/(:user_key), which would otherwise match this path.
+    # Before settings/:user_key, which would otherwise match this path.
     get 'settings/posting-address' => 'registrations#posting_address', as: 'posting_address'
     post 'settings/posting-address/reset' => 'registrations#reset_posting_address', as: 'reset_posting_address'
-    # Emails link to settings?token=<signed token>. Older emails put the
-    # posting address in the path; those keep working until the user resets it.
-    get 'settings/(:user_key)'     => 'registrations#settings', as: 'settings'
+    # Emails link to settings?token=<signed token>. Emails from before November
+    # 2026 put the posting address in the path; those only lead to log in now.
+    get 'settings'                 => 'registrations#settings', as: 'settings'
+    get 'settings/:user_key'       => 'registrations#settings'
     get 'security'                 => 'registrations#security', as: 'security'
     # A gift of PRO (Gift). Signed out, the page is a sign-up form; signed in, a redeem button.
     get 'gift/:code'               => 'registrations#gift', as: 'gift', constraints: { code: %r{[^/]+} }, format: false
     post 'gift/:code'              => 'registrations#redeem_gift', as: 'redeem_gift', constraints: { code: %r{[^/]+} }, format: false
-    match 'unsubscribe(/:user_key)' => 'registrations#unsubscribe', as: 'unsubscribe', via: [:put]
+    match 'unsubscribe'            => 'registrations#unsubscribe', as: 'unsubscribe', via: [:put]
   end
 
   get 'entries/import/(:type)'   => 'import#show', as: 'import'
