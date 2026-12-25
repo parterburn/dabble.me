@@ -45,10 +45,10 @@ body {
 }
 
 // Phones: how far up the tabs along the bottom reach (signed-out pages have
-// none). The page ends above them, and so does anything stuck to the bottom.
+// none). The page ends above them (.footer), and so does anything stuck to the
+// bottom.
 body {
   --tab-bar: 0px;
-  padding-bottom: var(--tab-bar);
   @media (max-width: 767px) {
     &:has(.site-nav) {
       --tab-bar: calc(#{$tab-bar-height} + env(safe-area-inset-bottom, 0px));
@@ -100,7 +100,7 @@ hr {
 }
 
 #wrap {
-  min-height: 100%;
+  min-height: calc(100% - var(--tab-bar));
 }
 
 #main-container {
@@ -110,7 +110,10 @@ hr {
 .footer {
   position: relative;
   margin-top: -150px; /* negative value of footer height */
-  height: 150px;
+  // The room under the tabs is the footer's own: body is as tall as the screen, so space at
+  // its bottom isn't at the end of a longer page.
+  min-height: calc(150px + var(--tab-bar));
+  padding-bottom: var(--tab-bar);
   clear:both;
   padding-top:0px;
   p {
