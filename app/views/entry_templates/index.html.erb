@@ -20,7 +20,7 @@
       <% else %>
         <ul class="mt-4 divide-y divide-subtle">
           <% @templates.each_with_index do |template, index| %>
-            <li class="flex items-center gap-3 py-3">
+            <li class="flex items-center gap-3 py-3 last:pb-0">
               <div class="min-w-0 flex-1">
                 <%= link_to template["name"], edit_entry_template_path(template["id"]), class: "font-medium text-primary no-underline hover:underline" %>
                 <p class="truncate text-sm text-muted"><%= EntryTemplates.plain_text(template["runs"]).squish %></p>
@@ -55,7 +55,7 @@
       <p class="mt-1 text-sm text-muted">Add one to your templates, then change it however you like.</p>
       <ul class="mt-4 divide-y divide-subtle">
         <% @library.each do |item| %>
-          <li class="flex items-start gap-4 py-4">
+          <li class="flex items-start gap-4 py-4 last:pb-0">
             <details class="min-w-0 flex-1">
               <summary class="cursor-pointer">
                 <span class="font-medium text-primary"><%= item.name %></span>

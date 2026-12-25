@@ -3,7 +3,7 @@
 <% title "#{@year} Rewind — Dabble me." %>
 <% content_for :tailwind, true %>
 <% free = current_user.is_free? %>
-<% card = "min-w-0 rounded-2xl border border-default bg-surface p-5" %>
+<% card = "even-edges min-w-0 rounded-2xl border border-default bg-surface p-5" %>
 <% heading = "font-reading text-xl/snug font-semibold" %>
 
 <div class="tw mx-auto <%= free ? "max-w-3xl" : "max-w-5xl" %>">
@@ -72,7 +72,7 @@
 
       <% { "words" => @top_words, "hashtags" => @top_hashtags }.each do |what, rows| %>
         <% if rows.any? %>
-          <section class="<%= card %>" aria-labelledby="top-<%= what %>">
+          <section class="<%= card %> pb-1.5" aria-labelledby="top-<%= what %>">
             <h2 class="<%= heading %>" id="top-<%= what %>">Top <%= what %></h2>
             <%= render "entries/top_list", rows: rows, more: what %>
           </section>

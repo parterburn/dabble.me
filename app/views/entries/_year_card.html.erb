@@ -5,7 +5,7 @@
 <% days_written = in_year.where(date: ..@user_today.end_of_day).distinct.count("date(date)") %>
 <% share = (days_written.fdiv(elapsed_days_in_year(year)) * 100).round %>
 <% stats_link = "flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-accent hover:text-primary" %>
-<section class="rounded-xl border border-default bg-surface p-5 pb-3 max-md:hidden md:max-lg:mt-6" id="year-so-far" aria-labelledby="year-so-far-title">
+<section class="even-edges rounded-xl border border-default bg-surface p-5 pb-1.5" id="year-so-far" aria-labelledby="year-so-far-title">
   <h2 class="font-reading text-xl font-semibold" id="year-so-far-title">Your <%= year %></h2>
   <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
   <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>

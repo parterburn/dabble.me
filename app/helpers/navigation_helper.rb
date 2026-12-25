@@ -46,7 +46,7 @@ module NavigationHelper
     ]
   end
 
-  # [label, path, current?] for each page under Settings.
+  # [label, path, current?] for each page under Settings, and Support, which is one of the site's own.
   def settings_links
     security = controller_path == "email_changes" || (controller_path == "registrations" && action_name.in?(%w[security delete_account]))
     [
@@ -54,7 +54,8 @@ module NavigationHelper
       ["Templates", entry_templates_path, controller_path == "entry_templates"],
       ["Security", security_path, security],
       ["Import", import_path, controller_path == "import"],
-      ["Export", export_entries_path, controller_path == "exports"]
+      ["Export", export_entries_path, controller_path == "exports"],
+      ["Support", support_path, false]
     ]
   end
 

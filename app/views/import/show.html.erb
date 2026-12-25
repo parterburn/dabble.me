@@ -40,14 +40,14 @@
           <% sources.each do |s| %>
             <% current = s == source %>
             <%= link_to import_path(s[:key], anchor: "import-form"), class: "card block p-4 no-underline transition-colors hover:bg-surface-elevated #{'ring-2 ring-accent' if current}", "aria-current": (current ? "page" : nil) do %>
-              <span class="block font-medium text-primary"><%= s[:name] %></span>
-              <span class="mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
+              <span class="trim-top block font-medium text-primary"><%= s[:name] %></span>
+              <span class="trim-bottom mt-1 block text-sm text-muted"><%= s[:blurb] %></span>
             <% end %>
           <% end %>
           <% if sources == formats %>
             <%= link_to request_link, class: "card block border-dashed p-4 no-underline transition-colors hover:bg-surface-elevated" do %>
-              <span class="block font-medium text-primary">Request an app</span>
-              <span class="mt-1 block text-sm text-muted">Don't see yours? Tell us at <%= support_email %>.</span>
+              <span class="trim-top block font-medium text-primary">Request an app</span>
+              <span class="trim-bottom mt-1 block text-sm text-muted">Don't see yours? Tell us at <%= support_email %>.</span>
             <% end %>
           <% end %>
         </div>

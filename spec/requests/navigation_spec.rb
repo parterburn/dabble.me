@@ -86,7 +86,8 @@ RSpec.describe "Navigation", type: :request do
       }.each do |path, page|
         get path
 
-        expect(tabs.map(&:text)).to eq(["Settings", "Templates", "Security", "Import", "Export", "Log out"])
+        expect(tabs.map(&:text)).to eq(["Settings", "Templates", "Security", "Import", "Export", "Support", "Log out"])
+        expect(tabs[-2]["href"]).to eq(support_path)
         expect(marked(tabs)).to eq([page]), path
         expect(marked(side_links)).to eq([page]), path
       end
