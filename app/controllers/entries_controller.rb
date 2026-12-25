@@ -15,16 +15,15 @@ class EntriesController < ApplicationController
 
   rescue_from InvalidDateError, with: :handle_invalid_date
 
-  # Photos on a page of the photo grid: full rows at 3, 4 and 6 across.
-  PHOTOS_PER_PAGE = 60
+  # The photo grid's years are sent with their photos until there are this many.
+  PHOTOS_AT_ONCE = 60
 
   def index
+    return show_photos if params[:group] == 'photos'
+
     @entries = current_user.entries
 
-    if params[:group] == 'photos'
-      @entries = @entries.only_images
-      @title = 'Photos'
-    elsif params[:subgroup].present? && params[:group].present? && params[:subgroup].to_s.match?(/\A\d+\z/) && params[:group].to_s.match?(/\A\d+\z/)
+    if params[:subgroup].present? && params[:group].present? && params[:subgroup].to_s.match?(/\A\d+\z/) && params[:group].to_s.match?(/\A\d+\z/)
       begin
         from_date = Date.new(params[:group].to_i, params[:subgroup].to_i, 1)
         to_date = from_date.end_of_month
@@ -46,18 +45,9 @@ class EntriesController < ApplicationController
       @title = 'All Entries'
     end
 
-    photo_grid = params[:group] == 'photos'
-    if photo_grid
-      # The grid shows only photos, so skip the entry text (and decrypting it).
-      # uploading_image_at is needed by Entry#uploading_image?.
-      @entries = @entries.select(:id, :user_id, :date, :image, :uploading_image_at)
-                         .page(params[:page]).per(PHOTOS_PER_PAGE)
-    else
-      @entries = @entries.page(params[:page]).per(index_per_page)
-    end
+    @entries = @entries.page(params[:page]).per(index_per_page)
 
-    # Photos is always in the navigation, so with none yet it says so on its own page.
-    if @entries.empty? && !(photo_grid && params[:page].blank?)
+    if @entries.empty?
       if flash[:notice].present? # an entry was just deleted, and it was the last one there
         flash.keep(:notice)
         redirect_to url_for(group: params[:group], subgroup: params[:subgroup]) and return if params[:page].to_i > 1
@@ -69,8 +59,6 @@ class EntriesController < ApplicationController
 
     set_hashtags
     set_sidebar_stats
-    return render "photos" if photo_grid
-
     @years_by_day = Api::OnThisDay.years_by_day(current_user, @entries)
   end
 
@@ -601,6 +589,37 @@ class EntriesController < ApplicationController
   # The 25 there are most of, with how many.
   def most_used(words)
     words.tally.sort_by { |word, count| [-count, word] }.first(25)
+  end
+
+  # Every photo, under its year. A long journal has too many to send at once, so the page has only the
+  # newest years' photos, or those of the year in the address and the ones before it. The other years
+  # hold their place, and are asked for here as they're scrolled to (photo_years.js).
+  def show_photos
+    photos = current_user.entries.only_images
+    @title = 'Photos'
+    @photo_years = photos.unscope(:order).group("DATE_PART('year', date)").count.transform_keys(&:to_i).sort.reverse.to_h
+    @photos_by_year = photos_in(photos, years_sent(@photo_years, from: params[:subgroup].to_s.to_i))
+
+    set_hashtags
+    set_sidebar_stats
+    @only_images_count = @photo_years.values.sum # the other count can be an hour old
+    render "photos"
+  end
+
+  # That year and those before it, until there are PHOTOS_AT_ONCE. The newest, if it has no photos.
+  def years_sent(counts, from:)
+    total = 0
+    counts.drop(counts.keys.index(from) || 0).take_while { |_year, count| (total += count) - count < PHOTOS_AT_ONCE }.map(&:first)
+  end
+
+  # Only what the grid shows, without the words (or decrypting them). Entry#uploading_image? needs
+  # uploading_image_at.
+  def photos_in(photos, years)
+    return {} if years.empty?
+
+    photos.select(:id, :user_id, :date, :image, :uploading_image_at)
+          .where(date: Date.new(years.last)...Date.new(years.first + 1))
+          .group_by { |entry| entry.date.year }
   end
 
   def set_sidebar_stats

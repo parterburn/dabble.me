@@ -443,13 +443,13 @@ body:has(.s-reflection-dialog[open]) {
   overflow: hidden;
 }
 
-// The photo grid on /entries/photos: square thumbnails, each linking to its
-// entry.
+// The photo grids on /entries/photos, one for each year: square thumbnails, each linking to its
+// entry. A year's photos can still be to come (photo_years.js), and then the squares are empty.
 .s-photo-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin: 20px 0;
+  margin: 0 0 24px;
 
   @media (min-width: 768px) {
     grid-template-columns: repeat(4, 1fr);
@@ -458,6 +458,13 @@ body:has(.s-reflection-dialog[open]) {
 
   @media (min-width: 1200px) {
     grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+// Gone to, a year stops with its name where it sticks. The bar isn't there on phones.
+.s-photo-year {
+  @media (max-width: 767px) {
+    scroll-margin-top: calc(var(--top-bar) - #{$header-height-phone});
   }
 }
 

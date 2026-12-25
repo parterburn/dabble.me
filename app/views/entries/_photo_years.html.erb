@@ -1,0 +1,11 @@
+<%# The years with photos, and how many (entries/photos). photo_years.js goes to one on the page.
+    link: classes. %>
+<ul class="space-y-0.5">
+  <% @photo_years.each do |year, count| %>
+    <li>
+      <%= link_to group_entries_path("photos", year, anchor: "photos-#{year}"), class: link do %>
+        <%= year %> <span class="font-normal text-subtle tabular-nums"><%= format_number(count) %></span>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
