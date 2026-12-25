@@ -1,17 +1,16 @@
-<%# The start of an entry's text, with "Read more" to open the whole entry
-    in place. No JavaScript: the full text sits in a <details>. %>
-<% text = entry.text_body.to_s.squish %>
+<%# An entry's text on the Songs page: a short one whole, a long one as its
+    first words, with "Read more" to open the rest in place. No JavaScript:
+    the full text sits in a <details>. %>
+<% text = entry.plain_text %>
 <% if text.present? %>
-  <% blurb = truncate(text, length: Entry::BLURB_LENGTH, separator: " ") %>
-  <% if blurb == text %>
-    <p class="s-blurb__text"><%= blurb %></p>
+  <% if text.length <= Entry::BLURB_LENGTH %>
+    <div class="s-blurb__text"><%= journal_text(entry) %></div>
   <% else %>
     <div class="s-blurb">
-      <p class="s-blurb__text"><%= blurb %></p>
+      <p class="s-blurb__text"><%= text.truncate(Entry::BLURB_LENGTH, separator: " ") %></p>
       <details class="s-blurb__more">
         <summary>Read more</summary>
-        <% body_html = format_body(entry.formatted_body) %>
-        <%= current_user.is_pro? ? link_hashtags(body_html) : body_html %>
+        <%= journal_text(entry) %>
       </details>
     </div>
   <% end %>
