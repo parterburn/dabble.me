@@ -2,8 +2,8 @@
 
 require "rails_helper"
 
-# iOS 26 and later blur the top of a Home Screen web app unless a solid bar is
-# fixed to the top edge, so the navbar stays pinned and solid there on phones.
+# iOS 26 and later blur the top of a Home Screen web app unless something solid
+# stays at the top edge, so the navbar never quite leaves the screen there on phones.
 RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
   include_context "has all objects"
 
@@ -29,15 +29,28 @@ RSpec.describe "Navbar in a Home Screen web app", type: :feature, js: true do
     page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).position")
   end
 
+  def navbar_box
+    page.evaluate_script(<<~JS)
+      (function(box) { return { top: box.top, bottom: box.bottom, full: box.width === document.documentElement.clientWidth }; })(document.querySelector(".site-header").getBoundingClientRect())
+    JS
+  end
+
   before { sign_in paid_user }
 
-  it "pins the navbar to the top of a phone web app" do
+  it "scrolls the navbar away in a phone web app, all but a solid edge" do
+    FactoryBot.create(:entry, user: paid_user, date: 40.days.ago, body: "<p>A long day.</p>" * 60)
+
     on_phone do
       as_home_screen_app do
         visit entries_path
-
         expect(page).to have_css("html.web-app", visible: :all)
-        expect(navbar_position).to eq("fixed")
+        expect(navbar_box).to eq("top" => 0, "bottom" => 52, "full" => true)
+
+        page.execute_script("window.scrollTo(0, 900)")
+        expect(navbar_box).to eq("top" => -44, "bottom" => 8, "full" => true)
+        # Where iOS looks for something solid.
+        expect(page.evaluate_script("document.elementFromPoint(195, 4).className")).to eq("site-header")
+        expect(page.evaluate_script("getComputedStyle(document.querySelector('.site-header')).backgroundColor")).to eq("rgb(255, 255, 255)")
       end
     end
   end

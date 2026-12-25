@@ -568,9 +568,9 @@ mark {
 }
 
 @media screen and (max-width: 767px) {
-  // The top bar stays put in the Home Screen web app.
+  // The top bar's edge stays put in the Home Screen web app.
   .web-app .entry--sticky-header .s-entry-header {
-    top: $header-height-phone;
+    top: $web-app-edge;
   }
 }
 
