@@ -62,11 +62,20 @@
 // Colors that came with an entry's words, pasted or emailed in, were picked for white paper.
 @media screen and (prefers-color-scheme: dark) {
   .note-editable, .s-journal-text {
-    [style] {
+    [style]:not([style*="important"]) {
       background: none !important;
+      &:not(a) { color: inherit !important; }
     }
-    [style]:not(a) {
-      color: inherit !important;
+    // A color marked !important can't be overruled, so it gets the paper it was picked for.
+    [style*="important"] {
+      --ink: #{$olive-950};
+      background-color: $cream-100;
+      color: $ink;
+      a { color: inherit !important; }
+      [style*="important"] {
+        background-color: transparent;
+        color: inherit;
+      }
     }
   }
 }

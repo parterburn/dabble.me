@@ -203,7 +203,7 @@
 			  position: absolute;
 			  width: 60px;
 				height: 120px;
-			  background: white;
+			  background: var(--surface);
 			  transform: rotate(45deg);
 			}
 			&::before {
@@ -242,7 +242,7 @@
 			.fix {	// Hide corners left from animation
 				width: 5px;
 				height: 90px;
-				background-color: white;
+				background-color: var(--surface);
 
 				position: absolute;
 				left: 28px;

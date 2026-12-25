@@ -45,6 +45,7 @@
   color: $ink;
 
   .note-modal-content {
+    background: $surface;
     border-radius: 6px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, .5);
   }
@@ -82,6 +83,9 @@
   }
 
   .note-input {
+    background: $surface;
+    border-color: $field-border;
+    color: $ink;
     padding: 6px 12px;
   }
 
@@ -118,6 +122,30 @@
       background-color: $olive;
       border-color: $olive;
       opacity: .65;
+    }
+  }
+}
+
+// What a click on a link brings up: the address, and buttons to change or remove it.
+.note-popover {
+  background: $surface;
+  border-color: $card-border;
+
+  .note-popover-content {
+    background: $surface;
+    color: $ink;
+  }
+
+  &.bottom .note-popover-arrow::after { border-bottom-color: $surface; }
+  &.top .note-popover-arrow::after { border-top-color: $surface; }
+
+  .note-btn {
+    background: $surface;
+    border-color: $card-border;
+    color: $ink;
+    &:hover,
+    &:focus {
+      background: $cream-dark;
     }
   }
 }

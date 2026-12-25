@@ -72,4 +72,16 @@
     outline: 2px solid white;
     outline-offset: 2px;
   }
+
+  // White is the loudest thing on a dark screen, so there it's the color of every other button.
+  @media screen and (prefers-color-scheme: dark) {
+    background: $olive;
+    color: $on-olive;
+
+    &:hover,
+    &:focus {
+      background: $olive-strong;
+      color: $on-olive;
+    }
+  }
 }
