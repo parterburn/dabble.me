@@ -50,4 +50,4 @@ Think of one person who'd be glad, years from now, that they wrote 2027 down. Se
 PRO adds photos, search, your choice of email days, and your full Rewind. It's $4 a month, $40 a year, or $99 once for life. **[Subscribe to PRO]({{subscribe_url}})**
 
 {{/rewind_free,whats_new_free}}
-Dabble Me has no investors and no ads. It exists because of its paying users. If you think your followers would find it valuable, please share it on your socials.
+Dabble Me has no investors and no ads. It exists because of its paying users. If you think your followers would find it valuable, please share it on your socials. 🙏

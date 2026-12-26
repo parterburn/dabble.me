@@ -265,7 +265,7 @@ RSpec.describe Newsletter do
       expect(letter.html).to include(%(<a href="#{ApplicationHelper::IOS_APP_STORE_URL}">Get the app</a>))
       # Paul signs off before the news.
       expect(letter.text).to include("I read every one.\n\nHere's to writing things down,\nPaul Arterburn\n\n✨ What's new")
-      expect(letter.text).to end_with('please share it on your socials.')
+      expect(letter.text).to end_with('please share it on your socials. 🙏')
       # No greeting: it would be "Hi there," for anyone without a first name.
       expect(letter.text).not_to match(/^Hi\b/)
     end
