@@ -28,12 +28,7 @@ I write far more now that there's an iPhone app. I can speak my entries instead 
 ## ✨ What's new
 
 - **iOS App.** It's free, and it works on both iPhone and iPad. [Get the app](https://apps.apple.com/app/id6832151292)
-{{#rewind,whats_new}}
 - **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry.
-{{/rewind,whats_new}}
-{{#rewind_free,whats_new_free}}
-- **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry. You can now [write today's entry on the website]({{write_url}}), and open past days from the calendar.
-{{/rewind_free,whats_new_free}}
 - **Templates.** Start each entry with your own questions, or pick a set from the library.
 - **AI.** [Connect your journal to Claude, ChatGPT, or any AI assistant](https://dabble.me/mcp-server) and ask it questions about your life.
 - **Your own copy.** [Export your whole journal]({{export_url}}) in one download. I'd do it once a year as a backup.

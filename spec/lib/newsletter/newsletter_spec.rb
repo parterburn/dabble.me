@@ -243,9 +243,9 @@ RSpec.describe Newsletter do
     # Only PRO members, who pay already, are asked to pass on a gift.
     [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
     [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
-    # Everyone hears about On This Day and AI, though they're PRO; free letters add what a free account can now do.
-    [waiting, plain].each { |letter| expect(letter.text).to include("write today's entry on the website (https://test/write)") }
-    [writer, quiet].each { |letter| expect(letter.text).not_to include("write today's entry on the website") }
+    # Everyone gets the same news, PRO features included. The free letters are there to win PRO members, so they
+    # don't point out what a free account can do.
+    [waiting, plain].each { |letter| expect(letter.text).not_to include("write today's entry on the website") }
     letters = [writer, quiet, waiting, plain]
     expect(rewind.letter).not_to be_unfinished
 
