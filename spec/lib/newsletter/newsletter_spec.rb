@@ -213,8 +213,7 @@ RSpec.describe Newsletter do
     stub_const('Newsletter::ROOT', Rails.root.join('newsletters'))
     rewind = described_class.find('2026-rewind')
     write_entries(pro, 20)
-    opening = 'Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined. ' \
-              'I initially built it for myself, and I keep building the things that keep me journaling, because I know how valuable it is for me.'
+    opening = 'Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined.'
 
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))
     expect(writer.subject).to eq('Your 2026 Rewind is ready')
@@ -231,7 +230,7 @@ RSpec.describe Newsletter do
     waiting = rewind.letter.render(rewind.values_for(free_writer), variant: rewind.variant_for(free_writer))
     expect(waiting.subject).to eq('Your 2026 Rewind is waiting')
     expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting:', 'PRO unlocks the rest (https://test/subscribe)',
-                                    opening, 'PRO is $4 a month, $40 a year, or $99 once for life.', 'Subscribe to PRO (https://test/subscribe)')
+                                    opening, "It's $4 a month, $40 a year, or $99 once for life.", 'Subscribe to PRO (https://test/subscribe)')
     expect(waiting.text).not_to include('Rewind is ready', 'See it for yourself')
 
     free_quiet = FactoryBot.create(:user, plan: 'Free', first_name: 'Di')
@@ -252,8 +251,8 @@ RSpec.describe Newsletter do
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
-      expect(letter.text).to include('think your followers might too', 'dabble.me (https://dabble.me/?ref=rewind)')
-      expect(letter.text).to include('export your whole journal (https://test/entries/export)', 'once a year as a backup')
+      expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
+      expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # No jargon in the words people read; a link's URL can say mcp.
       expect(letter.text.gsub(%r{https?://\S+}, '')).not_to match(/\bbeta\b|MCP|end-to-end/i)
