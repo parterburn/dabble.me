@@ -7,7 +7,6 @@ class NewsletterMailer < ActionMailer::Base
     @rendered = newsletter.letter.render(newsletter.values_for(user), variant: variant)
     @pro = user.is_pro?
     @unsubscribe_url = email_updates_url(token: user.email_settings_token)
-    @settings_url = settings_url(token: user.email_settings_token)
     @postal_address = ENV["MAILING_ADDRESS"]
 
     # One-click unsubscribe (RFC 8058), which mailbox providers expect on

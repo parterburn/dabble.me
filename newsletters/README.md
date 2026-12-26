@@ -72,7 +72,7 @@ Here is what's new.
 
 A placeholder nothing fills, a block naming no variant, or a subject missing a variant stops the letter loading, and a spec loads every letter. The word `TODO` anywhere in a letter stops the send, so use it for anything still to fill in.
 
-Every email gets a footer with an unsubscribe link, a link to email settings, and the postal address from `MAILING_ADDRESS`.
+Every email gets a footer with an unsubscribe link and the postal address from `MAILING_ADDRESS`.
 
 ## Sending
 
