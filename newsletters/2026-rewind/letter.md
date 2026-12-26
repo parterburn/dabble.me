@@ -25,6 +25,12 @@ Dabble Me turned twelve this year, and it changed more this past year than in th
 
 I write far more now that there's an iPhone app. I can speak my entries instead of typing, and the home screen widget brings me joy by showing me what I wrote in past years.
 
+If anything is broken, confusing, or you just have a story to share: please reply to this email. I read every one.
+
+Here's to another year of writing things down.
+
+Paul Arterburn
+
 ## ✨ What's new
 
 - **iOS App.** It's free, and it works on both iPhone and iPad. [Get the app](https://apps.apple.com/app/id6832151292)
@@ -40,11 +46,9 @@ See it for yourself: **[write a line about today]({{write_url}})**. One sentence
 
 {{/whats_new,whats_new_free}}
 {{#rewind,whats_new}}
-## 🎁 Give someone {{gift_name}}
+## 🎁 Give someone PRO
 
-Think of one person who'd be glad, years from now, that they wrote 2027 down. Send them this link, and it's on me: **[{{gift_url}}]({{gift_url}})**
-
-No card needed. There's a limited number, first come, first served.
+Think of one person who'd be glad, years from now, that they wrote 2027 down. Send them this link, and they'll get 3 months of PRO (no card required): **[{{gift_url}}]({{gift_url}})**
 
 {{/rewind,whats_new}}
 {{#rewind_free,whats_new_free}}
@@ -53,14 +57,4 @@ No card needed. There's a limited number, first come, first served.
 PRO adds photos, search, your choice of email days, and your full Rewind. It's $4 a month, $40 a year, or $99 once for life. **[Subscribe to PRO]({{subscribe_url}})**
 
 {{/rewind_free,whats_new_free}}
-## Thank you
-
-Dabble Me has no investors and no ads. It exists because of its paying users. If you know someone who'd like it, please share it: [dabble.me](https://dabble.me/?ref=rewind)
-
-If something is broken, confusing, or missing, reply to this email. It comes straight to me.
-
-Here's to another year of writing things down.
-
-Paul Arterburn
-founder/maker of dabble.me
-[x.com/parterburn](https://x.com/parterburn)
+Dabble Me has no investors and no ads. It exists because of its paying users. If you think your followers would find it valuable, please share it on your socials.

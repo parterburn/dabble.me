@@ -224,7 +224,7 @@ RSpec.describe Newsletter do
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
     expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\n")
-    expect(quiet.markdown).to include("your photos are handled.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
+    expect(quiet.markdown).to include("your photos are handled.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
@@ -241,7 +241,7 @@ RSpec.describe Newsletter do
     expect(plain.text).to include('See it for yourself: write a line about today (https://test/write)', 'Subscribe to PRO (https://test/subscribe)')
     expect(plain.text).not_to include('You wrote')
     # Only PRO members, who pay already, are asked to pass on a gift.
-    [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
+    [writer, quiet].each { |letter| expect(letter.text).to include("they'll get 3 months of PRO (no card required): https://test/gift/pals") }
     [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
     # Everyone gets the same news, PRO features included. The free letters are there to win PRO members, so they
     # don't point out what a free account can do.
@@ -251,7 +251,6 @@ RSpec.describe Newsletter do
 
     letters.each do |letter|
       expect(letter.text).to include('dark mode and On This Day under each entry.', 'Templates. Start each entry', 'AI. Connect your journal to Claude (')
-      expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # The policies cover the photo checks; the letter only points to them.
@@ -264,8 +263,9 @@ RSpec.describe Newsletter do
       expect(letter.html).to include(%(<a href="#{ApplicationHelper.claude_plugin_directory_url}">Claude</a>), %(<a href="#{ApplicationHelper.chatgpt_plugin_directory_url}">ChatGPT</a>),
                                      '<a href="https://dabble.me/mcp-server">any AI assistant</a>')
       expect(letter.html).to include(%(<a href="#{ApplicationHelper::IOS_APP_STORE_URL}">Get the app</a>))
-      expect(letter.html).to include('Paul Arterburn<br>', 'founder/maker of dabble.me<br>', '<a href="https://x.com/parterburn">x.com/parterburn</a>')
-      expect(letter.text).to end_with("Paul Arterburn\nfounder/maker of dabble.me\nx.com/parterburn (https://x.com/parterburn)")
+      # Paul signs off before the news.
+      expect(letter.text).to include("I read every one.\n\nHere's to another year of writing things down.\n\nPaul Arterburn\n\n✨ What's new")
+      expect(letter.text).to end_with('please share it on your socials.')
     end
   end
 
