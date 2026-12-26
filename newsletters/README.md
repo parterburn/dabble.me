@@ -67,12 +67,13 @@ Here is what's new.
 
 - **Subject and preview** are one line for everyone, or one line per variant.
 - **A block** between `{{#rewind}}` and `{{/rewind}}`, each on a line of its own, appears only in the `rewind` variant. `{{#rewind,rewind_free}}` appears in either.
+- **A shaded box** is a paragraph that starts with `> `. Use it for the one thing that should stand out.
 - **Placeholders** are filled in per person: `{{first_name}}`, `{{year}}`, `{{entry_count}}`, `{{rewind_url}}`, `{{write_url}}`, `{{subscribe_url}}`, `{{export_url}}`, `{{security_url}}`, `{{settings_url}}`, `{{gift_url}}`, `{{gift_name}}`.
 - **A gift link** comes from `NEWSLETTER_GIFT_CODE`, which names one of the codes in `GIFT_CODES`. `{{gift_url}}` is its link and `{{gift_name}}` what it gives ("three months of PRO"). Never write a code in the letter: this repository is public. A letter with a gift link isn't sent unless the code is listed, has a cap and has places left.
 
 A placeholder nothing fills, a block naming no variant, or a subject missing a variant stops the letter loading, and a spec loads every letter. The word `TODO` anywhere in a letter stops the send, so use it for anything still to fill in.
 
-Every email gets a footer with an unsubscribe link, a link to email settings, and the postal address from `MAILING_ADDRESS`.
+Every email gets a footer with an unsubscribe link and the postal address from `MAILING_ADDRESS`.
 
 ## Sending
 
