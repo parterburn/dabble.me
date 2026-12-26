@@ -1,8 +1,8 @@
 ---
 subject:
-  rewind: Your 2026 Rewind is ready
+  rewind: What's New & Your 2026 Rewind
   whats_new: What's new in Dabble Me
-  rewind_free: Your 2026 Rewind is waiting
+  rewind_free: What's New & Your 2026 Rewind
   whats_new_free: What's new in Dabble Me
 preview:
   rewind: Plus a gift for a friend, an iPhone app, AI assistance, and a new look.

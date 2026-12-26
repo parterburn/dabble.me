@@ -217,7 +217,7 @@ RSpec.describe Newsletter do
               'I initially built it for myself, and I keep building the things that keep me journaling.'
 
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))
-    expect(writer.subject).to eq('Your 2026 Rewind is ready')
+    expect(writer.subject).to eq("What's New & Your 2026 Rewind")
     expect(writer.text).to include('You wrote 20 entries in 2026, and your Rewind is ready: dabble.me/rewind/2026 (https://test/rewind/2026)', opening)
 
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
@@ -230,7 +230,7 @@ RSpec.describe Newsletter do
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
     write_entries(free_writer, 6)
     waiting = rewind.letter.render(rewind.values_for(free_writer), variant: rewind.variant_for(free_writer))
-    expect(waiting.subject).to eq('Your 2026 Rewind is waiting')
+    expect(waiting.subject).to eq("What's New & Your 2026 Rewind")
     expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting:', 'PRO unlocks the rest (https://test/subscribe)',
                                     opening, "It's $4 a month, $40 a year, or $99 once for life.", 'Subscribe to PRO (https://test/subscribe)')
     expect(waiting.text).not_to include('Rewind is ready', 'See it for yourself')
