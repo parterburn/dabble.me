@@ -23,7 +23,7 @@ You wrote {{entry_count}} entries in 2026, and your Rewind is waiting: **[dabble
 {{/rewind_free}}
 Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined. I initially built it for myself, and I keep building the things that keep me journaling.
 
-I write far more now that there's an iPhone app. I often speak my entries instead of typing. A small delight is the Home Screen widget: it shows what I wrote on this date in past years.
+I write far more now that there's an iPhone app. I can now speak my entries instead of typing, and the home screen widget brings me joy by showing me what I wrote in past years.
 
 ## ✨ What's new
 
