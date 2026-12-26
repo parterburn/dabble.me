@@ -250,7 +250,7 @@ RSpec.describe Newsletter do
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
-      expect(letter.text).to include('dark mode and On This Day under each entry. See it for yourself (https://test/write)', 'Templates — Start each entry', 'AI — Connect your journal to Claude (')
+      expect(letter.text).to include('dark mode and On This Day under each entry. See it for yourself (https://test/write)', 'Templates: Start each entry', 'AI: Connect your journal to Claude (')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>', '<a href="https://dabble.me/settings/templates#library">library</a>')
       # The policies cover the photo checks; the letter only points to them.
