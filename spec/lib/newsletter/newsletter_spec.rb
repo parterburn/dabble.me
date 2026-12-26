@@ -213,7 +213,8 @@ RSpec.describe Newsletter do
     stub_const('Newsletter::ROOT', Rails.root.join('newsletters'))
     rewind = described_class.find('2026-rewind')
     write_entries(pro, 20)
-    opening = 'Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined.'
+    opening = 'Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined. ' \
+              'I initially built it for myself, and I keep building the things that keep me journaling.'
 
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))
     expect(writer.subject).to eq('Your 2026 Rewind is ready')
@@ -222,7 +223,8 @@ RSpec.describe Newsletter do
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
-    expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
+    expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\n")
+    expect(quiet.markdown).to include("worth a read.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
@@ -254,6 +256,9 @@ RSpec.describe Newsletter do
       expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
+      # The policies cover the photo checks; the letter only points to them.
+      expect(letter.text).to include('privacy policy (https://dabble.me/privacy) and terms (https://dabble.me/terms)')
+      expect(letter.text).not_to match(/abuse/i)
       # No jargon in the words people read; a link's URL can say mcp.
       expect(letter.text.gsub(%r{https?://\S+}, '')).not_to match(/\bbeta\b|MCP|end-to-end/i)
       # Encryption isn't pitched as a feature; most people already assume it.
