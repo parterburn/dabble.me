@@ -243,19 +243,14 @@ RSpec.describe Newsletter do
     # Only PRO members, who pay already, are asked to pass on a gift.
     [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
     [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
-    # On This Day and connecting an assistant are PRO, so the free letters leave out the first and say so for the second.
-    [writer, quiet].each do |letter|
-      expect(letter.text).to include('dark mode and On This Day under each entry', 'AI. Connect your journal to Claude')
-    end
-    [waiting, plain].each do |letter|
-      expect(letter.text).to include("write today's entry on the website (https://test/write)")
-      expect(letter.text).to include('AI. With PRO, connect your journal to Claude')
-      expect(letter.text).not_to include('On This Day')
-    end
+    # Everyone hears about On This Day and AI, though they're PRO; free letters add what a free account can now do.
+    [waiting, plain].each { |letter| expect(letter.text).to include("write today's entry on the website (https://test/write)") }
+    [writer, quiet].each { |letter| expect(letter.text).not_to include("write today's entry on the website") }
     letters = [writer, quiet, waiting, plain]
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
+      expect(letter.text).to include('dark mode and On This Day under each entry.', 'AI. Connect your journal to Claude')
       expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
