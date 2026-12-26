@@ -843,7 +843,8 @@ function PickerConstructor( ELEMENT, NAME, COMPONENT, OPTIONS ) {
 
         if (IS_DEFAULT_THEME && supportsTransitions) {
             P.$holder.find('.' + CLASSES.frame).one('transitionend', function() {
-                P.$holder.eq(0).focus()
+                // Closed before it finished opening, this is the end of the closing: focus would open it again.
+                if (STATE.open) P.$holder.eq(0).focus()
             })
         }
         else {

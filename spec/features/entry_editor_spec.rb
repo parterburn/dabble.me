@@ -279,6 +279,20 @@ RSpec.describe "The entry editor", :js, type: :feature do
       type :escape
       expect(page).to have_css(menu)
     end
+
+    it "closes the day's calendar for good, even while it's still opening" do
+      visit new_entry_path(day: today.iso8601)
+      open_later = page.evaluate_async_script(<<~JS)
+        const done = arguments[0];
+        const picker = $(".pickadate").pickadate("picker");
+        picker.open();
+        setTimeout(function() {
+          document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true }));
+          setTimeout(function() { done(picker.get("open")); }, 500);
+        }, 60);
+      JS
+      expect(open_later).to be(false)
+    end
   end
 
   it "takes both keys on a Free account, where Edit changes only the date" do
