@@ -21,8 +21,11 @@ class Newsletter
       WELL = "padding:16px 20px;border-radius:12px;background-color:#F3F2EC;color:#222;"
 
       def block_quote(quote)
-        %(<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:separate;">) +
-          %(<tr><td bgcolor="#F3F2EC" style="#{WELL}">#{quote.gsub('<p>', '<p style="margin:0;">').strip}</td></tr></table>\n)
+        <<~HTML
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:separate;">
+          <tr><td bgcolor="#F3F2EC" style="#{WELL}">#{quote.gsub('<p>', '<p style="margin:0;">').strip}</td></tr>
+          </table>
+        HTML
       end
     end
 
