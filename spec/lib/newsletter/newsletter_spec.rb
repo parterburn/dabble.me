@@ -223,7 +223,7 @@ RSpec.describe Newsletter do
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
-    expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\n")
+    expect(quiet.markdown).to start_with("#{opening}\n\n")
     expect(quiet.markdown).to include("your photos are handled.\n\n## 🎁 Give someone PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
@@ -264,8 +264,10 @@ RSpec.describe Newsletter do
                                      '<a href="https://dabble.me/mcp-server">any AI assistant</a>')
       expect(letter.html).to include(%(<a href="#{ApplicationHelper::IOS_APP_STORE_URL}">Get the app</a>))
       # Paul signs off before the news.
-      expect(letter.text).to include("I read every one.\n\nHere's to another year of writing things down.\n\nPaul Arterburn\n\n✨ What's new")
+      expect(letter.text).to include("I read every one.\n\nHere's to writing things down,\nPaul Arterburn\n\n✨ What's new")
       expect(letter.text).to end_with('please share it on your socials.')
+      # No greeting: it would be "Hi there," for anyone without a first name.
+      expect(letter.text).not_to match(/^Hi\b/)
     end
   end
 
@@ -278,7 +280,7 @@ RSpec.describe Newsletter do
         real.variants.each do |variant|
           rendered = real.letter.render(real.values_for(pro), variant: variant.name)
           expect(rendered.subject).to be_present
-          expect(rendered.html).to include('Hi Ann,')
+          expect(rendered.html).to be_present
           expect(rendered.html).not_to include('{{')
         end
       end

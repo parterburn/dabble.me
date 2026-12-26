@@ -11,8 +11,6 @@ preview:
   whats_new_free: An iPhone app, AI assistance, and a new look.
 ---
 
-Hi {{first_name}},
-
 {{#rewind}}
 You wrote {{entry_count}} entries in 2026, and your Rewind is ready: **[dabble.me/rewind/2026]({{rewind_url}})**
 
@@ -27,8 +25,7 @@ I write far more now that there's an iPhone app. I can speak my entries instead 
 
 If anything is broken, confusing, or you just have a story to share: please reply to this email. I read every one.
 
-Here's to another year of writing things down.
-
+Here's to writing things down,
 Paul Arterburn
 
 ## ✨ What's new
