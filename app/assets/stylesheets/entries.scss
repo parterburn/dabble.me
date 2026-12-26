@@ -62,24 +62,18 @@
 // Colors that came with an entry's words, pasted or emailed in, were picked for white paper.
 @media screen and (prefers-color-scheme: dark) {
   .note-editable, .s-journal-text {
-    [style]:not([style*="important"]) {
+    // One marked !important can't be overruled, so the whole entry gets that paper, and the light
+    // colors (colors.scss) of what's on it. It then reads as it does on a light device.
+    &:has([style*="important"]) {
+      color-scheme: light;
+      background: $cream-100 !important; // over .s-journal-text's own, which shows the page
+      --ink: #{$olive-950};
+      --accent: #5C6654;
+      --mark: #EFE4B4;
+    }
+    &:not(:has([style*="important"])) [style] {
       background: none !important;
       &:not(a) { color: inherit !important; }
-    }
-    // A color marked !important can't be overruled, so it gets the paper it was picked for.
-    [style*="important"] {
-      --ink: #{$olive-950};
-      background-color: $cream-100;
-      color: $ink;
-      a { color: inherit !important; }
-      [style*="important"] {
-        background-color: transparent;
-        color: inherit;
-      }
-      // Its own background may be there to say there isn't one.
-      &[style*="transparent"], &[style*="background:none"], &[style*="background: none"] {
-        background-color: $cream-100 !important;
-      }
     }
   }
 }
