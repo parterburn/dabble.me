@@ -219,19 +219,23 @@ RSpec.describe Newsletter do
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))
     expect(writer.subject).to eq("What's New & Your 2026 Rewind")
     expect(writer.text).to include('You wrote 20 entries in 2026, and your Rewind is ready: dabble.me/rewind/2026 (https://test/rewind/2026)', opening)
+    # The Rewind sits in a shaded box; the plain-text part has no quote mark.
+    expect(writer.html).to match(%r{<td bgcolor="#F3F2EC"[^>]*><p style="margin:0;">You wrote 20 entries})
+    expect(writer.text).to start_with('You wrote 20 entries')
 
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
     expect(quiet.markdown).to start_with("#{opening}\n\n")
     expect(quiet.markdown).to include("your photos are handled.\n\n## 🎁 Give someone PRO")
+    expect(quiet.html).not_to include('<table')
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
     write_entries(free_writer, 6)
     waiting = rewind.letter.render(rewind.values_for(free_writer), variant: rewind.variant_for(free_writer))
     expect(waiting.subject).to eq("What's New & Your 2026 Rewind")
-    expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting:', 'PRO unlocks the rest (https://test/subscribe)',
+    expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting: dabble.me/rewind/2026 (https://test/rewind/2026)',
                                     opening, "It's $4 a month, $40 a year, or $99 once for life.", 'Subscribe to PRO (https://test/subscribe)')
     expect(waiting.text).not_to include('Rewind is ready')
 

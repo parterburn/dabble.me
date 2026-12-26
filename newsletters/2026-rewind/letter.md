@@ -12,11 +12,11 @@ preview:
 ---
 
 {{#rewind}}
-You wrote {{entry_count}} entries in 2026, and your Rewind is ready: **[dabble.me/rewind/2026]({{rewind_url}})**
+> You wrote {{entry_count}} entries in 2026, and your Rewind is ready: **[dabble.me/rewind/2026]({{rewind_url}})**
 
 {{/rewind}}
 {{#rewind_free}}
-You wrote {{entry_count}} entries in 2026, and your Rewind is waiting: **[dabble.me/rewind/2026]({{rewind_url}})**. You can see your year of entries now, and [PRO unlocks the rest]({{subscribe_url}}).
+> You wrote {{entry_count}} entries in 2026, and your Rewind is waiting: **[dabble.me/rewind/2026]({{rewind_url}})**
 
 {{/rewind_free}}
 Dabble Me turned twelve this year, and it changed more this past year than in the previous several years combined. I initially built it for myself, and I keep building the things that keep me journaling.
