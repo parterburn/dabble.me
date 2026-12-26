@@ -34,17 +34,13 @@ Paul Arterburn
 ## ✨ What's new
 
 - **iOS App.** It's free, and it works on both iPhone and iPad. [Get the app](https://apps.apple.com/app/id6832151292)
-- **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry.
+- **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry. [See it for yourself]({{write_url}})
 - **Templates.** Start each entry with your own questions, or pick a set from the library.
 - **AI.** Connect your journal to [Claude](https://claude.ai/customize/plugins/id/6b2f67b8-6341-42d1-a2f1-d63df3107efe%40anthropic-plugin-directory), [ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ac8451cdf78819190a3a26f21bfe561), or [any AI assistant](https://dabble.me/mcp-server) and ask it questions about your life.
 - **Your own copy.** [Export your whole journal]({{export_url}}) in one download. I'd do it once a year as a backup.
 - **Security.** Sign in with Face ID or Touch ID instead of a password. [Add a passkey]({{security_url}})
 - **Policies.** The [privacy policy](https://dabble.me/privacy) now mentions the additional encryption layer and how your photos are handled.
 
-{{#whats_new,whats_new_free}}
-See it for yourself: **[write a line about today]({{write_url}})**. One sentence counts.
-
-{{/whats_new,whats_new_free}}
 {{#rewind,whats_new}}
 ## 🎁 Give someone PRO
 

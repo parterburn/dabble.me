@@ -224,7 +224,7 @@ RSpec.describe Newsletter do
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
     expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\n")
-    expect(quiet.markdown).to include("your photos are handled.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone PRO")
+    expect(quiet.markdown).to include("your photos are handled.\n\n## 🎁 Give someone PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
@@ -233,12 +233,12 @@ RSpec.describe Newsletter do
     expect(waiting.subject).to eq("What's New & Your 2026 Rewind")
     expect(waiting.text).to include('You wrote 6 entries in 2026, and your Rewind is waiting:', 'PRO unlocks the rest (https://test/subscribe)',
                                     opening, "It's $4 a month, $40 a year, or $99 once for life.", 'Subscribe to PRO (https://test/subscribe)')
-    expect(waiting.text).not_to include('Rewind is ready', 'See it for yourself')
+    expect(waiting.text).not_to include('Rewind is ready')
 
     free_quiet = FactoryBot.create(:user, plan: 'Free', first_name: 'Di')
     plain = rewind.letter.render(rewind.values_for(free_quiet), variant: rewind.variant_for(free_quiet))
     expect(plain.subject).to eq("What's new in Dabble Me")
-    expect(plain.text).to include('See it for yourself: write a line about today (https://test/write)', 'Subscribe to PRO (https://test/subscribe)')
+    expect(plain.text).to include('Subscribe to PRO (https://test/subscribe)')
     expect(plain.text).not_to include('You wrote')
     # Only PRO members, who pay already, are asked to pass on a gift.
     [writer, quiet].each { |letter| expect(letter.text).to include("they'll get 3 months of PRO (no card required): https://test/gift/pals") }
@@ -250,7 +250,7 @@ RSpec.describe Newsletter do
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
-      expect(letter.text).to include('dark mode and On This Day under each entry.', 'Templates. Start each entry', 'AI. Connect your journal to Claude (')
+      expect(letter.text).to include('dark mode and On This Day under each entry. See it for yourself (https://test/write)', 'Templates. Start each entry', 'AI. Connect your journal to Claude (')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # The policies cover the photo checks; the letter only points to them.
