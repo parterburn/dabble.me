@@ -5,7 +5,6 @@
   <%= @rendered.html.html_safe %>
   <hr style="border:0;border-top:1px solid #ddd;margin:32px 0 16px;">
   <p style="font-size:13px;line-height:1.5;color:#777;">
-    You're getting this because you have a Dabble Me <%= 'PRO ' if @pro %>account.
     <%= link_to "Unsubscribe from these occasional updates", @unsubscribe_url, style: "color:#777;" %>
     <% if @postal_address.present? %>
       <br><%= @postal_address %>

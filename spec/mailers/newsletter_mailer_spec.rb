@@ -31,7 +31,6 @@ RSpec.describe NewsletterMailer do
 
     expect(mail.reply_to).to be_nil
     expect(mail.delivery_method.settings[:domain]).not_to eq('updates.test')
-    expect(mail.html_part.body.to_s).to include('you have a Dabble Me PRO account')
   end
 
   it 'sends free accounts their letter from the separate domain, with replies to the usual inbox' do
@@ -43,8 +42,6 @@ RSpec.describe NewsletterMailer do
     expect(mail.reply_to).to eq(['hello@test'])
     expect(mail.delivery_method.settings[:domain]).to eq('updates.test')
     expect(mail.subject).to eq('What is new, free')
-    expect(mail.html_part.body.to_s).to include('you have a Dabble Me account')
-    expect(mail.html_part.body.to_s).not_to include('PRO account')
   end
 
   it 'marks a preview in the subject' do

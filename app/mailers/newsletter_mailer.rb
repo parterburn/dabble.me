@@ -5,7 +5,6 @@ class NewsletterMailer < ActionMailer::Base
   def letter(user, newsletter_key, variant, preview: false)
     newsletter = Newsletter.find(newsletter_key)
     @rendered = newsletter.letter.render(newsletter.values_for(user), variant: variant)
-    @pro = user.is_pro?
     @unsubscribe_url = email_updates_url(token: user.email_settings_token)
     @postal_address = ENV["MAILING_ADDRESS"]
 
