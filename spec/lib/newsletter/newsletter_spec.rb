@@ -213,7 +213,7 @@ RSpec.describe Newsletter do
     stub_const('Newsletter::ROOT', Rails.root.join('newsletters'))
     rewind = described_class.find('2026-rewind')
     write_entries(pro, 20)
-    opening = 'Dabble Me turned twelve this year, and it changed more this past year than the previous decade combined. ' \
+    opening = 'Dabble Me turned twelve, and it changed more this past year than the previous decade combined. ' \
               'I initially built it for myself, and I keep building the things that keep me journaling.'
 
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))

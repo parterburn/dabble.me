@@ -19,7 +19,7 @@ preview:
 > You wrote {{entry_count}} entries in 2026, and your Rewind is waiting: **[dabble.me/rewind/2026]({{rewind_url}})**
 
 {{/rewind_free}}
-Dabble Me turned twelve this year, and it changed more this past year than the previous decade combined. I initially built it for myself, and I keep building the things that keep me journaling.
+Dabble Me turned twelve, and it changed more this past year than the previous decade combined. I initially built it for myself, and I keep building the things that keep me journaling.
 
 I write far more now that there's an iPhone app. I can speak my entries instead of typing, and the home screen widget brings me joy by showing me what I wrote in past years.
 
