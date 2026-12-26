@@ -24,13 +24,11 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 
 **Promotional text (170)**
 
-> Like your private timeline: write a few lines a day, add some photos... then rewind your days from years back.
+> Your days, written and remembered.
 
 **Description (4,000)**
 
-> Your life, written down and remembered.
->
-> Dabble Me is like a private timeline of your life. Write a few lines about your day, add some photos, and they come back to you: a year later, five years later, whenever you want to look.
+> Dabble Me is a private timeline of your life. Type a few lines a day, or just say them, and add a photo. Then look back on this day in years past.
 >
 > REWIND
 > • On This Day: what you wrote on today's date in past years, waiting for you on the Today screen
@@ -38,7 +36,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > • Your year in review: your biggest month, the people and places you wrote about most, your photos and songs, and how the year went
 > • Shake your phone, or keep pulling at the bottom of Today, for a random memory you'd forgotten
 >
-> A FEW LINES A DAY
+> WRITE
 > • Bold, italic and underline, lists that start as you type "- " or "1.", and links (paste a web address and it's a link)
 > • Add up to 8 photos. Several become a collage automatically
 > • Your own templates: the headings or questions you like to answer, or one from the library
@@ -70,7 +68,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > Connect Claude or ChatGPT to your journal and ask things like "What made me happiest this year?" or "When did I last go camping?" You approve access, and you can remove it any time.
 >
 > PRIVATE BY DESIGN
-> • Yours alone: no social feed, no ads, no tracking
+> • Yours alone: no social feed, no tracking
 > • Lock the app with Face ID; your journal is hidden in the app switcher
 > • Photo location data is removed before upload
 > • Sign in with a passkey, password, or two-factor code
@@ -112,7 +110,7 @@ diary,memories,on this day,rewind,reflection,gratitude,photo,writing,prompts,ema
 
 ## Version 1.3.1
 
-The listing above stays as it is; only What's New changes.
+The promotional text and the description's opening above are new with this version, and so is What's New. The rest of the listing carries over from 1.3. The promotional text can change at any time; the description only with a new version.
 
 **What's New (4,000)**: what changed since 1.3.
 
@@ -236,7 +234,7 @@ The calendar events in 6 are made up (`-DabbleDebugCalendar YES`), like the rest
 ## Decisions
 
 - **In-app purchase (from build 116):** PRO Monthly (`me.dabble.ios.pro.monthly`) and PRO Yearly (`me.dabble.ios.pro.yearly`), one subscription group, StoreKit 2 (`SubscriptionStore`, `SubscribeOptions`, `PlanView`). Each purchase carries the account's `appAccountToken`; the server verifies it with Apple before PRO turns on (`AppStore` in `app/lib`). The free-companion-app route (guideline 3.1.3(f)) no longer applies once the app sells something. The app links nowhere to buy PRO outside it (Paul removed the US-only dabble.me/subscribe link on 2026-11-27); accounts that bought PRO on the web are still PRO in the app. Family Sharing is off. A free trial is an introductory offer set in App Store Connect (2 weeks suggested); the app shows it only to Apple Accounts still eligible, and records no payment for it.
-- **Free vs PRO in the app:** (the editor's Photos button shows for free accounts and says photos come with PRO) free accounts read, write and delete text entries, use the on-device Apple Intelligence features (reflections, Today's prompt, hashtag suggestions), keep an entry template, see the day's calendar events while writing, share an entry, set the daily reminder (which can bring a past entry), and see the Photos view, Songs and the widget; photos, links, editing, search (and its hashtag cloud), Stats (and the year in review at the top of it), On This Day, choosing the email's days, and AI connections are PRO. Dictation is the keyboard's own (no in-app mic). Face ID lock and drafts are for everyone.
+- **Free vs PRO in the app:** (the editor's Photos button shows for free accounts and says photos come with PRO) free accounts read, write and delete text entries, use the on-device Apple Intelligence features (reflections, Today's prompt, hashtag suggestions), keep an entry template, see the day's calendar events while writing, share an entry, set the daily reminder (which can bring a past entry), and see the Photos view, Songs and the widget; photos, links, editing, search (and its hashtag cloud), Stats (and the year in review at the top of it), On This Day, choosing the email's days, and AI connections are PRO. Dictation, the composer's microphone, is for everyone on iOS 26. Face ID lock and drafts are for everyone.
 - **Account deletion:** in the app (guideline 5.1.1(v)): Settings → Account → Delete Account shows the entry count, an export link and any billing to cancel elsewhere (Gumroad, PayPal, or an App Store subscription, which only the person can cancel, in iOS Settings), asks for the password (an emailed code for an account with no password, or a passkey) and confirms once more (`DeleteAccountView`, `/api/v1/account_deletion`). The app signs out; the account goes an hour later, as on the web, unless the person signs back in. A Stripe subscription is cancelled with it. No email step for password accounts.
 - **Sign-in and sign-up:** the app's own form (`AuthFormView`; `/api/v1/session/code`, `/api/v1/session/code/verify`, `/api/v1/session`, `/api/v1/session/passkey`): an email, then a 6-digit emailed code (which creates the account when there isn't one; sign-up needs no password), or "Use Password Instead" on the code screen, plus the 2FA code when it's on, or a passkey (the site's own, via `webcredentials:dabble.me`). Sign in with Apple, if a third-party login is ever added, goes above the fields (guideline 4.8).
 - **iPad:** supported from the first version, so the submission needs the 13" iPad screenshot set too.
