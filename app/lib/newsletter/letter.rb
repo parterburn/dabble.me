@@ -15,6 +15,20 @@ class Newsletter
     BLOCK = /^\{\{#([\w,]+)\}\}[ \t]*\n(.*?)^\{\{\/\1\}\}[ \t]*\n?/m
     BLOCK_MARK = /\{\{[#\/][\w,]+\}\}/
 
+    # A quoted paragraph ("> ") is a shaded box, for the one thing that should stand out. It's a
+    # table cell because Outlook ignores a div's padding.
+    class Renderer < Redcarpet::Render::HTML
+      WELL = "padding:16px 20px;border-radius:12px;background-color:#F3F2EC;color:#222;"
+
+      def block_quote(quote)
+        <<~HTML
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:separate;">
+          <tr><td bgcolor="#F3F2EC" style="#{WELL}">#{quote.gsub('<p>', '<p style="margin:0;">').strip}</td></tr>
+          </table>
+        HTML
+      end
+    end
+
     Rendered = Struct.new(:subject, :preview, :markdown, :html, :text, keyword_init: true)
 
     def initialize(path, variant_names)
@@ -55,17 +69,17 @@ class Newsletter
 
     def self.markdown_to_html(markdown)
       # hard_wrap keeps the line breaks of a sign-off written on separate lines.
-      renderer = Redcarpet::Render::HTML.new(filter_html: true, safe_links_only: true, hard_wrap: true)
+      renderer = Renderer.new(filter_html: true, safe_links_only: true, hard_wrap: true)
       Redcarpet::Markdown.new(renderer, autolink: true, no_intra_emphasis: true).render(markdown)
     end
 
-    # The plain-text part: the Markdown with links written out and emphasis
-    # marks removed.
+    # The plain-text part: the Markdown with links written out and emphasis,
+    # heading and quote marks removed.
     def self.markdown_to_text(markdown)
       markdown
         .gsub(/\[([^\]]+)\]\(([^)]+)\)/) { Regexp.last_match(1) == Regexp.last_match(2) ? Regexp.last_match(2) : "#{Regexp.last_match(1)} (#{Regexp.last_match(2)})" }
         .gsub(/\*\*([^*]+)\*\*/, '\1')
-        .gsub(/^\#{1,6}\s+/, "")
+        .gsub(/^(?:\#{1,6}|>)\s+/, "")
     end
 
     private
