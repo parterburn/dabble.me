@@ -23,21 +23,26 @@ You wrote {{entry_count}} entries in 2026, and your Rewind is waiting: **[dabble
 {{/rewind_free}}
 Dabble Me turned twelve this year, and it changed more in 2026 than in the previous several years combined. I initially built it for myself, and I keep building the things that keep me journaling.
 
-I write far more now that there's an iPhone app. I can now speak my entries instead of typing, and the home screen widget brings me joy by showing me what I wrote in past years.
+I write far more now that there's an iPhone app. I can speak my entries instead of typing, and the home screen widget brings me joy by showing me what I wrote in past years.
 
 ## ✨ What's new
 
-- **iPhone app.** It's free, and it works on iPad too. [Get the app](https://apps.apple.com/app/id6832151292)
+- **iOS App.** It's free, and it works on both iPhone and iPad. [Get the app](https://apps.apple.com/app/id6832151292)
 {{#rewind,whats_new}}
-- **A new dabble.me.** The website has a new logo and design, with a dark mode, all your photos by year, and On This Day under your entries.
+- **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry.
 {{/rewind,whats_new}}
 {{#rewind_free,whats_new_free}}
-- **A new dabble.me.** The website has a new logo and design, with a dark mode. You can now [write today's entry on the website]({{write_url}}), and open past days from the calendar.
+- **A new look.** Dabble Me has a new logo and design, with dark mode. You can now [write today's entry on the website]({{write_url}}), and open past days from the calendar.
 {{/rewind_free,whats_new_free}}
-- **AI assistance.** With PRO, you can [connect your journal to Claude or ChatGPT](https://dabble.me/mcp-server) and ask it things in plain words.
+{{#rewind,whats_new}}
+- **AI.** [Connect your journal to Claude, ChatGPT, or any assistant](https://dabble.me/mcp-server) and ask it questions about your life.
+{{/rewind,whats_new}}
+{{#rewind_free,whats_new_free}}
+- **AI.** With PRO, [connect your journal to Claude, ChatGPT, or any assistant](https://dabble.me/mcp-server) and ask it questions about your life.
+{{/rewind_free,whats_new_free}}
 - **Your own copy.** [Export your whole journal]({{export_url}}) in one download. I'd do it once a year as a backup.
-- **Passkeys.** Sign in with Face ID or Touch ID instead of a password. [Add a passkey]({{security_url}})
-- **Policies.** I've tightened up the [privacy policy](https://dabble.me/privacy) and [terms](https://dabble.me/terms), and they're worth a read.
+- **Security.** Sign in with Face ID or Touch ID instead of a password. [Add a passkey]({{security_url}})
+- **Policies.** The [privacy policy](https://dabble.me/privacy) now mentions the new encryption layer and how your photos are handled.
 
 {{#whats_new,whats_new_free}}
 See it for yourself: **[write a line about today]({{write_url}})**. One sentence counts.

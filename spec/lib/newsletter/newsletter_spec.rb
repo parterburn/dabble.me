@@ -224,7 +224,7 @@ RSpec.describe Newsletter do
     quiet = rewind.letter.render(rewind.values_for(other), variant: rewind.variant_for(other))
     expect(quiet.subject).to eq("What's new in Dabble Me")
     expect(quiet.markdown).to start_with("Hi Bo,\n\n#{opening}\n\n")
-    expect(quiet.markdown).to include("worth a read.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
+    expect(quiet.markdown).to include("your photos are handled.\n\nSee it for yourself: **[write a line about today](https://test/write)**. One sentence counts.\n\n## 🎁 Give someone three months of PRO")
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
@@ -243,11 +243,14 @@ RSpec.describe Newsletter do
     # Only PRO members, who pay already, are asked to pass on a gift.
     [writer, quiet].each { |letter| expect(letter.text).to include("it's on me: https://test/gift/pals") }
     [waiting, plain].each { |letter| expect(letter.text).not_to include('/gift/', 'Give someone') }
-    # Photos and On This Day are PRO, so the free letters say what a free account can do instead.
-    [writer, quiet].each { |letter| expect(letter.text).to include('all your photos by year, and On This Day') }
+    # On This Day and connecting an assistant are PRO, so the free letters leave out the first and say so for the second.
+    [writer, quiet].each do |letter|
+      expect(letter.text).to include('dark mode and On This Day under each entry', 'AI. Connect your journal to Claude')
+    end
     [waiting, plain].each do |letter|
       expect(letter.text).to include("write today's entry on the website (https://test/write)")
-      expect(letter.text).not_to include('On This Day', 'photos by year')
+      expect(letter.text).to include('AI. With PRO, connect your journal to Claude')
+      expect(letter.text).not_to include('On This Day')
     end
     letters = [writer, quiet, waiting, plain]
     expect(rewind.letter).not_to be_unfinished
@@ -257,12 +260,12 @@ RSpec.describe Newsletter do
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # The policies cover the photo checks; the letter only points to them.
-      expect(letter.text).to include('privacy policy (https://dabble.me/privacy) and terms (https://dabble.me/terms)')
+      expect(letter.text).to include('The privacy policy (https://dabble.me/privacy) now mentions the new encryption layer and how your photos are handled.')
       expect(letter.text).not_to match(/abuse/i)
       # No jargon in the words people read; a link's URL can say mcp.
       expect(letter.text.gsub(%r{https?://\S+}, '')).not_to match(/\bbeta\b|MCP|end-to-end/i)
-      # Encryption isn't pitched as a feature; most people already assume it.
-      expect(letter.text).not_to match(/encrypt/i)
+      # Encryption isn't pitched as a feature; only the line about the privacy policy mentions it.
+      expect(letter.text.scan(/encrypt/i).size).to eq(1)
       expect(letter.html).to include('<a href="https://dabble.me/mcp-server">')
       expect(letter.html).to include(%(<a href="#{ApplicationHelper::IOS_APP_STORE_URL}">Get the app</a>))
       expect(letter.html).to include('Paul Arterburn<br>', 'founder/maker of dabble.me<br>', '<a href="https://x.com/parterburn">x.com/parterburn</a>')
