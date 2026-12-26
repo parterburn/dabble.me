@@ -1,12 +1,13 @@
 import Foundation
 
 /// A dabble.me page the app opens itself when its link is tapped (a universal link): the Journal,
-/// Today, a new entry, a day's entry, Search, or Rewind (which the app has in Stats). The server lists the same pages for iOS
+/// Today, a new entry, a day's entry, Search, or a year's Rewind. The server lists the same pages for iOS
 /// (`MobileApp::LINK_PATHS`, served at /.well-known/apple-app-site-association).
 enum AppLink: Equatable {
     case journal, today, newEntry
-    /// https://dabble.me/rewind and /rewind/2026: the year in review is a card at the top of Stats.
-    case stats
+    /// https://dabble.me/rewind/2026: that year's Rewind. Without a year (/rewind), the one the web
+    /// would show (`RewindSeason.linkYear`).
+    case rewind(Int?)
     /// https://dabble.me/entries/2026/11/13
     case day(JournalDay)
     /// https://dabble.me/search, and with what the web's own search links carry
@@ -28,8 +29,11 @@ enum AppLink: Equatable {
                 .replacingOccurrences(of: "+", with: " ").removingPercentEncoding?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             self = .search(term?.isEmpty == false ? term : nil)
-        case ["rewind"]: self = .stats
-        case let rewind where rewind.count == 2 && rewind[0] == "rewind" && Int(rewind[1]) != nil: self = .stats
+        case ["rewind"]: self = .rewind(nil)
+        case let rewind where rewind.count == 2 && rewind[0] == "rewind":
+            // The years the web takes; anything else is its page to answer.
+            guard let year = Int(rewind[1]), (1900...2099).contains(year) else { return nil }
+            self = .rewind(year)
         default:
             // The web writes days unpadded (2026/4/21); either way here.
             guard parts.count == 4, parts[0] == "entries", let year = Int(parts[1]), let month = Int(parts[2]), let dayOfMonth = Int(parts[3]),
@@ -88,9 +92,11 @@ extension AppModel {
         case .newEntry:
             // As the web's own page does: in the morning, yesterday's entry if it's unwritten.
             requestNewEntry()
-        case .stats:
+        case .rewind(let year):
+            // Over Stats, so closing it lands there. (MainTabs shows it, once nothing's in the way.)
             selectedTab = .journal
             statsRequest += 1
+            rewindRequest = year ?? RewindSeason.linkYear(on: today?.day ?? JournalDay(localDate: .now))
         case .search(let term):
             // The tab; with something to look for, that search run in it.
             if let term { searchRequest = term }

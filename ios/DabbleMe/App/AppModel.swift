@@ -91,6 +91,10 @@ final class AppModel {
     /// A dabble.me link tapped before the app could act on it (signed out, or still loading):
     /// followed once the journal has loaded.
     var pendingLink: AppLink?
+    /// A year whose Rewind a link asked for, until MainTabs can show it (not over the lock screen).
+    var rewindRequest: Int?
+    /// The Rewind showing over everything, opened by a link.
+    var linkedRewind: LinkedRewind?
     /// The Journal view an entry opens over, so Back lands there (the list unless set: Rewind's
     /// photos open over the Photos grid).
     var openEntryOver: JournalMode?
@@ -437,6 +441,8 @@ final class AppModel {
         showsPasskeyPrompt = false
         reviewPromptPending = false
         showsReviewPromptStandIn = false
+        rewindRequest = nil
+        linkedRewind = nil
         subscriptions.reset()
         today = nil
         recentWrittenDays = nil

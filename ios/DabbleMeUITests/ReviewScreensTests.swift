@@ -62,6 +62,18 @@ final class ReviewScreensTests: XCTestCase {
         journal("Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
         shot("04-stats")
+        // A tapped dabble.me/rewind link opens that year's Rewind, over Stats.
+        // (In January, last year's: the new one has too few entries.)
+        let now = Calendar.current.dateComponents([.year, .month], from: .now)
+        let year = now.month == 1 ? now.year! - 1 : now.year!
+        app.open(URL(string: "https://dabble.me/rewind/\(year)")!)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30), "The link opens the Rewind")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Here’s what you wrote down.")).firstMatch
+            .waitForExistence(timeout: 60), "The year's cover")
+        shot("04-stats-rewind-link")
+        if close.exists { close.tap() }
+        XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10), "Closing it lands on Stats")
         journal("Songs")
         shot("05-songs")
         journal("Entries")

@@ -8,7 +8,7 @@ import SwiftUI
 /// held, a phrase for each person, the line of the year, the year in a few words) and kept for
 /// next time; without it every other card still shows, and the last says how to turn it on where
 /// the device has it. The last card always offers Stats. PRO: opened from Stats' year row (any
-/// year, any time) and, around the new year, Today's card.
+/// year, any time), a dabble.me/rewind link and, around the new year, Today's card.
 struct RewindView: View {
     let year: Int
     @Environment(AppModel.self) private var model
@@ -1109,9 +1109,15 @@ struct RewindTeaser: View {
             let summaries = try await model.entries(year: year)
             let year = year
             let ownName = model.me?.firstName
-            rewind = await Task.detached(priority: .userInitiated) {
+            let built = await Task.detached(priority: .userInitiated) {
                 Rewind.build(year: year, summaries: summaries, ownName: ownName, tagDates: [])
             }.value
+            // (Today's card asks for as many; a link can name any year.)
+            guard built.entries.count >= RewindSeason.minimumEntries else {
+                error = "There aren't enough entries in \(String(year)) for a Rewind yet."
+                return
+            }
+            rewind = built
         } catch is CancellationError {
         } catch {
             self.error = error.localizedDescription

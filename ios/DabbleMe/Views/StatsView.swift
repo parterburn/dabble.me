@@ -323,7 +323,8 @@ private struct YearSection: View {
         model.me?.isPro == true && (entryCount ?? 0) >= RewindSeason.minimumEntries
     }
 
-    /// "⏪ Rewind", small and olive: opens the year's Rewind.
+    /// "⏪ Rewind" on solid olive, the one filled button on the page (as plain olive text between
+    /// two grey controls it was easy to miss): opens the year's Rewind.
     private var rewindButton: some View {
         Button { showingRewind = true } label: {
             HStack(spacing: 5) {
@@ -334,10 +335,12 @@ private struct YearSection: View {
                 Text("Rewind")
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.tint)
+            .foregroundStyle(Color("OnAccent"))
             .lineLimit(1)
-            .padding(.vertical, 8)
-            .contentShape(.rect)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34) // as tall as the zoom beside it
+            .background(Color("AccentColor"), in: .capsule)
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(String(year)) Rewind")

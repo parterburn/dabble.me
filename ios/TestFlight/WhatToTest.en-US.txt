@@ -1,4 +1,5 @@
-Nothing in the app has changed in this build.
-Only our notes for the App Store description did, so there's nothing new to test.
+Rewind links open the Rewind.
 
-If you haven't tried the build before this one, it renamed the app under its icon to "Dabble me." Siri still answers to "Hey Siri, add to my Dabble Me journal".
+- Tap https://dabble.me/rewind/2026 in Mail, Messages or Notes. Your 2026 Rewind opens; it used to stop at Stats. Closing it leaves you on Stats.
+- With the Face ID lock on, the Rewind waits until you've unlocked.
+- Journal > Stats: Rewind, beside the year, is now a solid olive button. Pick an earlier year and it opens that year's.
