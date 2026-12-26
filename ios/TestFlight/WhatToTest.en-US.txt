@@ -1,10 +1,4 @@
-The app is now called "Dabble me."
-Same name as the logo: lowercase m, with the period.
-- Home Screen: the name under the icon is "Dabble me." and isn't cut off.
-- Share Sheet: share a photo or a web page. The app is listed as "Dabble me.", and so is the title of the screen that opens.
-- Widgets: adding one lists the app as "Dabble me.". The rectangular Lock Screen widget says it too.
+Nothing in the app has changed in this build.
+Only our notes for the App Store description did, so there's nothing new to test.
 
-Should be the same as before
-- Siri: "Hey Siri, add to my Dabble Me journal", "Hey Siri, search Dabble Me" and "Hey Siri, new Dabble Me entry" still open the right thing.
-- Spotlight: searching for "dabble me" finds the app.
-- You're still signed in, and your widgets are still in place.
+If you haven't tried the build before this one, it renamed the app under its icon to "Dabble me." Siri still answers to "Hey Siri, add to my Dabble Me journal".
