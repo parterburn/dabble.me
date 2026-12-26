@@ -250,7 +250,7 @@ RSpec.describe Newsletter do
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
-      expect(letter.text).to include('dark mode and On This Day under each entry.', 'Templates. Start each entry', 'AI. Connect your journal to Claude, ChatGPT, or any AI assistant')
+      expect(letter.text).to include('dark mode and On This Day under each entry.', 'Templates. Start each entry', 'AI. Connect your journal to Claude (')
       expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
@@ -261,7 +261,8 @@ RSpec.describe Newsletter do
       expect(letter.text.gsub(%r{https?://\S+}, '')).not_to match(/\bbeta\b|MCP|end-to-end/i)
       # Encryption isn't pitched as a feature; only the line about the privacy policy mentions it.
       expect(letter.text.scan(/encrypt/i).size).to eq(1)
-      expect(letter.html).to include('<a href="https://dabble.me/mcp-server">')
+      expect(letter.html).to include(%(<a href="#{ApplicationHelper.claude_plugin_directory_url}">Claude</a>), %(<a href="#{ApplicationHelper.chatgpt_plugin_directory_url}">ChatGPT</a>),
+                                     '<a href="https://dabble.me/mcp-server">any AI assistant</a>')
       expect(letter.html).to include(%(<a href="#{ApplicationHelper::IOS_APP_STORE_URL}">Get the app</a>))
       expect(letter.html).to include('Paul Arterburn<br>', 'founder/maker of dabble.me<br>', '<a href="https://x.com/parterburn">x.com/parterburn</a>')
       expect(letter.text).to end_with("Paul Arterburn\nfounder/maker of dabble.me\nx.com/parterburn (https://x.com/parterburn)")
