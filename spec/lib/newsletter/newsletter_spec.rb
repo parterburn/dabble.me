@@ -250,12 +250,12 @@ RSpec.describe Newsletter do
     expect(rewind.letter).not_to be_unfinished
 
     letters.each do |letter|
-      expect(letter.text).to include('dark mode and On This Day under each entry.', 'AI. Connect your journal to Claude')
+      expect(letter.text).to include('dark mode and On This Day under each entry.', 'Templates. Start each entry', 'AI. Connect your journal to Claude, ChatGPT, or any AI assistant')
       expect(letter.text).to include('please share it: dabble.me (https://dabble.me/?ref=rewind)')
       expect(letter.text).to include('Export your whole journal (https://test/entries/export)', 'once a year as a backup')
       expect(letter.html).to include('<a href="https://test/security">Add a passkey</a>')
       # The policies cover the photo checks; the letter only points to them.
-      expect(letter.text).to include('The privacy policy (https://dabble.me/privacy) now mentions the new encryption layer and how your photos are handled.')
+      expect(letter.text).to include('The privacy policy (https://dabble.me/privacy) now mentions the additional encryption layer and how your photos are handled.')
       expect(letter.text).not_to match(/abuse/i)
       # No jargon in the words people read; a link's URL can say mcp.
       expect(letter.text.gsub(%r{https?://\S+}, '')).not_to match(/\bbeta\b|MCP|end-to-end/i)

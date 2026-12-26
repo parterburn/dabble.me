@@ -34,10 +34,11 @@ I write far more now that there's an iPhone app. I can speak my entries instead 
 {{#rewind_free,whats_new_free}}
 - **A new look.** Dabble Me has a new logo and design, with dark mode and On This Day under each entry. You can now [write today's entry on the website]({{write_url}}), and open past days from the calendar.
 {{/rewind_free,whats_new_free}}
-- **AI.** [Connect your journal to Claude, ChatGPT, or any assistant](https://dabble.me/mcp-server) and ask it questions about your life.
+- **Templates.** Start each entry with your own questions, or pick a set from the library.
+- **AI.** [Connect your journal to Claude, ChatGPT, or any AI assistant](https://dabble.me/mcp-server) and ask it questions about your life.
 - **Your own copy.** [Export your whole journal]({{export_url}}) in one download. I'd do it once a year as a backup.
 - **Security.** Sign in with Face ID or Touch ID instead of a password. [Add a passkey]({{security_url}})
-- **Policies.** The [privacy policy](https://dabble.me/privacy) now mentions the new encryption layer and how your photos are handled.
+- **Policies.** The [privacy policy](https://dabble.me/privacy) now mentions the additional encryption layer and how your photos are handled.
 
 {{#whats_new,whats_new_free}}
 See it for yourself: **[write a line about today]({{write_url}})**. One sentence counts.
