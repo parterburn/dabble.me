@@ -22,12 +22,12 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 
 1.2 (build 175) is the first version released, in December 2026. The copy below describes 1.3, the first with PRO Lifetime, the Share Sheet and Siri.
 
-**Promotional text (170)**
-
-> Your days, written and remembered.
+**Promotional text (170)**: left empty. It's optional, and shows above the description. Save it for something timely, since it can change without a new version.
 
 **Description (4,000)**
 
+> Your days, written and remembered.
+>
 > Dabble Me is a private timeline of your life. Type a few lines a day, or just say them, and add a photo. Then look back on this day in years past.
 >
 > REWIND
@@ -110,7 +110,7 @@ diary,memories,on this day,rewind,reflection,gratitude,photo,writing,prompts,ema
 
 ## Version 1.3.1
 
-The promotional text and the description's opening above are new with this version, and so is What's New. The rest of the listing carries over from 1.3. The promotional text can change at any time; the description only with a new version.
+The description's opening above is new with this version, and so is What's New. The rest of the listing carries over from 1.3, with the promotional text cleared.
 
 **What's New (4,000)**: what changed since 1.3.
 
