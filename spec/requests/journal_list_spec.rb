@@ -97,6 +97,10 @@ RSpec.describe "The Journal's list", type: :request do
       expect(side_links.first(6)).to eq pages
       expect(year_links).to eq("2026 2" => "/rewind/2026", "2025 1" => "/rewind/2025")
       expect(marked).to eq ["Stats", "2025 1"]
+
+      get rewind_path("all")
+      expect(year_links.values).to eq ["/rewind/2026", "/rewind/2025"]
+      expect(marked).to eq ["Stats"]
     end
 
     it "has the years with songs on Songs, which show only theirs" do
