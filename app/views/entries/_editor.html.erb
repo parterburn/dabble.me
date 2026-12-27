@@ -17,7 +17,7 @@
                         day_chosen: params[:day].present?, writing: writing || nil, **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
     <% if writing %>
       <%= hidden_field_tag :opened_version, entry_version(entry), id: nil %>
-      <%= hidden_field_tag :added, "", id: "entry-added", disabled: true %>
+      <%= hidden_field_tag "entry[added]", "", id: "entry-added", disabled: true %>
     <% end %>
     <h1 class="sr-only"><%= heading %></h1>
 

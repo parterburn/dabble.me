@@ -464,7 +464,7 @@ class EntriesController < ApplicationController
   def keep_words_since_opened
     return if params[:opened_version].blank? || params[:opened_version] == helpers.entry_version(@entry)
 
-    added = params[:added] || params[:entry][:entry]
+    added = params[:entry][:added] || params[:entry][:entry]
     params[:entry][:entry] = [@entry.body, added].compact_blank.join("<hr>")
   end
 

@@ -61,6 +61,11 @@ RSpec.describe "The entry editor", type: :request do
     expect(page).to have_css("h1", text: "Edit Entry").and have_css("form[action='#{entry_path(entry)}'][data-writing=true]")
     expect(page).to have_field("entry[entry]")
 
+    # Inside `entry`, which logs and Sentry leave out.
+    expect(page).to have_css("#entry-added[name='entry[added]']", visible: :all)
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    expect(filter.filter("entry" => { "added" => "Snow by noon" }).to_s).not_to include("Snow")
+
     get new_entry_path(day: "2026-11-09")
     expect(page).to have_css("h1", text: "New Entry").and have_css("form[action='#{entries_path}']:not([data-writing])")
 
