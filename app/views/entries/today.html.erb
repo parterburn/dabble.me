@@ -10,8 +10,7 @@
 
   <div class="tw group/today mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
     <%= render "entries/rewind_card", year: @rewind_year if @rewind_year %>
-    <div class="<%= class_names("-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5",
-                    "max-md:border-t": @rewind_year) %>">
+    <div class="-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5">
       <div class="px-[15px] md:px-5">
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
@@ -93,8 +92,9 @@
     </div>
 
     <%# The month, then the year: beside today, side by side under it on a tablet, or over it on a phone
-        once it's opened (pages/entries/today.js). %>
-    <div class="<%= class_names("outline-none md:max-lg:mt-6 max-md:order-first max-md:invisible max-md:grid max-md:grid-rows-[0fr]",
+        once it's opened (pages/entries/today.js), with a line where its paper ends and today's white
+        starts. %>
+    <div class="<%= class_names("border-default outline-none md:max-lg:mt-6 max-md:-mx-[15px] max-md:order-first max-md:px-[15px] max-md:data-open:border-b max-md:invisible max-md:grid max-md:grid-rows-[0fr]",
                     "max-md:transition-[grid-template-rows,visibility] max-md:duration-300 motion-reduce:transition-none",
                     "max-md:data-open:visible max-md:data-open:grid-rows-[1fr] max-md:data-open:transition-[grid-template-rows]") %>"
          id="month-and-year" role="group" aria-label="This month and year" tabindex="-1">

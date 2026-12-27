@@ -1,16 +1,16 @@
 <%# On Today around the new year, on phones: the way to the Rewind of a year, as in the iOS app
     (RewindBanner). It makes way for the month and year while they are open. Wider screens always have
     those, so not this, as the year there is named for its Rewind too. year: the one to look back on
-    (EntriesController#rewind_season_year). One quiet line: pale so that the button to write is louder,
-    and smaller than the headings of the cards. from: starts the five days until it goes away
-    (rewind_card_done?). The room at the sides is for its focus ring.
+    (EntriesController#rewind_season_year). One quiet line, on the same white as the date: pale so that
+    the button to write is louder, and smaller than the headings of the cards. from: starts the five
+    days until it goes away (rewind_card_done?). The room under it is for its focus ring.
     No quotes or apostrophes here: with an odd one, Tailwind misses the classes on the next line. %>
-<div class="-mx-1 grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-300 group-has-[#month-and-year[data-open]]/today:invisible group-has-[#month-and-year[data-open]]/today:grid-rows-[0fr] motion-reduce:transition-none md:hidden">
-<div class="min-h-0 overflow-hidden px-1">
-<%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "my-4 flex min-h-11 items-center gap-2 rounded-xl bg-written px-5 font-reading text-base font-semibold text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none" do %>
-  <span class="slab-icon slab-icon--backward flex-none text-sm text-accent" aria-hidden="true"></span>
-  <%= year %> Rewind
-  <span class="slab-icon slab-icon--angle-right ml-auto flex-none text-sm text-accent" aria-hidden="true"></span>
-<% end %>
-</div>
+<div class="-mx-[15px] grid grid-rows-[1fr] bg-surface transition-[grid-template-rows,visibility] duration-300 group-has-[#month-and-year[data-open]]/today:invisible group-has-[#month-and-year[data-open]]/today:grid-rows-[0fr] motion-reduce:transition-none md:hidden">
+  <div class="min-h-0 overflow-hidden px-[15px]">
+    <%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "mt-4 mb-1 flex min-h-11 items-center gap-2 rounded-xl bg-written px-5 font-reading text-base font-semibold text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none" do %>
+      <span class="slab-icon slab-icon--backward flex-none text-sm text-accent" aria-hidden="true"></span>
+      <%= year %> Rewind
+      <span class="slab-icon slab-icon--angle-right ml-auto flex-none text-sm text-accent" aria-hidden="true"></span>
+    <% end %>
+  </div>
 </div>
