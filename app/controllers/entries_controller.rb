@@ -158,7 +158,12 @@ class EntriesController < ApplicationController
   def new
     return new_today if current_user.is_free?
 
-    @entry = Entry.new(date: parse_iso_date(params[:day]) || morning_entry_date || @user_today)
+    day = parse_iso_date(params[:day]) || morning_entry_date || @user_today
+    # A day has one entry, so Write on a day that has one opens it.
+    @entry = current_user.existing_entry(day.to_s)
+    return render "edit" if @entry
+
+    @entry = Entry.new(date: day)
   end
 
   # A month of days: one with an entry opens it, an empty one opens Write.
@@ -270,6 +275,7 @@ class EntriesController < ApplicationController
       params[:entry].delete(:image)
       params[:entry].delete(:remove_image)
     end
+    keep_words_since_opened
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
@@ -320,7 +326,8 @@ class EntriesController < ApplicationController
       # Date changes relocate the stored object via Entry#relocate_image_on_date_change instead.
       update_params = entry_params.permit(:entry, :date, :remove_image)
       if @entry.update(update_params)
-        if params[:entry][:image].present? && params[:entry][:image].size > 1
+        # New photos join the one that's there, unless it was just removed.
+        if params[:entry][:image].present? && (params[:entry][:image].size > 1 || @entry.image_stored?)
           @entry.update(uploading_image: true)
           image_urls = collage_from_attachments(params[:entry][:image])
           ImageCollageJob.perform_later(@entry.id, urls: image_urls)
@@ -450,6 +457,15 @@ class EntriesController < ApplicationController
     return true if params[:entry][:image].present?
 
     (@entry.image_stored? || @entry.uploading_image?) && !ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+  end
+
+  # Write on a day that has an entry sends all of it. If it gained words since it was opened, from an
+  # emailed reply or the phone, those stay, with what was added here (or all of it) at the end.
+  def keep_words_since_opened
+    return if params[:opened_version].blank? || params[:opened_version] == helpers.entry_version(@entry)
+
+    added = params[:entry][:added] || params[:entry][:entry]
+    params[:entry][:entry] = [@entry.body, added].compact_blank.join("<hr>")
   end
 
   # Where Cancel on Write and Edit goes: the page they were opened from.

@@ -31,8 +31,13 @@ module EntriesHelper
     key = DraftKey.for(current_user)
     return { draft: "new", draft_key: key } unless entry
 
-    { draft: "entry-#{entry.id}", draft_key: key, draft_version: Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16),
+    { draft: "entry-#{entry.id}", draft_key: key, draft_version: entry_version(entry),
       draft_unsaved: entry.has_changes_to_save? || nil }
+  end
+
+  # Tells an entry's saved words from what they were earlier.
+  def entry_version(entry)
+    Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16)
   end
 
   def format_body(body)

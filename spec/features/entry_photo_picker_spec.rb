@@ -47,7 +47,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
 
   describe "new entry" do
     it "shows a drop zone instead of labels" do
-      visit new_entry_path
+      visit new_entry_path(day: 40.days.ago.to_date.iso8601)
 
       expect(page).to have_css(".photo-picker__drop", text: "Add photos")
       # Date and Entry keep labels for screen readers only; the photo field has none.
@@ -57,7 +57,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
     end
 
     it "takes photos dropped on the words or pasted into them" do
-      visit new_entry_path
+      visit new_entry_path(day: 40.days.ago.to_date.iso8601)
       expect(page).to have_content("Or drop them anywhere on the page.")
 
       %w[drop paste].each_with_index do |type, index|
@@ -76,7 +76,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
 
     it "keeps the name of the button for screen readers on a phone" do
       with_phone do
-        visit new_entry_path
+        visit new_entry_path(day: 40.days.ago.to_date.iso8601)
 
         expect(page).to have_css("label.photo-picker__drop[for='entry_image'] .photo-picker__title", text: "Add photos", visible: :all)
         expect(page).to have_no_css(".photo-picker__hint", visible: true)
@@ -91,7 +91,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       end
       allow(ImageCollageJob).to receive(:perform_later)
 
-      visit new_entry_path
+      visit new_entry_path(day: 40.days.ago.to_date.iso8601)
       attach_file "entry_image", photo_files(3), make_visible: true
 
       expect(page).to have_css(".photo-picker__thumb", count: 3)
@@ -106,13 +106,13 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       write_body("<p>Pictures from the weekend.</p>")
       click_button "Save"
 
-      expect(page).to have_content("Merged with existing entry").or have_content("Entry created successfully")
+      expect(page).to have_content("Entry created successfully")
       expect(received).to eq(["photo-1.png", "photo-3.png"])
     end
 
     it "keeps photos up to the limit and explains what it skipped" do
       max = CollageGenerator::MAX_IMAGES
-      visit new_entry_path
+      visit new_entry_path(day: 40.days.ago.to_date.iso8601)
 
       attach_file "entry_image", photo_files(max + 1), make_visible: true
 
@@ -126,7 +126,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
     end
 
     it "adds to the photos already chosen instead of replacing them" do
-      visit new_entry_path
+      visit new_entry_path(day: 40.days.ago.to_date.iso8601)
 
       attach_file "entry_image", photo_files(2, prefix: "first"), make_visible: true
       expect(page).to have_css(".photo-picker__thumb", count: 2)
@@ -162,7 +162,6 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       visit edit_entry_path(paid_entry)
 
       expect(page).to have_css(".j-photo-current img")
-      expect(page).to have_no_css(".photo-picker__drop", visible: true)
       expect(page).to have_no_content("Remove Photo")
 
       find(".j-photo-remove-current").click
@@ -178,6 +177,19 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       expect(paid_entry.reload[:image]).to be_nil
     end
 
+    it "adds more photos to the one that's there" do
+      allow_any_instance_of(EntriesController).to receive(:collage_from_attachments).and_return(["https://x.test/new.jpg"])
+      allow(ImageCollageJob).to receive(:perform_later)
+      visit edit_entry_path(paid_entry)
+      attach_file "entry_image", photo_files(1), make_visible: true
+      expect(page).to have_css(".photo-picker__thumb", count: 2)
+      click_button "Save"
+
+      expect(page).to have_content("Entry successfully updated!")
+      expect(ImageCollageJob).to have_received(:perform_later).with(paid_entry.id, urls: ["https://x.test/new.jpg"])
+      expect(paid_entry.reload[:image]).to eq("lake.jpg")
+    end
+
     it "keeps the photo when the removal is undone" do
       visit edit_entry_path(paid_entry)
 
@@ -185,7 +197,6 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       click_button "Undo"
 
       expect(page).to have_css(".j-photo-current img")
-      expect(page).to have_no_css(".photo-picker__drop", visible: true)
       expect(find("#entry_remove_image", visible: :all).value).to eq("0")
     end
   end

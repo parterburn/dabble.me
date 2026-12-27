@@ -732,7 +732,18 @@ body:has(.entry-page) {
       margin-left: -0.625rem;
     }
     .entry-editor__formats > [data-command="bold"] {
-      margin-left: -0.875rem;
+      margin-left: -0.625rem;
+    }
+    /* The rows are close together, so what's open is only olive, and a format that's on has a fill
+       smaller than its button. */
+    .entry-editor__tools button:is([aria-pressed="true"], [aria-expanded="true"], .is-on) {
+      padding: 0.3125rem;
+      border-radius: 0.8125rem;
+      background-clip: content-box;
+      box-shadow: none;
+    }
+    .entry-editor__tools button[aria-expanded="true"] {
+      background-color: transparent;
     }
     /* Tags scroll out of sight at its rounded edge. */
     .entry-editor__rows {
