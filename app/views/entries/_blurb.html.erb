@@ -2,7 +2,7 @@
     more" to open the rest in place. No JavaScript: the full text sits in a <details>. A phone shows
     three lines of either, smaller, and a tap opens the entry (entry_previews.js). %>
 <% address = song_address(entry) %>
-<% text = entry.plain_text.gsub(address, "").squish %>
+<% text = words_to_read(entry).gsub(address, "").squish %>
 <% if text.present? %>
   <% words = without_song_links(journal_text(entry), address) %>
   <% if text.length <= Entry::BLURB_LENGTH %>

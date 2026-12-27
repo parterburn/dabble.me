@@ -302,6 +302,14 @@ $journal-month-height: 48px;
       margin-bottom: calc((1cap - 1lh) / 2);
     }
   }
+  // A #tag reads as one of the words (TagHashes): the color and a little weight say it's a link.
+  a.s-entry-hashtag {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  :is(b, strong) a.s-entry-hashtag {
+    font-weight: inherit;
+  }
   ul, ol {
     padding-left: 1.4em;
   }

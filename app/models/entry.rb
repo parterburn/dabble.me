@@ -196,9 +196,13 @@ class Entry < ActiveRecord::Base
   # ("**bold**", "[link](https://…)"). Block ends and line breaks become spaces so words
   # don't run together.
   def plain_text
-    html = formatted_body.to_s.gsub(%r{</?(?:p|div|li|h\d|blockquote|br|hr)\b[^<>]*>}i, " ")
+    self.class.plain_text_in(formatted_body)
+  end
+
+  def self.plain_text_in(html)
+    html = html.to_s.gsub(%r{</?(?:p|div|li|h\d|blockquote|br|hr)\b[^<>]*>}i, " ")
     begin
-      self.class.html_fragment(html).text(encode_special_chars: false).squish
+      html_fragment(html).text(encode_special_chars: false).squish
     rescue ArgumentError # more nested than the HTML5 parser takes, which a list of entries has to survive
       Nokogiri::HTML4.fragment(html).text.squish
     end

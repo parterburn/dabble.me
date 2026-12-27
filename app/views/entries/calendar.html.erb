@@ -81,7 +81,7 @@
                   <% link = "flex flex-col items-center gap-1 text-primary after:absolute after:inset-0 hover:text-primary hover:after:bg-accent/5 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent md:items-stretch" %>
                   <% if entry %>
                     <% photo = pictured || entry.uploading_image? %>
-                    <% words = entry.plain_text.truncate(80, separator: " ").presence %>
+                    <% words = words_to_read(entry).truncate(80, separator: " ").presence %>
                     <% start = words || (photo ? "Photo" : "Entry") %>
                     <%= link_to day_entry_path(year: day.year, month: day.month, day: day.day), class: link,
                                 "aria-label": "#{day.strftime("%B %-d")}: #{start}#{", with a photo" if photo && words}" do %>
