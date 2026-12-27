@@ -32,9 +32,10 @@
       }
       if (!link || link.getAttribute("aria-expanded") === "true") { return; }
 
-      var wait = 20000 - (Date.now() - (asked[asked.length - LIMIT] || 0));
+      var here = document.getElementById(link.getAttribute("aria-controls")).hasChildNodes(); // from before
+      var wait = here ? 0 : 20000 - (Date.now() - (asked[asked.length - LIMIT] || 0));
       timer = setTimeout(function() {
-        asked.push(Date.now());
+        if (!here) { asked.push(Date.now()); }
         opened = link;
         showOtherYears(link, true, function() { showOtherYears(link, false); });
       }, Math.max(250, wait));

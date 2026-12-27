@@ -150,6 +150,14 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
       expect(asked).to eq ["/entries/2026/3/12", "/entries/2026/3/9"]
     end
 
+    it "opens as often as it's gone to, once it's here" do
+      [12, 11].cycle.first(12).each do |day|
+        list.find("a", text: day.to_s).click
+        expect(page).to have_css("article li a", text: "Two years before the #{day}th", count: 1)
+      end
+      expect(asked).to eq ["/entries/2026/3/12", "/entries/2026/3/11"]
+    end
+
     it "stays closed while the page scrolls by, and closes again when it can't be had" do
       page.execute_script("window.scrollBy(0, #{offset(9)})")
       expect(page).to have_marked("MON 9")
