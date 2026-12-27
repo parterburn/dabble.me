@@ -260,8 +260,8 @@ RSpec.describe "The Journal's list", type: :request do
       write("2026-03-09", "<p>#Leo and #work before the #trip</p>")
 
       expect(tag_pills).to eq [["Leo", "2\u202fyrs", "2 years"], ["trip", "in 3\u202fmos", "in 3 months"]]
-      expect(html).to have_link("#Leo", href: "/search?search%5Bterm%5D=%23Leo", count: 2)
-      expect(html).to have_css(".s-journal-text a", text: "#work")
+      expect(html).to have_link("Leo", href: "/search?search%5Bterm%5D=%23Leo", count: 2)
+      expect(html).to have_css(".s-journal-text a", exact_text: "work")
     end
 
     it "says Today on the tag's own day" do
