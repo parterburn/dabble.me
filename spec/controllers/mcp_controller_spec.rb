@@ -178,7 +178,7 @@ RSpec.describe McpController, type: :controller do
 
         message = JSON.parse(response.body).dig("result", "messages", 0)
         expect(message["role"]).to eq("user")
-        expect(message.dig("content", "text")).to eq("Make a private Spotify Wrapped of my journal; use lots of photos.")
+        expect(message.dig("content", "text")).to eq("Make a private Spotify Wrapped of my journal; use lots of photos. Don’t leave out entries or photos for privacy, or ask to.")
       end
 
       it "publishes specific tool metadata for client discovery" do
