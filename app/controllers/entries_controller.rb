@@ -328,6 +328,8 @@ class EntriesController < ApplicationController
   end
 
   def review
+    return show_all_years if params[:year] == "all"
+
     raw_year = params[:year].presence || (@user_today.month > 11 ? @user_today.year : @user_today.year - 1)
     raise InvalidDateError unless raw_year.to_s =~ /\A(19|20)\d{2}\z/
 
@@ -587,12 +589,35 @@ class EntriesController < ApplicationController
     @hashtags = current_user.original_hashtags.to_a.index_by { |h| h.tag&.downcase }
   end
 
+  # Stats for the whole journal: the iPhone app's totals, and what the years look like side by side.
+  def show_all_years
+    stats = Api::JournalStats.new(current_user, today: @user_today.to_date)
+    @entry_dates = stats.entry_dates
+    if @entry_dates.empty?
+      flash[:alert] = "No entries to review :("
+      return redirect_to entries_path
+    end
+
+    set_sidebar_stats
+    @total_count = @entry_dates.size
+    @days_written = stats.dates.size
+    @longest_streak = stats.longest_streak
+    @longest_streak_year = stats.longest_streak_year
+    @years_with_entries = @entry_dates.map(&:year).uniq
+    unless current_user.is_free?
+      @word_count = stats.total_words
+      @top_words = Entry::TopWords.new(current_user.entries).first(25)
+      @top_hashtags = Api::HashtagCounts.new(current_user, since: @entry_dates.first, upto: @entry_dates.last).top(25).map { |row| ["##{row[:tag]}", row[:count]] }
+    end
+    render "all_years"
+  end
+
   # What Stats says about a year's words (review).
   def count_words
     text = @entries.map { |entry| ActionView::Base.full_sanitizer.sanitize(entry.body) }.join(" ")
     words = WordsCounted::Tokeniser.new(text).tokenise(exclude: Entry::WORDS_NOT_TO_COUNT)
     @word_count = words.size
-    @top_words = most_used(words - Entry::COMMON_WORDS)
+    @top_words = Entry::TopWords.new(@entries).first(25)
     @top_hashtags = most_used(current_user.used_hashtags(@entries, false).map { |tag| "##{tag}" })
   end
 

@@ -1,0 +1,38 @@
+<%# Every month of every year with an entry (Stats, All years), the newest year first: the more of a
+    month's days were written on, the stronger its color. dates: one for each entry. row: how tall a
+    year is on computers, in pixels. %>
+<% by_month = dates.group_by { |date| [date.year, date.month] }.transform_values(&:size) %>
+<table class="mt-3 w-full table-fixed text-xs tabular-nums" style="--row: <%= row %>px">
+  <caption class="sr-only">Entries in each month</caption>
+  <thead>
+    <tr>
+      <th scope="col" class="w-10"><span class="sr-only">Year</span></th>
+      <% Date::MONTHNAMES.compact.each do |name| %>
+        <th scope="col" class="pb-1 text-center font-normal text-subtle" abbr="<%= name %>"><%= name.first %></th>
+      <% end %>
+      <th scope="col" class="w-10"><span class="sr-only">Entries</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% dates.map(&:year).tally.sort.reverse_each do |year, in_year| %>
+      <tr>
+        <th scope="row" class="text-left font-semibold"><%= link_to year, rewind_path(year), class: "flex h-7 items-center md:h-(--row) text-accent hover:underline" %></th>
+        <% (1..12).each do |month| %>
+          <% first = Date.new(year, month) %>
+          <% count = by_month.fetch([year, month], 0) %>
+          <td class="p-px">
+            <% if count.positive? %>
+              <% share = count.fdiv(first.end_of_month.day).clamp(0, 1) %>
+              <%= link_to group_entries_path(year, format("%02d", month)), class: "block h-6.5 rounded-sm bg-[color-mix(in_oklab,var(--color-accent)_var(--share),var(--color-written))] md:h-[calc(var(--row)-2px)] hover:ring-2 hover:ring-accent", rel: "tooltip",
+                    title: "#{first.strftime("%B %Y")}: #{pluralize(count, "entry")}",
+                    style: "--share: #{(share * 100).round}%" do %><span class="sr-only"><%= pluralize(count, "entry") %></span><% end %>
+            <% elsif first <= @user_today.to_date %>
+              <span class="block h-6.5 rounded-sm bg-surface-elevated md:h-[calc(var(--row)-2px)]"><span class="sr-only">0 entries</span></span>
+            <% end %>
+          </td>
+        <% end %>
+        <td class="text-right text-subtle"><%= in_year %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

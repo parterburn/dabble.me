@@ -1,7 +1,18 @@
 require "rails_helper"
 
 RSpec.describe "Yearly Rewind page", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   include_context "has all objects"
+
+  # What each number counts, and the number.
+  def stats
+    Nokogiri::HTML(response.body).css("dl > div").to_h { |stat| [stat.at_css("dt").text, stat.at_css("dd").text] }
+  end
+
+  def bars(section)
+    Nokogiri::HTML(response.body).css("section[aria-labelledby=#{section}] li .sr-only").map(&:text)
+  end
 
   describe "old /review links" do
     it "forward permanently to /rewind" do
@@ -30,15 +41,6 @@ RSpec.describe "Yearly Rewind page", type: :request do
       create(:entry, user: paid_user, date: Date.new(2025, 12, 30), body: "Last year")
       create(:entry, user: paid_user, date: Date.new(2025, 12, 31), body: "Last year")
       sign_in paid_user
-    end
-
-    # What each number counts, and the number.
-    def stats
-      Nokogiri::HTML(response.body).css("dl > div").to_h { |stat| [stat.at_css("dt").text, stat.at_css("dd").text] }
-    end
-
-    def bars(section)
-      Nokogiri::HTML(response.body).css("section[aria-labelledby=#{section}] li .sr-only").map(&:text)
     end
 
     it "is called the year's Rewind and shows that year's longest streak" do
@@ -93,6 +95,72 @@ RSpec.describe "Yearly Rewind page", type: :request do
 
       expect(stats).to include("entries" => "2")
       expect(stats).not_to include("longest streak")
+    end
+  end
+
+  describe "GET /rewind/all" do
+    before do
+      Entry.where(user: paid_user).destroy_all
+      travel_to Time.zone.local(2026, 3, 10, 18)
+      [Date.new(2024, 2, 28), Date.new(2024, 2, 29), Date.new(2024, 3, 1), Date.new(2026, 3, 1), Date.new(2026, 3, 9)].each do |date|
+        create(:entry, user: paid_user, date: date, body: "<p>Saw a lake</p><p>Lake &amp; hills #Hike</p>")
+      end
+      sign_in paid_user
+    end
+
+    after { travel_back }
+
+    def page
+      Capybara.string(response.body)
+    end
+
+    it "shows the iPhone app's totals, and leads from each year to its own" do
+      get "/rewind/all"
+
+      app = Api::JournalStats.new(paid_user).as_json
+      expect(stats).to include("entries" => app[:total_entries].to_s, "in all" => app[:total_words].to_s, "longest streak, in 2024" => "3 days",
+                               "of days since February 2024" => "1%")
+      expect(page).to have_css("nav[aria-label=Years] [aria-current=page]", text: "All years", count: 1)
+      expect(page.all("nav[aria-label=Years] a").map(&:text)).to eq(["All years", "2026", "2024"])
+      expect(page).to have_link("2024", href: "/rewind/2024")
+
+      get "/rewind/2024"
+      expect(page).to have_link("All years", href: "/rewind/all")
+    end
+
+    it "has a square for each month up to this one, leading to its entries" do
+      get "/rewind/all"
+
+      years = page.all("section[aria-labelledby=every-month] tbody tr")
+      expect(years.map { |year| year.text.squish }).to eq(["2026 0 entries 0 entries 2 entries 2", "2024 0 entries 2 entries 1 entry #{(['0 entries'] * 9).join(' ')} 3"])
+      expect(years.last).to have_css("a[href='#{group_entries_path(2024, '02')}'][title='February 2024: 2 entries']")
+    end
+
+    it "counts the words, hashtags, and weekdays of every year" do
+      get "/rewind/all"
+
+      expect(page.all("section[aria-labelledby=top-words] li").map { |row| row.text.squish }).to include("lake 10", "hills 5")
+      expect(page.find("section[aria-labelledby=top-hashtags] li").text.squish).to eq("#Hike 5")
+      expect(bars("days-of-the-week")).to include("Wednesday: 1 entry", "Friday: 1 entry")
+    end
+
+    it "shows a free account its months, and keeps the rest out of the page" do
+      paid_user.update_columns(plan: "Free")
+
+      get "/rewind/all"
+
+      expect(stats).to include("entries" => "5")
+      expect(page).to have_css(".s-pro-card", text: "There's more to your years")
+      expect(page).to have_css("section", count: 1)
+      expect(response.body).not_to match(/lake|hike/i)
+    end
+
+    it "sends an empty journal back" do
+      Entry.where(user: paid_user).destroy_all
+
+      get "/rewind/all"
+
+      expect(response).to redirect_to(entries_path)
     end
   end
 end

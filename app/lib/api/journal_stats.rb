@@ -2,7 +2,8 @@
 
 module Api
   # Numbers for the iOS app's Journal > Stats view: totals, streaks, a year of writing days,
-  # recent months, and the past year's hashtags. Counts only; no entry text.
+  # recent months, and the past year's hashtags. Counts only; no entry text. "All years" in the web's
+  # Stats shows the same totals (entries/all_years).
   #
   # Entry counts count entries, as the web Rewind does: two entries on one day are two. Streaks,
   # writing days and the busiest weekday count days.
@@ -24,7 +25,7 @@ module Api
         current_streak: current_streak,
         longest_streak: longest_streak,
         # The year the longest streak ended in (the app labels it "Streak • 2024").
-        longest_streak_year: longest_streak_end&.year,
+        longest_streak_year: longest_streak_year,
         entries_this_year: entries_this_year,
         # Every year with an entry, newest first, for the app's year menu ("2026 • 23 entries").
         entries_by_year: entry_dates.group_by(&:year).map { |year, days| { year: year, count: days.size } }.sort_by { |row| -row[:year] },
@@ -57,12 +58,6 @@ module Api
       dates.select { |date| date.year == year }.map(&:iso8601)
     end
 
-    attr_reader :today
-
-    private
-
-    attr_reader :user
-
     # One date per entry, oldest first (a day with two entries is in it twice).
     def entry_dates
       @entry_dates ||= user.entries.unscope(:order).pluck(:date).compact.map(&:to_date).sort
@@ -81,6 +76,17 @@ module Api
     def longest_streak
       longest_run.first
     end
+
+    # The year the longest streak ended in.
+    def longest_streak_year
+      longest_streak_end&.year
+    end
+
+    attr_reader :today
+
+    private
+
+    attr_reader :user
 
     # The last day of the longest streak (the earliest one, when two are as long).
     def longest_streak_end
