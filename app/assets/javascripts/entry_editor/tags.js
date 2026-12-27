@@ -192,7 +192,7 @@
     };
 
     document.getElementById("entry-text").addEventListener("scroll", place, { passive: true });
-    window.addEventListener("resize", place);
+    new ResizeObserver(place).observe(document.getElementById("entry-text")); // also when a row over it opens
     words.node.addEventListener("blur", function() { typing.hidden = true; });
 
     return {
