@@ -34,12 +34,16 @@ module NavigationHelper
     !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
   end
 
+  # The Journal's list of entries: all of them, or a year's or a month's. (Photos is a group of them too.)
+  def entries_list?
+    action_name == "index" && params[:group] != "photos"
+  end
+
   # [label, path, current?] for each page under Journal.
   def journal_links
-    photos = params[:group] == "photos"
     [
-      ["Entries", entries_path, action_name == "index" && !photos],
-      ["Photos", group_entries_path("photos"), action_name == "index" && photos],
+      ["Entries", entries_path, entries_list?],
+      ["Photos", group_entries_path("photos"), action_name == "index" && !entries_list?],
       ["Songs", spotify_path, action_name == "spotify"],
       ["Stats", rewind_path(@user_today.year), action_name == "review"],
       ["Calendar", entries_calendar_path, action_name == "calendar"]

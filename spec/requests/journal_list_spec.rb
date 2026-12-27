@@ -73,11 +73,18 @@ RSpec.describe "The Journal's list", type: :request do
       side.all("a").map { |link| link.text.squish }
     end
 
-    it "has the Journal's pages, and the years with the months of the latest" do
-      [entries_path, spotify_path, rewind_path("2026"), entries_calendar_path].each do |path|
+    it "has the Journal's pages and, on Entries, the years with the months of the latest" do
+      get entries_path
+      expect(side_links).to eq ["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2026 2", "March 1", "January 1", "2025 1"]
+      expect(side).to have_css("a[aria-current='page']", text: "Entries", count: 1)
+    end
+
+    it "has no years on the pages they'd lead away from" do
+      Entry.update_all(image: nil) # Photos with none has no years of its own
+      { group_entries_path("photos") => "Photos", spotify_path => "Songs", rewind_path("2026") => "Stats", entries_calendar_path => "Calendar" }.each do |path, page|
         get path
-        expect(side_links).to eq(["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2026 2", "March 1", "January 1", "2025 1"]), path
-        expect(side).to have_css("a[aria-current='page']", count: 1)
+        expect(side_links).to eq(["Entries 3", "Photos", "Songs", "Stats", "Calendar", "Random"]), path
+        expect(side).to have_no_css("h2").and have_css("a[aria-current='page']", text: page, count: 1)
       end
     end
 
