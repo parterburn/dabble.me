@@ -24,7 +24,7 @@
     return count + " " + word + (count === 1 ? "" : "s");
   }
 
-  // Returns add(files), and any(), which says whether the entry will have a photo.
+  // Returns add(files), choose(), which asks for some, and any(), which says whether the entry will have a photo.
   // Calls changed() when that may have changed.
   DABBLE.photoPicker = function(root, changed) {
     var input = root.querySelector("input[type=file]");
@@ -67,6 +67,12 @@
         return;
       }
       pick(list);
+    }
+
+    function choose() {
+      if (current && !current.hidden) { return say("Remove the photo that's here to add another."); }
+      if (files.length >= max) { return say("You can add up to " + max + " photos."); }
+      input.click();
     }
 
     function pick(list) {
@@ -198,6 +204,7 @@
 
     return {
       add: addFiles,
+      choose: choose,
       any: function() { return files.length > 0 || Boolean(current && !current.hidden); },
       picked: function() { return files.length > 0; },
       changed: function() { return files.length > 0 || Boolean(current && current.hidden); }

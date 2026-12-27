@@ -1,2 +1,6 @@
-<%# Shown by drafts.js once there's a draft. %>
-<span class="draft-status" role="status"><span class="j-draft-status" hidden>Draft saved<span class="max-md:hidden"> in this browser</span></span></span>
+<%# Shown by drafts.js once there's a draft, or when the browser couldn't keep it. A phone has no room
+    to say what's as it should be. %>
+<span class="draft-status" role="status">
+  <span class="max-md:hidden j-draft-status" hidden>Draft saved in this browser</span>
+  <span class="text-red-700 j-draft-failed" hidden>Draft not saved<span class="md:hidden">. Tap Save to keep your words.</span></span>
+</span>

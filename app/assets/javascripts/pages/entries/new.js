@@ -60,13 +60,28 @@
       });
     });
 
+    // The formats' own row, on a phone. It stays until it's put away here, with the link row it opened.
+    var format = document.getElementById("entry-format");
+    format.addEventListener("click", function() {
+      var formatting = tools.classList.toggle("is-formatting");
+      format.setAttribute("aria-expanded", String(formatting));
+      if (!formatting && open === "link") { show(null); }
+    });
+
     // One Tab stop, with the arrow keys between the buttons: what focusgroup does where it's supported.
     if (!("focusGroup" in HTMLElement.prototype)) {
-      var buttons = Array.from(tools.querySelectorAll("button"));
-      var reach = function(chosen) { buttons.forEach(function(button) { button.tabIndex = button === chosen ? 0 : -1; }); };
-      reach(buttons[0]);
+      var all = Array.from(tools.querySelectorAll("button"));
+      var shown = function() { return all.filter(function(button) { return button.offsetParent; }); };
+      var reach = function(chosen) { all.forEach(function(button) { button.tabIndex = button === chosen ? 0 : -1; }); };
+      reach(shown()[0]);
+      // Which ones there are changes with the width, and with Format.
+      new ResizeObserver(function() {
+        var stop = all.find(function(button) { return button.tabIndex === 0; });
+        if (!stop || !stop.offsetParent) { reach(shown()[0]); }
+      }).observe(tools);
       tools.addEventListener("focusin", function(event) { reach(event.target); });
       tools.addEventListener("keydown", function(event) {
+        var buttons = shown();
         var here = buttons.indexOf(event.target);
         var next = { ArrowRight: here + 1, ArrowLeft: here - 1, Home: 0, End: buttons.length - 1 }[event.key];
         if (next === undefined) { return; }
@@ -299,6 +314,7 @@
     }
 
     var photos = DABBLE.photoPicker(form.querySelector(".j-photo-picker"), function() { photosChanged(); });
+    document.getElementById("entry-photos").addEventListener("click", photos.choose);
     words = DABBLE.entryWords(document.getElementById("entry_entry"), {
       changed: function() { refresh(true); },
       moved: function() { refresh(); },

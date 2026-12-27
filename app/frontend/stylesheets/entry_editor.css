@@ -26,7 +26,7 @@ body:has(.entry-page) {
     --photos-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
     position: relative;
     display: grid;
-    grid-template: "bar" auto "tools" auto "rows" auto "text" minmax(0, 1fr) "template" auto "photos" auto / minmax(0, 1fr);
+    grid-template: "bar" auto "tools" auto "rows" auto "text" minmax(0, 1fr) "status" auto "template" auto "photos" auto / minmax(0, 1fr);
     height: 100%;
   }
 
@@ -576,21 +576,12 @@ body:has(.entry-page) {
     cursor: pointer;
   }
   .entry-editor__status {
-    grid-area: photos;
-    display: flex;
-    align-items: center;
-    align-self: end;
-    justify-self: end;
-    height: calc(var(--photo) + 2 * var(--photo-padding) + 2px); /* the row of photos */
-    margin-bottom: var(--photos-bottom);
-    padding-right: calc(var(--side) + 0.875rem);
+    grid-area: status;
+    padding: 0 var(--side);
     pointer-events: none;
   }
   .entry-editor__status .draft-status {
     margin: 0;
-  }
-  .entry-editor:has(.photo-picker__thumb:nth-child(4)) .entry-editor__status {
-    display: none;
   }
 
   @media (min-width: 768px) {
@@ -610,7 +601,7 @@ body:has(.entry-page) {
       gap: 0.25rem;
     }
     /* The letters line up with the words. */
-    .entry-editor__tools > :first-child {
+    .entry-editor__tools > .entry-editor__formats:first-of-type {
       margin-left: -0.75rem;
     }
     .entry-editor__tools [role="separator"] {
@@ -682,13 +673,10 @@ body:has(.entry-page) {
       border-color: var(--color-accent);
       background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
     }
-    .entry-editor__status,
-    .entry-editor:has(.photo-picker__thumb:nth-child(4)) .entry-editor__status {
-      display: block;
+    .entry-editor__status {
       grid-area: bar;
       align-self: end;
-      height: auto;
-      margin: 0;
+      justify-self: end;
       padding: 0 calc(var(--edge-right) + 6.25rem) 1.375rem 0;
     }
   }
@@ -715,21 +703,54 @@ body:has(.entry-page) {
     .picker .picker__frame {
       inset-block-start: calc(env(safe-area-inset-top, 0px) + 3.25rem);
     }
+    .entry-editor {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --photos-bottom: 0.75rem;
+    }
+    &.has-keyboard .entry-editor {
+      padding-bottom: 0;
+    }
+    /* Format, Photos, Tags and the light bulb, and under them the formats while Format is on. */
+    .entry-editor__tools {
+      flex-wrap: wrap;
+      column-gap: min(0.5rem, 2vw);
+    }
+    .entry-editor__tools > [role="separator"],
+    .entry-editor__tools:not(.is-formatting) > .entry-editor__formats {
+      display: none;
+    }
+    .entry-editor__tools.is-formatting::after {
+      flex-basis: 100%;
+      order: 1;
+      content: "";
+    }
+    .entry-editor__formats > button {
+      order: 2;
+    }
     /* The letters line up with the words, as they do on a computer. */
-    .entry-editor__tools > :first-child > :first-child {
+    #entry-format {
+      margin-left: -0.625rem;
+    }
+    .entry-editor__formats > [data-command="bold"] {
       margin-left: -0.875rem;
     }
     /* Tags scroll out of sight at its rounded edge. */
     .entry-editor__rows {
       overflow: clip;
     }
-    /* With photos beside it, the button is only its picture. */
-    .photo-picker__row:has(.photo-picker__thumb:not([hidden])) .photo-picker__title {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+    .entry-editor__status .draft-status > :not([hidden]) {
+      display: block;
+      padding-block: 0.5rem;
+    }
+    .entry-editor__offer {
+      padding-bottom: 0.75rem;
+    }
+    /* Photos in the toolbar adds them, so the card is here only for what's been added. */
+    .photo-picker__drop {
+      display: none;
+    }
+    .entry-editor__photos:not(:has(.photo-picker__thumb:not([hidden]), .photo-picker__note:not([hidden], :empty))) {
+      display: none;
     }
   }
 
@@ -742,9 +763,19 @@ body:has(.entry-page) {
     }
   }
   @container entry-page (max-height: 18rem) {
-    .entry-editor__photos,
-    .entry-editor__status {
+    .photo-picker__row,
+    .entry-editor__photos:not(:has(.photo-picker__note:not([hidden], :empty))) {
       display: none;
+    }
+    .photo-picker__note {
+      padding-bottom: 0.625rem;
+    }
+    /* The formats go beside the other tools where a phone on its side has the width. */
+    .entry-editor__tools.is-formatting::after {
+      display: none;
+    }
+    .entry-editor__formats > [data-command="bold"] {
+      margin-left: 0;
     }
   }
   /* A page magnified until little fits in the window scrolls like any other. */
