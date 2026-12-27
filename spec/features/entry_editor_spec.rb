@@ -256,7 +256,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(page).to have_no_button("Bold")
       page.execute_script("document.querySelector('#entry-format').focus()")
       type :arrow_right
-      expect(page.active_element["aria-label"]).to eq("Photos")
+      expect(page.active_element["aria-label"]).to eq("Link")
     end
 
     it "shows the photo card only once there's a photo" do

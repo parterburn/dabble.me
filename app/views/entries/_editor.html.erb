@@ -56,12 +56,12 @@
           <span role="separator" aria-orientation="vertical"></span>
         <% end %>
         <div role="group" aria-label="Add">
-          <button type="button" class="md:hidden" aria-label="Photos" id="entry-photos"><span class="slab-icon slab-icon--images" aria-hidden="true"></span></button>
           <button type="button" aria-label="Link" data-keys="Mod+K" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
           <button type="button" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
           <% if prompts.any? %>
             <button type="button" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
           <% end %>
+          <button type="button" class="md:hidden" aria-label="Photos" id="entry-photos"><span class="slab-icon slab-icon--images" aria-hidden="true"></span></button>
         </div>
       </div>
 
