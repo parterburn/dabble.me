@@ -4,6 +4,8 @@ require "rails_helper"
 
 # What the Journal (entries/index) lists, and how.
 RSpec.describe "The Journal's list", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
   let(:html) { Capybara.string(response.body) }
 
@@ -73,19 +75,81 @@ RSpec.describe "The Journal's list", type: :request do
       side.all("a").map { |link| link.text.squish }
     end
 
-    it "has the Journal's pages and, on Entries, the years with the months of the latest" do
-      get entries_path
-      expect(side_links).to eq ["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2026 2", "March 1", "January 1", "2025 1"]
-      expect(side).to have_css("a[aria-current='page']", text: "Entries", count: 1)
+    let(:pages) { ["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random"] }
+
+    # Where each year and month goes.
+    def year_links
+      side.all("ul:last-of-type a").to_h { |link| [link.text.squish, link["href"]] }
     end
 
-    it "has no years on the pages they'd lead away from" do
-      Entry.update_all(image: nil) # Photos with none has no years of its own
-      { group_entries_path("photos") => "Photos", spotify_path => "Songs", rewind_path("2026") => "Stats", entries_calendar_path => "Calendar" }.each do |path, page|
-        get path
-        expect(side_links).to eq(["Entries 3", "Photos", "Songs", "Stats", "Calendar", "Random"]), path
-        expect(side).to have_no_css("h2").and have_css("a[aria-current='page']", text: page, count: 1)
+    def marked
+      side.all("[aria-current]").map { |link| link.text.squish }
+    end
+
+    it "has the Journal's pages, and the years with the months of the latest" do
+      get entries_path
+      expect(side_links).to eq [*pages, "2026 2", "March 1", "January 1", "2025 1"]
+      expect(marked).to eq ["Entries 3"]
+    end
+
+    it "has the years' stats on Stats" do
+      get rewind_path("2025")
+      expect(side_links.first(6)).to eq pages
+      expect(year_links).to eq("2026 2" => "/rewind/2026", "2025 1" => "/rewind/2025")
+      expect(marked).to eq ["Stats", "2025 1"]
+    end
+
+    it "has the years with songs on Songs, which show only theirs" do
+      song = [{ spotify_id: "abc", title: "Song", artists: ["Someone"] }]
+      [["2025-06-01", "Summer"], ["2023-12-31", "Winter"]].each { |date, words| write(date, "<p>#{words}</p>").update_columns(songs: song) }
+      get spotify_path
+      expect(year_links).to eq("2025 1" => "/entries/songs/2025", "2023 1" => "/entries/songs/2023")
+      expect(marked).to eq ["Songs 2"]
+
+      get spotify_path(year: 2023)
+      expect(marked).to eq ["Songs 2", "2023 1"]
+      expect(html.find("main")).to have_content("Winter").and have_no_content("Summer")
+
+      get spotify_path(year: 2026)
+      expect(response).to redirect_to(spotify_path)
+    end
+
+    describe "on Calendar" do
+      before { travel_to Time.utc(2026, 5, 20, 18) }
+
+      it "has years and months that open there, with the months of the year showing" do
+        get entries_calendar_path(day: "2026-03")
+        # The journal starts in December 2025.
+        expect(year_links).to eq({ "2026 2" => "2026-01", "March 1" => "2026-03", "January 1" => "2026-01", "2025 1" => "2025-12" }
+          .transform_values { |month| "/entries/calendar?day=#{month}" })
+        expect(marked).to eq ["Calendar", "March 1"]
+
+        get entries_calendar_path(day: "2025-12")
+        expect(year_links.keys).to eq ["2026 2", "2025 1", "December 1"]
+        expect(marked).to eq ["Calendar", "December 1"]
       end
+
+      it "marks the year when the month showing has no entries, and no year without any" do
+        get entries_calendar_path(day: "2026-02")
+        expect(marked).to eq ["Calendar", "2026 2"]
+
+        get entries_calendar_path(day: "2019-07")
+        expect(year_links.keys).to eq ["2026 2", "2025 1"]
+        expect(marked).to eq ["Calendar"]
+      end
+
+      it "goes to the entries of the month showing, or of its year, or to all of them" do
+        { "2026-03" => "/entries/2026/03", "2026-02" => "/entries/2026", "2019-07" => "/entries", "2026-05" => "/entries" }.each do |month, path|
+          get entries_calendar_path(day: month)
+          expect(side.find("a", text: "Entries")["href"]).to eq(path), month
+        end
+      end
+    end
+
+    it "has no years on Photos when there are no photos" do
+      Entry.update_all(image: nil)
+      get group_entries_path("photos")
+      expect(side_links).to eq ["Entries 3", "Photos", "Songs", "Stats", "Calendar", "Random"]
     end
 
     it "has the years with photos on Photos" do

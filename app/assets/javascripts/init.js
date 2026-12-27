@@ -50,6 +50,9 @@
     DABBLE.entryPreviews();
     DABBLE.uploadingPhotos();
 
+    // The year or month chosen from a long list down the side stays in view there.
+    $(".s-side-nav [aria-current]").last().each(function() { DABBLE.showRow(this.closest(".s-side-nav"), this); });
+
     $(".pictureFrame img").unveil(300);
 
     $(document).on('click', '.j-copy-to-clipboard', function(e) {

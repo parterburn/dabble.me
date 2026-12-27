@@ -53,6 +53,25 @@ RSpec.describe "The Calendar's arrow keys", :js, type: :feature do
     expect(page).to have_month(first.prev_month)
   end
 
+  it "take the years down the side along, which open here too" do
+    first = this_month.prev_year(2)
+    page.current_window.resize_to(1400, 600)
+    within(".s-side-nav") { click_link first.year.to_s }
+    expect(page).to have_month(first)
+    expect(months_asked_for).to eq 1 # in place
+    within ".s-side-nav" do
+      expect(page).to have_css("a[aria-current='true']", text: first.strftime("%B"), count: 1)
+      expect(page).to have_link("Entries", href: "/entries/#{first.strftime("%Y/%m")}")
+    end
+    expect(page.evaluate_script("document.activeElement.textContent.trim()")).to start_with(first.year.to_s)
+
+    press(:left)
+    expect(page).to have_month(first.prev_month)
+    expect(page).to have_no_css(".s-side-nav ul ul [aria-current]")
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   it "leave the menus, and other shortcuts, alone" do
     press([:shift, :left])
     find("#calendar-year").send_keys(:left)

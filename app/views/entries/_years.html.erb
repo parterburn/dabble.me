@@ -1,8 +1,11 @@
-<%# The Journal's years, with the months of the one that's open (or of the latest). link: classes. %>
+<%# The years under Journal, and on Entries and Calendar the months of the one that's open (or of the
+    latest). They go to that part of the page they're on (NavigationHelper#journal_year_path).
+    years: { "2026" => how many }. link: classes. %>
+<% current = action_name == "index" ? "page" : "true" # the page itself is marked too, on the others %>
 <ul class="space-y-0.5">
-  <% @entries_by_year.each do |year, count| %>
+  <% years.each do |year, count| %>
     <li>
-      <%= link_to group_entries_path(year), class: link, "aria-current": ("page" if params[:group] == year && params[:subgroup].blank?) do %>
+      <%= link_to journal_year_path(year), class: link, "aria-current": (current if journal_year_showing?(year)) do %>
         <%= year %> <span class="font-normal text-subtle tabular-nums"><%= format_number(count) %></span>
       <% end %>
       <% if year == @open_year && @entries_by_month.present? %>
@@ -10,7 +13,7 @@
           <% @entries_by_month.sort.reverse_each do |month, in_month| %>
             <% number = format("%02d", month) %>
             <li>
-              <%= link_to group_entries_path(year, number), class: "#{link} pl-6.5", "aria-current": ("page" if params[:group] == year && params[:subgroup] == number) do %>
+              <%= link_to journal_year_path(year, number), class: "#{link} pl-6.5", "aria-current": (current if journal_year_showing?(year, number)) do %>
                 <%= Date::MONTHNAMES[month] %> <span class="font-normal text-subtle tabular-nums"><%= format_number(in_month) %></span>
               <% end %>
             </li>

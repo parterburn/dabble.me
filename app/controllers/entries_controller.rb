@@ -179,16 +179,21 @@ class EntriesController < ApplicationController
   end
 
   def spotify
-    @title = "Songs"
-    @entries = current_user.entries.only_spotify.page(params[:page]).per(index_per_page)
-    # Past the last page, as after deleting the only entry on it.
-    if @entries.empty? && !@entries.first_page?
+    songs = current_user.entries.only_spotify
+    @song_years = count_by_year(songs)
+    @song_year = params[:year].to_s[/\A\d{4}\z/]
+    @title = [@song_year, "Songs"].compact.join(" ")
+    songs = songs.where(date: Date.new(@song_year.to_i).in_time_zone.all_year) if @song_year
+    @entries = songs.page(params[:page]).per(index_per_page)
+    # Past the last page, or a year without any, as after deleting the only entry there.
+    if @entries.empty? && (@song_year || !@entries.first_page?)
       flash.keep
-      return redirect_to spotify_path
+      return redirect_to spotify_path(year: (@song_year if @song_years.key?(@song_year)))
     end
 
     set_hashtags
     set_sidebar_stats
+    @only_spotify_count = @song_years.values.sum # the other count can be an hour old
   end
 
   def create
@@ -677,6 +682,17 @@ class EntriesController < ApplicationController
           .group_by { |entry| entry.date.year }
   end
 
+  # How many of these entries each year has, the latest first: { "2026" => 70 }.
+  def count_by_year(entries)
+    entries.unscope(:order).group("DATE_PART('year', date)").count.transform_keys { |k| k.to_i.to_s }.sort.reverse.to_h
+  end
+
+  # The year a page under Journal is showing, if it's one: of entries, songs, stats or the calendar.
+  def year_showing
+    @month&.year&.to_s || @year&.to_s || @song_year || params[:group].to_s[/\A(19|20)\d{2}\z/]
+  end
+  helper_method :year_showing
+
   def set_sidebar_stats
     @all_entries = current_user.entries
     all_entries_size = @all_entries.count
@@ -695,11 +711,12 @@ class EntriesController < ApplicationController
     @only_spotify_count = stats["spotify"].to_i
 
     @entries_by_year = Rails.cache.fetch("user_#{current_user.id}_entries_by_year_#{all_entries_size}", expires_in: 1.hour) do
-      @all_entries.unscope(:order).group("DATE_PART('year', date)").count.transform_keys { |k| k.to_i.to_s }.sort.reverse.to_h
+      count_by_year(@all_entries)
     end
+    return unless action_name.in?(%w[index calendar])
 
     # The months of the year that's open, or else of the latest.
-    @open_year = params[:group].to_s.match?(/\A(19|20)\d{2}\z/) ? params[:group] : @entries_by_year.keys.first
+    @open_year = year_showing || @entries_by_year.keys.first
     @entries_by_month = Rails.cache.fetch("user_#{current_user.id}_entries_by_month_#{@open_year}_#{all_entries_size}", expires_in: 1.hour) do
       @all_entries.unscope(:order).where("DATE_PART('year', date) = ?", @open_year).group("DATE_PART('month', date)").count.transform_keys { |k| k.to_i }.to_h
     end

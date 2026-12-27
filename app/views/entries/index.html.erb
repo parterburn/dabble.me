@@ -19,7 +19,7 @@
         <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
           All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>
         <% end %>
-        <%= render "entries/years", link: link %>
+        <%= render "entries/years", years: @entries_by_year, link: link %>
       </nav>
     </details>
 

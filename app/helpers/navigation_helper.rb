@@ -34,20 +34,49 @@ module NavigationHelper
     !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
   end
 
-  # The Journal's list of entries: all of them, or a year's or a month's. (Photos is a group of them too.)
-  def entries_list?
-    action_name == "index" && params[:group] != "photos"
-  end
-
   # [label, path, current?] for each page under Journal.
   def journal_links
+    photos = params[:group] == "photos"
     [
-      ["Entries", entries_path, entries_list?],
-      ["Photos", group_entries_path("photos"), action_name == "index" && !entries_list?],
+      ["Entries", entries_path, action_name == "index" && !photos],
+      ["Photos", group_entries_path("photos"), action_name == "index" && photos],
       ["Songs", spotify_path, action_name == "spotify"],
       ["Stats", rewind_path(@user_today.year), action_name == "review"],
       ["Calendar", entries_calendar_path, action_name == "calendar"]
     ]
+  end
+
+  # Where a year down the side goes, or a month in it ("03"): on Songs, Stats and Calendar to that year or
+  # month there, and otherwise to its entries. Calendar opens a year at January, or at the first entry's month.
+  def journal_year_path(year, month = nil)
+    case action_name
+    when "spotify" then spotify_path(year: year)
+    when "review" then rewind_path(year)
+    when "calendar"
+      opens = [Date.new(year.to_i, (month || 1).to_i), @first_month].compact.max
+      entries_calendar_path(day: opens.strftime("%Y-%m"))
+    else group_entries_path(*[year, month].compact)
+    end
+  end
+
+  # Whether that's the year or month showing. On Calendar it's the year when the month showing has no
+  # entries, as only months with some are listed.
+  def journal_year_showing?(year, month = nil)
+    month_showing = action_name == "calendar" ? calendar_month_with_entries : params[:subgroup].presence
+    year == year_showing && month == month_showing
+  end
+
+  # Entries, from Calendar: those of the month showing or, if it has none, of its year. From this month
+  # it's all of them, as it is from a year without any.
+  def entries_from_calendar_path
+    return entries_path if @month == @user_today.beginning_of_month || !@entries_by_year.key?(year_showing)
+
+    group_entries_path(*[year_showing, calendar_month_with_entries].compact)
+  end
+
+  # Calendar's month as "03", if it has entries.
+  def calendar_month_with_entries
+    @month.strftime("%m") if @entries_by_month.key?(@month.month)
   end
 
   # [label, path, current?] for each page under Settings, and Support, which is one of the site's own.
