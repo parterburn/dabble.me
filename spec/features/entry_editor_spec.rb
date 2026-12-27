@@ -236,6 +236,22 @@ RSpec.describe "The entry editor", :js, type: :feature do
     page.current_window.resize_to(1400, 1400)
   end
 
+  it "has the tools over the words on a phone too, and what they open" do
+    write(today - 3, "Ran with #Leo")
+    page.current_window.resize_to(390, 844)
+    visit new_entry_path(day: today.iso8601)
+    type "Leo ran"
+    click_button "Tags"
+    expect(page).to have_button("#Leo")
+    tops = page.evaluate_script(<<~JS)
+      [".entry-editor__bar", "#entry-tools", "#entry-rows", ".note-editable", ".entry-editor__photos"]
+        .map(function(part) { return document.querySelector(part).getBoundingClientRect().top; })
+    JS
+    expect(tops).to eq(tops.sort)
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   describe "the date" do
     it "changes the question, and says when the day has an entry already" do
       write(today - 1, "Pancakes")
