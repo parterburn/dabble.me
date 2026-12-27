@@ -257,12 +257,10 @@ $journal-month-height: 48px;
   }
 }
 
-// The three dots go under the day on a phone, and across from it on wider screens.
-@media screen and (min-width: 768px) {
-  .s-journal-menu {
-    position: sticky;
-    top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
-  }
+// The three dots, across from the day. A phone has none here.
+.s-journal-menu {
+  position: sticky;
+  top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
 }
 
 // Linked to (the arrow back from an entry), it stops clear of its month's name.

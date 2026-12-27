@@ -45,7 +45,21 @@ RSpec.describe "Today's entries from the past", :js, type: :feature do
     expect(there).to eq("top" => 0, "bottom" => 48, "line" => 48)
   end
 
-  it "have their menu up there too, so the words are as wide as the card" do
+  it "have no menu on a phone, where a tap opens their page, but today's entry does" do
+    entry = FactoryBot.create(:entry, user: user, date: today, body: "<p>A short day.</p>")
+    visit today_path
+    expect(page).to have_css(".s-look-back", count: 2).and have_css(".j-entry-menu", count: 1)
+    find_button("Actions for #{entry.date_format_short}").click
+    expect(page).to have_link("Edit Entry")
+    find(".s-today-entry").click(x: 5, y: 5) # only closes the menu
+    expect(page).to have_no_link("Edit Entry")
+    expect(page).to have_no_css("[data-loading]")
+    expect(page).to have_current_path(today_path)
+    find(".s-today-entry").click(x: 5, y: 5)
+    expect(page).to have_current_path(day_entry_path(year: today.year, month: today.month, day: today.day))
+  end
+
+  it "have their menu up there too on a computer, so the words are as wide as the card" do
     page.current_window.resize_to(1100, 700)
     scroll_section_to(0, -200)
     within(all(".s-look-back").first) do
