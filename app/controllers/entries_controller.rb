@@ -72,6 +72,14 @@ class EntriesController < ApplicationController
     end
   end
 
+  # On This Day under each entry of a page of the Journal, all in one go, so that it's there before one
+  # is opened (pages/entries/index.js).
+  def on_this_day
+    @entries = current_user.entries.where(id: params[:ids].to_s.split("-").first(50)).to_a
+    @same_days = current_user.is_pro? ? Api::OnThisDay.entries_by_day(current_user, @entries) : Api::OnThisDay.years_by_day(current_user, @entries)
+    render layout: false
+  end
+
   # The home page: today's entry (or a prompt to write it), the year so far,
   # and what was written on this day in earlier years.
   def today

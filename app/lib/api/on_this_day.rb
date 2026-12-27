@@ -34,10 +34,21 @@ module Api
     # The years with an entry on each of these entries' calendar days, newest first:
     # { "1223" => [2026, 2025] }.
     def years_by_day(user, entries)
-      day = Arel.sql("TO_CHAR(date, 'MMDD')")
-      user.entries.unscope(:order).where(day.in(entries.map { |entry| entry.date.strftime("%m%d") }.uniq))
-          .pluck(day, Arel.sql("DATE_PART('year', date)::int"))
-          .group_by(&:first).transform_values { |days| days.map(&:last).uniq.sort.reverse }
+      on_days_of(user, entries).pluck(DAY, Arel.sql("DATE_PART('year', date)::int"))
+                               .group_by(&:first).transform_values { |days| days.map(&:last).uniq.sort.reverse }
+    end
+
+    # The entries themselves, the same way, without the emails they came in.
+    def entries_by_day(user, entries)
+      on_days_of(user, entries).select(Entry.column_names - %w[original_email original_email_body])
+                               .reorder(date: :desc).group_by { |entry| entry.date.strftime("%m%d") }
+    end
+
+    DAY = Arel.sql("TO_CHAR(date, 'MMDD')")
+    private_constant :DAY
+
+    def on_days_of(user, entries)
+      user.entries.unscope(:order).where(DAY.in(entries.map { |entry| entry.date.strftime("%m%d") }.uniq))
     end
 
     # A calendar day's date in the journal's other years, newest first: On This Day for a day

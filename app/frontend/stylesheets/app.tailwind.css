@@ -58,6 +58,7 @@
 @source "../../views/entries/_look_back.html.erb";
 @source "../../views/entries/_months.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
+@source "../../views/entries/_other_years.html.erb";
 @source "../../views/entries/_photo_error.html.erb";
 @source "../../views/entries/_photo_picker.html.erb";
 @source "../../views/entries/_prompts.html.erb";
