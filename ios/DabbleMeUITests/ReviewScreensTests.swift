@@ -45,15 +45,19 @@ final class ReviewScreensTests: XCTestCase {
         }
 
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30), "Signed out?")
-        sleep(5) // Today's entries load
-        shot("01-today")
-        // The last five days in its corner open this month and the year.
+        // The first launch is slow on GitHub's simulators, and so is the server's first answer.
         let dots = app.buttons["LastFiveDays"]
-        XCTAssertTrue(dots.waitForExistence(timeout: 5))
-        dots.tap()
-        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5), "The dots open the year")
-        shot("01-today-month-and-year")
-        if dots.exists { dots.tap() }
+        XCTAssertTrue(dots.waitForExistence(timeout: 60), "Today loads")
+        sleep(5) // its entries too
+        shot("01-today")
+        // The last five days in its corner open this month and the year. (A tap on something that
+        // isn't there would end the test, and with it the shots after this one.)
+        if dots.exists {
+            dots.tap()
+            XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5), "The dots open the year")
+            shot("01-today-month-and-year")
+            dots.tap()
+        }
 
         app.tabBars.buttons["Journal"].tap()
         journal("Entries")
