@@ -27,12 +27,12 @@ describe 'Search' do
     end
   end
 
-  it "keeps its thin border in use, over a shadow", js: true do
+  it "has the same green border in use, over a shadow", js: true do
     sign_in paid_user
     visit entries_path
     box = find("search form")
     border = box.style("border-top-width", "border-top-color")
-    expect(box).to match_style("box-shadow" => "none")
+    expect(box).to match_style("border-top-width" => "2px", "box-shadow" => "none")
 
     find_field("Search your entries").click
     expect(box).to match_style("box-shadow" => /px/)
