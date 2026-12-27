@@ -1,6 +1,16 @@
 (function(){
   window.DABBLE = window.DABBLE || {};
 
+  // Scrolls a column that does so on its own just enough to show a row of it, clear of anything that's
+  // stuck at the top there.
+  DABBLE.showRow = function(column, link) {
+    var row = link.getBoundingClientRect();
+    var box = column.getBoundingClientRect();
+    var over = row.top - box.top - (parseFloat(getComputedStyle(column).scrollPaddingTop) || 0);
+    if (over < 0) { column.scrollTop += over; }
+    if (row.bottom > box.bottom) { column.scrollTop += row.bottom - box.bottom; }
+  };
+
   // A list of links to parts of the page, in a column beside it that scrolls on its own: marks the
   // part being read, and a click goes to another. Without room for the column, it does nothing.
   // going(index) hears where a click, or go, is about to go. Gives back go(index), current() and shown().
@@ -15,13 +25,7 @@
       if (index === current) { return; }
       if (links[current]) { links[current].removeAttribute("aria-current"); }
       links[current = index].setAttribute("aria-current", "true");
-
-      // Keeps it in view in the column, clear of anything that's stuck at the top there.
-      var row = links[index].getBoundingClientRect();
-      var box = column.getBoundingClientRect();
-      var over = row.top - box.top - (parseFloat(getComputedStyle(column).scrollPaddingTop) || 0);
-      if (over < 0) { column.scrollTop += over; }
-      if (row.bottom > box.bottom) { column.scrollTop += row.bottom - box.bottom; }
+      DABBLE.showRow(column, links[index]);
     }
 
     // The last part to have got to the top of the window. At the end of the page that's the last

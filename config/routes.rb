@@ -217,7 +217,7 @@ Rails.application.routes.draw do
   get 'past(/:anything)',               to: redirect('/entries')
   get 'entries/emotion(/:anything)',    to: redirect('/entries') # sentiment tags were removed
   get 'entries/ai',                     to: redirect('/entries') # stored AI replies were removed
-  get 'entries/songs',                  to: 'entries#spotify', as: 'spotify'
+  get 'entries/songs(/:year)',          to: 'entries#spotify', as: 'spotify', constraints: { year: /\d{4}/ }
   get 'entries/on_this_day',            to: 'entries#on_this_day', as: 'on_this_day_entries'
   get 'entries/random',                 to: 'entries#random', as: 'random_entry'
   get 'entries/:year/:month/:day',      to: 'entries#show',  as: 'day_entry'

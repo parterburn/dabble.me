@@ -1,8 +1,9 @@
 (function(){
   // Shows another month in place, so the month and year menus keep the keyboard's place, and Back
-  // goes to the page the calendar was opened from.
+  // goes to the page the calendar was opened from. The years down the side come along.
   window.DABBLE.pages.Entries_calendar = function(){
     var page = document.getElementById("calendar");
+    var side = document.querySelector(".s-side-nav");
     var latest;
     var timer;
 
@@ -17,10 +18,12 @@
       page.setAttribute("aria-busy", "true");
       request.done(function(html) {
         if (request !== latest) { return; }
-        var month = new DOMParser().parseFromString(html, "text/html").getElementById("calendar");
+        var sent = new DOMParser().parseFromString(html, "text/html");
+        var month = sent.getElementById("calendar");
         if (!month) { return load(); } // signed out since
         var focused = page.contains(document.activeElement) && document.activeElement.id;
         page.innerHTML = month.innerHTML;
+        showYears(sent.querySelector(".s-side-nav"));
         if (page.isConnected) { history.replaceState(null, "", url); }
         // The arrow that was pressed is gone at the last month.
         if (focused) { (document.getElementById(focused) || document.getElementById("calendar-month")).focus(); }
@@ -33,6 +36,15 @@
       }).always(function() {
         window.removeEventListener("beforeunload", leave);
       });
+    };
+
+    var showYears = function(sent) {
+      var focused = side.contains(document.activeElement) && document.activeElement.textContent;
+      side.innerHTML = sent.innerHTML;
+      var links = Array.from(side.querySelectorAll("a"));
+      var same = focused && links.find(function(link) { return link.textContent === focused; });
+      if (same) { same.focus({ preventScroll: true }); }
+      DABBLE.showRow(side, links.filter(function(link) { return link.hasAttribute("aria-current"); }).pop());
     };
 
     var openChosen = function() {
@@ -48,6 +60,12 @@
       if (!page.hasAttribute("aria-busy")) { open(link.href); }
     });
     page.addEventListener("change", openChosen);
+    side.addEventListener("click", function(event) {
+      var link = event.target.closest("a[href*='/calendar?day=']");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
+      event.preventDefault();
+      open(link.href);
+    });
 
     // Left and right too. The menus go along with each press, and the month comes once they stop.
     document.addEventListener("keydown", function(event) {
