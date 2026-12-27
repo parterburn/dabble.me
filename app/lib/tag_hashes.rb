@@ -14,6 +14,10 @@ class TagHashes
   # Nothing more to read on the line. An emoji can follow the tags.
   NOTHING_MORE = /\A[^[:alnum:]\p{P}]*\z/
 
+  # After "Long day.", a tag is tacked on even with a period of its own.
+  SENTENCE_END = /[.!?…]\s*\z/
+  NO_MORE_WORDS = /\A[^[:alnum:]]*\z/
+
   Tag = Struct.new(:line, :from, :to)
 
   # For each tag in an entry's parsed HTML, in the order Entry.each_hashtag_node finds them, whether
@@ -60,6 +64,10 @@ class TagHashes
     line = run.first.line
     return false if run.each_cons(2).any? { |tag, after| line[tag.to...after.from].blank? } # "#work #familytrip"
 
-    !line[run.last.to..].match?(NOTHING_MORE) || line[0...run.first.from].match?(UNFINISHED)
+    before = line[0...run.first.from]
+    after = line[run.last.to..]
+    return false if after.match?(NO_MORE_WORDS) && before.match?(SENTENCE_END)
+
+    !after.match?(NOTHING_MORE) || before.match?(UNFINISHED)
   end
 end

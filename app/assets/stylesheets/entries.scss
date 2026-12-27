@@ -310,6 +310,9 @@ $journal-month-height: 48px;
   :is(b, strong) a.s-entry-hashtag {
     font-weight: inherit;
   }
+  a.s-entry-hashtag mark { // olive is too faint on the highlight in dark mode
+    color: $ink !important;
+  }
   ul, ol {
     padding-left: 1.4em;
   }

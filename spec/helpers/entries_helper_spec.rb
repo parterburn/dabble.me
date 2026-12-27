@@ -43,6 +43,11 @@ RSpec.describe EntriesHelper, type: :helper do
       expect(helper.words_to_read(entry)).to eq('Leo ran. #family')
     end
 
+    it "reads only the HTML an entry is shown with" do
+      allow(helper).to receive(:current_user).and_return(User.new(plan: 'PRO Forever'))
+      expect(helper.words_to_read(Entry.new(body: '<textarea>#foo bar</textarea>'))).to eq('foo bar')
+    end
+
     it "leaves a Free account's alone" do
       allow(helper).to receive(:current_user).and_return(User.new(plan: 'Free'))
       expect(helper.words_to_read(entry)).to eq('#Leo ran. #family')

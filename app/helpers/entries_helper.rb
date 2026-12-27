@@ -88,9 +88,7 @@ module EntriesHelper
     text = entry.plain_text
     return text unless text.include?("#") && current_user.is_pro?
 
-    Entry.plain_text_in(link_hashtags(entry.formatted_body))
-  rescue ArgumentError # as in journal_text
-    text
+    Entry.plain_text_in(journal_text(entry))
   end
 
   # The Songs page has a player for each of an entry's songs under the words, so the address pasted

@@ -13,7 +13,7 @@ RSpec.describe TagHashes, type: :helper do
   end
 
   it "keeps it on tags after the words, or on a line of their own" do
-    ["Long day. #work #familytrip", "Long day #work", "Long day. #work, #familytrip", "Long day. #family ❤️", "#work"].each do |line|
+    ["Long day. #work #familytrip", "Long day #work", "Long day. #work, #familytrip", "Long day. #work.", "Long day. #family ❤️", "#work"].each do |line|
       expect(read("<p>#{line}</p>")).to eq(line)
       expect(read("#{line}<br>More words.")).to eq("#{line}More words.")
       expect(read("<div>#{line}&nbsp;</div><p>More words.</p>")).to eq("#{line}\u00A0More words.")
