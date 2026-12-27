@@ -1,4 +1,4 @@
-<%# The three dots on an entry: Edit, Reflect and Delete (entry_menu.js). in_title, in_heading: they end
+<%# The three dots on an entry: Reflect, Edit and Delete (entry_menu.js). in_title, in_heading: they end
     a page's title, or the heading over an entry, with the dots over the end of its words, instead of
     sitting beside a row. return_to: the page to show after Delete. In a list on a phone there are none:
     a tap on the entry opens its page, which has them (entry_previews.js). %>
@@ -11,11 +11,6 @@
   </button>
   <% item = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left font-sans text-base whitespace-nowrap hover:bg-surface-elevated" %>
   <ul class="absolute top-full right-0 z-3 rounded-xl border border-default bg-surface p-1 shadow-lg data-up:top-auto data-up:bottom-full" id="entry-menu-<%= entry.id %>" hidden>
-    <li>
-      <%= link_to edit_entry_path(entry), class: item do %>
-        <span class="slab-icon slab-icon--edit text-accent" aria-hidden="true"></span> Edit Entry
-      <% end %>
-    </li>
     <% if current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
       <li>
         <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long } do %>
@@ -23,6 +18,11 @@
         <% end %>
       </li>
     <% end %>
+    <li>
+      <%= link_to edit_entry_path(entry), class: item do %>
+        <span class="slab-icon slab-icon--edit text-accent" aria-hidden="true"></span> Edit Entry
+      <% end %>
+    </li>
     <li>
       <%= link_to entry_path(entry, return_to: local_assigns.fetch(:return_to, request.fullpath)), method: :delete, class: "#{item} text-red-700", data: { confirm: "Delete your entry from #{entry.date_format_short}? There is no undo." } do %>
         <span class="slab-icon slab-icon--trash" aria-hidden="true"></span> Delete Entry
