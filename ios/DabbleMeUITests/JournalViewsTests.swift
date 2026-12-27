@@ -1305,7 +1305,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "All the years to begin with")
         XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
         // Its row in the grid reads as the year's entries, and a tap turns Stats to it.
-        let row = app.buttons[String(thisYear)]
+        let row = app.buttons[String(thisYear)].firstMatch
         XCTAssertTrue((row.value as? String)?.contains(" entries. ") == true, "\(row.value ?? "")")
         app.raiseStats()
         snap("stats-all-years")
