@@ -27,11 +27,11 @@ struct MonthAndYear: View {
                     .accessibilityIdentifier("LastWrote")
             }
             layout {
-                MonthCard(today: today, written: written, open: open, write: write) {
+                MonthCard(today: today, written: written, open: open, write: write, onPaper: !sideBySide) {
                     model.dayPickerOpensOn = nil
                     model.showsDayPicker = true
                 }
-                YearCard(today: today, written: written)
+                YearCard(today: today, written: written, onPaper: !sideBySide)
             }
         }
         // The days couldn't be had earlier (offline, say): asked for again.
@@ -46,6 +46,7 @@ private struct MonthCard: View {
     let written: Set<String>
     let open: (JournalDay) -> Void
     let write: ((JournalDay) -> Void)?
+    let onPaper: Bool
     let openCalendar: () -> Void
     @ScaledMetric(relativeTo: .callout) private var circle: CGFloat = 36
 
@@ -84,7 +85,7 @@ private struct MonthCard: View {
         // In from the card's sides, the days' own room makes up the rest.
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        .modifier(WellCard())
+        .modifier(WellCard(onPaper: onPaper))
     }
 
     private func square(_ day: JournalDay) -> some View {
@@ -121,6 +122,7 @@ private struct MonthCard: View {
 private struct YearCard: View {
     let today: JournalDay
     let written: Set<String>
+    let onPaper: Bool
     @Environment(AppModel.self) private var model
     @State private var showingRewind = false
 
@@ -171,7 +173,7 @@ private struct YearCard: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
-        .modifier(WellCard())
+        .modifier(WellCard(onPaper: onPaper))
         .fullScreenCover(isPresented: $showingRewind) {
             if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
@@ -240,24 +242,31 @@ struct CardArrow: View {
 
 /// The cards, as on the web: white on the paper behind them (`MonthAndYearBackdrop`). In the dark
 /// they're the lighter of the two there as well, so it's the other way around: paper on black.
+/// With no paper behind them, they're the paper card Today's prompt sits on.
 private struct WellCard: ViewModifier {
+    let onPaper: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(colorScheme == .dark ? Color("Paper") : Color(.systemBackground), in: .rect(cornerRadius: 16))
+            .background(colorScheme == .dark || !onPaper ? Color("Paper") : Color(.systemBackground), in: .rect(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
     }
 }
 
 /// Behind the month and the year, edge to edge, with a line where Today starts and ends around it.
 struct MonthAndYearBackdrop: View {
+    let isShown: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        (colorScheme == .dark ? Color(.systemBackground) : Color("Paper"))
-            .overlay(alignment: .top) { Divider() }
-            .overlay(alignment: .bottom) { Divider() }
+        if isShown {
+            (colorScheme == .dark ? Color(.systemBackground) : Color("Paper"))
+                .overlay(alignment: .top) { Divider() }
+                .overlay(alignment: .bottom) { Divider() }
+        } else {
+            Color.clear
+        }
     }
 }

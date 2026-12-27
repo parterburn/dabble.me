@@ -887,6 +887,7 @@ struct RewindBanner: View {
                 CardArrow().foregroundStyle(.tint)
             }
             .padding(.horizontal, 16)
+            .padding(.vertical, 8) // (for the biggest text, which takes two lines)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Color("Written"), in: .rect(cornerRadius: 12))
             .contentShape(.rect(cornerRadius: 12))
