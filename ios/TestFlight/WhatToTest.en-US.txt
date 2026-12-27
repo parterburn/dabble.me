@@ -3,3 +3,4 @@ One 2026 Rewind at a time on Today.
 - Today: tap the five dots in the top right corner. The olive "2026 Rewind" card steps aside while this month and the year are open, and comes back when you tap the dots again.
 - The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the olive card is only there from December 10 to January 10.
 - Swipe the olive card away, then open and close the dots: it stays gone.
+- Tap the year's grid of days, anywhere on it: Stats opens on 2026. "See stats for all" your entries still opens it on every year.

@@ -77,6 +77,9 @@ final class AppModel {
     var journalTopRequest = 0
     /// The Journal shows Stats (Today's count for the year was tapped).
     var statsRequest = 0
+    /// The year for Stats to open on, set before `statsRequest` (Today's grid of the year was
+    /// tapped); without one it opens on all of them.
+    var statsYearRequest: Int?
     /// A month for the Journal's list to go to (`MonthCount.key`): a square of Stats' All Years.
     var journalMonthRequest: String?
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
@@ -451,6 +454,7 @@ final class AppModel {
         reviewPromptPending = false
         showsReviewPromptStandIn = false
         rewindRequest = nil
+        statsYearRequest = nil
         linkedRewind = nil
         subscriptions.reset()
         today = nil

@@ -31,7 +31,7 @@ struct MonthAndYear: View {
                     model.dayPickerOpensOn = nil
                     model.showsDayPicker = true
                 }
-                YearCard(today: today, written: written, open: open, write: write)
+                YearCard(today: today, written: written)
             }
         }
         // The days couldn't be had earlier (offline, say): asked for again.
@@ -115,13 +115,12 @@ private struct MonthCard: View {
     }
 }
 
-/// The year so far: its days as Stats' dots, the whole year across. Its name opens the year's
-/// Rewind once there's enough for one, and under it is the way to Stats.
+/// The year so far: its days as Stats' dots, the whole year across, which open Stats on this year.
+/// Its name opens the year's Rewind once there's enough for one, and under it is the way to Stats
+/// for all the years.
 private struct YearCard: View {
     let today: JournalDay
     let written: Set<String>
-    let open: (JournalDay) -> Void
-    let write: ((JournalDay) -> Void)?
     @Environment(AppModel.self) private var model
     @State private var showingRewind = false
 
@@ -142,11 +141,20 @@ private struct YearCard: View {
                 .padding(.top, -4) // close under the title, which has a button's height
                 .padding(.bottom, 12)
                 .accessibilityIdentifier("YearSoFar")
-            WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: open, onWrite: write)
-            Button {
-                model.selectedTab = .journal
-                model.statsRequest += 1
-            } label: {
+            // (The dots are too small here to tap one: all of them are one button.)
+            Button { openStats(year) } label: {
+                WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: { _ in })
+                    .allowsHitTesting(false)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Writing days in \(String(year))")
+            .accessibilityValue("\(days.count) days with an entry")
+            .accessibilityHint("Shows this year's stats")
+            .accessibilityAction { openStats(year) }
+            Button { openStats(nil) } label: {
                 HStack(spacing: 8) {
                     Text(statsLink)
                         .font(.subheadline.weight(.semibold))
@@ -167,6 +175,13 @@ private struct YearCard: View {
         .fullScreenCover(isPresented: $showingRewind) {
             if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
+    }
+
+    /// Stats on a year, or on all of them.
+    private func openStats(_ year: Int?) {
+        model.statsYearRequest = year
+        model.selectedTab = .journal
+        model.statsRequest += 1
     }
 
     /// "159 entries so far, on 44% of days".

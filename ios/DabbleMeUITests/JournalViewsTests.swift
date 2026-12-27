@@ -2653,6 +2653,17 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.statTile("Photos").isHittable, "At its top")
         snap("stats-from-today")
 
+        // The year's dots, anywhere on them, open Stats on this year (it was on all of them).
+        tab(app, "Today").tap()
+        let grid = app.buttons["Writing days in \(thisYear)"]
+        for _ in 0..<3 where !grid.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        grid.tap()
+        let picked = app.buttons["Year, \(thisYear)"]
+        XCTAssertTrue(picked.waitForExistence(timeout: 10), "On this year")
+        sleep(1)
+        XCTAssertTrue(picked.isHittable, "In sight")
+        snap("stats-year-from-today")
+
         // Tapped again, the dots put them away.
         tab(app, "Today").tap()
         for _ in 0..<3 where !dots.isHittable { app.collectionViews.firstMatch.swipeDown() }
