@@ -113,6 +113,34 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(editor).to have_text("#Maya #breakfast")
     end
 
+    it "adds every match at once with the wand, which one undo takes back" do
+      write(today - 2, "At the #beach")
+      page.refresh
+      click_button "Tags"
+      expect(page).to have_button("#Leo")
+      expect(page).to have_no_css("#entry-tag-matches")
+
+      editor.click
+      type "Maya and Leo ran. Leo won."
+      click_button "Add #Leo and #Maya"
+      expect(html).to eq("<p>#Maya and #Leo ran. Leo won.</p>")
+      expect(page).to have_no_css("#entry-tag-matches")
+      expect(page).to have_no_css(".tooltip")
+      expect(page).to have_button("#beach")
+
+      editor.send_keys([:control, "z"])
+      expect(editor).to have_text("Maya and Leo ran. Leo won.", exact: true)
+      expect(page).to have_css("#entry-tag-matches")
+    end
+
+    it "keeps the field and the wand as tall as the tags" do
+      type "With Leo"
+      click_button "Tags"
+      expect(page).to have_button("Add #Leo")
+      heights = page.evaluate_script("['#entry-tag-find', '#entry-tag-matches', '#entry-tag-list button'].map(function(part) { return document.querySelector(part).offsetHeight; })")
+      expect(heights.uniq.size).to eq(1), heights.inspect
+    end
+
     it "finishes the one being typed" do
       type "With #ma"
       within("#entry-typing") { expect(page).to have_button("#Maya") }

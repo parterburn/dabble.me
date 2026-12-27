@@ -48,7 +48,9 @@
           </li>
         <% end %>
       </ul>
-      <%= link_to new_entry_path, class: "site-header__write", "aria-current": ("page" if on_write) do %>
+      <%# "c" opens it from Today and the Journal (shortcuts.js), but not from an entry being edited. %>
+      <% write_key = { title: "New entry", data: { keys: "C" } } if place.in?(%i[today journal]) && !action_name.in?(%w[edit update]) %>
+      <%= link_to new_entry_path, class: "site-header__write", "aria-current": ("page" if on_write), **write_key.to_h do %>
         <span class="slab-icon slab-icon--plus" aria-hidden="true"></span>
         <span>Write</span>
       <% end %>

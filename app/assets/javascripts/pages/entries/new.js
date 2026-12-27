@@ -28,6 +28,7 @@
   function toolbar(words, rows) {
     var tools = document.getElementById("entry-tools");
     var formats = Array.from(tools.querySelectorAll("[data-command]"));
+    DABBLE.shortcuts.hints("#entry-tools button");
     var openers = Array.from(tools.querySelectorAll("[data-row]:not(#entry-bulb)"));
     var open = null;
 
@@ -86,8 +87,7 @@
         });
         var link = tools.querySelector("[data-row=link]");
         link.classList.toggle("is-on", inLink);
-        link.title = inLink ? "Edit link" : "Link";
-        link.setAttribute("aria-label", link.title);
+        link.setAttribute("aria-label", inLink ? "Edit link" : "Link");
       }
     };
   }

@@ -34,7 +34,7 @@
         <span class="md:hidden j-date-short" aria-hidden="true"><%= date.strftime("%b %-d, %Y") %></span>
       </div>
       <div class="flex flex-1 justify-end">
-        <button type="submit" class="button-primary min-h-11 px-5 text-base md:px-6">Save</button>
+        <button type="submit" class="button-primary min-h-11 px-5 text-base md:px-6" title="Save entry" data-keys="Mod+Enter">Save</button>
       </div>
     </div>
 
@@ -42,19 +42,19 @@
       <div class="entry-editor__tools" id="entry-tools" role="toolbar" focusgroup="toolbar wrap" aria-label="Formatting">
         <% editor_formats.each do |group, formats| %>
           <div role="group" aria-label="<%= group %>">
-            <% formats.each do |label, command, icon| %>
-              <button type="button" title="<%= label %>" aria-label="<%= label %>" aria-pressed="false" data-command="<%= command %>"><%= icon %></button>
+            <% formats.each do |label, command, icon, keys| %>
+              <%= tag.button icon, type: "button", aria: { label: label, pressed: "false" }, data: { command: command, keys: keys } %>
             <% end %>
             <% if group == "Lists" %>
-              <button type="button" title="Link" aria-label="Link" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
+              <button type="button" aria-label="Link" data-keys="Mod+K" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
             <% end %>
           </div>
           <span role="separator" aria-orientation="vertical"></span>
         <% end %>
         <div role="group" aria-label="Ideas">
-          <button type="button" title="Tags" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
+          <button type="button" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
           <% if prompts.any? %>
-            <button type="button" title="Writing prompt" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
+            <button type="button" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
           <% end %>
         </div>
       </div>
@@ -70,7 +70,8 @@
 
         <div class="entry-editor__tags" id="entry-tags" role="group" aria-label="Your tags" hidden>
           <label for="entry-tag-find" class="sr-only">Find or add a tag</label>
-          <input type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" id="entry-tag-find" class="field-input max-md:hidden" placeholder="Find or add a tag">
+          <input type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" id="entry-tag-find" class="field-input h-9 rounded-full py-0 max-md:hidden" placeholder="Find or add a tag">
+          <button type="button" id="entry-tag-matches" hidden><span class="slab-icon slab-icon--wand-magic-sparkles" aria-hidden="true"></span></button>
           <div class="entry-editor__chips" id="entry-tag-list"></div>
           <p class="text-sm text-muted" id="entry-tag-note" role="status">Finding your tags…</p>
         </div>
