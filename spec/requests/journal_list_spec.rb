@@ -119,6 +119,46 @@ RSpec.describe "The Journal's list", type: :request do
               ["On This Day 2026, 2025", "/entries/2021/3/9#other-years"]]
   end
 
+  describe "what's in On This Day under each entry" do
+    let(:theirs) { FactoryBot.create(:entry, user: FactoryBot.create(:user), date: Date.new(2020, 3, 10), body: "<p>Someone else's</p>") }
+
+    before do
+      write("2026-03-10", "<p>The day after</p>")
+      write("2026-03-09", "<p>Monday</p>")
+      write("2025-03-09", "<p>Sunday</p>")
+      write("2021-03-09", "<p>Tuesday</p>")
+      get group_entries_path("2026")
+    end
+
+    def rows
+      get html.find("#journal")["data-on-this-day"] + "-#{theirs.id}"
+      Nokogiri::HTML(response.body).css("[data-for]").to_h { |years| [years["data-for"], years] }
+    end
+
+    it "comes for the whole page at once" do
+      monday = user.entries.find_by(date: Date.new(2026, 3, 9))
+      others = rows
+
+      expect(others.keys).to eq ["other-years-#{monday.id}"]
+      expect(others.values.first.css("li a").map { |link| link["href"] }).to eq ["/entries/2025/3/9", "/entries/2021/3/9"]
+      expect(others.values.first.text).to include("Sunday", "Tuesday")
+      expect(response.body).not_to include("Someone else")
+    end
+
+    it "is only how many there are on a Free account" do
+      user.update!(plan: "Free")
+      expect(rows.values.map { |years| years.at_css("h2").text }).to eq ["2 other entries from March 9"]
+      expect(response.body).not_to match(/Sunday|Tuesday/)
+    end
+
+    it "needs the writer signed in" do
+      path = html.find("#journal")["data-on-this-day"]
+      sign_out user
+      get path
+      expect(response).to redirect_to(new_user_session_path)
+    end
+  end
+
   it "says when an entry is from this day in an earlier year" do
     today = Time.current.in_time_zone(user.send_timezone).to_date
     write(today.prev_year(2).iso8601, "<p>Then</p>")

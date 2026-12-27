@@ -72,6 +72,14 @@ class EntriesController < ApplicationController
     end
   end
 
+  # On This Day under each entry of a page of the Journal, all in one go, so that it's there before one
+  # is opened (pages/entries/index.js).
+  def on_this_day
+    @entries = current_user.entries.where(id: params[:ids].to_s.split("-").first(50)).to_a
+    @same_days = current_user.is_pro? ? Api::OnThisDay.entries_by_day(current_user, @entries) : Api::OnThisDay.years_by_day(current_user, @entries)
+    render layout: false
+  end
+
   # The home page: today's entry (or a prompt to write it), the year so far,
   # and what was written on this day in earlier years.
   def today
@@ -142,11 +150,13 @@ class EntriesController < ApplicationController
     @entries_by_day = current_user.entries.where(date: @month.in_time_zone.all_month).index_by { |entry| entry.date.to_date }
     @writable_days = writable_days
 
-    first = [[current_user.entries.minimum(:date)&.to_date, @user_today].compact.min, Date.new(1900)].max
+    earliest = current_user.entries.minimum(:date)&.to_date
+    @first_month = earliest&.beginning_of_month
+    first = [[earliest, @user_today].compact.min, Date.new(1900)].max
     last = [current_user.entries.maximum(:date)&.to_date, @user_today].compact.max
     @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
     @previous_month = @month.prev_month if @month > Date.new(1900)
-    @last_month = [last, @writable_days.last].max.beginning_of_month
+    @last_month = last.beginning_of_month
     @next_month = @month.next_month if @month < @last_month
     set_sidebar_stats
   end
@@ -593,9 +603,10 @@ class EntriesController < ApplicationController
     words.tally.sort_by { |word, count| [-count, word] }.first(25)
   end
 
-  # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
+  # The empty days that open Write: any from 1900 to today, or only today on a Free account. (Write itself
+  # takes tomorrow too, for someone who's ahead of the time zone in their settings.)
   def writable_days
-    current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+    current_user.is_pro? ? Date.new(1900)..@user_today : @user_today..@user_today
   end
 
   # The year Today invites a look back on, from December 10 to January 10, once it has a few entries:

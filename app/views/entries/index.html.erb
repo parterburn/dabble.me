@@ -3,7 +3,7 @@
     entry under its whole date. pages/entries/index.js has the keys. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
-<div class="tw s-journal-panes" id="journal">
+<div class="tw s-journal-panes" id="journal" data-on-this-day="<%= on_this_day_entries_path(ids: @entries.map(&:id).join("-")) %>">
   <%= render "entries/days", entries: @entries %>
 
   <div class="mx-auto max-w-[780px] panes:w-full panes:max-w-180 panes:px-10 panes:pt-[7px] panes:pb-10" id="entries" tabindex="-1">
