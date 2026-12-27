@@ -37,11 +37,18 @@ class ImageUploader < CarrierWave::Uploader::Base
   end
 
   def url(*args)
-    if version_active?(:jpeg) && jpeg.file.exists?
+    if version_active?(:jpeg) && jpeg_stored?
       jpeg.url(*args)
     else
       super
     end
+  end
+
+  # Asking costs an S3 request, and a page can show a month of HEIC photos, so a yes is remembered.
+  # A no isn't, as the JPEG may be on its way. The key is hashed because the path holds the user's image key.
+  def jpeg_stored?
+    key = "jpeg_version_stored/#{Digest::SHA256.hexdigest(jpeg.path.to_s)}"
+    Rails.cache.fetch(key, expires_in: 30.days, skip_nil: true) { jpeg.file.exists? || nil }
   end
 
   def content_type_allowlist
