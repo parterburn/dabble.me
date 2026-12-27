@@ -105,7 +105,7 @@
       if (place !== -1) { (list.children[Math.min(place, list.children.length - 1)] || find).focus(); }
     };
 
-    // The wand: every tag that's a word in the entry, in one step for undo.
+    // The sparkles: every tag that's a word in the entry, in one step for undo.
     var addMatches = function() {
       var added = written;
       var here = document.activeElement === matches;

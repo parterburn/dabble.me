@@ -113,7 +113,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(editor).to have_text("#Maya #breakfast")
     end
 
-    it "adds every match at once with the wand, which one undo takes back" do
+    it "adds every match at once with the sparkles, which one undo takes back" do
       write(today - 2, "At the #beach")
       page.refresh
       click_button "Tags"
@@ -133,7 +133,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(page).to have_css("#entry-tag-matches")
     end
 
-    it "keeps the field and the wand as tall as the tags" do
+    it "keeps the field and the sparkles as tall as the tags" do
       type "With Leo"
       click_button "Tags"
       expect(page).to have_button("Add #Leo")

@@ -361,7 +361,7 @@
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  /* The wand, which adds all the tags that match: before them, and there while they scroll. */
+  /* The sparkles button, which adds all the tags that match: before them, and there while they scroll. */
   .entry-editor__tags {
     display: flex;
     align-items: center;
