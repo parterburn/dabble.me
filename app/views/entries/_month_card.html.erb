@@ -1,5 +1,6 @@
 <%# This month with Today (entries/today): a small Calendar (entries/calendar, where its
-    name goes). The days with an entry are filled in and open it, and the others open Write. %>
+    name goes). The days with an entry are tinted and open it, and the others open Write. The tint is
+    pale so that "Write Today's Entry" stays the loudest thing on the page. %>
 <% written = current_user.entries.where(date: month.in_time_zone.all_month).pluck(:date).to_set(&:to_date) %>
 <section class="rounded-xl border border-default bg-surface p-5 pb-3.5" aria-labelledby="this-month">
   <h2 class="-mt-4.25 -mb-3 font-reading text-xl font-semibold" id="this-month">
@@ -27,8 +28,8 @@
             <% entry = day.in?(written) %>
             <% today = day == @user_today.to_date %>
             <% circle = class_names("mx-auto flex size-8 max-md:size-10 items-center justify-center rounded-full",
-                 "bg-accent font-semibold text-on-brand hover:bg-brand-dark hover:text-on-brand": entry,
-                 "font-semibold ring-2 ring-accent": today, "ring-offset-2 ring-offset-surface": today && entry,
+                 "bg-written font-semibold text-accent hover:bg-accent/30 hover:text-primary": entry,
+                 "font-semibold ring-2 ring-accent": today,
                  "text-primary hover:bg-surface-elevated hover:text-primary": !entry && @writable_days.cover?(day),
                  "text-subtle": !entry && !@writable_days.cover?(day)) %>
             <td class="py-0.5"<%= ' aria-current="date"'.html_safe if today %>>

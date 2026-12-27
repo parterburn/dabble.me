@@ -35,7 +35,7 @@
             <% streak_text = day_data[:streak] > 2 ? "#{day_data[:streak]} day streak! " : "" %>
             <div style="margin: 0 auto;" rel="tooltip" title="<%= streak_text %>Entry on <%= day_data[:date].strftime('%a, %b %-d') %>">
               <%= link_to day_entry_path(year: day_data[:date].year, month: day_data[:date].month, day: day_data[:date].day), class: "day", title: "Entry on #{day_data[:date].strftime('%B %-d, %Y')}#{streak_text}", target: link_target do %>
-                <div class="box active <%= 'streak' if day_data[:streak] > 2 %>" style="margin: 0 auto;"></div>
+                <div class="box active" style="margin: 0 auto;"></div>
               <% end %>
             </div>
           <% elsif date > user_today %>
