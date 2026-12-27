@@ -80,7 +80,7 @@ RSpec.describe 'WebMCP journal session tools', type: :request do
 
   it 'embeds signed-in WebMCP tool config on journal pages' do
     sign_in paid_user
-    get '/entries/new'
+    get '/entries/new', params: { day: 40.days.ago.to_date.iso8601 }
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('"signedIn":true')

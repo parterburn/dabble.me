@@ -41,6 +41,18 @@
     });
   }
 
+  // Write at an address, as a document. Fails for any other page, and for another version of this one.
+  DABBLE.loadWrite = function(address) {
+    return Promise.resolve().then(function() { return fetch(address, { signal: AbortSignal.timeout(8000) }); })
+      .then(function(response) { return response.text(); })
+      .then(function(html) {
+        var page = new DOMParser().parseFromString(html, "text/html");
+        if (!page.querySelector(EDITORS) || !matches(page)) { throw new Error("Not Write, or not this version"); }
+
+        return page;
+      });
+  };
+
   function open(page, link, field) {
     before = { nodes: document.createDocumentFragment(), title: document.title, action: window.action,
                look: document.body.className, place: window.scrollY, link: link };
@@ -85,12 +97,8 @@
       opening = true;
       var field = standIn();
       DABBLE.showLoading(link);
-      Promise.resolve().then(function() { return fetch(link.href, { signal: AbortSignal.timeout(8000) }); })
-        .then(function(response) { return response.text(); })
-        .then(function(html) {
-          var page = new DOMParser().parseFromString(html, "text/html");
-          if (!page.querySelector(EDITORS) || !matches(page)) { throw new Error("Not Write, or not this version"); }
-
+      DABBLE.loadWrite(link.href)
+        .then(function(page) {
           DABBLE.doneLoading();
           open(page, link, field);
         })

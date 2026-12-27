@@ -7,13 +7,18 @@
 <% date = (entry&.date || @user_today).to_date %>
 <% templates = editing ? [] : editor_templates %>
 <% prompts = editing ? [] : editor_prompts %>
-<% adds = !editing && current_user.existing_entry(date).present? %>
+<%# Write, on a day that has an entry: its date is the day to write about, where Edit's moves the entry. %>
+<% writing = editing && action_name == "new" %>
 
 <main class="tw entry-page">
   <%= form_for :entry, url: url, method: method,
         html: { class: "entry-editor", id: "entry-editor", autocomplete: "off", toolname: toolname, tooldescription: tooldescription,
                 data: { today: @user_today.iso8601, date: date.iso8601, tags_url: entry_editor_tags_path, day_url: entry_editor_day_path,
-                        day_chosen: params[:day].present?, **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
+                        day_chosen: params[:day].present?, writing: writing || nil, **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
+    <% if writing %>
+      <%= hidden_field_tag :opened_version, entry_version(entry), id: nil %>
+      <%= hidden_field_tag :added, "", id: "entry-added", disabled: true %>
+    <% end %>
     <h1 class="sr-only"><%= heading %></h1>
 
     <div class="entry-editor__bar">
@@ -94,7 +99,8 @@
         </div>
       <% end %>
       <p class="entry-editor__problem" id="entry-problem" role="alert" hidden></p>
-      <p class="entry-editor__note" id="entry-day-note" role="status"<%= " hidden" unless adds %>>You've already written on this day. This goes at the end of that entry.</p>
+      <%# When Edit moves an entry to a day that has one. %>
+      <p class="entry-editor__note" id="entry-day-note" role="status" hidden>You've already written on this day. This goes at the end of that entry.</p>
       <% if can_write %>
         <%= render "entries/draft_restored" %>
         <%= f.label :entry, class: "sr-only" %>

@@ -129,6 +129,67 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       expect(stored_drafts).to be_empty
     end
 
+    it "puts a new entry's draft at the end of its day's entry, once" do
+      visit new_entry_path(day: (today - 3).iso8601)
+      editor.send_keys("Snow by noon")
+      expect(page).to have_content("Draft saved")
+
+      FactoryBot.create(:entry, user: user, body: "<p>From the phone</p>", date: today - 3)
+      visit new_entry_path(day: (today - 3).iso8601)
+      expect(page).to have_content("Restored your unsaved draft.")
+      expect(editor_html).to eq "<p>From the phone</p><hr><p>Snow by noon</p>"
+      sleep 1
+      expect(stored_drafts.size).to eq 1
+
+      visit new_entry_path(day: (today - 3).iso8601)
+      expect(page).to have_content("Restored your unsaved draft.")
+      expect(editor_html).to eq "<p>From the phone</p><hr><p>Snow by noon</p>"
+    end
+
+    it "drops a new entry's draft that was saved after all" do
+      visit new_entry_path(day: (today - 3).iso8601)
+      editor.send_keys("Snow by noon")
+      expect(page).to have_content("Draft saved")
+      FactoryBot.create(:entry, user: user, body: "<p>Snow by noon</p>", date: today - 3)
+
+      visit new_entry_path(day: (today - 3).iso8601)
+      sleep 1
+      expect(editor_html).to eq "<p>Snow by noon</p>"
+      expect(page).to have_no_content("Restored your unsaved draft.")
+      expect(stored_drafts).to be_empty
+    end
+
+    it "keeps an entry's draft and what's typed before it's back, with the cursor at the end" do
+      FactoryBot.create(:entry, user: user, body: "<p>First words</p>", date: today - 3)
+      visit new_entry_path(day: (today - 3).iso8601)
+      editor.send_keys(" and more")
+      expect(page).to have_content("Draft saved")
+
+      # As write_in_place.js does with what was typed while Write loaded.
+      early = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+        document.addEventListener("DOMContentLoaded", function() { jQuery(function() { document.execCommand("insertText", false, " Early"); }); });
+      JS
+      visit new_entry_path(day: (today - 3).iso8601)
+      expect(page).to have_content("Restored your unsaved draft.")
+      page.active_element.send_keys(" and late")
+      expect(editor.text.squish).to match(/\AFirst words and more.*Early and late\z/)
+    ensure
+      page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: early["identifier"]) if early
+    end
+
+    it "goes to a waiting draft's day from Write, also when today is written" do
+      FactoryBot.create(:entry, user: user, body: "<p>Today</p>", date: today)
+      FactoryBot.create(:entry, user: user, body: "<p>Yesterday</p>", date: today - 1)
+      visit new_entry_path(day: (today - 3).iso8601)
+      editor.send_keys("Half a thought")
+      expect(page).to have_content("Draft saved")
+
+      visit new_entry_path
+      expect(page).to have_content("Restored your unsaved draft.")
+      expect(editor_html).to eq "<p>Half a thought</p>"
+      expect(page).to have_field("entry[date]", with: (today - 3).strftime("%B %-d, %Y"), visible: :all)
+    end
+
     it "keeps the day picked after writing" do
       visit new_entry_path
       editor.send_keys("Words first")

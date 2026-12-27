@@ -245,7 +245,7 @@ RSpec.describe EntriesController, type: :controller do
 
     it 'should let me create an entry' do
       sign_in paid_user
-      get :new
+      get :new, params: { day: 40.days.ago.to_date.iso8601 }
       expect(response.status).to eq 200
       expect(response.body).to have_content("New Entry")
     end

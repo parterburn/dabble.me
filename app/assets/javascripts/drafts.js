@@ -66,12 +66,17 @@
 
     // Keeps what's written in a form with draft_data. The page's `editor` has:
     //   read()          what's there to keep, or null when nothing's been written or changed
+    //   join(html)      puts words at the end (with added)
     //   accepts(draft)  whether a draft belongs on this page
     //   write(draft)    puts one back
     //   reset()         puts the page back as it opened
+    //   added()         on an entry's page, what's been typed since it opened (optional)
+    //   adopt(drafts)   on an entry's page, what to do with new entries' drafts: returns { joined, there },
+    //                   the ones it added to the entry and the ones that were in it already (optional)
     // Returns null where drafts can't be kept. Otherwise:
     //   changed()  to call after a change the form doesn't hear about
     //   save()     keeps it now, and resolves to whether it could
+    //   ready      resolves once a draft that was waiting is back
     //   saved()    whether the server has saved what this page sent
     //   discard()  deletes it and keeps no more, for a writer who is leaving
     keep: function(form, editor) {
@@ -120,7 +125,8 @@
         timer = setTimeout(save, 400);
       };
 
-      var restore = function(found) {
+      // typed: what was written before the draft was back, which goes after it.
+      var restore = function(found, typed) {
         var here = editor.read();
         name = found.name;
         // Already here: the browser put the words back after a reload, or the save didn't work.
@@ -130,21 +136,41 @@
         }
 
         editor.write(found.draft);
+        if (typed) { editor.join(typed); }
         restoredNote.hidden = false;
         restoredNote.querySelector(".j-draft-photos").hidden = !found.draft.photos;
       };
 
-      key.then(function(key) {
-        var names = Object.keys(localStorage).filter(function(other) {
-          return isNew ? other.indexOf(PREFIX + "new-") === 0 : other === name;
+      var waiting = function(wanted) {
+        return key.then(function(key) {
+          return Promise.all(Object.keys(localStorage).filter(wanted).map(function(name) { return unlock(key, name); }));
+        }).then(function(drafts) { return drafts.filter(Boolean); });
+      };
+      var fromNew = function(other) { return other.indexOf(PREFIX + "new-") === 0; };
+
+      // The words are in this page's draft from then on, once it's kept.
+      var adopt = function(drafts) {
+        drafts.sort(function(a, b) { return a.draft.savedAt - b.draft.savedAt; });
+        var adopted = editor.adopt(drafts.map(function(found) { return found.draft; }));
+        var done = adopted.joined.concat(adopted.there);
+        if (!done.length) { return; }
+
+        if (adopted.joined.length) { restoredNote.hidden = false; }
+        if (adopted.joined.some(function(draft) { return draft.photos; })) { restoredNote.querySelector(".j-draft-photos").hidden = false; }
+        return save().then(function(kept) {
+          if (!kept) { return; }
+          drafts.forEach(function(found) { if (done.indexOf(found.draft) !== -1) { localStorage.removeItem(found.name); } });
         });
-        return Promise.all(names.map(function(name) { return unlock(key, name); }));
-      }).then(function(drafts) {
+      };
+
+      var ready = waiting(isNew ? fromNew : function(other) { return other === name; }).then(function(drafts) {
         var here = editor.read();
+        var typed = !here || !editor.added ? "" : editor.added();
         var found = drafts.filter(function(found) {
-          return found && editor.accepts(found.draft) && (!here || here.text === found.draft.text);
+          return editor.accepts(found.draft) && (!here || typed || here.text === found.draft.text);
         }).sort(function(a, b) { return b.draft.savedAt - a.draft.savedAt; })[0];
-        if (found) { restore(found); }
+        if (found) { restore(found, typed); }
+        if (editor.adopt) { return waiting(fromNew).then(adopt); }
       }).catch(function() {});
 
       restoredNote.querySelector(".j-draft-discard").addEventListener("click", function() {
@@ -171,6 +197,7 @@
       return {
         changed: changed,
         save: save,
+        ready: ready,
         saved: function() {
           try { return sessionStorage.getItem(SAVED) === name; } catch (error) { return false; }
         },

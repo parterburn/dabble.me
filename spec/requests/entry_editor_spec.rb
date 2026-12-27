@@ -55,15 +55,17 @@ RSpec.describe "The entry editor", type: :request do
     end
   end
 
-  it "says when what's written joins an entry that's already there" do
+  it "opens the day's entry from Write when there is one" do
     sign_in user
     get new_entry_path(day: entry.date.to_date.iso8601)
-    expect(page.find_by_id("entry-day-note")).to have_content("You've already written on this day.")
+    expect(page).to have_css("h1", text: "Edit Entry").and have_css("form[action='#{entry_path(entry)}'][data-writing=true]")
+    expect(page).to have_field("entry[entry]")
 
-    [new_entry_path(day: "2026-11-09"), edit_entry_path(entry)].each do |path|
-      get path
-      expect(page).to have_css("#entry-day-note[hidden]", visible: :all)
-    end
+    get new_entry_path(day: "2026-11-09")
+    expect(page).to have_css("h1", text: "New Entry").and have_css("form[action='#{entries_path}']:not([data-writing])")
+
+    get edit_entry_path(entry)
+    expect(page).to have_css("form:not([data-writing])")
   end
 
   it "goes back, on Cancel, to the page it was opened from" do
