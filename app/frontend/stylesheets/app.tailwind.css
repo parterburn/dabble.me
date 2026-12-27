@@ -65,11 +65,8 @@
 @source "../../views/entries/_prompts.html.erb";
 @source "../../views/entries/_song_content.html.erb";
 @source "../../views/entries/_rewind_card.html.erb";
-<<<<<<< HEAD
 @source "../../views/entries/_stats_years.html.erb";
-=======
 @source "../../views/entries/_rewind_teaser.html.erb";
->>>>>>> origin/main
 @source "../../views/entries/_top_list.html.erb";
 @source "../../views/entries/_words_card.html.erb";
 @source "../../views/entries/_year_grid.html.erb";
