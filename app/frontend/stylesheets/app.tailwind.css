@@ -143,7 +143,7 @@
   --color-surface-elevated: var(--color-cream-200);
   --color-page: var(--color-olive-100);
   --color-field: var(--color-cream-300);
-  --color-written: #dce3d3; /* a day with an entry: greener than bg-accent/20, which looks gray (switched off) */
+  --color-written: #dce3d3; /* pale olive, for days with an entry: bg-accent/20 looks gray, as if switched off */
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
