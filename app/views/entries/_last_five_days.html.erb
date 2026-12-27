@@ -1,13 +1,14 @@
-<%# In the top bar on phones, on Today: a mark for each of the last five days, filled for one with
-    an entry, as in the iOS app. It opens Stats, for the last year written in. With none written, how many entries there are. %>
-<% days = (@user_today - 4..@user_today).to_a %>
-<% written = current_user.entries.where(date: days.first.beginning_of_day..days.last.end_of_day).pluck(:date).map(&:to_date) & days %>
-<% year = (written.max || current_user.entries.maximum(:date)).year %>
-<%= link_to rewind_path(year), class: "site-header__days" do %>
-  <% if written.any? %>
-    <% days.each do |day| %><span class="site-header__day<%= " is-written" if day.in?(written) %>" aria-hidden="true"></span><% end %>
-    <span class="sr-only">Stats: you wrote on <%= written.size %> of the last 5 days</span>
-  <% else %>
-    <%= pluralize(number_with_delimiter(current_user.entries.count), "entry") %> <span class="sr-only">(Stats)</span>
-  <% end %>
+<%# On Today: a mark for each of the last five days, today's last, filled for one with an entry, as in the
+    iOS app. Across from the date it goes to Stats, for the last year written in. In the top bar on
+    phones it's a button. opens: the id of what it opens (pages/entries/today.js). %>
+<% days = (@user_today - 4..@user_today).map(&:to_date) %>
+<% @last_days_written ||= current_user.entries.where(date: days.first.beginning_of_day..days.last.end_of_day).pluck(:date).map(&:to_date) & days %>
+<% marks = capture do %>
+  <% days.each do |day| %><span class="last-five-days__day<%= " is-written" if day.in?(@last_days_written) %>" aria-hidden="true"></span><% end %>
+<% end %>
+<% wrote = "you wrote on #{@last_days_written.size} of the last 5 days" %>
+<% if local_assigns[:opens] %>
+  <button type="button" class="last-five-days" aria-expanded="false" aria-controls="<%= opens %>"><%= marks %><span class="sr-only">Month and year: <%= wrote %></span></button>
+<% else %>
+  <%= link_to rewind_path((@last_days_written.max || current_user.entries.maximum(:date)).year), class: "last-five-days" do %><%= marks %><span class="sr-only">Stats: <%= wrote %></span><% end %>
 <% end %>

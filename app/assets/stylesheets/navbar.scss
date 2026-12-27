@@ -78,28 +78,29 @@
   }
 }
 
-// The last five days, on Today on phones (entries/_last_five_days).
-.site-header__days {
+// The last five days, on Today (entries/_last_five_days).
+.last-five-days {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  margin-left: auto;
-  padding-left: 12px;
-  color: $olive;
-  font-size: 15px;
-  font-weight: 600;
-  &:hover,
-  &:focus {
-    color: $ink;
-    text-decoration: none;
-  }
-  @media (min-width: 768px) {
-    display: none;
+  padding: 0 0 0 12px;
+  border: 0;
+  background: none;
+  .site-header & {
+    margin: 0 -12px 0 auto;
+    padding: 0 12px;
+    border-radius: 22px;
+    &[aria-expanded="true"] {
+      background-color: $cream-dark;
+    }
+    @media (min-width: 768px) {
+      display: none;
+    }
   }
 }
 
-.site-header__day {
+.last-five-days__day {
   width: 10px;
   height: 10px;
   border: 1.5px solid $olive;

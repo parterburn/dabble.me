@@ -4,8 +4,10 @@
   window.DABBLE.pages.Entries_calendar = function(){
     var page = document.getElementById("calendar");
     var latest;
+    var timer;
 
     var open = function(url) {
+      clearTimeout(timer);
       var request = latest = $.get(url);
       var leaving = false; // for another page, which ends the request too
       var leave = function() { leaving = true; };
@@ -22,12 +24,20 @@
         if (page.isConnected) { history.replaceState(null, "", url); }
         // The arrow that was pressed is gone at the last month.
         if (focused) { (document.getElementById(focused) || document.getElementById("calendar-month")).focus(); }
-      }).fail(function() {
-        if (request === latest && !leaving) { load(); }
+        page.removeAttribute("aria-busy");
+      }).fail(function(answer) {
+        if (request !== latest || leaving) { return; }
+        if (answer.status !== 429) { return load(); }
+        // Too many months at once (rack_attack.rb), so again when it's allowed.
+        timer = setTimeout(function() { open(url); }, (Number(answer.getResponseHeader("Retry-After")) || 20) * 1000);
       }).always(function() {
-        if (request === latest) { page.removeAttribute("aria-busy"); }
         window.removeEventListener("beforeunload", leave);
       });
+    };
+
+    var openChosen = function() {
+      var month = document.getElementById("calendar-year").value + "-" + document.getElementById("calendar-month").value;
+      open(window.location.pathname + "?day=" + encodeURIComponent(month));
     };
 
     page.addEventListener("click", function(event) {
@@ -37,9 +47,25 @@
       // Until the next month shows, the arrows still go to the ones beside the last.
       if (!page.hasAttribute("aria-busy")) { open(link.href); }
     });
-    page.addEventListener("change", function() {
-      var month = document.getElementById("calendar-year").value + "-" + document.getElementById("calendar-month").value;
-      open(window.location.pathname + "?day=" + encodeURIComponent(month));
+    page.addEventListener("change", openChosen);
+
+    // Left and right too. The menus go along with each press, and the month comes once they stop.
+    document.addEventListener("keydown", function(event) {
+      var step = { ArrowLeft: -1, ArrowRight: 1 }[DABBLE.arrowKey(event)];
+      if (!step || !page.isConnected) { return; }
+      var month = document.getElementById("calendar-month");
+      var year = document.getElementById("calendar-year");
+      var next = new Date(Date.UTC(year.value, month.value - 1 + step)).toISOString().slice(0, 7);
+      if (step > 0 ? next > page.dataset.last : next < "1900") { return; }
+
+      event.preventDefault();
+      year.value = next.slice(0, 4);
+      if (!year.value) { year.add(new Option(next.slice(0, 4), next.slice(0, 4), true, true), step > 0 ? 0 : null); } // the newest is first
+      month.value = next.slice(5);
+      latest = null; // not the month before it, if that's still on its way
+      page.setAttribute("aria-busy", "true");
+      clearTimeout(timer);
+      timer = setTimeout(openChosen, 250);
     });
   };
 }());
