@@ -29,9 +29,6 @@
     &.active {
       background-color: var(--day-written);
     }
-    &.streak {
-      background-color: var(--day-streak);
-    }
 
     &:hover {
       border: 1px solid rgba(27, 31, 35, 0.06);

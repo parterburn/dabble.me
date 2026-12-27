@@ -58,6 +58,7 @@
 @source "../../views/entries/_look_back.html.erb";
 @source "../../views/entries/_months.html.erb";
 @source "../../views/entries/_no_entries.html.erb";
+@source "../../views/entries/_other_years.html.erb";
 @source "../../views/entries/_photo_error.html.erb";
 @source "../../views/entries/_photo_picker.html.erb";
 @source "../../views/entries/_prompts.html.erb";
@@ -143,6 +144,7 @@
   --color-surface-elevated: var(--color-cream-200);
   --color-page: var(--color-olive-100);
   --color-field: var(--color-cream-300);
+  --color-written: #dce3d3; /* pale olive, for days with an entry: bg-accent/20 looks gray, as if switched off */
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
@@ -187,6 +189,7 @@
       --color-danger-dark: #a50005;
       --color-surface: var(--surface);
       --color-page: var(--page);
+      --color-written: #39412f;
       --color-field: #55564c; /* cards are dark too, so it's all that shows where to type */
 
       --color-red-50: #371b1a;

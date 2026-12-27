@@ -13,6 +13,11 @@
     return button;
   }
 
+  // "#Leo, #Maya and #Silas"
+  function named(tags) {
+    return new Intl.ListFormat("en").format(tags.map(function(tag) { return "#" + tag; }));
+  }
+
   function same(one, other) { return one.toLowerCase() === other.toLowerCase(); }
 
   // Where a tag's word is first written in the entry without a "#" in front of it, outside links.
@@ -33,8 +38,10 @@
     var find = document.getElementById("entry-tag-find");
     var list = document.getElementById("entry-tag-list");
     var note = document.getElementById("entry-tag-note");
+    var matches = document.getElementById("entry-tag-matches");
     var typing = document.getElementById("entry-typing");
     var tags = [];
+    var written = []; // the ones offered that are words in the entry
     var loading = null;
 
     // Asked for once, the first time there's a use for them.
@@ -61,13 +68,15 @@
       var offered = tags.filter(function(tag) {
         return used.indexOf(tag.toLowerCase()) === -1 && tag.toLowerCase().indexOf(typed) !== -1;
       });
-      var written = offered.filter(function(tag) { return findWord(words.node, tag); });
+      written = offered.filter(function(tag) { return findWord(words.node, tag); });
       var rest = offered.filter(function(tag) { return written.indexOf(tag) === -1; });
       list.replaceChildren.apply(list, written.concat(rest).slice(0, 40).map(function(tag, index) {
         var button = chip(tag, add);
         button.classList.toggle("is-matching", index < written.length);
         return button;
       }));
+      matches.hidden = !written.length;
+      matches.setAttribute("aria-label", written.length > 3 ? "Add " + written.length + " matching tags" : "Add " + named(written));
     };
 
     var add = function(tag) {
@@ -96,6 +105,23 @@
       if (place !== -1) { (list.children[Math.min(place, list.children.length - 1)] || find).focus(); }
     };
 
+    // The sparkles: every tag that's a word in the entry, in one step for undo.
+    var addMatches = function() {
+      var added = written;
+      var here = document.activeElement === matches;
+      words.edit(function() {
+        added.forEach(function(tag) {
+          var word = findWord(words.node, tag);
+          if (word) { word.text.insertData(word.at, "#"); }
+        });
+      });
+      show();
+      say("Added " + named(added) + ".", true);
+      if (here) { (find.offsetParent ? find : words).focus(); }
+    };
+
+    matches.addEventListener("click", addMatches);
+    DABBLE.shortcuts.hints("#entry-tag-matches");
     find.addEventListener("input", show);
     find.addEventListener("keydown", function(event) {
       if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) { return; }
@@ -180,6 +206,16 @@
         }, function() { say("Your tags couldn't be loaded. Try again in a moment."); });
       },
       close: function() {},
+      // The sparkles' shortcut, which works with the row closed too. Gives whether there were any to add.
+      addMatches: function() {
+        return load().then(function() {
+          if (row.hidden) { find.value = ""; }
+          show();
+          if (!written.length) { return false; }
+          addMatches();
+          return true;
+        }, function() { return false; });
+      },
       refresh: function() { if (!row.hidden) { show(); } },
       offer: offer,
       // Whether there were any to put away.

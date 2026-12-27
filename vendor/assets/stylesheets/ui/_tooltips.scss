@@ -52,6 +52,19 @@
   text-align: center;
   background-color: var(--tooltip);
   border-radius: $border-radius-base;
+  // A keyboard shortcut (shortcuts.js), on one line with its name.
+  &:has(kbd) {
+    white-space: nowrap;
+  }
+  kbd {
+    margin-left: 4px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    opacity: .75;
+  }
 }
 
 .tooltip-arrow {

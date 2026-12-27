@@ -40,7 +40,6 @@
   --tooltip: #000;
   --day-empty: #CCC; // the year's dots (contribution_graph.scss)
   --day-written: #5B6554;
-  --day-streak: #A51000;
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -81,7 +80,6 @@
     --tooltip: #43453D;
     --day-empty: #43453D;
     --day-written: #A3AE96;
-    --day-streak: #F0705E;
   }
 }
 

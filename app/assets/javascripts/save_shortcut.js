@@ -4,6 +4,7 @@
   window.DABBLE = window.DABBLE || {};
 
   DABBLE.saveShortcut = function(form) {
+    DABBLE.shortcuts.hints("#" + form.id + " [type=submit]");
     document.addEventListener("keydown", function(event) {
       if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) { return; }
       if (event.defaultPrevented || !form.isConnected || event.target.closest("a[href]")) { return; }

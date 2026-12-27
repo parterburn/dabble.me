@@ -1,0 +1,6 @@
+<%# On This Day for each entry of a page of the Journal, which pages/entries/index.js puts in place. %>
+<% @entries.each do |entry| %>
+  <% others = @same_days.fetch(entry.date.strftime("%m%d")) - [current_user.is_pro? ? entry : entry.date.year] %>
+  <% next if others.empty? %>
+  <div data-for="other-years-<%= entry.id %>"><%= render "entries/other_years", entry: entry, other_years: (others if current_user.is_pro?), count: others.size %></div>
+<% end %>
