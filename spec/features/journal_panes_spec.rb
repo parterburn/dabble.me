@@ -189,13 +189,17 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     visit entries_path
     expect(page).to have_no_css("aside").and have_no_css(".s-side-nav")
 
-    find("summary", text: "All Entries").click
+    find("summary", text: "Filter by year").click
     expect(page).to have_link("2026 12")
     press(:escape)
     expect(page).to have_no_link("2026 12")
 
-    find("summary", text: "All Entries").click
+    find("summary", text: "Filter by year").click
     click_link "March 12"
     expect(page).to have_css("summary", text: "Entries from Mar 2026")
+
+    find("summary").click
+    click_link "All Entries"
+    expect(page).to have_css("summary", text: "Filter by year")
   end
 end

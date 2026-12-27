@@ -673,11 +673,27 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
       expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} \d entr/)
-      expect(link.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
+      expect([link.text.squish, link['title']]).to eq(['Stats', 'You wrote on 2 of the last 5 days'])
       expect(link['href']).to eq(rewind_path(today.year))
       [button, link].each do |days|
         expect(days.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
       end
+    end
+
+    it "says when the last entry was if they're all empty, by the month past 30 days" do
+      sign_in pro
+      write(pro, 'A day', Date.new(2026, 11, 10))
+      write(pro, 'A day still to come', Date.new(2027, 6, 1))
+      notes = [[2026, 11, 14], [2026, 11, 15], [2026, 12, 10], [2026, 12, 11], [2027, 1, 5]].map do |date|
+        travel_to(Time.zone.local(*date, 18)) { get :today }
+        page = Nokogiri::HTML(response.body)
+        [page.at_css('a.last-five-days')['title'], page.at_css('#month-and-year p').text]
+      end
+
+      expect(notes.map(&:first)).to eq(['You wrote on 1 of the last 5 days', 'You last wrote 5 days ago', 'You last wrote 30 days ago',
+                                        'You last wrote in November', 'You last wrote in November 2026'])
+      expect(notes.drop(1)).to all(satisfy { |hint, line| hint == line })
+      expect(notes.first.last).to include('so far')
     end
 
     it 'shows them empty with none written, and how many entries there are in all' do
@@ -687,7 +703,8 @@ RSpec.describe EntriesController, type: :controller do
       page = Capybara.string(response.body)
 
       expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
-      expect(page.all('#year-so-far p').map { |line| line.text.squish }).to eq(['2 entries so far, on 1% of days', '3 entries since 2025'])
+      expect(page).to have_css('#year-so-far p', text: '2 entries so far, on 1% of days')
+      expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See stats for all 3 entries')
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do
@@ -713,9 +730,29 @@ RSpec.describe EntriesController, type: :controller do
         page = Capybara.string(response.body)
         expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
         expect(page).to have_css('#year-so-far', text: '0 entries so far')
-        expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your 2026 Rewind')
+        expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your stats')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
       end
+    end
+
+    it "invites a look back on the year from December 10 to January 10, as in the iOS app" do
+      sign_in pro
+      5.times { |days| write(pro, 'A day', Date.new(2026, 6, 1) + days) }
+      cards = [[2026, 12, 9], [2026, 12, 10], [2027, 1, 10], [2027, 1, 11]].map do |date|
+        travel_to(Time.zone.local(*date, 18)) { get :today }
+        card = Nokogiri::HTML(response.body).at_css('#year-rewind')
+        [card['href'], card.text.squish] if card
+      end
+
+      expect(cards).to eq([nil, [rewind_path(2026), '2026 Rewind See how you journaled this year.'],
+                           [rewind_path(2026), '2026 Rewind See how you journaled in 2026.'], nil])
+    end
+
+    it "doesn't invite a look back on a year with only a few entries" do
+      sign_in pro
+      4.times { |days| write(pro, 'A day', Date.new(2026, 6, 1) + days) }
+      travel_to(Time.zone.local(2026, 12, 20, 18)) { get :today }
+      expect(response.body).not_to have_css('#year-rewind')
     end
 
     it "says when a past entry's photo couldn't be saved" do
