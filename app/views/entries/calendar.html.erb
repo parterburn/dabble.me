@@ -111,7 +111,9 @@
         <% if @entries_by_day.any? %>
           <%= link_to "Read #{@month.strftime("%B %Y")}", group_entries_path(@month.year, @month.strftime("%m")), class: "button-quiet" %>
         <% end %>
-        <% unless @month == @user_today.beginning_of_month %>
+        <% if @first_month && @month < @first_month && @month != @user_today.beginning_of_month %>
+          <%= link_to "Go to First Month", entries_calendar_path(day: @first_month.strftime("%Y-%m")), class: "button-quiet", id: "calendar-now" %>
+        <% elsif @month != @user_today.beginning_of_month %>
           <%= link_to "Go to This Month", entries_calendar_path, class: "button-quiet", id: "calendar-now" %>
         <% end %>
       </div>
