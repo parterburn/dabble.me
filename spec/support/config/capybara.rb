@@ -48,6 +48,7 @@ Capybara.javascript_driver = :selenium_chrome_headless
 
 Capybara.app = Rack::ShowExceptions.new(Dabbleme::Application)
 Capybara.server_port = 64515
+Capybara.enable_aria_label = true # a button that's only an icon goes by its label
 
 # Since Chrome 156, asking about a node that a navigation or re-render has
 # just removed fails with "unknown error ... Node with given id does not

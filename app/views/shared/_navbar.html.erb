@@ -47,7 +47,9 @@
       </ul>
     </nav>
     <%# Not on Today on phones: the last five days are there, and Write Today's Entry under them. %>
-    <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write) %>
+    <%# "c" opens it from Today and the Journal (shortcuts.js), but not from an entry being edited. %>
+    <% write_key = { title: "New entry", data: { keys: "C" } } if place.in?(%i[today journal]) && !action_name.in?(%w[edit update]) %>
+    <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write), **write_key.to_h %>
   <% else %>
     <%= link_to "Log in", new_user_session_path, class: "site-header__log-in" %>
   <% end %>

@@ -113,6 +113,61 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(editor).to have_text("#Maya #breakfast")
     end
 
+    it "adds every match at once with the sparkles, which one undo takes back" do
+      write(today - 2, "At the #beach")
+      page.refresh
+      click_button "Tags"
+      expect(page).to have_button("#Leo")
+      expect(page).to have_no_css("#entry-tag-matches")
+
+      editor.click
+      type "Maya and Leo ran. Leo won."
+      click_button "Add #Leo and #Maya"
+      expect(html).to eq("<p>#Maya and #Leo ran. Leo won.</p>")
+      expect(page).to have_no_css("#entry-tag-matches")
+      expect(page).to have_no_css(".tooltip")
+      expect(page).to have_button("#beach")
+
+      editor.send_keys([:control, "z"])
+      expect(editor).to have_text("Maya and Leo ran. Leo won.", exact: true)
+      expect(page).to have_css("#entry-tag-matches")
+    end
+
+    it "adds them with Cmd+Option+3 or Ctrl+Alt+3, with the row closed too, and opens it when there are none" do
+      type "Leo ran", [:control, :alt, "3"]
+      expect(editor).to have_text("#Leo ran", exact: true)
+      expect(page).to have_no_css("#entry-tags")
+      type " fast"
+      expect(editor).to have_text("#Leo ran fast", exact: true)
+
+      type [:control, :alt, "3"]
+      expect(page).to have_css("#entry-tags")
+      expect(editor).to have_text("#Leo ran fast", exact: true)
+
+      editor.click
+      type " with Maya"
+      find_button("Add #Maya").hover
+      expect(page).to have_css(".tooltip", text: "Add #Maya Ctrl+Alt+3")
+    end
+
+    it "leaves AltGr+3 to type its character" do
+      type "Leo"
+      left = page.evaluate_script(<<~JS)
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit3", key: "#", ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true }))
+      JS
+      expect(left).to be(true)
+      expect(page).to have_no_css("#entry-tags")
+      expect(editor).to have_text("Leo", exact: true)
+    end
+
+    it "keeps the field and the sparkles as tall as the tags" do
+      type "With Leo"
+      click_button "Tags"
+      expect(page).to have_button("Add #Leo")
+      heights = page.evaluate_script("['#entry-tag-find', '#entry-tag-matches', '#entry-tag-list button'].map(function(part) { return document.querySelector(part).offsetHeight; })")
+      expect(heights.uniq.size).to eq(1), heights.inspect
+    end
+
     it "finishes the one being typed" do
       type "With #ma"
       within("#entry-typing") { expect(page).to have_button("#Maya") }
