@@ -33,20 +33,21 @@ RSpec.describe "Dark mode", :js, type: :feature do
     expect(style(".s-journal-text span", "backgroundColor")).to eq("rgba(0, 0, 0, 0)")
   end
 
-  it "keeps words readable whose colors can't be overruled" do
-    entry.update!(body: '<div style="background: white !important; color: black">On white</div><p style="margin: 0 !important">In ink</p>' \
-                        '<blockquote style="color: black !important; background-color: transparent">On nothing</blockquote>' \
-                        '<em style="color: black !important; background: none">On none</em>')
+  it "shows an entry as on a light device when its colors can't be overruled" do
+    entry.update!(body: '<blockquote style="color: black !important; background-color: rgba(0, 0, 0, 0)">On nothing</blockquote>' \
+                        '<div style="background: #1a1a1a"><span style="color: white !important">On black</span></div>' \
+                        '<p>In ink, with <a href="https://example.com" style="text-decoration: none !important">a link</a></p>')
     emulate(scheme: "dark")
     visit day_entry_path(year: 2026, month: 3, day: entry.date.day)
 
     expect(page).to have_content("In ink")
-    expect(style(".s-journal-text div[style]", "backgroundColor")).to eq("rgb(255, 255, 255)")
-    expect(style(".s-journal-text div[style]", "color")).to eq("rgb(0, 0, 0)")
-    expect(style(".s-journal-text p[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
-    expect(style(".s-journal-text p[style]", "color")).to eq("rgb(12, 12, 9)")
-    expect(style(".s-journal-text blockquote[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
-    expect(style(".s-journal-text em[style]", "backgroundColor")).to eq("rgb(249, 247, 243)")
+    expect(style("body", "backgroundColor")).to eq("rgb(22, 23, 20)")
+    expect(style(".s-journal-text", "backgroundColor")).to eq("rgb(249, 247, 243)")
+    expect(style(".s-journal-text blockquote", "color")).to eq("rgb(0, 0, 0)")
+    expect(style(".s-journal-text div[style]", "backgroundColor")).to eq("rgb(26, 26, 26)")
+    expect(style(".s-journal-text span", "color")).to eq("rgb(255, 255, 255)")
+    expect(style(".s-journal-text p", "color")).to eq("rgb(12, 12, 9)")
+    expect(style(".s-journal-text a", "color")).to eq("rgb(92, 102, 84)")
   end
 
   it "stays light on paper, and on a light device" do
