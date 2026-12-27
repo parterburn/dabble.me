@@ -6,13 +6,13 @@
 <% title "Dabble me." %>
 <% if @has_entries %>
   <% content_for :tailwind, true %>
-  <%# Around the new year, the year that's ending is worth a look back. %>
-  <% rewind_year = @user_today.month == 12 && @user_today.day > 1 ? @user_today.year : (@user_today.year - 1 if @user_today.yday < 15) %>
-
   <% content_for :header_side, render("entries/last_five_days", opens: "month-and-year") %>
 
-  <div class="tw mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
-    <div class="-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5">
+  <div class="<%= class_names("tw mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6",
+                  "lg:grid-rows-[auto_1fr]": @rewind_year) %>">
+    <%= render "entries/rewind_card", year: @rewind_year if @rewind_year %>
+    <div class="<%= class_names("-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5",
+                    "max-md:border-t lg:col-start-1 lg:row-span-2 lg:row-start-1": @rewind_year) %>">
       <div class="px-[15px] md:px-5">
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
@@ -82,17 +82,10 @@
         </section>
       <% end %>
 
-      <% if rewind_year || current_user.is_free? %>
-        <div class="flex flex-col items-start px-[15px] pt-4 pb-1.5 md:px-5<%= " md:hidden" unless current_user.is_free? %>">
-          <% if rewind_year %>
-            <%= link_to rewind_path(rewind_year), class: "button-quiet -ml-3 md:hidden" do %>
-              <span class="slab-icon slab-icon--trophy" aria-hidden="true"></span> See your <%= rewind_year %> Rewind
-            <% end %>
-          <% end %>
-          <% if current_user.is_free? %>
-            <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
-              <%= render "entries/die" %> Show me a random entry
-            <% end %>
+      <% if current_user.is_free? %>
+        <div class="px-[15px] pt-4 pb-1.5 md:px-5">
+          <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
+            <%= render "entries/die" %> Show me a random entry
           <% end %>
         </div>
       <% end %>
@@ -104,9 +97,12 @@
                     "max-md:transition-[grid-template-rows,visibility] max-md:duration-300 motion-reduce:transition-none",
                     "max-md:data-open:visible max-md:data-open:grid-rows-[1fr] max-md:data-open:transition-[grid-template-rows]") %>"
          id="month-and-year" role="group" aria-label="This month and year" tabindex="-1">
-      <div class="grid items-start gap-4 max-md:min-h-0 max-md:overflow-hidden max-md:*:first:mt-4 max-md:*:nth-2:mb-4 md:gap-6 md:max-lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <div class="grid items-start gap-4 max-md:min-h-0 max-md:overflow-hidden max-md:*:first:mt-4 md:gap-6 md:max-lg:grid-cols-[19rem_minmax(0,1fr)]<%= " max-md:*:nth-last-2:mb-4" unless @rewind_year %>">
+        <% if @last_days_written.empty? %>
+          <p class="text-center text-sm font-medium text-muted md:hidden"><%= last_five_days_in_words(@last_days_written) %></p>
+        <% end %>
         <%= render "entries/month_card", month: @user_today.beginning_of_month %>
-        <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
+        <%= render "entries/year_card", year: @user_today.year %>
         <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
         <ul class="-mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1 max-md:hidden md:max-lg:col-span-2" id="site-links">
           <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>
