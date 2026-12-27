@@ -56,10 +56,11 @@
       var month = document.getElementById("calendar-month");
       var year = document.getElementById("calendar-year");
       var next = new Date(Date.UTC(year.value, month.value - 1 + step)).toISOString().slice(0, 7);
-      if ((step > 0 && next > page.dataset.last) || !year.querySelector("option[value='" + next.slice(0, 4) + "']")) { return; }
+      if (step > 0 ? next > page.dataset.last : next < "1900") { return; }
 
       event.preventDefault();
       year.value = next.slice(0, 4);
+      if (!year.value) { year.add(new Option(next.slice(0, 4), next.slice(0, 4), true, true), step > 0 ? 0 : null); } // the newest is first
       month.value = next.slice(5);
       latest = null; // not the month before it, if that's still on its way
       page.setAttribute("aria-busy", "true");

@@ -45,6 +45,14 @@ RSpec.describe "The Calendar's arrow keys", :js, type: :feature do
     expect(page).to have_month(this_month.next_month(2))
   end
 
+  it "go to a year that isn't in the menu yet, as the arrows beside it do" do
+    first = this_month.prev_year(2).beginning_of_year
+    visit entries_calendar_path(day: first.strftime("%Y-%m"))
+    expect(page).to have_no_css("#calendar-year option", text: first.year - 1)
+    press(:left)
+    expect(page).to have_month(first.prev_month)
+  end
+
   it "leave the menus, and other shortcuts, alone" do
     press([:shift, :left])
     find("#calendar-year").send_keys(:left)
