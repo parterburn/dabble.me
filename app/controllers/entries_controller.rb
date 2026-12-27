@@ -78,6 +78,7 @@ class EntriesController < ApplicationController
     @has_entries = current_user.entries.exists?
     return unless @has_entries
 
+    @writable_days = writable_days
     @today_entry = current_user.entries.where(date: @user_today.all_day).first
     @prompt = Inspiration.for_day(@user_today) unless @today_entry
     # Free accounts write only today's entry here.
@@ -138,14 +139,14 @@ class EntriesController < ApplicationController
   def calendar
     @month = [(parse_calendar_date(params[:day]) || @user_today).beginning_of_month, Date.new(1900)].max
     @entries_by_day = current_user.entries.where(date: @month.in_time_zone.all_month).index_by { |entry| entry.date.to_date }
-    # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
-    @writable_days = current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+    @writable_days = writable_days
 
     first = [[current_user.entries.minimum(:date)&.to_date, @user_today].compact.min, Date.new(1900)].max
     last = [current_user.entries.maximum(:date)&.to_date, @user_today].compact.max
     @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
     @previous_month = @month.prev_month if @month > Date.new(1900)
-    @next_month = @month.next_month if @month.next_month <= [last, @writable_days.last].max
+    @last_month = [last, @writable_days.last].max.beginning_of_month
+    @next_month = @month.next_month if @month < @last_month
     set_sidebar_stats
   end
 
@@ -591,19 +592,33 @@ class EntriesController < ApplicationController
     words.tally.sort_by { |word, count| [-count, word] }.first(25)
   end
 
+  # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
+  def writable_days
+    current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+  end
+
   # Every photo, under its year. A long journal has too many to send at once, so the page has only the
   # newest years' photos, or those of the year in the address and the ones before it. The other years
   # hold their place, and are asked for here as they're scrolled to (photo_years.js).
   def show_photos
     photos = current_user.entries.only_images
     @title = 'Photos'
-    @photo_years = photos.unscope(:order).group("DATE_PART('year', date)").count.transform_keys(&:to_i).sort.reverse.to_h
+    @photo_months = count_by_month(photos)
+    @photo_years = @photo_months.transform_values { |months| months.values.sum }
     @photos_by_year = photos_in(photos, years_sent(@photo_years, from: params[:subgroup].to_s.to_i))
 
     set_hashtags
     set_sidebar_stats
     @only_images_count = @photo_years.values.sum # the other count can be an hour old
     render "photos"
+  end
+
+  # { 2026 => { 12 => 4, 11 => 2 } }, the newest first.
+  def count_by_month(photos)
+    counts = photos.unscope(:order).group("DATE_PART('year', date)", "DATE_PART('month', date)").count
+    counts.transform_keys { |month| month.map(&:to_i) }.sort.reverse.each_with_object({}) do |((year, month), count), years|
+      (years[year] ||= {})[month] = count
+    end
   end
 
   # That year and those before it, until there are PHOTOS_AT_ONCE. The newest, if it has no photos.

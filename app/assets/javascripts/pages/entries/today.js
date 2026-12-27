@@ -1,8 +1,20 @@
 (function(){
-  // The first page after sign-up (entries/_no_entries). Nothing to do once there's an entry.
+  // On phones the last five days, in the top bar, open this month and year above today.
+  function openingMonthAndYear() {
+    var button = document.querySelector(".site-header .last-five-days");
+    var panel = document.getElementById(button.getAttribute("aria-controls"));
+    button.addEventListener("click", function() {
+      var open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", open);
+      panel.toggleAttribute("data-open", open);
+      if (open) { panel.focus({ preventScroll: true }); } // it isn't next to the button for a screen reader
+    });
+  }
+
+  // The first page after sign-up (entries/_no_entries), or Today once there's an entry.
   window.DABBLE.pages.Entries_today = function(){
     var page = document.getElementById("first-entry");
-    if (!page) { return; }
+    if (!page) { return openingMonthAndYear(); }
     var form = document.getElementById("first-entry-form");
     var body = document.getElementById("first-entry-body");
     var save = form.querySelector("button[type=submit]");

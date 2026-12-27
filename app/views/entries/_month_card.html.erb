@@ -1,0 +1,48 @@
+<%# This month with Today (entries/today): a small Calendar (entries/calendar, where its
+    name goes). The days with an entry are filled in and open it, and the others open Write. %>
+<% written = current_user.entries.where(date: month.in_time_zone.all_month).pluck(:date).to_set(&:to_date) %>
+<section class="rounded-xl border border-default bg-surface p-5 pb-3.5" aria-labelledby="this-month">
+  <h2 class="-mt-4.25 -mb-3 font-reading text-xl font-semibold" id="this-month">
+    <%= link_to entries_calendar_path, class: "flex min-h-11 items-center justify-between gap-2 hover:text-accent", title: "Open the calendar" do %>
+      <%= month.strftime("%B") %> <span class="slab-icon slab-icon--angle-right text-sm text-accent" aria-hidden="true"></span>
+    <% end %>
+  </h2>
+  <table class="-mx-1.5 mt-2 w-[calc(100%+--spacing(3))] table-fixed text-center text-sm tabular-nums">
+    <caption class="sr-only"><%= month.strftime("%B %Y") %></caption>
+    <thead>
+      <tr>
+        <% Date::DAYNAMES.each do |name| %>
+          <th scope="col" class="py-1.5 text-center text-[11px] font-semibold text-subtle" abbr="<%= name %>"><%= name.first %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% (month.beginning_of_week(:sunday)..month.end_of_month.end_of_week(:sunday)).each_slice(7) do |week| %>
+        <tr>
+          <% week.each do |day| %>
+            <% if day.month != month.month %>
+              <td></td>
+              <% next %>
+            <% end %>
+            <% entry = day.in?(written) %>
+            <% today = day == @user_today.to_date %>
+            <% circle = class_names("mx-auto flex size-8 max-md:size-10 items-center justify-center rounded-full",
+                 "bg-accent font-semibold text-on-brand hover:bg-brand-dark hover:text-on-brand": entry,
+                 "font-semibold ring-2 ring-accent": today, "ring-offset-2 ring-offset-surface": today && entry,
+                 "text-primary hover:bg-surface-elevated hover:text-primary": !entry && @writable_days.cover?(day),
+                 "text-subtle": !entry && !@writable_days.cover?(day)) %>
+            <td class="py-0.5"<%= ' aria-current="date"'.html_safe if today %>>
+              <% if entry %>
+                <%= link_to day.day, day_entry_path(year: day.year, month: day.month, day: day.day), class: circle, "aria-label": "#{day.strftime("%B %-d")}, read your entry" %>
+              <% elsif @writable_days.cover?(day) %>
+                <%= link_to day.day, new_entry_path(day: day.iso8601), class: circle, "aria-label": "#{day.strftime("%B %-d")}, write an entry" %>
+              <% else %>
+                <span class="<%= circle %>"><%= day.day %></span>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

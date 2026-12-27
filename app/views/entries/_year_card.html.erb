@@ -1,14 +1,19 @@
-<%# The year so far beside Today, on computers and tablets: a dot for each day, and the way to
-    Stats. rewind_year: the year to look back on around the new year, if it's that time. %>
+<%# The year so far with Today (entries/today), and how many entries there are in all: a dot for each
+    day, and the way to Stats. rewind_year: the year to look back on around the new year, if it's
+    that time. %>
 <% in_year = current_user.entries.where(date: Date.new(year).all_year) %>
 <% count = in_year.count %>
+<% total = current_user.entries.count %>
 <% days_written = in_year.where(date: ..@user_today.end_of_day).distinct.count("date(date)") %>
 <% share = (days_written.fdiv(elapsed_days_in_year(year)) * 100).round %>
 <% stats_link = "flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-accent hover:text-primary" %>
 <section class="even-edges rounded-xl border border-default bg-surface p-5 pb-1.5" id="year-so-far" aria-labelledby="year-so-far-title">
-  <h2 class="font-reading text-xl font-semibold" id="year-so-far-title">Your <%= year %></h2>
+  <h2 class="font-reading text-xl font-semibold" id="year-so-far-title"><%= year %></h2>
   <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
   <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
+  <% if total > count %>
+    <p class="-mt-2 pb-1 text-sm text-subtle"><%= pluralize(number_with_delimiter(total), "entry") %> since <%= current_user.entries.minimum(:date).year %></p>
+  <% end %>
   <% if count.positive? && rewind_year != year %>
     <%= link_to rewind_path(year), class: stats_link do %>
       See your <%= year %> stats <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
