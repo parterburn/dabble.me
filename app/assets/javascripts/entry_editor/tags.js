@@ -160,9 +160,9 @@
       document.execCommand("insertText", false, at.typed + tag.slice(at.typed.length) + (/^\s/.test(at.text.data.slice(at.end)) ? "" : " "));
     };
 
-    // On a computer, right under the tag being typed. On a phone, the row over the tools (entry_editor.css).
+    // Right under the tag being typed, or over it where there's no room.
     var place = function() {
-      if (typing.hidden || getComputedStyle(typing).position !== "absolute") { return; }
+      if (typing.hidden) { return; }
 
       var area = typing.offsetParent.getBoundingClientRect();
       var caret = words.caret();
@@ -178,7 +178,7 @@
         return tag.length > at.typed.length && same(tag.slice(0, at.typed.length), at.typed);
       });
       typing.hidden = !found.length;
-      typing.replaceChildren.apply(typing, found.slice(0, matchMedia("(min-width: 768px)").matches ? 4 : 20).map(function(tag, index) {
+      typing.replaceChildren.apply(typing, found.slice(0, 4).map(function(tag, index) {
         var button = chip(tag, finish);
         if (index === 0) {
           var hint = document.createElement("kbd");
@@ -192,7 +192,7 @@
     };
 
     document.getElementById("entry-text").addEventListener("scroll", place, { passive: true });
-    window.addEventListener("resize", place);
+    new ResizeObserver(place).observe(document.getElementById("entry-text")); // also when a row over it opens
     words.node.addEventListener("blur", function() { typing.hidden = true; });
 
     return {
