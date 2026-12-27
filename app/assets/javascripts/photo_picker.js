@@ -62,15 +62,10 @@
         say("This browser can't take photos that way. Use Add photos instead.");
         return;
       }
-      if (current && !current.hidden) {
-        say("Remove the photo that's here to add another.");
-        return;
-      }
       pick(list);
     }
 
     function choose() {
-      if (current && !current.hidden) { return say("Remove the photo that's here to add another."); }
       if (files.length >= max) { return say("You can add up to " + max + " photos."); }
       input.click();
     }
@@ -145,9 +140,7 @@
       });
 
       var full = files.length >= max;
-      var kept = current && !current.hidden;
-      drop.hidden = kept || full;
-      hint.hidden = kept;
+      drop.hidden = full;
       hint.textContent = !files.length ? "Or drop them anywhere on the page."
         : files.length + " of " + max + (files.length < 3 ? ". Drop more anywhere on the page." : "");
       changed();
@@ -169,6 +162,7 @@
     }
     ["dragover", "drop"].forEach(function(type) {
       document.addEventListener(type, function(event) {
+        if (!root.isConnected) { return; } // another day's editor took this one's place
         var types = event.dataTransfer && event.dataTransfer.types;
         if (!types || Array.prototype.indexOf.call(types, "Files") === -1) { return; }
 
@@ -191,12 +185,8 @@
         removeFlag.value = "0";
         current.hidden = false;
         removed.hidden = true;
-        // Keeping the saved photo: drop any new picks so it isn't replaced.
-        files = [];
-        if (!editable) { input.value = ""; }
-        syncInput();
-        render();
         say("");
+        render();
       });
     }
 
@@ -207,6 +197,8 @@
       choose: choose,
       any: function() { return files.length > 0 || Boolean(current && !current.hidden); },
       picked: function() { return files.length > 0; },
+      files: function() { return files.slice(); },
+      removing: function() { return Boolean(current && current.hidden); },
       changed: function() { return files.length > 0 || Boolean(current && current.hidden); }
     };
   };

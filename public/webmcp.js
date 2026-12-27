@@ -91,7 +91,10 @@
     return document.querySelector('form[toolname="write_journal_entry"], form[toolname="update_journal_entry"]');
   }
 
-  // opening: the page has just opened, so any words there are a restored draft, and stay.
+  // opening: the page has just opened, so any words there are a restored draft, and stay. So do the
+  // words of an entry that's already saved.
+  var filled = null; // what the last draft was added to, so that a new version takes its place
+
   function fillWriteForm(input, opening) {
     var form = writeForm();
     if (!form) {
@@ -107,9 +110,15 @@
     }
     if (bodyField && input.body) {
       var html = toHtmlParagraphs(input.body);
+      var keep = opening || form.matches('[toolname="update_journal_entry"]');
       if (window.jQuery && window.jQuery.fn && window.jQuery.fn.summernote && window.jQuery(bodyField).next('.note-editor').length) {
         var editor = window.jQuery(bodyField);
-        editor.summernote('code', (opening && !editor.summernote('isEmpty') ? editor.summernote('code') : '') + html);
+        var before = keep && !editor.summernote('isEmpty') ? editor.summernote('code') : '';
+        if (keep && filled && filled.form === form && filled.after === before) {
+          before = filled.before;
+        }
+        editor.summernote('code', before + html);
+        filled = { form: form, before: before, after: editor.summernote('code') };
       } else {
         // An editor that isn't there yet will read this as HTML.
         bodyField.value = bodyField.classList.contains('summernote') ? html : input.body;
@@ -262,7 +271,10 @@
         if (!draft.body) {
           return toolResult('body is required.', true);
         }
-        if (fillWriteForm(draft)) {
+        // Another day than the entry's that's here opens on its own page.
+        var here = writeForm();
+        var elsewhere = here && here.matches('[toolname="update_journal_entry"]') && here.dataset.date !== draft.date;
+        if (!elsewhere && fillWriteForm(draft)) {
           showStatus('Draft filled. Ask the user to review and click Save. Do not submit the form.');
           return toolResult(JSON.stringify({
             drafted: true,
@@ -273,7 +285,7 @@
         }
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
         showStatus('Opening the write page with a draft for the user to review.');
-        window.location.assign((cfg.paths && cfg.paths.write) || '/entries/new');
+        window.location.assign(((cfg.paths && cfg.paths.write) || '/entries/new') + (draft.date ? '?day=' + encodeURIComponent(draft.date) : ''));
         return null;
       };
     }

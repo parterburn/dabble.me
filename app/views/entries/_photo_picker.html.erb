@@ -22,12 +22,12 @@
         <button type="button" class="photo-picker__remove j-photo-remove-current" aria-label="Remove photo" title="Remove photo">&times;</button>
       </div>
     <% end %>
-    <label for="entry_image" class="photo-picker__drop j-photo-drop" <%= "hidden" if has_photo %>>
+    <label for="entry_image" class="photo-picker__drop j-photo-drop">
       <%= f.file_field :image, accept: Entry::ALLOWED_IMAGE_TYPES.join(","), multiple: true, class: "photo-picker__input" %>
       <span class="slab-icon slab-icon--images" aria-hidden="true"></span>
       <span class="photo-picker__title">Add photos</span>
     </label>
     <ul class="photo-picker__thumbs j-photo-thumbs" aria-label="Photos to upload"></ul>
-    <span class="photo-picker__hint j-photo-hint" <%= "hidden" if has_photo %>>Or drop them anywhere on the page.</span>
+    <span class="photo-picker__hint j-photo-hint">Or drop them anywhere on the page.</span>
   </div>
 </div>

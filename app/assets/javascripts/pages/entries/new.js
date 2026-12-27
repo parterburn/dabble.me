@@ -23,6 +23,46 @@
     });
   }
 
+  // What a writer added at the end of an entry: whole lines, or more of its last one. Null when they
+  // changed anything else.
+  function addedTo(before, now) {
+    // Loose words, as in an emailed entry, count as a line: the editor makes them one once they're touched.
+    var parse = function(html) {
+      var lines = [];
+      var loose = null;
+      Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes).forEach(function(node) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.matches("p, div, ul, ol, table, blockquote, pre, hr, h1, h2, h3, h4, h5, h6")) {
+          loose = null;
+          return lines.push(node);
+        }
+        if (!loose && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) { return; }
+        if (!loose) { lines.push(loose = document.createElement("p")); }
+        loose.append(node);
+      });
+      return lines;
+    };
+    var old = parse(before);
+    var all = parse(now);
+    var last = old.length - 1;
+    var holder = document.createElement("div");
+
+    if (old.some(function(line) { return line.textContent.trim(); })) {
+      if (!old.slice(0, last).every(function(line, index) { return line.isEqualNode(all[index]); })) { return null; }
+
+      var rest = all.slice(old.length);
+      if (!old[last].isEqualNode(all[last])) {
+        var more = all[last];
+        if (!more || more.nodeName !== old[last].nodeName || more.innerHTML.indexOf(old[last].innerHTML) !== 0) { return null; }
+        more.innerHTML = more.innerHTML.slice(old[last].innerHTML.length);
+        rest.unshift(more);
+      }
+      all = rest;
+    }
+    if (all[0] && all[0].nodeName === "HR") { all.shift(); } // it's put back where they go
+    holder.append.apply(holder, all);
+    return holder.textContent.trim() || holder.querySelector("li, hr") ? holder.innerHTML : "";
+  }
+
   // Formats, and the rows some buttons open, one at a time. Returns a function that opens a row by
   // name, or closes the one that's open.
   function toolbar(words, rows) {
@@ -136,7 +176,7 @@
   // The day the entry is for. changed() hears when it moves.
   function dayPicker(form, changed) {
     var input = form.querySelector(".pickadate");
-    var editing = document.getElementById("entry_date").form.querySelector("[name=_method]") !== null;
+    var moves = form.querySelector("[name=_method]") !== null && !form.dataset.writing;
     var note = document.getElementById("entry-day-note");
     var tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -151,11 +191,11 @@
       form.querySelector(".j-date-long").textContent = date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
       form.querySelector(".j-date-short").textContent = date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     };
-    // Said before saving: a day has one entry, so words for a day that has one go at its end.
+    // Said before Edit moves an entry: a day has one, so these words go at the end of the one there.
     var check = function() {
       var asked = day();
       note.hidden = true;
-      if (editing && asked === opened) { return; }
+      if (!moves || asked === opened) { return; }
 
       fetch(form.dataset.dayUrl + "?date=" + asked, { headers: { Accept: "application/json" } })
         .then(function(response) { return response.ok ? response.json() : {}; })
@@ -256,7 +296,7 @@
 
   // One save at a time, and none without words or a photo. Returns [clear, ready]: one clears what it
   // complained about, the other makes the button work, or not.
-  function saving(form, words, photos) {
+  function saving(form, words, photos, elsewhere) {
     var save = form.querySelector("button[type=submit]");
     var ready = function(on) {
       form.classList.remove("is-saving");
@@ -265,6 +305,11 @@
     };
 
     form.addEventListener("submit", function(event) {
+      // Another day is on its way here.
+      if (elsewhere && elsewhere()) {
+        event.preventDefault();
+        return event.stopImmediatePropagation();
+      }
       if (words && words.blank()) {
         if (!photos.any()) {
           event.preventDefault();
@@ -296,12 +341,14 @@
     });
   }
 
-  window.DABBLE.pages.Entries_new = window.DABBLE.pages.Entries_create = function(){
+  // carried: { html, files } from the day the writer was on before this one.
+  function openEditor(carried) {
     // Write on a Free account (entries/new_today) is a page of its own.
     if (document.getElementById("today-entry")) { return DABBLE.todayEntry(); }
 
     var form = document.getElementById("entry-editor");
     var isNew = form.dataset.draft === "new";
+    var writing = Boolean(form.dataset.writing); // Write, on a day that has an entry
     var refresh = function() {}; // once everything is here
     var photosChanged = function() {};
     var words, tags, tools, drafts;
@@ -354,7 +401,7 @@
       rowsChanged();
     });
 
-    var save = saving(form, words, photos);
+    var save = saving(form, words, photos, function() { return writing && date.value() !== date.opened; });
     var clearProblem = save[0];
 
     var ask = function() {
@@ -365,12 +412,76 @@
     };
     var date = dayPicker(form, function() {
       ask();
-      if (drafts) { drafts.changed(); }
+      if (isNew || (writing && date.value() !== date.opened)) { openDay(date.value()); } else if (writing) { save[1](true); }
+      if (drafts && !writing) { drafts.changed(); }
     });
     ask();
 
+    // What goes along to another day, or null when it can't be told from the entry that's here.
+    var carry = function() {
+      var html = isNew ? (untouched() ? "" : words.html()) : photos.removing() ? null : addedTo(before, words.html());
+      return html === null ? null : { html: html, files: photos.files() };
+    };
+    var stay = function(why) {
+      date.set(date.opened);
+      if (why) { complain(why); }
+    };
+    var following = false; // going to a waiting draft's day, which the writer didn't pick
+    // Write on another day opens its entry, or a new one, here. What's been written goes along. A new
+    // entry stays as it is for another day without one, and when that day can't be looked up: saving
+    // adds to the day's entry anyway.
+    var openDay = function(day) {
+      var address = "/entries/new?day=" + day;
+      var picked = !following;
+      save[1](false); // no saving this entry under that day
+      DABBLE.loadWrite(address).then(function(page) {
+        if (!form.isConnected || left() || date.value() !== day) { return; }
+
+        save[1](true);
+        if (isNew && page.getElementById("entry-editor").dataset.draft === "new") { return; }
+        if (!picked && (read() || photos.changed())) { return stay(); }
+        if (!carry()) { return stay("Save your changes to this entry first, then pick another day."); }
+
+        return (drafts ? drafts.discard() : Promise.resolve()).then(function() {
+          var going = carry();
+          var here = document.querySelector(".entry-page");
+          var there = page.querySelector(".entry-page");
+          going.restored = !here.querySelector(".j-draft-restored").hidden;
+          there.querySelector("#entry-cancel").setAttribute("href", document.getElementById("entry-cancel").getAttribute("href"));
+          [".j-draft-restored", ".j-draft-photos"].forEach(function(note) {
+            there.querySelector(note).hidden = here.querySelector(note).hidden;
+          });
+          here.replaceWith(there);
+          document.title = page.title;
+          history.replaceState(history.state, "", address);
+          openEditor(going);
+        });
+      }).catch(function() {
+        if (!form.isConnected || date.value() !== day) { return; }
+        save[1](true);
+        if (!writing) { return; }
+        var going = carry();
+        // The usual way does it when this page is from before a deploy.
+        if (navigator.onLine && !left() && going && !going.html && !going.files.length) { return location.href = address; }
+        stay(picked && "That day couldn't be opened. Save this entry, then try again.");
+      });
+    };
+    // Words for the end of what's here, after a line, as when the server joins them.
+    var replaced = false; // which takes the cursor out of the words
+    var join = function(html) {
+      replaced = true;
+      words.set((untouched() ? "" : words.html() + "<hr>") + html);
+    };
+    // Whether the entry that opened has these words, as lines of their own. A save can work without this
+    // browser hearing of it.
+    var has = function(draft) {
+      var text = function(draft) { return "\n\n" + DABBLE.drafts.toText(draft).trim() + "\n\n"; };
+      return text({ text: before, html: true }).indexOf(text(draft)) !== -1;
+    };
+
     // What a draft keeps (drafts.js).
     var show = function(html, day) {
+      replaced = true;
       words.set(html);
       if (day) { date.set(day); }
     };
@@ -379,11 +490,11 @@
     var read = function() {
       var text = words.html();
       // After a save that failed, the page opens with words that aren't saved yet (draftUnsaved).
-      var same = isNew ? untouched() : !form.dataset.draftUnsaved && text === before && date.value() === date.opened;
+      var same = isNew ? untouched() : !form.dataset.draftUnsaved && text === before && (writing || date.value() === date.opened);
       if (same) { return null; }
 
       // An edit keeps its day only when the writer moved it, so it can't undo a move made elsewhere.
-      var day = isNew || form.dataset.draftUnsaved || date.value() !== date.opened ? date.value() : null;
+      var day = isNew || form.dataset.draftUnsaved || (!writing && date.value() !== date.opened) ? date.value() : null;
       return { text: text, html: true, date: day, photos: photos.picked(), version: form.dataset.draftVersion };
     };
     drafts = DABBLE.drafts.keep(form, {
@@ -397,10 +508,30 @@
       write: function(draft) {
         // Both are kept when the entry has new words too, from an emailed reply or the phone.
         var both = !isNew && outdated(draft);
-        show((both ? before + "<hr>" : "") + DABBLE.drafts.toHtml(draft), draft.date);
+        show((both ? before + "<hr>" : "") + DABBLE.drafts.toHtml(draft), writing ? null : draft.date);
         form.querySelector(".j-draft-outdated").hidden = !both;
       },
-      reset: function() { show(before, date.opened); }
+      reset: function() { show(before, date.opened); },
+      join: function(html) { join(html); },
+      added: isNew || form.dataset.draftUnsaved ? null : function() {
+        var added = addedTo(before, words.html());
+        return added === null ? words.html() : added;
+      },
+      // New entries' drafts for a day that has an entry by now go at its end, unless they got there
+      // already. With nothing else here, Write goes to the day of one that's waiting, as it does
+      // when today has no entry.
+      adopt: !writing ? null : function(waiting) {
+        var here = waiting.filter(function(draft) { return draft.date === date.opened; });
+        var joined = here.filter(function(draft) { return !has(draft); });
+        joined.forEach(function(draft) { join(DABBLE.drafts.toHtml(draft)); });
+        var other = waiting.filter(function(draft) { return draft.date && draft.date !== date.opened; }).pop();
+        if (other && !carried && !joined.length && form.dataset.dayChosen !== "true" && !read() && !photos.changed()) {
+          following = true;
+          date.set(other.date);
+          following = false;
+        }
+        return { joined: joined, there: here.filter(has) };
+      }
     });
     var left = leaving(read, drafts, photos);
     escaping(form, date, function() {
@@ -439,7 +570,35 @@
     // The words fill the white space. A tap at its very edge, beside them, is for writing too.
     text.addEventListener("click", function(event) { if (event.target === text) { words.focus(); } });
     // Edit on a phone doesn't: the keyboard would cover half of what's there to read.
-    if (isNew ? DABBLE.opensWriting() : window.matchMedia("(pointer: fine)").matches) { words.focus(); }
-  };
+    var takesCursor = isNew || writing ? DABBLE.opensWriting() : window.matchMedia("(pointer: fine)").matches;
+    if (takesCursor) { words.focus(); }
+    if (carried) { photos.add(carried.files); }
+    // After this day's own draft, so neither replaces the other.
+    (drafts ? drafts.ready : Promise.resolve()).then(function() {
+      if (carried && carried.html) {
+        if (carried.restored && has({ text: carried.html, html: true })) {
+          form.querySelector(".j-draft-restored").hidden = true;
+        } else {
+          join(carried.html);
+          text.scrollTop = text.scrollHeight;
+        }
+      }
+      if (!replaced || document.activeElement !== words.node) { return; }
+      words.focus();
+      text.scrollTop = text.scrollHeight;
+    });
+
+    // For the server, if the entry gains words from an email or the phone while this is open.
+    if (writing) {
+      form.addEventListener("submit", function() {
+        var added = addedTo(before, words.html());
+        var field = document.getElementById("entry-added");
+        field.disabled = added === null;
+        field.value = added || "";
+      });
+    }
+  }
+
+  window.DABBLE.pages.Entries_new = window.DABBLE.pages.Entries_create = function() { openEditor(); };
 
 }());

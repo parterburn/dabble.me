@@ -15,7 +15,7 @@ module EntriesHelper
   # The start of an entry's words, for a few lines of it (entries/_day_row). A song's address isn't
   # words: one with only that has the song's name, and one with only a photo says so.
   def day_preview(entry)
-    text = entry.plain_text
+    text = words_to_read(entry)
     words = text.gsub(%r{https?://open\.spotify\.com/\S+}, "").squish
     return "Photo" if words.blank? && entry.image_stored?
 
@@ -31,8 +31,13 @@ module EntriesHelper
     key = DraftKey.for(current_user)
     return { draft: "new", draft_key: key } unless entry
 
-    { draft: "entry-#{entry.id}", draft_key: key, draft_version: Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16),
+    { draft: "entry-#{entry.id}", draft_key: key, draft_version: entry_version(entry),
       draft_unsaved: entry.has_changes_to_save? || nil }
+  end
+
+  # Tells an entry's saved words from what they were earlier.
+  def entry_version(entry)
+    Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16)
   end
 
   def format_body(body)
@@ -48,19 +53,21 @@ module EntriesHelper
 
   # Turns each #tag in an entry's HTML into a link that searches for it, the
   # same tags Entry.hashtags_in finds. Text inside a link and the #fragment of
-  # a URL written out in text are left alone.
+  # a URL written out in text are left alone. A tag in a sentence is shown
+  # without its # (TagHashes).
   def link_hashtags(html)
     return html if html.blank? || !html.include?("#")
 
     fragment = Entry.html_fragment(html)
     document = fragment.document
+    drop_hash = TagHashes.drop(fragment)
     Entry.each_hashtag_node(fragment) do |node, matches|
       text = node.content
       position = 0
       matches.each do |match|
         node.add_previous_sibling(document.create_text_node(text[position...match.begin(0)])) if match.begin(0) > position
         tag = "##{match[1]}"
-        node.add_previous_sibling(document.create_element("a", tag, href: search_path(search: { term: tag }), class: "s-entry-hashtag"))
+        node.add_previous_sibling(document.create_element("a", drop_hash.shift ? match[1] : tag, href: search_path(search: { term: tag }), class: "s-entry-hashtag"))
         position = match.end(0)
       end
       node.add_previous_sibling(document.create_text_node(text[position..])) if position < text.length
@@ -78,6 +85,15 @@ module EntriesHelper
     current_user.is_pro? ? link_hashtags(html) : html
   rescue ArgumentError # HTML the parser won't take (see Entry#plain_text): just its words
     entry.plain_text.presence && h(entry.plain_text)
+  end
+
+  # An entry's words on one line, for the start of them in a list, with its #tags as journal_text
+  # shows them.
+  def words_to_read(entry)
+    text = entry.plain_text
+    return text unless text.include?("#") && current_user.is_pro?
+
+    Entry.plain_text_in(journal_text(entry))
   end
 
   # The Songs page has a player for each of an entry's songs under the words, so the address pasted
@@ -103,15 +119,18 @@ module EntriesHelper
   end
 
   # Marks what a search looked for (Search#pattern) in an entry's HTML. Only its text: a match
-  # can't touch a tag or a link's address.
+  # can't touch a tag or a link's address. A search for "#leo" marks a tag shown without its #.
   def mark_matches(html, pattern)
     return html if html.blank? || pattern.nil?
 
     fragment = Entry.html_fragment(html)
     fragment.xpath("descendant::text()").each do |node|
-      next unless node.content.match?(pattern)
+      hidden_hash = node.parent["class"] == "s-entry-hashtag" && !node.content.start_with?("#")
+      content = hidden_hash ? "##{node.content}" : node.content
+      next unless content.match?(pattern)
 
-      node.content.split(/(#{pattern})/).each_with_index do |part, index|
+      content.split(/(#{pattern})/).each_with_index do |part, index|
+        part = part.delete_prefix("#") if hidden_hash
         next if part.empty?
 
         text = node.document.create_text_node(part)

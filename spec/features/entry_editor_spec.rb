@@ -296,20 +296,126 @@ RSpec.describe "The entry editor", :js, type: :feature do
   end
 
   describe "the date" do
-    it "changes the question, and says when the day has an entry already" do
-      write(today - 1, "Pancakes")
+    def pick(date)
+      page.execute_script("$('.pickadate').pickadate('picker').set('select', arguments[0], { format: 'yyyy-mm-dd' })", date.iso8601)
+    end
+
+    def day
+      find(".j-date-long", visible: :all).text(:all)
+    end
+
+    it "changes the question, or opens the day's entry" do
+      write(today - 1, "<p>Pancakes</p>")
       visit new_entry_path(day: today.iso8601)
       expect(page).to have_content("How has today been?")
-      expect(page).to have_no_content("You've already written on this day.")
 
-      page.execute_script("$('.pickadate').pickadate('picker').set('select', arguments[0], { format: 'yyyy-mm-dd' })", (today - 1).iso8601)
-      expect(page).to have_content("How was yesterday?")
-      expect(page).to have_content("You've already written on this day. This goes at the end of that entry.")
-      expect(page).to have_css(".j-date-long", text: (today - 1).strftime("%A, %B %-d, %Y"), visible: :all)
-
-      page.execute_script("$('.pickadate').pickadate('picker').set('select', arguments[0], { format: 'yyyy-mm-dd' })", (today - 2).iso8601)
+      pick(today - 2)
       expect(page).to have_content("How was #{(today - 2).strftime('%A, %B %-d')}?")
+      expect(page).to have_css("h1", text: "New Entry", visible: :all)
+
+      pick(today - 1)
+      expect(editor).to have_text("Pancakes")
+      expect(page).to have_css("h1", text: "Edit Entry", visible: :all)
+      expect(page).to have_current_path(new_entry_path(day: (today - 1).iso8601))
+      expect(day).to eq((today - 1).strftime("%A, %B %-d, %Y"))
+      type " and jam"
+      expect(html).to eq("<p>Pancakes and jam</p>")
+
+      # Write's date is the day to write about: it never moves the entry.
+      pick(today - 2)
+      expect(page).to have_css("h1", text: "New Entry", visible: :all)
+      expect(editor).to have_text("and jam").and have_no_text("Pancakes")
+      click_button "Save"
+      expect(page).to have_content("Entry created successfully!")
+      expect(user.entries.reorder(:date).map { |entry| [entry.date.to_date, ActionController::Base.helpers.strip_tags(entry.body).strip] })
+        .to eq([[today - 2, "and jam"], [today - 1, "Pancakes"]])
+    end
+
+    it "takes the words and photos so far to the day's entry" do
+      entry = write(today - 1, "<p>Pancakes</p>")
+      visit new_entry_path(day: today.iso8601)
+      type "Snow by noon"
+      expect(page).to have_content("Draft saved")
+      page.execute_script(<<~JS)
+        var files = new DataTransfer();
+        files.items.add(new File(["x"], "snow.png", { type: "image/png" }));
+        document.querySelector(".note-editable").dispatchEvent(new DragEvent("drop", { dataTransfer: files, bubbles: true, cancelable: true }));
+      JS
+      expect(page).to have_css(".photo-picker__thumb", count: 1)
+
+      pick(today - 1)
+      expect(editor).to have_text("Pancakes").and have_text("Snow by noon")
+      expect(html).to eq("<p>Pancakes</p><hr><p>Snow by noon</p>")
+      expect(page).to have_css(".photo-picker__thumb", count: 1)
+      expect(page.evaluate_script("document.getElementById('entry_image').files[0].name")).to eq("snow.png")
+      expect(entry.reload.body).to eq("<p>Pancakes</p>")
+      expect(page).to have_content("Draft saved")
+      expect(stored_drafts).to eq(1)
+
+      # The wrong day: they go along to the next one.
+      pick(today - 3)
+      expect(page).to have_css("h1", text: "New Entry", visible: :all)
+      expect(editor).to have_text("Snow by noon")
+      expect(html).to eq("<p>Snow by noon</p>")
+      expect(page).to have_css(".photo-picker__thumb", count: 1)
+    end
+
+    it "takes what's added to an emailed entry along too" do
+      write(today - 1, "Pancakes<br><br>and jam")
+      visit new_entry_path(day: (today - 1).iso8601)
+      type :enter, "Snow by noon"
+      pick(today - 2)
+      expect(page).to have_css("h1", text: "New Entry", visible: :all)
+      expect(editor).to have_text("Snow by noon").and have_no_text("jam")
+    end
+
+    it "can be saved after going back to the day before the other one opened" do
+      entry = write(today - 1, "<p>Pancakes</p>")
+      visit new_entry_path(day: (today - 1).iso8601)
+      type " and jam"
+      page.execute_script(<<~JS, (today - 2).iso8601, (today - 1).iso8601)
+        var picker = $('.pickadate').pickadate('picker');
+        picker.set('select', arguments[0], { format: 'yyyy-mm-dd' });
+        picker.set('select', arguments[1], { format: 'yyyy-mm-dd' });
+      JS
+      click_button "Save"
+      expect(page).to have_content("Entry successfully updated!")
+      expect(entry.reload.body).to include("Pancakes and jam")
+      expect(entry.date.to_date).to eq(today - 1)
+    end
+
+    it "keeps what the entry gained while Write was open" do
+      entry = write(today - 1, "<p>Pancakes</p>")
+      visit new_entry_path(day: (today - 1).iso8601)
+      type :enter, "Snow by noon"
+      entry.update!(body: "<p>Pancakes</p><hr><p>From an email</p>")
+      click_button "Save"
+      expect(page).to have_content("Entry successfully updated!")
+      expect(entry.reload.body).to eq("<p>Pancakes</p><hr><p>From an email</p><hr><p>Snow by noon</p>")
+    end
+
+    it "stays on an entry whose own words were changed" do
+      write(today - 1, "<p>Pancakes</p>")
+      visit new_entry_path(day: (today - 1).iso8601)
+      editor.send_keys([:control, :home], "Late ")
+      pick(today - 2)
+      expect(page).to have_css("[role=alert]", text: "Save your changes to this entry first, then pick another day.")
+      expect(day).to eq((today - 1).strftime("%A, %B %-d, %Y"))
+      expect(editor).to have_text("Late Pancakes")
+      expect(page).to have_button("Save", disabled: false)
+    end
+
+    it "moves an entry from Edit, and says when it joins another" do
+      entry = write(today - 1, "<p>Pancakes</p>")
+      write(today - 2, "<p>Soup</p>")
+      visit edit_entry_path(entry)
+      pick(today - 2)
+      expect(page).to have_content("You've already written on this day. This goes at the end of that entry.")
+      pick(today - 3)
       expect(page).to have_no_content("You've already written on this day.")
+      click_button "Save"
+      expect(page).to have_content("Entry successfully updated!")
+      expect(entry.reload.date.to_date).to eq(today - 3)
     end
   end
 
@@ -587,7 +693,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
     expect(editor).to have_css("p", text: "Then soup")
     expect(editor).to have_text("Snow <img src=x onerror='window.ran = true'>")
     expect(page).to have_css(".j-date-long", text: written.date.strftime("%A, %B %-d, %Y"))
-    expect(page).to have_content("You've already written on this day.")
+    expect(editor).to have_text("Pancakes")
 
     # Filling in the form's own field (toolparamdescription).
     page.execute_script(<<~JS)
@@ -608,8 +714,11 @@ RSpec.describe "The entry editor", :js, type: :feature do
       click_button "Save"
       expect(page).to have_content("Entry created successfully!")
       page.go_back
-      expect(page).to have_content("You've already written on this day.")
-      expect(editor.text).to be_blank
+      expect(page).to have_css("h1", text: "Edit Entry", visible: :all)
+      expect(html).to include("Pancakes")
+      click_button "Save"
+      expect(page).to have_content("Entry successfully updated!")
+      expect(user.entries.sole.body.scan("Pancakes").size).to eq(1)
     end
 
     it "wants words or a photo first" do
