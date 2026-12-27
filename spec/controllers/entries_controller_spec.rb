@@ -781,7 +781,7 @@ RSpec.describe EntriesController, type: :controller do
       end
 
       path = rewind_path(2026, from: "today")
-      expect(cards).to eq([nil, [path, '2026 Rewind See how you journaled this year.'], [path, '2026 Rewind See how you journaled in 2026.'], nil])
+      expect(cards).to eq([nil, [path, '2026 Rewind'], [path, '2026 Rewind'], nil])
     end
 
     it "takes that invitation away five days after it's first opened" do
