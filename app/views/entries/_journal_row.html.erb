@@ -3,7 +3,8 @@
     "On this day 2 years ago" (nil for nothing). day_tag: the day's heading, h3 unless it's under
     one. search: a Search, whose words are marked. panes: beside a list of the days
     (entries/_months), where the whole date sticks to the top instead of the badge. top: the first
-    of those, with no space to keep from one before. content: the partial for what it holds.
+    of those, with no space to keep from one before. menu: false when it's in the heading over the
+    row. content: the partial for what it holds.
     data-entry-page: where a tap on it goes, on a phone (entry_previews.js). %>
 <% line = local_assigns.fetch(:line) { "On this day #{pluralize(@user_today.year - entry.date.year, 'year')} ago" if entry.exactly_past_years(current_user, @user_today) && entry.date.year < @user_today.year } %>
 <% panes = local_assigns[:panes] %>
@@ -18,7 +19,7 @@
         <span class="sr-only<%= " panes:not-sr-only" if panes %>"><%= entry.date.strftime("%A, %B %-d, %Y") %></span>
       <% end %>
     <% end %>
-    <%= render "entries/entry_menu", entry: entry %>
+    <%= render "entries/entry_menu", entry: entry if local_assigns.fetch(:menu, true) %>
   </div>
 
   <div class="min-w-0 flex-1 md:pt-1<%= " panes:pt-0" if panes %>">

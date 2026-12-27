@@ -44,4 +44,22 @@ RSpec.describe "Today's entries from the past", :js, type: :feature do
     expect(gone["bottom"]).to be < 0
     expect(there).to eq("top" => 0, "bottom" => 48, "line" => 48)
   end
+
+  it "have their menu up there too, so the words are as wide as the card" do
+    page.current_window.resize_to(1100, 700)
+    scroll_section_to(0, -200)
+    within(all(".s-look-back").first) do
+      expect(page).to have_css(".j-entry-menu", count: 1)
+      find("button[aria-label^='Actions for']").click
+      expect(page).to have_link("Edit Entry", obscured: false)
+    end
+
+    words, heading = page.evaluate_script(<<~JS)
+      [".s-journal-text", ".s-journal-month"].map(function(name) {
+        var box = document.querySelector(".s-look-back " + name);
+        return box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight);
+      })
+    JS
+    expect(words).to be_within(1).of(heading)
+  end
 end
