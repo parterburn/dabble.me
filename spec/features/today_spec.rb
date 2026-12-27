@@ -129,6 +129,11 @@ RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
 
     find(".site-header .last-five-days").click
     expect(page).to have_no_css("#year-so-far").and have_css("#year-rewind")
+
+    # Wider screens always have the year, so never the card.
+    page.current_window.resize_to(820, 1180)
+    expect(page).to have_css("#year-so-far").and have_no_css("#year-rewind")
+    expect(rewinds.call).to eq ["rewind/#{year}"]
   end
 
   it "go up to the month when they're opened from further down, and stay put when they're closed there" do
