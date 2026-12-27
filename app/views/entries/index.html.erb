@@ -11,10 +11,10 @@
 
     <%# Where the list on the left isn't: the years, in a menu. %>
     <details class="group relative z-4 mb-1 panes:hidden md:mb-3">
-      <summary class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-default bg-surface px-4 text-sm font-semibold hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
-        <%= @title %> <span class="slab-icon slab-icon--angle-right rotate-90 text-accent group-open:-rotate-90" aria-hidden="true"></span>
+      <summary class="flex min-h-11 w-fit max-md:w-full max-md:justify-between cursor-pointer list-none items-center gap-2 rounded-full border border-default bg-surface px-4 text-sm font-semibold hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
+        <%= params[:group] ? @title : "Filter by year" %> <span class="slab-icon slab-icon--angle-right rotate-90 text-accent group-open:-rotate-90" aria-hidden="true"></span>
       </summary>
-      <nav class="absolute top-full left-0 mt-1 max-h-[60vh] w-64 overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg" aria-label="Years">
+      <nav class="absolute top-full left-0 mt-1 max-h-[60vh] w-64 max-md:w-full overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg" aria-label="Years">
         <% link = "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
         <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
           All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>

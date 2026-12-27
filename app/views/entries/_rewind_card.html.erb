@@ -1,0 +1,10 @@
+<%# On Today around the new year: the way to the year's Rewind, as in the iOS app (RewindBanner). It's
+    over today on phones and tablets, and over the month on computers. year: the one to look back on
+    (EntriesController#rewind_season_year). %>
+<%= link_to rewind_path(year), id: "year-rewind", class: "flex items-center justify-between gap-4 rounded-xl bg-accent p-5 text-on-brand transition-colors hover:bg-brand-dark hover:text-on-brand focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none max-md:my-4 md:max-lg:mb-6 lg:col-start-2 lg:row-start-1" do %>
+  <span>
+    <span class="trim-top flex items-center gap-2.5 font-reading text-2xl/snug font-semibold"><span class="slab-icon slab-icon--backward flex-none text-lg" aria-hidden="true"></span> <%= year %> Rewind</span>
+    <span class="trim-bottom mt-1 block text-sm">See how you journaled <%= year == @user_today.year ? "this year" : "in #{year}" %>.</span>
+  </span>
+  <span class="slab-icon slab-icon--angle-right flex-none" aria-hidden="true"></span>
+<% end %>

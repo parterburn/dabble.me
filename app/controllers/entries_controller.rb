@@ -79,6 +79,7 @@ class EntriesController < ApplicationController
     return unless @has_entries
 
     @writable_days = writable_days
+    @rewind_year = rewind_season_year
     @today_entry = current_user.entries.where(date: @user_today.all_day).first
     @prompt = Inspiration.for_day(@user_today) unless @today_entry
     # Free accounts write only today's entry here.
@@ -595,6 +596,17 @@ class EntriesController < ApplicationController
   # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
   def writable_days
     current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+  end
+
+  # The year Today invites a look back on, from December 10 to January 10, once it has a few entries:
+  # the same as in the iOS app (RewindSeason).
+  def rewind_season_year
+    year = if @user_today.month == 12 && @user_today.day >= 10
+      @user_today.year
+    elsif @user_today.month == 1 && @user_today.day <= 10
+      @user_today.year - 1
+    end
+    year if year && current_user.entries.where(date: Date.new(year).all_year).count >= 5
   end
 
   # Every photo, under its year. A long journal has too many to send at once, so the page has only the
