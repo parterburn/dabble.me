@@ -46,7 +46,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
     end
 
     it "is one stop for Tab, with the arrow keys between its buttons" do
-      page.execute_script("document.querySelector('#entry-tools button').focus()")
+      page.execute_script("document.querySelector('#entry-tools [aria-label=Bold]').focus()")
       type :arrow_right
       expect(page.active_element["aria-label"]).to eq("Italic")
       type :home, :arrow_left
@@ -236,6 +236,49 @@ RSpec.describe "The entry editor", :js, type: :feature do
     page.current_window.resize_to(1400, 1400)
   end
 
+  describe "on a phone" do
+    before { page.current_window.resize_to(390, 844) }
+    after { page.current_window.resize_to(1400, 1400) }
+
+    it "keeps the formats in a row that Format opens, and puts away" do
+      visit new_entry_path(day: today.iso8601)
+      expect(page).to have_no_button("Bold")
+      click_button "Format"
+      click_button "Bold"
+      type "Loud"
+      expect(html).to match(%r{<(b|strong)>Loud</\1>})
+      expect(page).to have_button("Bold")
+      click_button "Link"
+      expect(page).to have_field("Link address")
+
+      click_button "Format"
+      expect(page).to have_no_button("Bold").and have_no_field("Link address")
+      page.execute_script("document.querySelector('#entry-format').focus()")
+      type :arrow_right
+      expect(page.active_element["aria-label"]).to eq("Photos")
+    end
+
+    it "shows the photo card only once there's a photo" do
+      visit new_entry_path(day: today.iso8601)
+      expect(page).to have_no_css(".entry-editor__photos")
+      page.driver.browser.find_element(id: "entry_image").send_keys(Rails.root.join("public/favicon-32x32.png").to_s) # its card is hidden
+      expect(page).to have_css(".entry-editor__photos .photo-picker__thumb")
+      click_button "Remove favicon-32x32.png"
+      expect(page).to have_no_css(".entry-editor__photos")
+    end
+
+    it "says nothing of a draft unless it can't be kept" do
+      visit new_entry_path(day: today.iso8601)
+      type "Half a thought"
+      expect(page).to have_css(".j-draft-status:not([hidden])", visible: :all)
+      expect(page).to have_no_content("Draft saved")
+
+      page.execute_script("Storage.prototype.setItem = function() { throw new Error('full'); }")
+      type " more"
+      expect(page).to have_content("Draft not saved. Tap Save to keep your words.")
+    end
+  end
+
   it "has the tools over the words on a phone too, and what they open" do
     write(today - 3, "Ran with #Leo")
     page.current_window.resize_to(390, 844)
@@ -244,7 +287,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
     click_button "Tags"
     expect(page).to have_button("#Leo")
     tops = page.evaluate_script(<<~JS)
-      [".entry-editor__bar", "#entry-tools", "#entry-rows", ".note-editable", ".entry-editor__photos"]
+      [".entry-editor__bar", "#entry-tools", "#entry-rows", ".note-editable"]
         .map(function(part) { return document.querySelector(part).getBoundingClientRect().top; })
     JS
     expect(tops).to eq(tops.sort)

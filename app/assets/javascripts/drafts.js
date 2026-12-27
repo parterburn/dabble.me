@@ -82,6 +82,7 @@
       var name = PREFIX + (isNew ? "new-" + Date.now().toString(36) : form.dataset.draft);
       var restoredNote = form.querySelector(".j-draft-restored");
       var status = form.querySelector(".j-draft-status");
+      var failed = form.querySelector(".j-draft-failed");
       var timer;
       var discarded = false;
       var saving = Promise.resolve();
@@ -96,17 +97,19 @@
         saving = saving.then(function() {
           if (!draft) {
             localStorage.removeItem(to);
-            status.hidden = true;
+            status.hidden = failed.hidden = true;
             return true;
           }
           draft.savedAt = Date.now();
           return key.then(function(key) { return lock(key, draft); }).then(function(locked) {
             localStorage.setItem(to, locked);
             status.hidden = false;
+            failed.hidden = true;
             return true;
           });
         }).catch(function() { // no room, or storage is turned off
           status.hidden = true;
+          failed.hidden = !draft;
           return false;
         });
         return saving;
