@@ -29,8 +29,29 @@ RSpec.describe "Entry images", type: :request do
   it "marks photo entries in the calendar without asking S3" do
     get entries_calendar_path(day: photo_entry.date.to_date.iso8601)
 
-    expect(response.body).to include("#{photo_entry.date.strftime("%B %-d")}: With a photo, with a photo")
+    expect(response.body).to include("#{photo_entry.date.strftime('%B %-d')}: With a photo, with a photo")
     expect(WebMock).not_to have_requested(:any, s3)
+  end
+
+  it "asks S3 only once whether a HEIC photo has a JPEG version, and shows that" do
+    photo_entry.update_columns(image: "IMG_1.HEIC")
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    found = stub_request(:head, s3).to_return(status: 200, headers: { "Last-Modified" => "Sun, 27 Dec 2026 00:00:00 GMT", "Content-Length" => "9", "ETag" => "\"a\"" })
+
+    2.times do
+      get entries_calendar_path(day: photo_entry.date.to_date.iso8601)
+      expect(response.body).to include("/jpeg_IMG_1.HEIC")
+    end
+    expect(found).to have_been_requested.once
+  end
+
+  it "asks again about a HEIC photo whose JPEG version wasn't there" do
+    photo_entry.update_columns(image: "IMG_1.HEIC")
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    missing = stub_request(:head, s3).to_return(status: 404)
+
+    2.times { expect(Entry.find(photo_entry.id).image.url).to end_with("/IMG_1.HEIC") }
+    expect(missing).to have_been_requested.twice
   end
 
   it "shows the remove-photo option on the edit page without asking S3" do

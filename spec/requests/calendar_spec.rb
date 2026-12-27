@@ -68,13 +68,22 @@ RSpec.describe "The calendar", type: :request do
     expect(links(page)).to include("November 4: Entry")
   end
 
-  it "says when an entry has a photo, or only a photo" do
+  it "shows an entry's photo in place of its words, and still says them" do
     write(pro, Date.new(2026, 11, 3), "<p>At the lake</p>").update_columns(image: "lake.jpg")
     write(pro, Date.new(2026, 11, 5), "").update_columns(image: "lake.jpg", body: "")
     page = open_month(pro)
 
     expect(links(page)).to include("November 3: At the lake, with a photo", "November 5: Photo")
-    expect(page).to have_link("Photo", href: "/entries/2026/11/5")
+    expect(page).to have_css("a[href='/entries/2026/11/3'] img[src*='width=480'][src*='lake.jpg'][alt=''][loading=lazy]", count: 1)
+    expect(page.find("a[href='/entries/2026/11/3']").text.squish).to eq "3"
+  end
+
+  it "shows the words, not a placeholder, while a photo is uploading" do
+    write(pro, Date.new(2026, 11, 3), "<p>At the lake</p>").update!(uploading_image: true)
+    page = open_month(pro)
+
+    expect(page).to have_css("a[href='/entries/2026/11/3']", text: "At the lake").and have_no_css("td img")
+    expect(links(page)).to include("November 3: At the lake, with a photo")
   end
 
   it "opens Write on an empty day, up to today" do
