@@ -1,0 +1,20 @@
+<%# What's in On This Day under an entry (entries/show, and entries/on_this_day for the Journal): as the
+    iOS app has them, a few lines of each, and all of it a link to that entry. other_years: those
+    entries or, on a Free account, count: how many there are. %>
+<% if other_years.present? %>
+  <ul class="-mx-[15px] md:mx-0">
+    <% other_years.each do |other| %>
+      <li class="pt-4">
+        <h3 class="px-[15px] font-sans text-[15px] font-semibold text-accent md:px-4"><%= other_year_line(other, @user_today) %></h3>
+        <%= link_to day_entry_path(year: other.date.year, month: other.date.month, day: other.date.day),
+                    class: "flex gap-3.5 px-[15px] py-2 text-base/[1.45] text-primary hover:bg-cream-200 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:rounded-xl md:px-4" do %>
+          <%= render "entries/day_row", entry: other %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <%= render "shared/pro_card",
+        title: "#{pluralize(count, "other entry")} from #{entry.date.strftime("%B %-d")}",
+        body: "You wrote on this day in #{count == 1 ? "another year" : "other years"}. PRO shows #{count == 1 ? "it" : "them"} under every entry." %>
+<% end %>
