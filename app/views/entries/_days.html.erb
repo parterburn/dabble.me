@@ -1,7 +1,8 @@
 <%# On computers, a list of the page's entries beside them (entries/index): a click goes to that one,
     and pages/entries/index.js marks the one being read. %>
 <aside class="s-journal-days border-r border-default bg-surface" aria-label="Jump to an entry" data-order="<%= entries.first.date < entries.last.date ? "oldest" : "newest" %>">
-  <div class="px-3 pt-3 pb-1"><%= render "searches/field", search: Search.new, autofocus: false %></div>
+  <%# z-3: its shadow in use falls over the first month. %>
+  <div class="relative z-3 px-3 pt-3 pb-1"><%= render "searches/field", search: Search.new, autofocus: false %></div>
   <a href="#entries" class="absolute z-3 m-3 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-lg not-focus:sr-only">Skip the list</a>
 
   <% unless entries.first_page? %>

@@ -602,7 +602,7 @@ RSpec.describe EntriesController, type: :controller do
 
     # What stands over each entry from the past.
     def headings
-      Nokogiri::HTML(response.body).css('section:has(> div > article.s-journal-row) > h3').map(&:text)
+      Nokogiri::HTML(response.body).css('.s-look-back h3').map(&:text)
     end
 
     it "shows today's entry with its menu in place of the prompt, and no older entry" do
