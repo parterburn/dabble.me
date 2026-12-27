@@ -60,7 +60,7 @@ RSpec.describe "Yearly Rewind page", type: :request do
 
       get "/rewind/2026"
 
-      expect(stats).to include("entries" => "5", "in all" => "17", "an entry" => "3")
+      expect(stats).to include("entries" => "5", "in 2026" => "17", "average per entry" => "3")
       expect(bars("days-of-the-week")).to eq(["Sunday: 1 entry", "Monday: 2 entries", "Tuesday: 2 entries", "Wednesday: 0 entries", "Thursday: 0 entries", "Friday: 0 entries", "Saturday: 0 entries"])
       expect(bars("months")).to include("March: 4 entries", "May: 1 entry", "June: 0 entries")
       page = Capybara.string(response.body)
