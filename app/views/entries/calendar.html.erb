@@ -1,5 +1,5 @@
 <%# A month at a time, as in the iPhone app: on phones the days with an entry are filled in, and on
-    computers each one shows how it starts. pages/entries/calendar.js changes the month in place. %>
+    computers each one shows how it starts. A day with a photo shows that instead. pages/entries/calendar.js changes the month in place. %>
 <% title "Calendar — Dabble me." %>
 <% content_for :tailwind, true %>
 <%# At 320 pixels there's only room for the menus. %>
@@ -58,29 +58,42 @@
                   <% next %>
                 <% end %>
                 <% entry = @entries_by_day[day] %>
+                <% pictured = entry&.image_stored? && !entry.uploading_image? %>
                 <% today = day == @user_today %>
                 <% number = capture do %>
                   <span class="<%= class_names("flex aspect-square w-full max-w-10 items-center justify-center rounded-full text-[17px]/none tabular-nums md:size-7 md:text-sm/none md:font-semibold",
                         "max-md:bg-accent max-md:font-semibold max-md:text-on-brand": entry,
                         "max-md:font-semibold max-md:ring-2 max-md:ring-accent md:bg-accent md:text-on-brand": today,
-                        "max-md:ring-offset-2": today && entry,
-                        "text-subtle": !entry && day > @user_today) %>"><%= day.day %></span>
+                        "max-md:ring-offset-2 max-md:ring-offset-surface": today && entry,
+                        "text-subtle": !entry && day > @user_today,
+                        "max-md:relative max-md:overflow-hidden": pictured) %>">
+                    <% if pictured %>
+                      <%# Fills the circle on phones, and the whole day on computers. %>
+                      <span class="absolute inset-0 [&_img]:size-full [&_img]:object-cover md:bg-cream-200"><%= photo_thumbnail(entry, alt: "") %></span>
+                      <span class="absolute inset-0 bg-black/50 md:hidden"></span>
+                      <span class="<%= class_names("relative max-md:text-white max-md:text-shadow-[0_0_4px_#000] md:flex md:size-7 md:items-center md:justify-center md:rounded-full", today ? "md:bg-accent" : "md:bg-surface") %>"><%= day.day %></span>
+                    <% else %>
+                      <%= day.day %>
+                    <% end %>
+                  </span>
                 <% end %>
                 <td class="relative border-subtle p-0.5 align-top md:h-27 md:border-t md:border-l md:p-1.5 md:first:border-l-0"<%= ' aria-current="date"'.html_safe if today %>>
                   <% link = "flex flex-col items-center gap-1 text-primary after:absolute after:inset-0 hover:text-primary hover:after:bg-accent/5 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent md:items-stretch" %>
                   <% if entry %>
-                    <% photo = entry.image_stored? || entry.uploading_image? %>
+                    <% photo = pictured || entry.uploading_image? %>
                     <% words = entry.plain_text.truncate(80, separator: " ").presence %>
                     <% start = words || (photo ? "Photo" : "Entry") %>
                     <%= link_to day_entry_path(year: day.year, month: day.month, day: day.day), class: link,
                                 "aria-label": "#{day.strftime("%B %-d")}: #{start}#{", with a photo" if photo && words}" do %>
                       <%= number %>
-                      <span class="rounded-lg bg-accent/10 p-1.5 text-[13px]/[18px] max-md:hidden lg:px-2">
-                        <span class="line-clamp-3 wrap-break-word max-lg:hyphens-auto">
-                          <% if photo %><span class="slab-icon slab-icon--image text-accent" aria-hidden="true"></span><% end %>
-                          <%= start %>
+                      <% unless pictured %>
+                        <span class="rounded-lg bg-accent/10 p-1.5 text-[13px]/[18px] max-md:hidden lg:px-2">
+                          <span class="line-clamp-3 wrap-break-word max-lg:hyphens-auto">
+                            <% if photo %><span class="slab-icon slab-icon--image text-accent" aria-hidden="true"></span><% end %>
+                            <%= start %>
+                          </span>
                         </span>
-                      </span>
+                      <% end %>
                     <% end %>
                   <% elsif @writable_days.cover?(day) %>
                     <%= link_to number, new_entry_path(day: day.iso8601), class: link, "aria-label": "#{day.strftime("%B %-d")}, write an entry" %>
