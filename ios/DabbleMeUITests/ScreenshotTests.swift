@@ -199,6 +199,7 @@ final class ScreenshotTests: XCTestCase {
         shot("07-photos")
         journalView("Photos", "Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
+        app.pickStatsYear(Calendar.current.component(.year, from: .now)) // the year's dots, not all the years
         shot("08-stats")
 
         // 9. Songs: the days that have a song, each with its player.

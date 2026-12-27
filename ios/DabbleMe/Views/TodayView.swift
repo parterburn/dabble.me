@@ -38,6 +38,8 @@ struct TodayView: View {
     @State private var isWritingPrompt = false
     @State private var promptError: String?
     @State private var expanded: Set<Int> = []
+    /// The last five days in the corner were tapped: this month and the year show above the day.
+    @State private var showsMonthAndYear = false
     @State private var actions = EntryActions()
     /// How far past the bottom Today is pulled: far enough, and letting go opens a random memory.
     @State private var bottomPull: CGFloat = 0
@@ -86,8 +88,8 @@ struct TodayView: View {
                 // A list (not a plain scroll view) so On This Day rows swipe like the Journal's.
                 List {
                     if let today = model.today {
-                        // The header (the nav bar is hidden here): the wordmark, small, with how many
-                        // entries the journal holds ("1,204 entries") beside it.
+                        // The header (the nav bar is hidden here): the wordmark, small, with the
+                        // last five days as dots across from it.
                         HStack(alignment: .center) {
                             // An easter egg: tapped, it types itself out again, as it does at launch.
                             // (Only while it's at it: scrolled away and back, it's simply there.)
@@ -97,13 +99,19 @@ struct TodayView: View {
                                 .onTapGesture { retypeWordmark() }
                                 .sensoryFeedback(.impact(weight: .light), trigger: retypes)
                             Spacer(minLength: 8)
-                            // Nothing to count yet: no "0 entries".
-                            if let count = model.me?.entryCount, count > 0 {
-                                entryCountButton(count)
+                            // Not before there's an entry: five empty rings say nothing yet.
+                            if (model.me?.entryCount ?? 0) > 0 {
+                                lastFiveDaysButton(proxy)
                             }
                         }
                         .id(TodayFocus.top.anchor)
                         .plainRow()
+                        if showsMonthAndYear {
+                            MonthAndYear(today: today.day ?? JournalDay(localDate: .now), sideBySide: isWide && !showsPane, open: openDay)
+                                .plainRow()
+                                .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 14, trailing: 20))
+                                .transition(.opacity)
+                        }
                         // First, since PRO ends if it's missed.
                         if let failure = failedPayment {
                             FailedPaymentBanner(failure: failure)
@@ -536,37 +544,40 @@ struct TodayView: View {
         return year
     }
 
-    /// Today's corner, which opens Stats: the last five days as marks (filled where written, an
-    /// open ring where not) for someone who's written in them; otherwise how many entries the
-    /// journal holds ("1,204 entries"), which is also what shows until the days are known.
-    private func entryCountButton(_ count: Int) -> some View {
+    /// Today's corner: the last five days as marks, filled where written and an open ring where
+    /// not (faint until they're known). A tap opens this month and the year above the day, or
+    /// puts them away.
+    private func lastFiveDaysButton(_ proxy: ScrollViewProxy) -> some View {
         let days = model.lastFiveDays
-        let showsDots = days?.contains(true) == true
         return Button {
-            model.selectedTab = .journal
-            model.statsRequest += 1
-        } label: {
-            HStack(spacing: 5) {
-                if showsDots, let days {
-                    LastFiveDays(days: days, size: 9)
-                        .padding(.vertical, 5)
-                } else {
-                    Text(verbatim: count == 1 ? "1 entry" : "\(count.formatted()) entries")
-                        .monospacedDigit()
-                }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+                showsMonthAndYear.toggle()
+                // They open above the day, out of sight for someone who's read a little way down.
+                if showsMonthAndYear { proxy.scrollTo(TodayFocus.top.anchor, anchor: .top) }
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.tint)
-            .lineLimit(1)
-            .padding(.vertical, 4)
-            // (Room to tap: the dots alone are small.)
-            .padding(.leading, 12)
-            .contentShape(.rect)
+        } label: {
+            LastFiveDays(days: days ?? Array(repeating: false, count: 5), size: 9)
+                .opacity(days == nil ? 0.35 : 1)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(Color.accentColor.opacity(showsMonthAndYear ? 0.14 : 0), in: .capsule)
+                .padding(.vertical, 8) // room to tap: the dots alone are small
+                .contentShape(.rect)
         }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: count == 1 ? "1 entry" : "\(count) entries"))
+        .buttonStyle(.plain)
+        .padding(.vertical, -8) // (the header keeps its height)
+        .padding(.trailing, -10) // the dots, not what's behind them, end where the cards do
+        .accessibilityLabel("Month and Year")
         .accessibilityValue(days.map(LastFiveDays.sentence) ?? "")
-        .accessibilityHint("Shows your stats")
+        .accessibilityHint(showsMonthAndYear ? "Closes this month and year" : "Shows this month and year")
+        .accessibilityIdentifier("LastFiveDays")
+    }
+
+    /// A written day picked from the month or the year: its entry, over Today.
+    private func openDay(_ day: JournalDay) {
+        Task {
+            if let id = await model.entryID(on: day) { open(EntryRoute(id: id)) }
+        }
     }
 
     /// On This Day when there's something from this exact date in past years; otherwise a Rewind

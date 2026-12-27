@@ -1,0 +1,234 @@
+import SwiftUI
+
+/// What the five dots in Today's corner open, above the day: this month as a small calendar and
+/// the year so far as dots, as beside Today on the web. A written day opens its entry, one gone by
+/// without opens the composer on it. With none of the five days written, it says when the last was.
+struct MonthAndYear: View {
+    let today: JournalDay
+    /// Beside each other, on a wide screen.
+    let sideBySide: Bool
+    /// Opens a written day's entry.
+    let open: (JournalDay) -> Void
+    @Environment(AppModel.self) private var model
+
+    private var write: ((JournalDay) -> Void)? {
+        model.me?.canWrite == false ? nil : { model.composingDay = StatsDay(day: $0) }
+    }
+
+    var body: some View {
+        let written = model.writtenDays
+        let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+        VStack(alignment: .leading, spacing: 8) {
+            if model.lastFiveDays?.contains(true) == false,
+               let last = JournalYears.lastWrote(days: written, months: model.months, today: today) {
+                Text(last)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("LastWrote")
+            }
+            layout {
+                MonthCard(today: today, written: written, open: open, write: write) {
+                    model.dayPickerOpensOn = nil
+                    model.showsDayPicker = true
+                }
+                YearCard(today: today, written: written, open: open, write: write)
+            }
+        }
+        // The days couldn't be had earlier (offline, say): asked for again.
+        .task { if model.recentWrittenDays == nil { WidgetSync.update(from: model) } }
+    }
+}
+
+/// This month: the days with an entry on pale olive (so Write Today's Entry stays the loudest
+/// thing on Today), today ringed, days still to come faint. Its name opens Jump to a Day.
+private struct MonthCard: View {
+    let today: JournalDay
+    let written: Set<String>
+    let open: (JournalDay) -> Void
+    let write: ((JournalDay) -> Void)?
+    let openCalendar: () -> Void
+    @ScaledMetric(relativeTo: .callout) private var circle: CGFloat = 36
+
+    /// The days' letters, from the reader's own first day of the week.
+    private var letters: [String] {
+        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        let first = Calendar.current.firstWeekday - 1
+        return Array(symbols[first...] + symbols[..<first])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CardLink(title: today.formatted(.dateTime.month(.wide)), hint: "Opens Jump to a Day", action: openCalendar)
+            HStack(spacing: 0) {
+                ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
+                    Text(letter)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.bottom, 2)
+            .accessibilityHidden(true)
+            ForEach(Array(JournalYears.weeks(ofMonth: today).enumerated()), id: \.offset) { _, week in
+                HStack(spacing: 0) {
+                    ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                        if let day {
+                            square(day)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
+                    }
+                }
+            }
+        }
+        // In from the card's sides, the days' own room makes up the rest.
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .modifier(PaperCard())
+    }
+
+    private func square(_ day: JournalDay) -> some View {
+        let isWritten = written.contains(day.iso)
+        let isToday = day.iso == today.iso
+        let isAhead = !isWritten && day > today
+        return Button {
+            if isWritten { open(day); return }
+            write?(day)
+        } label: {
+            Text(day.dayNumber)
+                .font(.callout.weight(isWritten || isToday ? .semibold : .regular))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(isWritten ? AnyShapeStyle(.tint) : isAhead ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                .frame(width: min(circle, 42), height: min(circle, 42))
+                .background(isWritten ? Color("Written") : .clear, in: .circle)
+                .overlay { if isToday { Circle().strokeBorder(.tint, lineWidth: 2) } }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain) // (and only the day tapped takes the tap, not the row)
+        .disabled(isAhead || (!isWritten && write == nil))
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .accessibilityValue(isWritten ? "Written" : isAhead ? "" : "No entry")
+        .accessibilityHint(isWritten ? "Opens the entry" : isAhead ? "" : "Writes an entry")
+    }
+}
+
+/// The year so far: its days as Stats' dots, the whole year across. Its name opens the year's
+/// Rewind once there's enough for one, and under it is the way to Stats.
+private struct YearCard: View {
+    let today: JournalDay
+    let written: Set<String>
+    let open: (JournalDay) -> Void
+    let write: ((JournalDay) -> Void)?
+    @Environment(AppModel.self) private var model
+    @State private var showingRewind = false
+
+    private var year: Int { today.yearNumber }
+
+    var body: some View {
+        let days = written.filter { $0.hasPrefix("\(year)-") }
+        VStack(alignment: .leading, spacing: 0) {
+            if days.count >= RewindSeason.minimumEntries {
+                CardLink(title: "\(String(year)) Rewind", hint: "Opens a look back on the year") { showingRewind = true }
+            } else {
+                CardTitle(title: String(year))
+            }
+            Text(summary(days))
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .padding(.top, -4) // close under the title, which has a button's height
+                .padding(.bottom, 12)
+                .accessibilityIdentifier("YearSoFar")
+            WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: open, onWrite: write)
+            Button {
+                model.selectedTab = .journal
+                model.statsRequest += 1
+            } label: {
+                HStack(spacing: 8) {
+                    Text(statsLink)
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                    Spacer(minLength: 0)
+                    CardArrow()
+                }
+                .foregroundStyle(.tint)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+        .modifier(PaperCard())
+        .fullScreenCover(isPresented: $showingRewind) {
+            if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
+        }
+    }
+
+    /// "159 entries so far, on 44% of days".
+    private func summary(_ days: Set<String>) -> String {
+        let share = JournalYears.percent(days.filter { $0 <= today.iso }.count, of: JournalYears.daysSoFar(in: year, today: today))
+        let entries = days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries"
+        return share > 0 ? "\(entries) so far, on \(share)% of days" : "\(entries) so far"
+    }
+
+    private var statsLink: String {
+        let count = model.me?.entryCount ?? 0
+        return count > 1 ? "See stats for all \(count.formatted()) entries" : "See your stats"
+    }
+}
+
+private struct CardTitle: View {
+    let title: String
+    var body: some View {
+        Text(title)
+            .font(.system(.title3, design: .serif, weight: .semibold))
+            .foregroundStyle(.primary)
+            .frame(minHeight: 44)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A card's title that goes somewhere: the whole line is the button.
+private struct CardLink: View {
+    let title: String
+    let hint: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                CardTitle(title: title)
+                Spacer(minLength: 0)
+                CardArrow().foregroundStyle(.tint)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(hint)
+    }
+}
+
+private struct CardArrow: View {
+    var body: some View {
+        appIcon("slab-angle-right")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 12, height: 12)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The card Today's prompt and entry sit on.
+private struct PaperCard: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color("Paper"), in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
+    }
+}

@@ -16,17 +16,24 @@ final class AppModel {
     /// Bumped when what the widget shows is chosen (it's kept in the shared settings, which
     /// views can't watch): Settings' rows that say what it is are drawn again.
     var widgetChoiceChanges = 0
-    /// The days written in the past few weeks (YYYY-MM-DD), once fetched: for the row of the
-    /// last five days on Today, in Stats and on the widget.
+    /// The days written this year and in the past few weeks (YYYY-MM-DD), once fetched: for the
+    /// last five days on Today and the widget, and the month and year Today's open.
     var recentWrittenDays: [String]?
+
+    /// The same as a set, with today's by what Today says of it (none until they're known).
+    var writtenDays: Set<String> {
+        var days = Set(recentWrittenDays ?? [])
+        guard let today else { return days }
+        if today.entry != nil { days.insert(today.date) } else { days.remove(today.date) }
+        return days
+    }
 
     /// Whether each of the last five days was written, oldest first (today's last, by what
     /// Today says of it): five dots, never a count. Nil until the days are known.
     var lastFiveDays: [Bool]? {
-        guard let recentWrittenDays, let today, let day = today.day else { return nil }
-        let written = Set(recentWrittenDays)
+        guard recentWrittenDays != nil, let day = today?.day else { return nil }
+        let written = writtenDays
         return (0..<5).reversed().map { back in
-            guard back > 0 else { return today.entry != nil }
             guard let date = Calendar.current.date(byAdding: .day, value: -back, to: day.localDate) else { return false }
             return written.contains(JournalDay(localDate: date).iso)
         }
@@ -70,6 +77,8 @@ final class AppModel {
     var journalTopRequest = 0
     /// The Journal shows Stats (Today's count for the year was tapped).
     var statsRequest = 0
+    /// A month for the Journal's list to go to (`MonthCount.key`): a square of Stats' All Years.
+    var journalMonthRequest: String?
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player.
     var journalModeRequest: JournalMode?
@@ -628,6 +637,20 @@ final class AppModel {
                 report(error)
             }
         }
+    }
+
+    /// A written day's entry, for Today to open over itself (its month and year): from the
+    /// timeline when that has it, else asked for.
+    func entryID(on day: JournalDay) async -> Int? {
+        if day.iso == today?.date, let id = today?.entry?.id { return id }
+        if let entry = monthEntries[day.monthKey]?.first(where: { $0.date == day.iso }) { return entry.id }
+        do {
+            return try await entrySummary(on: day)?.id
+        } catch is CancellationError {
+        } catch {
+            report(error)
+        }
+        return nil
     }
 
     /// Every day with an entry (YYYY-MM-DD), for the Journal's jump-to-a-day calendar.

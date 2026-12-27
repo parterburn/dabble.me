@@ -96,6 +96,7 @@ final class JournalViewsTests: XCTestCase {
 
         switchJournal(app, from: "Journal", to: "Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
+        app.pickStatsYear(Calendar.current.component(.year, from: .now))
         XCTAssertTrue(app.staticTexts["Entries per Month"].exists)
         sleep(1)
         snap("journal-stats")
@@ -1294,13 +1295,21 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "Open goes to the entry in the Journal")
     }
 
-    /// Under the tiles, Stats is one year at a time: picking another from the year's menu turns the
-    /// grid, the months and the hashtags to it. A month held in the bars is named in full.
+    /// Under the tiles, Stats opens on all the years, a row of months for each. Picking one from the
+    /// menu turns the grid, the months and the hashtags to it. A month held in the bars is named in full.
     func testStatsFollowTheYearPicked() throws {
         let app = launch(["-stats.heatmapZoom", "13"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         let thisYear = Calendar.current.component(.year, from: .now)
+        XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "All the years to begin with")
+        XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
+        // Its row in the grid reads as the year's entries, and a tap turns Stats to it.
+        let row = app.buttons[String(thisYear)]
+        XCTAssertTrue((row.value as? String)?.contains(" entries. ") == true, "\(row.value ?? "")")
+        app.raiseStats()
+        snap("stats-all-years")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
         let menu = app.buttons["Year, \(thisYear)"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         func bringUp(_ element: XCUIElement) {
@@ -1349,6 +1358,7 @@ final class JournalViewsTests: XCTestCase {
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         let calendar = Calendar(identifier: .gregorian)
+        app.pickStatsYear(calendar.component(.year, from: .now))
         let heatmap = app.otherElements["Writing days in \(calendar.component(.year, from: .now))"]
         XCTAssertTrue(heatmap.waitForExistence(timeout: 10))
         app.raiseStats()
@@ -1729,9 +1739,9 @@ final class JournalViewsTests: XCTestCase {
         switchJournal(app, from: "Photos", to: "Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
 
+        let hashtags = app.staticTexts["Top Hashtags"]
+        XCTAssertTrue(hashtags.waitForExistence(timeout: 10))
         app.statTile("Words").tap()
-        let hashtags = app.staticTexts["Top Hashtags This Year"]
-        XCTAssertTrue(hashtags.waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertLessThan(hashtags.frame.minY, 320, "Words scrolls to the hashtags")
         snap("stats-words-to-hashtags")
@@ -2484,42 +2494,27 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(write.waitForExistence(timeout: 15), "Today is unwritten again")
     }
 
-    /// Today's corner: the last five days as dots for someone who's written in them, opening
-    /// Stats at its top. Around the new year a Rewind card sits above the day (the corner keeps
-    /// its dots): a swipe either way puts it away for good; tapped, it opens the Rewind and stays (for five days).
+    /// Around the new year a Rewind card sits above the day (the corner keeps its dots): a swipe either way puts it away for good; tapped, it opens the Rewind and stays (for five days).
     func testTodayShowsTheRewindCardAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
         var app = launch()
-        // (Its label is the journal's count; the dots are what's drawn.)
-        let count = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch
-        XCTAssertTrue(count.waitForExistence(timeout: 15))
+        let dots = app.buttons["LastFiveDays"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["\(year) Rewind"].exists)
-        sleep(2) // the last five days come in
-        XCTAssertTrue((count.value as? String)?.hasSuffix("of the last 5 days have entries.") == true, "\(count.value ?? "")")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists, "Dots, not the number")
-        snap("today-corner-count")
-        // Tapped: Stats, at its top (its tiles), not scrolled down to the year.
-        count.tap()
-        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
-        let photosTile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Photos'")).firstMatch
-        XCTAssertTrue(photosTile.waitForExistence(timeout: 15))
-        sleep(1) // anything that would scroll has settled
-        XCTAssertTrue(photosTile.isHittable, "At the top of Stats")
-        snap("stats-from-today-corner")
         app.terminate()
 
         // Around the new year: the card above the day, and the corner as it was.
         app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugForgetRewindTap", "YES"])
         var card = app.buttons["\(year) Rewind"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.exists, "The corner keeps its dots")
+        XCTAssertTrue(app.buttons["LastFiveDays"].exists, "The corner keeps its dots")
         snap("today-rewind-card")
         // Swiped away (either way): gone, and still gone next launch.
         card.swipeLeft()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped away")
         app.terminate()
         app = launch(["-DabbleDebugRewindYear", String(year)])
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entries'")).firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 15))
         sleep(3)
         XCTAssertFalse(app.buttons["\(year) Rewind"].exists, "Still dismissed")
         app.terminate()
@@ -2552,6 +2547,7 @@ final class JournalViewsTests: XCTestCase {
         let app = launch(["-DabbleDebugRewindYear", String(year), "-DabbleDebugRewindPhotos", "YES"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
+        app.pickStatsYear(year)
         let card = app.buttons["StatsRewind"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         snap("rewind-stats-row")
@@ -2595,28 +2591,64 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(close.waitForNonExistence(timeout: 5), "Back on Stats")
     }
 
-    /// Today's count of the journal's entries (top right) opens Stats, where the year of writing
-    /// days is titled with its year, says how many entries it has and the share of its days with
-    /// one, and can go back to an earlier year.
-    func testEntryCountOpensStats() throws {
+    /// Today's corner has the last five days as dots, which open this month and the year above the
+    /// day and put them away again. A written day opens its entry over Today; the link under the
+    /// year opens Stats, on all the years, where the year's own page says how many entries it has
+    /// and the share of its days with one, and can go back to an earlier year.
+    func testTheLastFiveDaysOpenTheMonthAndTheYear() throws {
         let app = launch()
-        let count = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[0-9,]+ entries")).firstMatch
-        XCTAssertTrue(count.waitForExistence(timeout: 15))
-        snap("today-entry-count")
-        count.tap()
-        XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10), "Stats, in the Journal tab")
-        let thisYear = Calendar.current.component(.year, from: .now)
+        let dots = app.buttons["LastFiveDays"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 15))
+        sleep(2) // the days come in
+        XCTAssertTrue((dots.value as? String)?.hasSuffix("of the last 5 days have entries.") == true, "\(dots.value ?? "")")
+        // From a little way down the page, they open in sight.
+        app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        for _ in 0..<3 where !dots.isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
+        dots.tap()
+        let calendar = Calendar.current
+        let month = app.buttons[Date.now.formatted(.dateTime.month(.wide))]
+        XCTAssertTrue(month.waitForExistence(timeout: 5), "This month opens")
+        sleep(1)
+        XCTAssertTrue(month.isHittable, "In sight")
+        snap("today-month-and-year")
+        let thisYear = calendar.component(.year, from: .now)
+        XCTAssertTrue(app.staticTexts["YearSoFar"].label.contains(" entries so far, on "), app.staticTexts["YearSoFar"].label)
+
+        // Yesterday (always written) opens its entry, over Today.
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: .now)!
+        if calendar.isDate(yesterday, equalTo: .now, toGranularity: .month) {
+            app.buttons[yesterday.formatted(.dateTime.weekday(.wide).month(.wide).day())].tap()
+            XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The day's entry opens")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(month.waitForExistence(timeout: 5), "Back is back to Today, still open")
+        }
+
+        let link = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "See stats for all [0-9,]+ entries")).firstMatch
+        for _ in 0..<3 where !link.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        link.tap()
+        XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
+        XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "On all the years")
+        XCTAssertTrue(app.statTile("Photos").isHittable, "At its top")
+        snap("stats-from-today")
+
+        // Tapped again, the dots put them away.
+        tab(app, "Today").tap()
+        for _ in 0..<3 where !dots.isHittable { app.collectionViews.firstMatch.swipeDown() }
+        dots.tap()
+        XCTAssertTrue(month.waitForNonExistence(timeout: 5), "Put away")
+
+        tab(app, "Journal").tap()
+        switchJournal(app, from: "Journal", to: "Stats")
         func summary(_ pattern: String) -> Bool {
             app.staticTexts.matching(identifier: "StatsYearSummary").matching(NSPredicate(format: "label MATCHES %@", pattern))
                 .firstMatch.waitForExistence(timeout: 10)
         }
+        app.pickStatsYear(thisYear)
         XCTAssertTrue(summary("[0-9,]+ entries • [0-9]+% of days"))
         snap("stats-year")
         // The demo's first entry is three years back: last year has one entry (its On This Day).
-        let menu = app.buttons["Year, \(thisYear)"]
-        XCTAssertTrue(menu.exists)
-        menu.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", String(thisYear - 1))).firstMatch.tap()
+        app.pickStatsYear(thisYear - 1)
         XCTAssertTrue(app.otherElements["Writing days in \(thisYear - 1)"].waitForExistence(timeout: 10))
         XCTAssertTrue(summary("1 entry • 1% of days"))
         snap("stats-year-earlier")
