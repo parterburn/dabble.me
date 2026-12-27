@@ -17,7 +17,7 @@
     <% by_year = dates.map(&:year).tally %>
     <% years.reverse_each do |year| %>
       <tr>
-        <th scope="row" class="text-left font-semibold"><%= link_to_if by_year[year], year, rewind_path(year), class: "flex h-7 items-center md:h-(--row) text-accent hover:underline" %></th>
+        <th scope="row" class="text-left font-semibold text-subtle"><%= link_to_if by_year[year], year, rewind_path(year), class: "flex h-7 items-center md:h-(--row) text-accent hover:underline" %></th>
         <% (1..12).each do |month| %>
           <% first = Date.new(year, month) %>
           <% count = by_month.fetch([year, month], 0) %>
