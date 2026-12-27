@@ -3,11 +3,12 @@
     those, so not this, as the year there is named for its Rewind too. year: the one to look back on
     (EntriesController#rewind_season_year). One quiet line, on the same white as the date: pale so that
     the button to write is louder, and smaller than the headings of the cards. from: starts the five
-    days until it goes away (rewind_card_done?). The room under it is for its focus ring.
+    days until it goes away (rewind_card_done?). The room under it puts the date as far below it as
+    On This Day is below the entry for today.
     No quotes or apostrophes here: with an odd one, Tailwind misses the classes on the next line. %>
 <div class="-mx-[15px] grid grid-rows-[1fr] bg-surface transition-[grid-template-rows,visibility] duration-300 group-has-[#month-and-year[data-open]]/today:invisible group-has-[#month-and-year[data-open]]/today:grid-rows-[0fr] motion-reduce:transition-none md:hidden">
   <div class="min-h-0 overflow-hidden px-[15px]">
-    <%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "mt-4 mb-1 flex min-h-11 items-center gap-2 rounded-xl bg-written px-5 font-reading text-base font-semibold text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none" do %>
+    <%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "mt-4 mb-4.5 flex min-h-11 items-center gap-2 rounded-xl bg-written px-5 font-reading text-base font-semibold text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none" do %>
       <span class="slab-icon slab-icon--backward flex-none text-sm text-accent" aria-hidden="true"></span>
       <%= year %> Rewind
       <span class="slab-icon slab-icon--angle-right ml-auto flex-none text-sm text-accent" aria-hidden="true"></span>

@@ -134,7 +134,7 @@ struct TodayView: View {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }
                             .plainRow()
-                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 12, trailing: 16))
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: roomUnderRewind(today), trailing: 16))
                             .transition(.opacity)
                         }
                         // Today's date titles the day's section. No year: it's always today.
@@ -538,6 +538,14 @@ struct TodayView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Edit Today's Entry")
+    }
+
+    /// Under the Rewind line, so the date is as far below it as On This Day is below today's entry
+    /// (33 to the title) or the prompt card (46). The date's row starts 14 above its title, and is
+    /// taller, with the title in its middle, when it has the pencil.
+    private func roomUnderRewind(_ today: TodaySummary) -> CGFloat {
+        if today.entry == nil { return 32 }
+        return model.me?.canEdit == true ? 10 : 19
     }
 
     /// Around the new year (December 10 to January 10) Today shows the year's Rewind as a card
