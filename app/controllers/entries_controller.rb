@@ -87,7 +87,7 @@ class EntriesController < ApplicationController
     return unless @has_entries
 
     @writable_days = writable_days
-    @rewind_year = rewind_season_year
+    @rewind_year = rewind_season_year unless rewind_card_done?
     @today_entry = current_user.entries.where(date: @user_today.all_day).first
     @prompt = Inspiration.for_day(@user_today) unless @today_entry
     # Free accounts write only today's entry here.
@@ -354,6 +354,7 @@ class EntriesController < ApplicationController
   def review
     return show_all_years if params[:year] == "all"
 
+    remember_rewind_card_opened if params[:from] == "today"
     raw_year = params[:year].presence || (@user_today.month > 11 ? @user_today.year : @user_today.year - 1)
     raise InvalidDateError unless raw_year.to_s =~ /\A(19|20)\d{2}\z/
 
@@ -666,6 +667,26 @@ class EntriesController < ApplicationController
       @user_today.year - 1
     end
     year if year && current_user.entries.where(date: Date.new(year).all_year).count >= 5
+  end
+
+  # That invitation goes away five days after it's first opened, on that browser: a cookie named for
+  # the account, as in PasskeyOffer, has when that was, and lasts longer than the invitation is up. It's
+  # set here and not in the page because Safari drops a page's own cookies after a week.
+  def rewind_card_done?
+    opened = cookies[rewind_card_cookie]
+    opened.present? && Time.zone.at(opened.to_i) <= 5.days.ago
+  end
+
+  def remember_rewind_card_opened
+    return if cookies[rewind_card_cookie].present?
+
+    cookies[rewind_card_cookie] = {
+      value: Time.current.to_i.to_s, expires: 40.days, httponly: true, same_site: :lax, secure: request.ssl?
+    }
+  end
+
+  def rewind_card_cookie
+    "rewind_opened_#{current_user.id}"
   end
 
   # Every photo, under its year. A long journal has too many to send at once, so the page has only the

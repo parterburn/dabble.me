@@ -672,7 +672,7 @@ RSpec.describe EntriesController, type: :controller do
       link = page.at_css('a.last-five-days')
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
-      expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} \d entr/)
+      expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} Rewind \d entr/)
       expect([link.text.squish, link['title']]).to eq(['Stats', 'You wrote on 2 of the last 5 days'])
       expect(link['href']).to eq(rewind_path(today.year))
       [button, link].each do |days|
@@ -704,6 +704,7 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
       expect(page).to have_css('#year-so-far p', text: '2 entries so far, on 1% of days')
+      expect(page).to have_css("#year-so-far h2 a[href='#{rewind_path(2026)}']", text: '2026 Rewind')
       expect(page).to have_css("#year-so-far a[href='#{rewind_path('all')}']", text: 'See stats for all 3 entries')
     end
 
@@ -764,7 +765,7 @@ RSpec.describe EntriesController, type: :controller do
         get :today
         page = Capybara.string(response.body)
         expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
-        expect(page).to have_css('#year-so-far', text: '0 entries so far')
+        expect(page).to have_css('#year-so-far h2', text: '2027').and have_css('#year-so-far p', text: '0 entries so far')
         expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your stats')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
       end
@@ -779,8 +780,30 @@ RSpec.describe EntriesController, type: :controller do
         [card['href'], card.text.squish] if card
       end
 
-      expect(cards).to eq([nil, [rewind_path(2026), '2026 Rewind See how you journaled this year.'],
-                           [rewind_path(2026), '2026 Rewind See how you journaled in 2026.'], nil])
+      path = rewind_path(2026, from: "today")
+      expect(cards).to eq([nil, [path, '2026 Rewind See how you journaled this year.'], [path, '2026 Rewind See how you journaled in 2026.'], nil])
+    end
+
+    it "takes that invitation away five days after it's first opened" do
+      sign_in pro
+      5.times { |days| write(pro, 'A day', Date.new(2026, 6, 1) + days) }
+      invited = lambda do |day|
+        travel_to(Time.zone.local(2026, 12, day, 18)) { get :today }
+        Nokogiri::HTML(response.body).at_css('#year-rewind').present?
+      end
+      open_from = ->(day, **from) { travel_to(Time.zone.local(2026, 12, day, 18)) { get :review, params: { year: 2026, **from } } }
+
+      open_from.call(10)
+      expect(invited.call(17)).to be(true) # from Stats, not the invitation
+      open_from.call(18, from: 'today')
+      open_from.call(21, from: 'today') # doesn't start over
+      expect([22, 23, 31].map(&invited)).to eq [true, false, false]
+      expect(response.body).to have_css("#year-so-far h2 a[href='#{rewind_path(2026)}']")
+
+      other = FactoryBot.create(:user, plan: 'PRO Monthly PayHere')
+      5.times { |days| write(other, 'A day', Date.new(2026, 6, 1) + days) }
+      sign_in other
+      expect(invited.call(24)).to be(true)
     end
 
     it "doesn't invite a look back on a year with only a few entries" do
@@ -822,7 +845,7 @@ RSpec.describe EntriesController, type: :controller do
       write(pro, 'What I wrote today', today)
       get :today
 
-      expect(response.body).to have_css('h2', text: 'Rewind')
+      expect(response.body).to have_css('#look-back', text: 'Rewind')
       expect(response.body).not_to have_css('h2', text: 'On This Day')
       expect(response.body).to have_css("#entry-#{past.id}", text: 'Last year, a day off')
       expect(headings.sole).to end_with("ago • #{past.date.strftime('%B %Y')}")
@@ -837,7 +860,7 @@ RSpec.describe EntriesController, type: :controller do
 
       write(pro, 'One year back', today.prev_year(1))
       get :today
-      expect(response.body).not_to have_css('h2', text: 'Rewind')
+      expect(response.body).not_to have_css('#look-back', text: 'Rewind')
       expect(response.body).to have_css('h2', text: 'On This Day')
     end
 
@@ -872,7 +895,7 @@ RSpec.describe EntriesController, type: :controller do
     it 'shows no Rewind entry to a free account' do
       sign_in user
       get :today
-      expect(response.body).not_to have_css('h2', text: 'Rewind')
+      expect(response.body).not_to have_css('#look-back', text: 'Rewind')
       expect(headings).to be_empty
     end
 
@@ -889,7 +912,7 @@ RSpec.describe EntriesController, type: :controller do
       get :today
       page = Nokogiri::HTML(response.body)
 
-      expect(page.css('h1, h2').map { |heading| heading.text.squish }).to include(today.strftime('%B'), today.year.to_s)
+      expect(page.css('h1, h2').map { |heading| heading.text.squish }).to include(today.strftime('%B'), "#{today.year} Rewind")
       day_links = page.css('.contribution-graph a.day')
       expect(day_links).not_to be_empty
       expect(day_links.map { |link| link['target'] }.compact).to be_empty
