@@ -704,7 +704,7 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
       expect(page).to have_css('#year-so-far p', text: '2 entries so far, on 1% of days')
-      expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See stats for all 3 entries')
+      expect(page).to have_css("#year-so-far a[href='#{rewind_path('all')}']", text: 'See stats for all 3 entries')
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do

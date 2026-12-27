@@ -1,5 +1,5 @@
 <%# The year so far with Today (entries/today), and how many entries there are in all: a dot for each
-    day, and the way to Stats: for the last year written in if there's nothing in this one yet. %>
+    day, and the way to Stats: for all years, or for the only one there is. %>
 <% in_year = current_user.entries.where(date: Date.new(year).all_year) %>
 <% count = in_year.count %>
 <% total = current_user.entries.count %>
@@ -9,7 +9,8 @@
   <h2 class="font-reading text-xl font-semibold" id="year-so-far-title"><%= year %></h2>
   <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
   <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
-  <%= link_to rewind_path(count.positive? ? year : current_user.entries.maximum(:date).year), class: "flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-accent hover:text-primary" do %>
+  <% first, last = current_user.entries.unscope(:order).pick("min(date)", "max(date)").map(&:year) %>
+  <%= link_to rewind_path(first == last ? last : "all"), class: "flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-accent hover:text-primary" do %>
     <%= total == 1 ? "See your stats" : "See stats for all #{number_with_delimiter(total)} entries" %> <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
   <% end %>
 </section>

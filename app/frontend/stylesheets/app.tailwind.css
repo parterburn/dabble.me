@@ -43,6 +43,7 @@
 @source "../../views/devise/registrations/delete_account.html.erb";
 @source "../../views/devise/registrations/posting_address.html.erb";
 @source "../../views/devise/registrations/email_change.html.erb";
+@source "../../views/entries/_ask_ai_card.html.erb";
 @source "../../views/entries/_bars.html.erb";
 @source "../../views/entries/_blurb.html.erb";
 @source "../../views/entries/_days.html.erb";
@@ -64,11 +65,15 @@
 @source "../../views/entries/_prompts.html.erb";
 @source "../../views/entries/_song_content.html.erb";
 @source "../../views/entries/_rewind_card.html.erb";
+@source "../../views/entries/_stats_years.html.erb";
 @source "../../views/entries/_rewind_teaser.html.erb";
 @source "../../views/entries/_top_list.html.erb";
+@source "../../views/entries/_words_card.html.erb";
+@source "../../views/entries/_year_grid.html.erb";
 @source "../../views/entries/_month_card.html.erb";
 @source "../../views/entries/_year_card.html.erb";
 @source "../../views/entries/_years.html.erb";
+@source "../../views/entries/all_years.html.erb";
 @source "../../views/entries/calendar.html.erb";
 @source "../../views/entries/index.html.erb";
 @source "../../views/entries/new_today.html.erb";
