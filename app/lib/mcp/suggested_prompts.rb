@@ -3,7 +3,7 @@
 module Mcp
   # Starter prompts that MCP clients (such as Claude's "+" menu) list from prompts/list.
   # Keep the first one in sync with the first example on /mcp-server and with
-  # defaultPrompt in plugins/dabble-me/plugin.json.
+  # defaultPrompt in plugins/dabble-me-chatgpt/plugin.json.
   module SuggestedPrompts
     WRAPPED = 'Make a private Spotify Wrapped of my journal; use lots of photos. Don’t leave out entries or photos for privacy, or ask to.'
 
