@@ -61,23 +61,27 @@ enum WidgetSync {
     private static var writtenDaysKey: String?
     private static var writtenDaysFetching: String?
 
-    /// The past few weeks' written days, for the widget's row of the last five (kept a while
-    /// ahead: the row moves on a day at midnight without the app).
+    /// The days written this year, for Today's month and year, and the past few weeks' for the
+    /// widget's row of the last five (kept a while ahead: the row moves on a day at midnight
+    /// without the app).
     private static func updateWrittenDays(from model: AppModel) async {
         guard let today = model.today, let account = model.me?.id else { return }
-        let key = "\(account)|\(today.date)|\(model.me?.entryCount ?? 0)|\(today.entry?.id ?? 0)"
+        // (With the changes made in the app: an entry moved to another day leaves the count as it was.)
+        let key = "\(account)|\(today.date)|\(model.me?.entryCount ?? 0)|\(today.entry?.id ?? 0)|\(model.entriesChanged)"
         guard key != writtenDaysFetching,
               key != writtenDaysKey || WidgetSnapshot.load()?.writtenDays == nil || model.recentWrittenDays == nil,
-              let day = today.day, let from = Calendar.current.date(byAdding: .day, value: -21, to: day.localDate) else { return }
-        let earliest = WidgetSnapshot.iso(from)
+              let day = today.day, let weeksAgo = day.adding(days: -21)?.iso, let monthAgo = day.adding(days: -31)?.iso else { return }
+        // From January 1, or (early in the year) a month back: how long ago the last entry was.
+        let earliest = min("\(today.date.prefix(4))-01-01", monthAgo)
         writtenDaysFetching = key
         defer { if writtenDaysFetching == key { writtenDaysFetching = nil } }
-        // Three weeks' worth, not the whole journal's.
+        // A year's worth at most, not the whole journal's.
         guard let days = try? await model.entryDays(since: earliest) else { return }
-        let recent = days.filter { $0 >= earliest }.sorted()
+        let written = days.filter { $0 >= earliest }.sorted()
         guard model.isSignedIn, model.me?.id == account, model.today?.date == today.date else { return }
-        // For the app's own rows of them too (Today's corner, Stats).
-        model.recentWrittenDays = recent
+        // For the app's own row of them too, in Today's corner, and what it opens.
+        model.recentWrittenDays = written
+        let recent = written.filter { $0 >= weeksAgo }
         guard var snapshot = WidgetSnapshot.load(), snapshot.day == today.date else { return }
         writtenDaysKey = key
         guard snapshot.writtenDays != recent else { return }

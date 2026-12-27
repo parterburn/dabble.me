@@ -28,8 +28,6 @@ extension XCUIApplication {
         }
     }
 
-    /// One of Stats' tiles, by what it counts ("Words", "Photos"…): a button, or plain text when
-    /// there's nowhere for it to go.
     /// Stats, moved up a little: its year grid starts under the tiles, partly behind the tab bar.
     func raiseStats() {
         coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
@@ -37,6 +35,20 @@ extension XCUIApplication {
         sleep(1)
     }
 
+    /// Stats opens on all the years: turns it to one, from their menu.
+    func pickStatsYear(_ year: Int) {
+        let menu = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Year, '")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 15), "The years' menu")
+        guard menu.label != "Year, \(year)" else { return }
+        menu.tap()
+        let row = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(year) • ")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(year) is in the menu")
+        row.tap()
+        XCTAssertTrue(buttons["Year, \(year)"].waitForExistence(timeout: 5), "Stats turns to \(year)")
+    }
+
+    /// One of Stats' tiles, by what it counts ("Words", "Photos"…): a button, or plain text when
+    /// there's nowhere for it to go.
     func statTile(_ label: String) -> XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@ AND label MATCHES %@", label, "^[0-9].*")).firstMatch
     }

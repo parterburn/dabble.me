@@ -47,6 +47,13 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30), "Signed out?")
         sleep(5) // Today's entries load
         shot("01-today")
+        // The last five days in its corner open this month and the year.
+        let dots = app.buttons["LastFiveDays"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 5))
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5), "The dots open the year")
+        shot("01-today-month-and-year")
+        if dots.exists { dots.tap() }
 
         app.tabBars.buttons["Journal"].tap()
         journal("Entries")
@@ -62,6 +69,11 @@ final class ReviewScreensTests: XCTestCase {
         journal("Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
         shot("04-stats")
+        app.raiseStats()
+        app.raiseStats()
+        shot("04-stats-all-years")
+        app.pickStatsYear(Calendar.current.component(.year, from: .now))
+        shot("04-stats-year")
         // A tapped dabble.me/rewind link opens that year's Rewind, over Stats.
         // (In January, last year's: the new one has too few entries.)
         let now = Calendar.current.dateComponents([.year, .month], from: .now)

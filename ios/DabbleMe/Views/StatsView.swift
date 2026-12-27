@@ -1,18 +1,29 @@
 import Charts
 import SwiftUI
 
-/// Journal > Stats: the whole journal's totals in tiles, then one year at a time (this year, or
-/// another picked from the year's menu): its writing days, entries per month and hashtags. Counts
-/// only, but for a day held down in the grid, which shows that day's entry.
+/// Journal > Stats: the whole journal's totals in tiles, then all its years at once, or the one
+/// picked from the menu: its writing days, entries per month and hashtags. Counts only, but for a
+/// day held down in a year's grid, which shows that day's entry.
 struct StatsView: View {
     /// Another of the Journal's views (the Entries and Photos tiles open theirs).
     var show: (JournalMode) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @State private var stats: JournalStats?
     @State private var error: String?
-    /// The year everything under the tiles is about; nil is this year. Here so the Streak tile can
-    /// turn it to its year.
-    @State private var year: Int?
+    /// What everything under the tiles is about, once picked (`span` until then). Here so the
+    /// Streak tile can turn it to its year.
+    @State private var picked: StatsSpan?
+    /// The years looked at and the counts for all of them, kept while Stats is open.
+    @State private var loadedYears: [Int: YearDays] = [:]
+    @State private var allYears: AllYearsCounts?
+    @State private var loads = 0
+
+    private var today: JournalDay { model.today?.day ?? JournalDay(localDate: .now) }
+
+    /// All the years, as on the web, until one's picked; the year itself for a journal in its first.
+    private func span(_ stats: JournalStats) -> StatsSpan {
+        picked ?? (JournalYears.years(stats, today: today).count > 1 ? .all : .year(today.yearNumber))
+    }
 
     fileprivate typealias Anchor = StatsAnchor
 
@@ -26,10 +37,22 @@ struct StatsView: View {
                             withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(anchor, anchor: .top) }
                         }
                         if showsOverview(stats) {
-                            StatsOverview(stats: stats, today: model.today?.day ?? JournalDay(localDate: .now))
+                            StatsOverview(stats: stats, today: today)
                         }
-                        YearSection(stats: stats, today: model.today?.day ?? JournalDay(localDate: .now), picked: $year,
-                                    write: model.me?.canWrite == false ? nil : { model.composingDay = StatsDay(day: $0) })
+                        // (In a stack of its own, so the scroll to it holds as one turns to the other.)
+                        VStack(alignment: .leading, spacing: 0) {
+                            switch span(stats) {
+                            case .all:
+                                AllYearsSection(stats: stats, today: today, loads: loads, counts: $allYears, pick: { picked = $0 }) { month in
+                                    model.journalMonthRequest = month
+                                    show(.list)
+                                }
+                            case .year(let year):
+                                YearSection(stats: stats, today: today, year: year, loaded: $loadedYears, pick: { picked = $0 },
+                                            write: model.me?.canWrite == false ? nil : { model.composingDay = StatsDay(day: $0) })
+                            }
+                        }
+                        .id(Anchor.year)
                         if !showsOverview(stats) { footer(stats) } // the overview says these
                     }
                     .padding()
@@ -37,9 +60,10 @@ struct StatsView: View {
                     .frame(maxWidth: .infinity)
                     .id(Anchor.top)
                 }
-                // Today's corner was tapped while Stats was already open further down: back to
-                // its top, as if it had just opened.
+                // Asked for from elsewhere (Today's year, say) while Stats was already open: back
+                // to all the years, at its top, as if it had just opened.
                 .onChange(of: model.statsRequest) {
+                    picked = nil
                     proxy.scrollTo(Anchor.top, anchor: .top)
                 }
                 }
@@ -62,7 +86,10 @@ struct StatsView: View {
         .onChange(of: model.entriesChanged) { Task { await load() } }
     }
 
-    /// Something to ask Claude or ChatGPT with the Dabble Me connector on, about the year shown.
+    /// Something to ask Claude or ChatGPT with the Dabble Me connector on, about all the years.
+    static let sentimentPromptForAllYears = "Using my Dabble Me journal, do a sentiment analysis of all my entries: how my mood has changed from year to year, what lifted it and what weighed on it, and the people, places and themes that keep coming back."
+
+    /// And about the year shown.
     static func sentimentPrompt(year: Int) -> String {
         "Using my Dabble Me journal, do a sentiment analysis of my entries from \(year): how my mood trended month by month, what lifted it and what weighed on it, and the people, places and themes that show up when I'm at my best."
     }
@@ -79,14 +106,13 @@ struct StatsView: View {
             // are beside the year below.
             StatTile(value: days(stats.longestStreak), label: stats.longestStreakYear.map { "Streak • \(String($0))" } ?? "Longest Streak",
                      icon: "slab-fire", hint: "Shows that year") {
-                if let streakYear = stats.longestStreakYear {
-                    year = streakYear == Int((model.today?.day ?? JournalDay(localDate: .now)).year) ? nil : streakYear
-                }
+                if let streakYear = stats.longestStreakYear { picked = .year(streakYear) }
                 scrollTo(.year)
             }
             StatTile(value: stats.totalWords.formatted(.number.notation(.compactName)), label: "Words", icon: "slab-language",
                      hint: stats.topHashtags.isEmpty ? nil : "Shows your top hashtags",
-                     action: stats.topHashtags.isEmpty ? nil : { scrollTo(.hashtags) })
+                     // (All the years' hashtags may still be on their way: then to where they'll be.)
+                     action: stats.topHashtags.isEmpty ? nil : { scrollTo(span(stats) == .all && allYears == nil ? .year : .hashtags) })
         }
     }
 
@@ -116,6 +142,7 @@ struct StatsView: View {
     private func load() async {
         do {
             stats = try await model.stats()
+            loads += 1
             error = nil
         } catch is CancellationError {
         } catch {
@@ -216,20 +243,276 @@ private struct StatsOverview: View {
 /// What a Stats tile can scroll to.
 fileprivate enum StatsAnchor { case top, year, hashtags }
 
+/// The journal's years at once: a square for every month (tap one for its entries, or a year for
+/// its own stats), the days of the week, the hashtags used most and a prompt for an AI connector.
+/// As All years in the web's Stats, without its words and books.
+private struct AllYearsSection: View {
+    let stats: JournalStats
+    let today: JournalDay
+    /// How many times the stats have loaded: these are counted again each time.
+    let loads: Int
+    /// Counted from every day written, once they've loaded.
+    @Binding var counts: AllYearsCounts?
+    let pick: (StatsSpan) -> Void
+    /// Shows a month's entries in the Journal (its `MonthCount.key`).
+    let showMonth: (String) -> Void
+    @Environment(AppModel.self) private var model
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 14) {
+                StatsSpanTitle(stats: stats, today: today, span: .all, pick: pick)
+                Text("The stronger the color, the more days you wrote.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                // (The Journal's own months, until the days are counted.)
+                YearsGrid(years: JournalYears.rows(stats, today: today), months: counts?.months ?? model.months, today: today,
+                          onYear: { pick(.year($0)) }, onMonth: showMonth)
+                summary
+            }
+            if let counts {
+                StatsCard(title: "Days of the Week") {
+                    CountBars(bars: weekdays(counts), label: "Entries by day of the week")
+                }
+                if !counts.hashtags.isEmpty {
+                    StatsCard(title: "Top Hashtags") {
+                        HashtagBars(hashtags: counts.hashtags, canSearch: model.me?.canSearch == true) { tag in
+                            model.search(hashtag: tag)
+                        }
+                    }
+                    .id(StatsAnchor.hashtags)
+                }
+            } else if failed {
+                Text("Couldn't load your days of the week and hashtags.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                TypingDots(size: .small)
+                    .frame(maxWidth: .infinity)
+            }
+            if let connectors = model.me?.aiConnectors {
+                ConnectorCallout(
+                    title: "Sentiment analysis",
+                    message: "Analyze all your years of writing with the Claude or ChatGPT plugin.",
+                    guide: connectors.guideUrl,
+                    prompt: StatsView.sentimentPromptForAllYears
+                )
+            }
+        }
+        .task(id: loads) { await load() }
+    }
+
+    /// "1,204 entries • 34% of days since March 2019", centered under the grid.
+    @ViewBuilder
+    private var summary: some View {
+        if let first = stats.firstEntryDay {
+            let share = JournalYears.percent(stats.totalEntries, of: JournalYears.days(from: first, to: today))
+            Text("\(stats.totalEntries == 1 ? "1 entry" : "\(stats.totalEntries.formatted()) entries") • \(share)% of days since \(first.monthTitle)")
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("StatsAllYearsSummary")
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// From the reader's own first day of the week.
+    private func weekdays(_ counts: AllYearsCounts) -> [CountBar] {
+        let calendar = Calendar.current
+        return (0..<7).map { offset in
+            let day = (calendar.firstWeekday - 1 + offset) % 7
+            return CountBar(id: String(day), initial: calendar.veryShortStandaloneWeekdaySymbols[day],
+                            name: calendar.standaloneWeekdaySymbols[day], count: counts.weekdays[day])
+        }
+    }
+
+    private func load() async {
+        failed = false
+        do {
+            let history = try await model.statsHistory()
+            counts = await Task.detached(priority: .userInitiated) { AllYearsCounts(history) }.value
+        } catch is CancellationError {
+        } catch {
+            failed = counts == nil
+        }
+    }
+}
+
+/// A square for every month, a row for each year, the newest first: the more of a month's days
+/// were written, the stronger its olive. A square opens its month in the Journal and a year its
+/// own stats.
+private struct YearsGrid: View {
+    let years: [Int]
+    /// The months with entries.
+    let months: [MonthCount]
+    let today: JournalDay
+    let onYear: (Int) -> Void
+    let onMonth: (String) -> Void
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 36
+    private let spacing: CGFloat = 2
+    private let rowHeight: CGFloat = 30
+
+    var body: some View {
+        let written = Dictionary(months.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        VStack(spacing: spacing) {
+            HStack(spacing: spacing) {
+                Color.clear.frame(width: labelWidth, height: 1)
+                ForEach(0..<12, id: \.self) { month in
+                    Text(Calendar.current.veryShortStandaloneMonthSymbols[month])
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+                Color.clear.frame(width: labelWidth, height: 1)
+            }
+            .accessibilityHidden(true)
+            ForEach(years, id: \.self) { year in
+                row(year, (1...12).map { month in
+                    let empty = MonthCount(year: year, month: month, count: 0)
+                    return written[empty.key] ?? empty
+                })
+            }
+        }
+    }
+
+    private func row(_ year: Int, _ months: [MonthCount]) -> some View {
+        let total = months.reduce(0) { $0 + $1.count }
+        return HStack(spacing: spacing) {
+            Button { onYear(year) } label: {
+                Text(String(year))
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .foregroundStyle(.tint)
+                    .frame(width: labelWidth, height: rowHeight, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            ForEach(months) { month in
+                Button { onMonth(month.key) } label: {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(color(month))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: rowHeight)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(month.count == 0)
+            }
+            Text(total.formatted())
+                .font(.footnote)
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
+                .frame(width: labelWidth, alignment: .trailing)
+        }
+        // Read a year at a time, not 12 squares: what it holds, and its stats a tap away.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(year))
+        .accessibilityValue(spoken(total, months))
+        .accessibilityHint("Shows this year's stats")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onYear(year) }
+    }
+
+    /// "159 entries. January 12, February 9".
+    private func spoken(_ total: Int, _ months: [MonthCount]) -> String {
+        guard total > 0 else { return "No entries" }
+        let names = Calendar.current.standaloneMonthSymbols
+        let counts = months.filter { $0.count > 0 }.map { "\(names[$0.month - 1]) \($0.count)" }
+        return "\(total == 1 ? "1 entry" : "\(total) entries"). \(counts.joined(separator: ", "))"
+    }
+
+    private func color(_ month: MonthCount) -> Color {
+        if month.count > 0 { return Color("Written").mix(with: Color("AccentColor"), by: JournalYears.share(of: month)) }
+        // A month gone by without an entry is a light grey, and one still to come isn't drawn.
+        return month.key <= today.monthKey ? Color.secondary.opacity(0.1) : .clear
+    }
+}
+
+/// What Stats shows, large, in a pill with a chevron: the menu that turns everything under the
+/// tiles to a year, or to all of them. (Just the year for a journal in its first.)
+private struct StatsSpanTitle: View {
+    let stats: JournalStats
+    let today: JournalDay
+    let span: StatsSpan
+    let pick: (StatsSpan) -> Void
+
+    private var name: String {
+        switch span {
+        case .all: "All Years"
+        case .year(let year): String(year)
+        }
+    }
+
+    var body: some View {
+        let years = JournalYears.years(stats, today: today)
+        if years.count > 1 {
+            Menu {
+                Picker("Year", selection: Binding(get: { span }, set: { pick($0) })) {
+                    // In the menu, each with its entries ("2026 • 23 entries"); the pill shows the
+                    // name alone.
+                    Text(menuTitle("All Years", count: stats.totalEntries)).tag(StatsSpan.all)
+                    ForEach(years, id: \.self) { year in
+                        Text(menuTitle(String(year), count: count(year))).tag(StatsSpan.year(year))
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(name)
+                        .font(.system(.title2, design: .serif, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                    appIcon("slab-angle-down")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .foregroundStyle(.tint)
+                }
+                .padding(.leading, 14)
+                .padding(.trailing, 12)
+                .padding(.vertical, 7)
+                .background(Color.secondary.opacity(0.1), in: .capsule)
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain) // the year's own black, not the tint
+            .accessibilityLabel("Year, \(name)")
+            .accessibilityHint("Chooses another year, or all of them")
+        } else {
+            Text(name)
+                .font(.system(.title2, design: .serif, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// Nil from an older server.
+    private func count(_ year: Int) -> Int? {
+        guard let counts = stats.entriesByYear else { return nil }
+        return counts.first { $0.year == year }?.count ?? 0
+    }
+
+    private func menuTitle(_ name: String, count: Int?) -> String {
+        guard let count else { return name }
+        return "\(name) • \(count == 1 ? "1 entry" : "\(count.formatted()) entries")"
+    }
+}
+
 /// Everything in Stats that's about one year, under that year's menu: its days in a grid (tap a
 /// written day to read it; hold any day for a look at its entry, or to write one), its entries
-/// per month, its hashtags and a prompt for an AI connector. This year until another's picked;
-/// an earlier year's numbers are loaded as it is.
+/// per month, its hashtags and a prompt for an AI connector. An earlier year's numbers are loaded
+/// as it's picked.
 private struct YearSection: View {
     let stats: JournalStats
     let today: JournalDay
-    /// The year shown; nil is this year.
-    @Binding var picked: Int?
+    let year: Int
+    /// The years loaded: their days, and their hashtags.
+    @Binding var loaded: [Int: YearDays]
+    let pick: (StatsSpan) -> Void
     /// Writes an entry for a day that has none (nil for someone who can't write in the app).
     var write: ((JournalDay) -> Void)?
     @Environment(AppModel.self) private var model
-    /// The years loaded: their days, and their hashtags.
-    @State private var loaded: [Int: YearDays] = [:]
     @State private var failed: Int?
     /// The grid's size, shared with its pinch (0 is the whole year across the width), and the
     /// size that fits it (the grid measures it).
@@ -237,17 +520,11 @@ private struct YearSection: View {
     @State private var fitCell: CGFloat = 0
     @State private var showingRewind = false
 
-    private var thisYear: Int { Int(today.year) ?? 0 }
-    private var year: Int { picked ?? thisYear }
-    /// From the first entry's year to this one, newest first.
-    private var years: [Int] {
-        let first = min(stats.firstEntryDay.flatMap { Int($0.year) } ?? thisYear, thisYear)
-        return Array((first...thisYear).reversed())
-    }
+    private var thisYear: Int { today.yearNumber }
     /// The year's days with an entry, or nil while an earlier year's are loading. This year's
     /// come with the stats.
     private var days: Set<String>? {
-        year == thisYear ? Set(stats.writingDays.filter { $0.hasPrefix("\(today.year)-") }) : loaded[year].map { Set($0.days) }
+        year == thisYear ? Set(stats.writingDays.filter { $0.hasPrefix("\(thisYear)-") }) : loaded[year].map { Set($0.days) }
     }
     /// January to December of the year, counted from its days.
     private var months: [MonthCount] {
@@ -268,7 +545,7 @@ private struct YearSection: View {
             VStack(alignment: .leading, spacing: 14) {
                 // The year, then (at the right) its Rewind and the grid's zoom.
                 HStack(alignment: .center, spacing: 10) {
-                    title
+                    StatsSpanTitle(stats: stats, today: today, span: .year(year), pick: pick)
                     Spacer(minLength: 0)
                     if showsRewind {
                         rewindButton
@@ -287,9 +564,11 @@ private struct YearSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .id(StatsAnchor.year)
             StatsCard(title: "Entries per Month") {
-                MonthBars(months: months)
+                CountBars(bars: months.map { month in
+                    CountBar(id: month.key, initial: JournalDay(month.key + "-01")?.formatted(.dateTime.month(.narrow)) ?? "",
+                             name: month.title, count: month.count)
+                }, label: "Entries per month")
             }
             if !hashtags.isEmpty {
                 StatsCard(title: year == thisYear ? "Top Hashtags This Year" : "Top Hashtags in \(String(year))") {
@@ -405,55 +684,12 @@ private struct YearSection: View {
         .accessibilityLabel(label)
     }
 
-    private func menuTitle(_ year: Int) -> String {
-        guard let count = stats.entriesByYear?.first(where: { $0.year == year })?.count ?? (stats.entriesByYear == nil ? nil : 0) else { return String(year) }
-        return "\(year) • \(count == 1 ? "1 entry" : "\(count.formatted()) entries")"
-    }
-
-    /// The year, large, in a pill with a chevron: the menu that turns the whole section to another.
-    @ViewBuilder
-    private var title: some View {
-        if years.count > 1 {
-            Menu {
-                Picker("Year", selection: Binding(get: { year }, set: { picked = $0 == thisYear ? nil : $0 })) {
-                    // In the menu, each year with its entries ("2026 • 23 entries"); the pill shows
-                    // the year alone.
-                    ForEach(years, id: \.self) { Text(menuTitle($0)).tag($0) }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Text(String(year))
-                        .font(.system(.title2, design: .serif, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                    appIcon("slab-angle-down")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 12, height: 12)
-                        .foregroundStyle(.tint)
-                }
-                .padding(.leading, 14)
-                .padding(.trailing, 12)
-                .padding(.vertical, 7)
-                .background(Color.secondary.opacity(0.1), in: .capsule)
-                .contentShape(.capsule)
-            }
-            .buttonStyle(.plain) // the year's own black, not the tint
-            .accessibilityLabel("Year, \(String(year))")
-            .accessibilityHint("Chooses another year")
-        } else {
-            Text(String(year))
-                .font(.system(.title2, design: .serif, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
-        }
-    }
-
     /// "37 entries • 11% of days", centered under the grid: the year's entries, and the share of
     /// its days with one (for this year, of the days so far, today included).
     @ViewBuilder
     private var summary: some View {
         if let days, let entries = entryCount {
-            Text("\(entries == 1 ? "1 entry" : "\(entries.formatted()) entries") • \(Self.percent(days.count, of: dayCount))% of days")
+            Text("\(entries == 1 ? "1 entry" : "\(entries.formatted()) entries") • \(JournalYears.percent(days.count, of: JournalYears.daysSoFar(in: year, today: today)))% of days")
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -465,21 +701,6 @@ private struct YearSection: View {
             TypingDots(size: .small)
                 .frame(maxWidth: .infinity)
         }
-    }
-
-    /// The year's days: all of them for a finished year, those up to today for this one.
-    private var dayCount: Int {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        if year == thisYear { return calendar.ordinality(of: .day, in: .year, for: today.date) ?? 1 }
-        return calendar.range(of: .day, in: .year, for: JournalDay("\(year)-06-01")?.date ?? today.date)?.count ?? 365
-    }
-
-    /// 100 only for the whole of it; never 0 once there's any.
-    static func percent(_ written: Int, of total: Int) -> Int {
-        guard written > 0, total > 0 else { return 0 }
-        if written >= total { return 100 }
-        return min(max(Int((Double(written) * 100 / Double(total)).rounded()), 1), 99)
     }
 
     /// This year's too: its days come with the stats, but its hashtags (the calendar year's) don't.
@@ -562,14 +783,17 @@ private struct StatTile: View {
 /// (on iPhone, small dots, single-letter months and missed days thin, softer rings). Pinch to make
 /// the dots bigger (easier to tap a day; month names, Mon / Wed / Fri down the side and full rings
 /// for missed days from `detailedCell`; near the most, the days' photos), which scrolls; pinch back in
-/// for the whole year again. The size is kept.
-private struct WritingHeatmap: View {
+/// for the whole year again. The size is kept. Under Today's five dots it's always the whole year
+/// (`zooms` off).
+struct WritingHeatmap: View {
     let year: Int
     let days: Set<String>
     /// The days with a photo (YYYY-MM-DD) and its address: each shows as a thumbnail in its circle
     /// when the grid is zoomed in near the most (`photoCell`).
     var photos: [String: String] = [:]
     let today: JournalDay
+    /// Whether it can be pinched bigger, and follows the size it was last pinched to.
+    var zooms = true
     /// A day with an entry was tapped.
     let onSelect: (JournalDay) -> Void
     /// Writes an entry for a day without one, tapped or held down (nil: not offered).
@@ -591,7 +815,8 @@ private struct WritingHeatmap: View {
 
     /// The dot size that shows every week of the year without scrolling.
     private var fitCell: CGFloat {
-        guard width > 0 else { return 13 }
+        // (Not measured yet: about a phone's, where that's the only size.)
+        guard width > 0 else { return zooms ? 13 : 5 }
         let columns = Self.columns(in: year)
         let labelled = Self.fit(width - weekdayWidth - labelSpacing, columns: columns)
         if labelled >= Self.detailedCell { return min(labelled, Self.largest) }
@@ -611,7 +836,7 @@ private struct WritingHeatmap: View {
         let pitch = width / CGFloat(max(columns, 1))
         return max(1, pitch >= 5 ? pitch * 0.8 : pitch - 1)
     }
-    private var cell: CGFloat { zoom > 0 ? min(max(CGFloat(zoom), fitCell), Self.largest) : fitCell }
+    private var cell: CGFloat { zooms && zoom > 0 ? min(max(CGFloat(zoom), fitCell), Self.largest) : fitCell }
     /// From this size up: Mon / Wed / Fri, month names and open rings for the days missed. Below it
     /// (the whole year on an iPhone) those don't fit, and a missed day's ring is thinner and softer.
     static let detailedCell: CGFloat = 9
@@ -744,6 +969,7 @@ private struct WritingHeatmap: View {
             }
             .defaultScrollAnchor(.trailing)
             .scrollIndicators(.hidden)
+            .scrollDisabled(!zooms)
             .onAppear { proxy.scrollTo(restingColumn(in: weeks), anchor: .trailing) }
             // Resizing keeps the same weeks in view (otherwise it jumps to the year's start).
             .onChange(of: cell) { proxy.scrollTo(restingColumn(in: weeks), anchor: .trailing) }
@@ -760,7 +986,8 @@ private struct WritingHeatmap: View {
                     // Back down to the whole year: kept as "fit", so it follows the width.
                     zoom = size <= Double(fitCell) + 0.25 ? 0 : size
                 }
-                .onEnded { _ in pinchStart = nil }
+                .onEnded { _ in pinchStart = nil },
+            including: zooms ? .all : .subviews
         )
         .accessibilityElement()
         .accessibilityLabel("Writing days in \(String(year))")
@@ -849,22 +1076,33 @@ private struct HeldSquare: ViewModifier {
     }
 }
 
-/// One bar per month (a single series, so no legend). Tap or drag to read a month: its count over
-/// its bar, and its name in full ("March 2025") where the months' initials were.
-private struct MonthBars: View {
-    let months: [MonthCount]
+/// A month of a year, or a day of the week, with its entries.
+private struct CountBar: Identifiable {
+    let id: String
+    /// Under the bar ("M"), and in full once it's picked ("March 2025").
+    let initial: String
+    let name: String
+    let count: Int
+}
+
+/// One bar per month or weekday (a single series, so no legend). Tap or drag to read one: its
+/// count over its bar, and its name in full where the initials were.
+private struct CountBars: View {
+    let bars: [CountBar]
+    /// What they are, read aloud.
+    let label: String
     @State private var selected: String?
 
-    private var selectedMonth: MonthCount? { months.first { $0.key == selected } }
+    private var selectedBar: CountBar? { bars.first { $0.id == selected } }
 
     var body: some View {
-        Chart(months) { month in
-            BarMark(x: .value("Month", month.key), y: .value("Entries", month.count), width: .ratio(0.6))
+        Chart(bars) { bar in
+            BarMark(x: .value("Name", bar.id), y: .value("Entries", bar.count), width: .ratio(0.6))
                 .clipShape(.rect(topLeadingRadius: 4, topTrailingRadius: 4))
-                .foregroundStyle(selected == nil || selected == month.key ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.35)))
+                .foregroundStyle(selected == nil || selected == bar.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.35)))
                 .annotation(position: .top, spacing: 4) {
-                    if selected == month.key {
-                        Text(month.count.formatted())
+                    if selected == bar.id {
+                        Text(bar.count.formatted())
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.primary)
                     }
@@ -872,12 +1110,12 @@ private struct MonthBars: View {
         }
         .chartXSelection(value: $selected)
         .chartXAxis {
-            AxisMarks(values: months.map(\.key)) { value in
+            AxisMarks(values: bars.map(\.id)) { value in
                 AxisValueLabel {
-                    if let key = value.as(String.self) {
-                        // Kept (unseen) while a month is picked, so the chart doesn't change height.
-                        Text(JournalDay(key + "-01")?.formatted(.dateTime.month(.narrow)) ?? "")
-                            .opacity(selectedMonth == nil ? 1 : 0)
+                    if let id = value.as(String.self) {
+                        // Kept (unseen) while one is picked, so the chart doesn't change height.
+                        Text(bars.first { $0.id == id }?.initial ?? "")
+                            .opacity(selectedBar == nil ? 1 : 0)
                     }
                 }
             }
@@ -889,8 +1127,8 @@ private struct MonthBars: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let selectedMonth {
-                Text(selectedMonth.title)
+            if let selectedBar {
+                Text(selectedBar.name)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("StatsSelectedMonth")
@@ -898,8 +1136,8 @@ private struct MonthBars: View {
         }
         .frame(height: 160)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Entries per month")
-        .accessibilityValue(months.map { "\(MonthCount(key: $0.key, count: 0)?.shortTitle ?? $0.key): \($0.count)" }.joined(separator: ", "))
+        .accessibilityLabel(label)
+        .accessibilityValue(bars.map { "\($0.name): \($0.count)" }.joined(separator: ", "))
     }
 }
 

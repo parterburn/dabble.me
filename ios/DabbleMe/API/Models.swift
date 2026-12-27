@@ -141,7 +141,6 @@ struct MonthCount: Decodable, Sendable, Hashable, Identifiable {
     /// "2026-11", the same as `JournalDay.monthKey`.
     var key: String { String(format: "%04d-%02d", year, month) }
     var title: String { JournalDay(key + "-01")?.monthTitle ?? key }
-    var shortTitle: String { JournalDay(key + "-01")?.formatted(.dateTime.month(.abbreviated).year()) ?? key }
 
     init(year: Int, month: Int, count: Int) {
         self.year = year

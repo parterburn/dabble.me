@@ -311,6 +311,14 @@ struct JournalView: View {
                     }
                 }
             }
+            // A month picked in Stats. (Also on first appearing: the list has only just come back.)
+            .onChange(of: model.journalMonthRequest, initial: true) { _, key in
+                guard let key else { return }
+                model.journalMonthRequest = nil
+                guard let month = model.months.first(where: { $0.key == key }) else { return }
+                jump?.cancel()
+                jump = Task { await settle(proxy, on: month) }
+            }
             // A finger on the list takes over from a jump that's still settling.
             .onChange(of: isDragging) { _, dragging in if dragging { jump?.cancel() } }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in

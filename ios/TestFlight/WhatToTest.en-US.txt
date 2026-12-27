@@ -1,5 +1,8 @@
-Rewind links open the Rewind.
+This month and the year on Today, and all your years in Stats.
 
-- Tap https://dabble.me/rewind/2026 in Mail, Messages or Notes. Your 2026 Rewind opens; it used to stop at Stats. Closing it leaves you on Stats.
-- With the Face ID lock on, the Rewind waits until you've unlocked.
-- Journal > Stats: Rewind, beside the year, is now a solid olive button. Pick an earlier year and it opens that year's.
+- Today: the five dots in the top right corner are always there now, as empty rings on days you didn't write. Tap them for this month's calendar and the year so far. Tap them again to put both away.
+- In the calendar, tap a day you wrote to open its entry, or an empty one to write it. Days still to come do nothing. The month's name opens Jump to a Day.
+- Under it, "2026 Rewind" opens your year in review, the year's dots work as they do in Stats, and "See stats for all" your entries goes to Stats.
+- Haven't written in five days? A line above the calendar says when you last did.
+- Journal > Stats now opens on All Years: a square for every month, darker the more days you wrote. Tap a square for that month's entries, or a year for its own stats. Days of the Week and Top Hashtags count your whole journal.
+- The menu under the four tiles switches between All Years and any one year.
