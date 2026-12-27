@@ -1,6 +1,7 @@
-One 2026 Rewind at a time on Today.
+Today's month and year look like the website, with one 2026 Rewind at a time.
 
-- Today: tap the five dots in the top right corner. The olive "2026 Rewind" card steps aside while this month and the year are open, and comes back when you tap the dots again.
-- The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the olive card is only there from December 10 to January 10.
-- Swipe the olive card away, then open and close the dots: it stays gone.
+- Today: tap the five dots in the top right corner. This month and the year are white cards on a paper background, as on dabble.me. Try it in the dark too.
+- The "2026 Rewind" callout is now one slim, pale line. Tap it to open your Rewind, or swipe it away.
+- With the dots open, the callout steps aside, and it comes back when you tap the dots again (unless you swiped it away).
+- The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the callout is only there from December 10 to January 10.
 - Tap the year's grid of days, anywhere on it: Stats opens on 2026. "See stats for all" your entries still opens it on every year.

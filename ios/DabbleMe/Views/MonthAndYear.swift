@@ -17,7 +17,7 @@ struct MonthAndYear: View {
 
     var body: some View {
         let written = model.writtenDays
-        let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+        let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
         VStack(alignment: .leading, spacing: 8) {
             if model.lastFiveDays?.contains(true) == false,
                let last = JournalYears.lastWrote(days: written, months: model.months, today: today) {
@@ -84,7 +84,7 @@ private struct MonthCard: View {
         // In from the card's sides, the days' own room makes up the rest.
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        .modifier(PaperCard())
+        .modifier(WellCard())
     }
 
     private func square(_ day: JournalDay) -> some View {
@@ -171,7 +171,7 @@ private struct YearCard: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
-        .modifier(PaperCard())
+        .modifier(WellCard())
         .fullScreenCover(isPresented: $showingRewind) {
             if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
@@ -228,7 +228,7 @@ private struct CardLink: View {
     }
 }
 
-private struct CardArrow: View {
+struct CardArrow: View {
     var body: some View {
         appIcon("slab-angle-right")
             .resizable()
@@ -238,12 +238,26 @@ private struct CardArrow: View {
     }
 }
 
-/// The card Today's prompt and entry sit on.
-private struct PaperCard: ViewModifier {
+/// The cards, as on the web: white on the paper behind them (`MonthAndYearBackdrop`). In the dark
+/// they're the lighter of the two there as well, so it's the other way around: paper on black.
+private struct WellCard: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color("Paper"), in: .rect(cornerRadius: 16))
+            .background(colorScheme == .dark ? Color("Paper") : Color(.systemBackground), in: .rect(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
+    }
+}
+
+/// Behind the month and the year, edge to edge, with a line where Today starts and ends around it.
+struct MonthAndYearBackdrop: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        (colorScheme == .dark ? Color(.systemBackground) : Color("Paper"))
+            .overlay(alignment: .top) { Divider() }
+            .overlay(alignment: .bottom) { Divider() }
     }
 }

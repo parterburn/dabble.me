@@ -23,8 +23,7 @@ struct TodayView: View {
     /// The year whose card was opened and the day it first was ("2026|2026-12-13"): the card
     /// stays a few days more (`RewindSeason.cardDaysAfterOpening`).
     @AppStorage("today.rewindOpened") private var rewindOpened = ""
-    /// The Rewind year's writing days, looked up for its card (drawn on it, and it needs a few
-    /// to have a Rewind).
+    /// The Rewind year's writing days, looked up for its card (it needs a few to have a Rewind).
     @State private var rewindDays: [Int: Set<String>] = [:]
     private static let tapsBetweenTyping = 10
     @State private var isRetyping = false
@@ -108,8 +107,9 @@ struct TodayView: View {
                         .plainRow()
                         if showsMonthAndYear {
                             MonthAndYear(today: today.day ?? JournalDay(localDate: .now), sideBySide: isWide && !showsPane, open: openDay)
-                                .plainRow()
-                                .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 14, trailing: 20))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(MonthAndYearBackdrop())
+                                .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
                                 .transition(.opacity)
                         }
                         // First, since PRO ends if it's missed.
@@ -121,8 +121,7 @@ struct TodayView: View {
                         // Around the new year: the year's Rewind, above the day. Not while the dots
                         // have the year open, which names it too: Today has one at a time.
                         if !showsMonthAndYear, let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
-                            RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),
-                                         isPro: model.me?.isPro == true) {
+                            RewindBanner(year: year, isPro: model.me?.isPro == true) {
                                 // Opened: it stays (going at once was a jolt), for a few days.
                                 if !rewindOpened.hasPrefix("\(year)|"), let day = today.day { rewindOpened = "\(year)|\(day.iso)" }
                             } dismiss: {
