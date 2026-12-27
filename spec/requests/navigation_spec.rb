@@ -27,10 +27,8 @@ RSpec.describe "Navigation", type: :request do
     links.select { |link| link["aria-current"] == "page" }.map(&:text)
   end
 
-  # The places marked as the current one, once each: Write is in the page
-  # twice, for phones and for computers.
   def current(label)
-    doc.css(%(nav[aria-label="#{label}"] a[aria-current="page"])).map { |link| link.text.squish }.uniq
+    doc.css(%(nav[aria-label="#{label}"] a[aria-current="page"])).map { |link| link.text.squish }
   end
 
   context "when signed in" do
@@ -139,7 +137,8 @@ RSpec.describe "Navigation", type: :request do
     sign_in user
     get new_entry_path
 
-    expect(current("Main")).to eq(["Write"])
+    expect(doc.at_css("header a[href='#{new_entry_path}']")["aria-current"]).to eq("page")
+    expect(current("Main")).to be_empty
   end
 
   it "offers Log in, and none of the journal's pages, to someone signed out" do

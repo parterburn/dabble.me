@@ -29,8 +29,9 @@
     <%= render local_assigns.fetch(:content, "entries/entry_content"), entry: entry, search: local_assigns[:search] %>
     <%= render "entries/photo_error", entry: entry unless params[:action] == "index" %>
     <% if panes && (years = @years_by_day.fetch(entry.date.strftime("%m%d"), []) - [entry.date.year]).any? %>
-      <%# Opens in place (pages/entries/index.js), with what the entry's own page has under it. %>
-      <div class="mt-5 hidden rounded-xl bg-cream-100 panes:block j-on-this-day">
+      <%# Opens in place (pages/entries/index.js), with what the entry's own page has under it. data-opens:
+          by itself too, for the entry gone to from the list. A Free account's has only what PRO brings. %>
+      <div class="mt-5 hidden rounded-xl bg-cream-100 panes:block j-on-this-day"<% if current_user.is_pro? %> data-opens<% end %>>
         <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day, anchor: "other-years"),
                     class: "flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary hover:bg-cream-200",
                     "aria-expanded": "false", "aria-controls": "other-years-#{entry.id}" do %>

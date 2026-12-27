@@ -14,8 +14,8 @@
 }
 
 // The signed-in navigation (shared/_navbar): a bar across the top on
-// computers. On phones the top bar holds just the wordmark, and the links are
-// tabs along the bottom of the screen, as in the iOS app.
+// computers. On phones the top bar holds the wordmark and Write, and the links
+// are tabs along the bottom of the screen, as in the iOS app.
 .site-header {
   position: fixed;
   top: 0;
@@ -145,7 +145,6 @@
 .site-header__log-in {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-height: 44px;
   padding: 0 20px;
   border-radius: 22px;
@@ -180,9 +179,8 @@
     }
   }
 
-  // Tabs with icons are for phones, and so is Write in the middle of them.
-  .site-nav__icon,
-  .site-nav__item--write {
+  // Tabs with icons are for phones.
+  .site-nav__icon {
     display: none;
   }
 }
@@ -273,15 +271,20 @@
     }
   }
 
-  .site-nav__item--write .site-nav__icon {
-    width: 42px;
-    border-radius: 13px;
-    background-color: $olive;
-    color: $on-olive;
-    font-size: 15px;
+  .site-header__write {
+    position: relative;
+    min-height: 36px;
+    margin-left: auto;
+    padding: 0 16px;
+    // The bar is short, so more of it takes a tap than the button shows.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px -16px -8px -12px;
+    }
   }
 
-  .site-header__write {
+  .site-header__write--computers {
     display: none;
   }
 }
