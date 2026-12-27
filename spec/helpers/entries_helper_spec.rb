@@ -35,16 +35,40 @@ RSpec.describe EntriesHelper, type: :helper do
     end
   end
 
+  describe '#words_to_read' do
+    let(:entry) { Entry.new(body: '<p>#Leo ran.</p><p>#family</p>') }
+
+    it "shows a PRO account's #tags as its entries do" do
+      allow(helper).to receive(:current_user).and_return(User.new(plan: 'PRO Forever'))
+      expect(helper.words_to_read(entry)).to eq('Leo ran. #family')
+    end
+
+    it "reads only the HTML an entry is shown with" do
+      allow(helper).to receive(:current_user).and_return(User.new(plan: 'PRO Forever'))
+      expect(helper.words_to_read(Entry.new(body: '<textarea>#foo bar</textarea>'))).to eq('foo bar')
+    end
+
+    it "leaves a Free account's alone" do
+      allow(helper).to receive(:current_user).and_return(User.new(plan: 'Free'))
+      expect(helper.words_to_read(entry)).to eq('#Leo ran. #family')
+    end
+  end
+
   describe '#link_hashtags' do
     def linked(html)
       Capybara.string(helper.link_hashtags(html))
     end
 
+    # The tags it linked, whether or not each is shown with its #.
+    def searched(page)
+      page.all('a.s-entry-hashtag').map { |link| CGI.unescape(link[:href]).split('=').last }
+    end
+
     it 'links each #tag to a search for it, keeping the text and markup around it' do
       html = helper.link_hashtags('<p><strong>Big day.</strong> #Leo showered and made eggs with #grandma_jo.</p>')
 
-      expect(html).to include('<a href="/search?search%5Bterm%5D=%23Leo" class="s-entry-hashtag">#Leo</a> showered')
-      expect(html).to include('<a href="/search?search%5Bterm%5D=%23grandma_jo" class="s-entry-hashtag">#grandma_jo</a>.</p>')
+      expect(html).to include('<a href="/search?search%5Bterm%5D=%23Leo" class="s-entry-hashtag">Leo</a> showered')
+      expect(html).to include('<a href="/search?search%5Bterm%5D=%23grandma_jo" class="s-entry-hashtag">grandma_jo</a>.</p>')
       expect(html).to start_with('<p><strong>Big day.</strong> ')
       expect(html).to be_html_safe
     end
@@ -53,9 +77,9 @@ RSpec.describe EntriesHelper, type: :helper do
       body = '<p>#1st time at #2026 #Café #run5k</p>'
       page = linked(body)
 
-      expect(page.all('a.s-entry-hashtag').map(&:text)).to eq(Entry.hashtags_in(body).map { |tag| "##{tag}" })
-      expect(page).to have_link('#1st')
-      expect(page).not_to have_link('#2026')
+      expect(searched(page)).to eq(Entry.hashtags_in(body).map { |tag| "##{tag}" })
+      expect(page).to have_link('1st')
+      expect(page).not_to have_link('2026')
     end
 
     it 'finds the same tags as Entry.hashtags_in around URLs' do
@@ -63,22 +87,22 @@ RSpec.describe EntriesHelper, type: :helper do
              '<a href="https://example.com/notes#later">https://example.com/notes#later</a>, #Run</p>'
       page = linked(body)
 
-      expect(page.all('a.s-entry-hashtag').map(&:text)).to eq(Entry.hashtags_in(body).map { |tag| "##{tag}" })
-      expect(page.all('a.s-entry-hashtag').map(&:text)).to eq(%w[#Leo #Run])
+      expect(searched(page)).to eq(Entry.hashtags_in(body).map { |tag| "##{tag}" })
+      expect(searched(page)).to eq(%w[#Leo #Run])
       expect(page).to have_text('https://example.com/notes#today and')
     end
 
     it 'links tags in text outside any element, like a plain-text body' do
       body = '#Run this morning<br>then #coffee <a href="/x">#not_a_tag</a>'
 
-      expect(linked(body).all('a.s-entry-hashtag').map(&:text)).to eq(%w[#Run #coffee])
+      expect(searched(linked(body))).to eq(%w[#Run #coffee])
       expect(Entry.hashtags_in(body)).to eq(%w[Run coffee])
     end
 
     it 'finds the same tags as Entry.hashtags_in after a stray <' do
       body = '<p>I <note to self #Leo</p>'
 
-      expect(linked(body).all('a.s-entry-hashtag').map(&:text)).to eq(['#Leo'])
+      expect(searched(linked(body))).to eq(['#Leo'])
       expect(Entry.hashtags_in(body)).to eq(['Leo'])
     end
 
@@ -86,7 +110,7 @@ RSpec.describe EntriesHelper, type: :helper do
       page = linked('<p>See <a href="https://example.com/notes#today">https://example.com/notes#today</a> and #Leo</p>')
 
       expect(page).to have_link('https://example.com/notes#today', href: 'https://example.com/notes#today')
-      expect(page.all('a.s-entry-hashtag').map(&:text)).to eq(['#Leo'])
+      expect(searched(page)).to eq(['#Leo'])
     end
 
     it 'keeps escaped text escaped' do
@@ -125,6 +149,14 @@ RSpec.describe EntriesHelper, type: :helper do
       html = marked('<p>&lt;script&gt;alert(1)&lt;/script&gt; R&amp;D</p>', '<script>')
       expect(html).to eq('<p><mark>&lt;script&gt;</mark>alert(1)&lt;/script&gt; R&amp;D</p>')
       expect(html).to be_html_safe
+    end
+
+    it 'marks a #tag shown without its # when the search has one' do
+      tag = '<a class="s-entry-hashtag" href="/search">Leo</a>'
+      expect(marked("<p>#{tag} ran</p>", '#leo')).to eq('<p><a class="s-entry-hashtag" href="/search"><mark>Leo</mark></a> ran</p>')
+      expect(marked("<p>#{tag} ran</p>", '#le')).to eq('<p><a class="s-entry-hashtag" href="/search"><mark>Le</mark>o</a> ran</p>')
+      expect(marked("<p>#{tag} ran</p>", 'eo')).to eq('<p><a class="s-entry-hashtag" href="/search">L<mark>eo</mark></a> ran</p>')
+      expect(marked("<p>#{tag} ran</p>", '#')).to eq("<p>#{tag} ran</p>")
     end
 
     it 'treats what was typed as words, not as a pattern' do

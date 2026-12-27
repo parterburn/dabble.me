@@ -146,7 +146,7 @@ RSpec.describe EntriesController, type: :controller do
 
       sign_in paid_user
       get :show, params: { year: 2026, month: 11, day: 10 }
-      expect(Capybara.string(response.body)).to have_css('.s-journal-text a.s-entry-hashtag[href="/search?search%5Bterm%5D=%23Leo"]', text: '#Leo')
+      expect(Capybara.string(response.body)).to have_css('.s-journal-text a.s-entry-hashtag[href="/search?search%5Bterm%5D=%23Leo"]', exact_text: 'Leo')
 
       sign_in user
       get :show, params: { year: 2026, month: 11, day: 10 }

@@ -24,7 +24,7 @@
   <% if dated.any? %>
     <ul class="mt-3 flex flex-wrap gap-1.5">
       <% dated.each do |tag, date| %>
-        <%= render "searches/tag", tag: tag, note: short_tag_age(dated_tag_age(date, entry.date)) %>
+        <%= render "searches/tag", tag: tag, hash: false, note: short_tag_age(dated_tag_age(date, entry.date)) %>
       <% end %>
     </ul>
   <% end %>
