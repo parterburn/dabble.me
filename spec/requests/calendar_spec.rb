@@ -143,6 +143,16 @@ RSpec.describe "The calendar", type: :request do
       end
     end
 
+    it "goes to the first entry's month from any month before it, and to this one from there on" do
+      write(pro, Date.new(2023, 6, 15), "<p>First</p>")
+      %w[2023-05 1999-01].each do |day|
+        page = open_month(pro, day)
+        expect(page).to have_link("Go to First Month", href: "/entries/calendar?day=2023-06").and have_no_link("Go to This Month")
+      end
+      expect(open_month(pro, "2023-06")).to have_link("Go to This Month", href: "/entries/calendar").and have_no_link("Go to First Month")
+      expect(open_month(pro)).to have_no_link("Go to First Month").and have_no_link("Go to This Month")
+    end
+
     it "lists the years from the first entry to this one, and the year shown" do
       write(pro, Date.new(2023, 6, 15), "<p>First</p>")
       expect(years(open_month(pro))).to eq %w[2026 2025 2024 2023]

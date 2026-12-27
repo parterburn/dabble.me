@@ -150,7 +150,9 @@ class EntriesController < ApplicationController
     @entries_by_day = current_user.entries.where(date: @month.in_time_zone.all_month).index_by { |entry| entry.date.to_date }
     @writable_days = writable_days
 
-    first = [[current_user.entries.minimum(:date)&.to_date, @user_today].compact.min, Date.new(1900)].max
+    earliest = current_user.entries.minimum(:date)&.to_date
+    @first_month = earliest&.beginning_of_month
+    first = [[earliest, @user_today].compact.min, Date.new(1900)].max
     last = [current_user.entries.maximum(:date)&.to_date, @user_today].compact.max
     @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
     @previous_month = @month.prev_month if @month > Date.new(1900)
