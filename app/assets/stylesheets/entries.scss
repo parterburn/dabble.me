@@ -452,8 +452,10 @@ body:has(.s-reflection-dialog[open]) {
 
 // The photo grids on /entries/photos, one for each year: square thumbnails, each linking to its
 // entry. A year's photos can still be to come (photo_years.js), and then the squares are empty.
+// A row is taller only where a month starts, with its name over that photo.
 .s-photo-grid {
   display: grid;
+  align-items: end;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin: 0 0 24px;

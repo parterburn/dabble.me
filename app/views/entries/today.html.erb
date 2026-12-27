@@ -1,6 +1,7 @@
 <%# The home page: today's entry or a prompt to write it, in the same paper card, then what was
-    written on this day in earlier years. On computers and tablets the year so far goes with it;
-    on phones the last five days are in the top bar instead, as in the iOS app. %>
+    written on this day in earlier years. On computers and tablets this month and year go with it, and
+    the last five days are across from the date. On phones those are in the top bar, as in the iOS app,
+    and open the month and year above today. %>
 <%# Just the name, as some browsers call a page added to the Home Screen by its title. %>
 <% title "Dabble me." %>
 <% if @has_entries %>
@@ -8,11 +9,9 @@
   <%# Around the new year, the year that's ending is worth a look back. %>
   <% rewind_year = @user_today.month == 12 && @user_today.day > 1 ? @user_today.year : (@user_today.year - 1 if @user_today.yday < 15) %>
 
-  <% content_for :header_side do %>
-    <%= render "entries/last_five_days" %>
-  <% end %>
+  <% content_for :header_side, render("entries/last_five_days", opens: "month-and-year") %>
 
-  <div class="tw mx-auto max-w-5xl max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
+  <div class="tw mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
     <div class="-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5">
       <div class="px-[15px] md:px-5">
         <div class="flex min-h-11 items-center justify-between gap-3">
@@ -21,7 +20,10 @@
               <span class="slab-icon slab-icon--calendar flex-none text-olive-500" aria-hidden="true"></span> <%= @user_today.strftime("%A, %B %-d") %>
             <% end %>
           </h1>
-          <%= render "entries/entry_menu", entry: @today_entry, in_title: true if @today_entry %>
+          <div class="flex flex-none items-center gap-3">
+            <div class="max-md:hidden"><%= render "entries/last_five_days" %></div>
+            <%= render "entries/entry_menu", entry: @today_entry, in_title: true if @today_entry %>
+          </div>
         </div>
 
         <% if @today_entry %>
@@ -41,10 +43,10 @@
                 <p class="trim-top md:trim-bottom font-reading text-xl/snug text-primary">How was your day?</p>
               <% end %>
             </div>
-            <div class="mt-4 flex flex-none flex-col items-stretch gap-1 md:mt-0">
-              <%= link_to "Write Today's Entry", new_entry_path(day: @user_today.iso8601, prompt: @prompt&.id), class: "button-primary min-h-12 text-base" %>
+            <div class="mt-4 flex flex-none flex-col items-stretch md:mt-0">
+              <%= link_to "Write Today's Entry", new_entry_path(day: @user_today.iso8601, prompt: @prompt&.id), class: "button-primary text-base #{@yesterday_unwritten ? "min-h-11" : "min-h-12"}" %>
               <% if @yesterday_unwritten %>
-                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "button-quiet -mb-3" %>
+                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "text-link -mb-3 self-center px-2 py-3 text-sm" %>
               <% end %>
             </div>
           </div>
@@ -96,15 +98,23 @@
       <% end %>
     </div>
 
-    <div class="max-md:hidden md:max-lg:mt-6">
-      <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
-      <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
-      <ul class="mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1" id="site-links">
-        <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>
-        <li><%= link_to "Privacy", privacy_path, class: "hover:text-primary hover:underline" %></li>
-        <li><%= link_to "Terms", terms_path, class: "hover:text-primary hover:underline" %></li>
-        <li><%= link_to "© #{@user_today.year} Dabble Dev LLC", "https://paularterburn.com/", class: "hover:text-primary hover:underline" %></li>
-      </ul>
+    <%# The month, then the year: beside today, side by side under it on a tablet, or over it on a phone
+        once it's opened (pages/entries/today.js). %>
+    <div class="<%= class_names("outline-none md:max-lg:mt-6 max-md:order-first max-md:invisible max-md:grid max-md:grid-rows-[0fr]",
+                    "max-md:transition-[grid-template-rows,visibility] max-md:duration-300 motion-reduce:transition-none",
+                    "max-md:data-open:visible max-md:data-open:grid-rows-[1fr] max-md:data-open:transition-[grid-template-rows]") %>"
+         id="month-and-year" role="group" aria-label="This month and year" tabindex="-1">
+      <div class="grid items-start gap-4 max-md:min-h-0 max-md:overflow-hidden max-md:*:first:mt-4 max-md:*:nth-2:mb-4 md:gap-6 md:max-lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <%= render "entries/month_card", month: @user_today.beginning_of_month %>
+        <%= render "entries/year_card", year: @user_today.year, rewind_year: rewind_year %>
+        <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
+        <ul class="-mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1 max-md:hidden md:max-lg:col-span-2" id="site-links">
+          <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>
+          <li><%= link_to "Privacy", privacy_path, class: "hover:text-primary hover:underline" %></li>
+          <li><%= link_to "Terms", terms_path, class: "hover:text-primary hover:underline" %></li>
+          <li><%= link_to "© #{@user_today.year} Dabble Dev LLC", "https://paularterburn.com/", class: "hover:text-primary hover:underline" %></li>
+        </ul>
+      </div>
     </div>
   </div>
 <% else %>

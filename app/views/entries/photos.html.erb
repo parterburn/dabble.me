@@ -1,6 +1,6 @@
-<%# Every photo in the journal under its year, each opening its day. A year that wasn't sent with its
-    photos has as many empty squares, so nothing moves when they come (photo_years.js), and a tap on
-    them opens this page with that year's. %>
+<%# Every photo in the journal under its year, each opening its day, with a month's name over its first.
+    A year that wasn't sent with its photos has as many empty squares, so nothing moves when they come
+    (photo_years.js), and a tap on them opens this page with that year's. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
 
@@ -24,6 +24,7 @@
     </div>
   <% end %>
 
+  <% month_name = "mb-1 font-sans text-[13px] font-semibold text-subtle" %>
   <% @photo_years.each do |year, count| %>
     <section class="s-photo-year outline-none" id="photos-<%= year %>" tabindex="-1" aria-labelledby="photos-<%= year %>-name">
       <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-cream-100 px-[15px] py-3 md:mx-0 md:px-0 font-sans text-base font-semibold text-accent" id="photos-<%= year %>-name">
@@ -31,16 +32,28 @@
       </h2>
       <% if @photos_by_year.key?(year) %>
         <div class="s-photo-grid">
-          <% @photos_by_year[year].each do |entry| %>
-            <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: photo_tooltip(entry, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
-              <%= photo_thumbnail(entry) %>
+          <% @photos_by_year[year].group_by { |entry| entry.date.month }.each do |month, entries| %>
+            <% entries.each_with_index do |entry, index| %>
+              <div>
+                <% if index.zero? %><h3 class="<%= month_name %>"><%= Date::MONTHNAMES[month] %></h3><% end %>
+                <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: photo_tooltip(entry, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
+                  <%= photo_thumbnail(entry) %>
+                <% end %>
+              </div>
             <% end %>
           <% end %>
         </div>
       <% else %>
         <%= link_to group_entries_path("photos", year, anchor: "photos-#{year}"), class: "s-photo-grid j-photos-to-come" do %>
           <span class="sr-only">Photos from <%= year %></span>
-          <%= safe_join(Array.new(count, tag.span(class: "s-photo-grid__photo"))) %>
+          <% @photo_months[year].each do |month, photos| %>
+            <% photos.times do |index| %>
+              <span aria-hidden="true">
+                <% if index.zero? %><span class="block <%= month_name %>"><%= Date::MONTHNAMES[month] %></span><% end %>
+                <span class="s-photo-grid__photo"></span>
+              </span>
+            <% end %>
+          <% end %>
         <% end %>
       <% end %>
     </section>

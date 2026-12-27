@@ -663,15 +663,31 @@ RSpec.describe EntriesController, type: :controller do
       end
     end
 
-    it 'shows which of the last five days have an entry, on phones' do
+    it 'shows which of the last five days have an entry, in the top bar on phones and by the date elsewhere' do
       sign_in pro
       [1, 3, 9].each { |days| write(pro, 'A day', today - days) }
       get :today
-      week = Nokogiri::HTML(response.body).at_css('.site-header .site-header__days')
+      page = Nokogiri::HTML(response.body)
+      button = page.at_css('.site-header button.last-five-days')
+      link = page.at_css('a.last-five-days')
 
-      expect(week['href']).to eq(rewind_path(today.year))
-      expect(week.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
-      expect(week.css('.site-header__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
+      expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
+      expect(page.at_css("##{button['aria-controls']}").text.squish).to include(today.strftime('%B'), "Your #{today.year}")
+      expect(link.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
+      expect(link['href']).to eq(rewind_path(today.year))
+      [button, link].each do |days|
+        expect(days.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
+      end
+    end
+
+    it 'shows them empty with none written, and how many entries there are in all' do
+      sign_in pro
+      ['2026-11-30', '2026-12-10', '2025-06-01'].each { |day| write(pro, 'A day', Date.parse(day)) }
+      travel_to(Time.zone.local(2026, 12, 20, 18)) { get :today }
+      page = Capybara.string(response.body)
+
+      expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
+      expect(page.find('#year-so-far p').text.squish).to eq('2 entries so far, on 1% of days. 3 in all.')
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do
@@ -695,7 +711,7 @@ RSpec.describe EntriesController, type: :controller do
       travel_to Time.zone.local(2027, 1, 2, 18) do
         get :today
         page = Capybara.string(response.body)
-        expect(page).to have_css(".site-header__days[href='#{rewind_path(2026)}']")
+        expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
         expect(page).to have_css('#year-so-far', text: '0 entries so far')
         expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your 2026 Rewind')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
@@ -875,6 +891,8 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.css('#photos-2025 a').map { |link| link['href'] }).to eq(%w[/entries/2025/12/31 /entries/2025/1/1])
       expect(page.css('#photos-2019 a').map { |link| link['href'] }).to eq(%w[/entries/photos/2019#photos-2019])
       expect(page.css('#photos-2019 .s-photo-grid__photo').size).to eq(2)
+      expect(page.css('#photos-2025 h3').map(&:text)).to eq(%w[December January])
+      expect(page.at_css('#photos-2019 a').text.squish).to eq('Photos from 2019 July')
 
       get :index, params: { group: 'photos', subgroup: '2024' }
       expect(years_shown).to eq([headings, %w[photos-2024 photos-2019]])

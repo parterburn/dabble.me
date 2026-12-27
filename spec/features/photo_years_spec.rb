@@ -8,7 +8,7 @@ RSpec.describe "Photos by year", :js, type: :feature do
 
   before do
     stub_const("EntriesController::PHOTOS_AT_ONCE", 1)
-    (2016..2026).each { |year| 20.times { |day| add_photo(Date.new(year, 3, day + 1)) } }
+    (2016..2026).each { |year| 20.times { |day| add_photo(Date.new(year, 1 + day / 7, day + 1)) } }
     sign_in user
   end
 
@@ -45,6 +45,7 @@ RSpec.describe "Photos by year", :js, type: :feature do
     expect(page).to have_no_css(photos_in(2023))
     expect(top_of(2018)).to be_within(1).of(0)
     expect(page_height).to eq height
+    expect(all("#photos-2018 h3").map(&:text)).to eq %w[March February January]
   end
 
   it "marks the year being looked at down the side of a computer, and goes to one" do
