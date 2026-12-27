@@ -111,6 +111,59 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     expect(page).to have_no_css("article li a")
   end
 
+  describe "On This Day under the entry that's gone to" do
+    before do
+      [12, 11, 9].each { |day| write(Date.new(2024, 3, day), "<p>Two years before the #{day.ordinalize}</p>") }
+      visit entries_path
+      page.execute_script(<<~JS)
+        window.asked = [];
+        $(document).ajaxSend(function(event, request, options) { window.asked.push(options.url); });
+      JS
+    end
+
+    def asked
+      page.evaluate_script("window.asked").map { |url| URI(url).path }
+    end
+
+    it "opens for a click in the list, and the one before it closes" do
+      list.find("a", text: "11").click
+      expect(page).to have_css("article li a", text: "Two years before the 11th", count: 1)
+      expect(offset(11)).to be_within(1).of(0)
+
+      list.find("a", text: "9", match: :first).click
+      expect(page).to have_css("article li a", text: "Two years before the 9th")
+      expect(page).to have_css("article li a", count: 1)
+      expect(offset(9)).to be_within(1).of(0)
+
+      # No other year to show for this one.
+      list.find("a", text: "10").click
+      expect(page).to have_no_css("article li a")
+      expect(offset(10)).to be_within(1).of(0)
+    end
+
+    it "opens for the arrow keys too, where they stop" do
+      list.find("a", text: "12").click
+      expect(page).to have_css("article li a", text: "Two years before the 12th")
+      3.times { press(:down) }
+      expect(page).to have_css("article li a", text: "Two years before the 9th")
+      expect(page).to have_css("article li a", count: 1)
+      expect(asked).to eq ["/entries/2026/3/12", "/entries/2026/3/9"]
+    end
+
+    it "stays closed while the page scrolls by, and closes again when it can't be had" do
+      page.execute_script("window.scrollBy(0, #{offset(9)})")
+      expect(page).to have_marked("MON 9")
+      sleep 0.5
+      expect(asked).to be_empty
+
+      page.execute_script("$.get = function() { return $.Deferred().reject().promise(); }")
+      list.find("a", text: "11").click
+      sleep 0.5
+      expect(page).to have_no_css(".j-on-this-day [aria-expanded=true]")
+      expect(page).to have_current_path(entries_path)
+    end
+  end
+
   it "opens On This Day to what PRO has, on a Free account" do
     user.update!(plan: "Free")
     write(Date.new(2024, 3, 12), "<p>Two years before</p>")

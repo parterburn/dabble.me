@@ -2,19 +2,19 @@
     navbar.scss). Everywhere else it's the tabs in shared/_section_nav. %>
 <nav class="tw s-side-nav border-r border-default bg-cream-100 px-3 pt-[19px] pb-4" aria-label="Journal">
   <% counts = { "Entries" => @total_entries_count, "Photos" => @only_images_count, "Songs" => @only_spotify_count } %>
+  <% icons = { "Entries" => "list", "Photos" => "images", "Songs" => "music", "Stats" => "chart-bar", "Calendar" => "calendar", "Random" => "dice" } %>
   <ul class="space-y-0.5">
-    <% journal_links.each do |label, path, current| %>
+    <% [*journal_links, ["Random", random_entry_path, false]].each do |label, path, current| %>
       <li>
         <%= link_to path, class: "side-link", "aria-current": ("page" if current && !(label == "Entries" && params[:group])), data: { parent: label == "Photos" && @photo_years.present? || nil } do %>
-          <%= label %>
+          <span class="flex items-center gap-2.5"><span class="slab-icon slab-icon--<%= icons[label] %> text-base" aria-hidden="true"></span><%= label %></span>
           <% if counts[label].to_i.positive? %><span class="font-normal text-subtle tabular-nums"><%= format_number(counts[label]) %></span><% end %>
         <% end %>
       </li>
     <% end %>
-    <li><%= link_to "Random", random_entry_path, class: "side-link" %></li>
   </ul>
 
-  <% years = "mt-4 mb-1 px-3 font-sans text-[13px] font-semibold text-subtle" %>
+  <% years = "mt-5 mb-1 border-t border-default px-3 pt-5 font-sans text-[13px] font-semibold text-subtle" %>
   <% if @photo_years.present? %>
     <%# On Photos, the years go to that year's (photo_years.js). %>
     <h2 class="<%= years %>">Years</h2>
