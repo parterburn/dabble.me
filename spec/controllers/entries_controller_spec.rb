@@ -722,6 +722,41 @@ RSpec.describe EntriesController, type: :controller do
       expect(response.body).not_to include('One year back', 'Five years back')
     end
 
+    context "when a free account has nothing from this day" do
+      let(:free) { FactoryBot.create(:user, plan: "Free") }
+
+      # What stands under Rewind on December 27, with entries from these days.
+      def teaser(*days)
+        days.each { |day| write(free, day == Date.new(2026, 12, 27) ? "New words" : "Old words", day) }
+        sign_in free
+        travel_to(Time.zone.local(2026, 12, 27, 18)) { get :today }
+        expect(response.body).not_to include("Old words")
+        expect(Capybara.string(response.body)).to have_link("Show me a random entry", href: random_entry_path, count: 1)
+        Nokogiri::HTML(response.body).at_css("section[aria-labelledby='look-back']")
+      end
+
+      it "says how much there is to look back on, and since when" do
+        text = teaser(Date.new(2019, 3, 3), *(1..4).map { |month| Date.new(2026, month, 2) })
+        expect(text.text.squish).to include("Rewind 5 entries to look back on Your first is from March 2019. PRO brings one back")
+        expect(text.at_css("a[href='#{subscribe_path}']")).to be_present
+      end
+
+      it "names the day of the first one in a journal from this year, and doesn't count today's" do
+        text = teaser(Date.new(2026, 12, 7), *(8..11).map { |day| Date.new(2026, 12, day) }, Date.new(2026, 12, 27))
+        expect(text.text.squish).to include("5 entries to look back on Your first is from December 7.")
+      end
+
+      it "says there's one from a month ago, before one from a week ago" do
+        days = (1..4).map { |day| Date.new(2026, 12, day) }
+        expect(teaser(*days, Date.new(2026, 12, 20)).text).to include("You wrote a week ago today")
+        expect(teaser(Date.new(2026, 11, 27)).text).to include("You wrote a month ago today")
+      end
+
+      it "has only the random entry with fewer than five" do
+        expect(teaser(*(1..4).map { |day| Date.new(2026, 12, day) })).to be_nil
+      end
+    end
+
     it 'links to the stats of a year with entries, early in a new one too' do
       sign_in pro
       write(pro, 'New Year’s Eve', Date.new(2026, 12, 31))
