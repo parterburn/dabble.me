@@ -77,12 +77,12 @@ RSpec.describe "The calendar", type: :request do
     expect(page).to have_link("Photo", href: "/entries/2026/11/5")
   end
 
-  it "opens Write on an empty day, up to tomorrow" do
+  it "opens Write on an empty day, up to today" do
     page = open_month(pro)
 
     expect(links(page)).to include("November 17, write an entry" => "/entries/new?day=2026-11-17")
-    expect(links(page)).to include("November 19, write an entry")
-    expect(links(page)).not_to include("November 20, write an entry")
+    expect(links(page)).to include("November 18, write an entry")
+    expect(links(page)).not_to include("November 19, write an entry")
     expect(page.find("td[aria-current=date]").text.strip).to eq "18"
   end
 
@@ -92,7 +92,7 @@ RSpec.describe "The calendar", type: :request do
     write(pro, Date.new(2026, 10, 31), "<p>Halloween</p>")
     write(free, Date.new(2026, 11, 4), "<p>Someone else's day</p>")
 
-    days = { pro => 20, free => 2 }.map do |writer, count|
+    days = { pro => 19, free => 2 }.map do |writer, count|
       sign_in writer
       get today_path
       month = Capybara.string(response.body).find("section[aria-labelledby=this-month]")
@@ -101,8 +101,21 @@ RSpec.describe "The calendar", type: :request do
     end
 
     expect(days.first).to include("November 3, read your entry" => "/entries/2026/11/3", "November 30, read your entry" => "/entries/2026/11/30",
-                                  "November 4, write an entry" => "/entries/new?day=2026-11-04", "November 19, write an entry" => "/entries/new?day=2026-11-19")
+                                  "November 4, write an entry" => "/entries/new?day=2026-11-04", "November 18, write an entry" => "/entries/new?day=2026-11-18")
+    expect(days.first).not_to include("November 19, write an entry")
     expect(days.last.keys).to eq ["November 4, read your entry", "November 18, write an entry"]
+  end
+
+  it "opens Write on the year's empty days up to today, on Today and Stats" do
+    write(pro, Date.new(2026, 11, 3), "<p>Voted</p>")
+    sign_in pro
+    [today_path, rewind_path(2026)].each do |path|
+      get path
+      graph = Capybara.string(response.body).find(".contribution-graph")
+      expect(graph).to have_css("a.day", count: 322).and have_css(".box", count: 365) # November 18 is day 322
+      expect(graph).to have_link(href: "/entries/new?day=2026-11-18", title: "No entry on November 18, 2026")
+      expect(graph).to have_no_link(href: "/entries/new?day=2026-11-19")
+    end
   end
 
   it "lets a Free account read any day, and write only today" do

@@ -154,7 +154,7 @@ class EntriesController < ApplicationController
     last = [current_user.entries.maximum(:date)&.to_date, @user_today].compact.max
     @calendar_years = [@month.year, *first.year..last.year].uniq.sort.reverse
     @previous_month = @month.prev_month if @month > Date.new(1900)
-    @last_month = [last, @writable_days.last].max.beginning_of_month
+    @last_month = last.beginning_of_month
     @next_month = @month.next_month if @month < @last_month
     set_sidebar_stats
   end
@@ -601,9 +601,10 @@ class EntriesController < ApplicationController
     words.tally.sort_by { |word, count| [-count, word] }.first(25)
   end
 
-  # As on Write: any day from 1900 to tomorrow, or only today on a Free account.
+  # The empty days that open Write: any from 1900 to today, or only today on a Free account. (Write itself
+  # takes tomorrow too, for someone who's ahead of the time zone in their settings.)
   def writable_days
-    current_user.is_pro? ? Date.new(1900)..@user_today.tomorrow : @user_today..@user_today
+    current_user.is_pro? ? Date.new(1900)..@user_today : @user_today..@user_today
   end
 
   # The year Today invites a look back on, from December 10 to January 10, once it has a few entries:
