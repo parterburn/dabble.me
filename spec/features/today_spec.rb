@@ -95,4 +95,22 @@ RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
     sleep 0.4
     expect(top.call).to eq closed
   end
+
+  it "go up to the month when they're opened from further down, and stay put when they're closed there" do
+    [1, 2, 3].each { |years| FactoryBot.create(:entry, user: user, date: today.prev_year(years), body: "<p>#{"The fox came back. " * 60}</p>") }
+    visit today_path
+    page.execute_script("window.scrollTo(0, 300)")
+    find(".site-header .last-five-days").click
+    expect(page).to have_css("#this-month")
+    sleep 1
+    expect(page.evaluate_script("window.scrollY")).to eq 0
+    expect(find("#this-month").evaluate_script("this.getBoundingClientRect().top")).to be_between(50, 200)
+
+    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+    heading = -> { page.evaluate_script("Array.from(document.querySelectorAll('h2, h3')).pop().getBoundingClientRect().top") }
+    before = heading.call
+    find(".site-header .last-five-days").click
+    sleep 1
+    expect(heading.call).to be_within(2).of(before)
+  end
 end

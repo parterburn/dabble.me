@@ -6,8 +6,13 @@
     button.addEventListener("click", function() {
       var open = button.getAttribute("aria-expanded") !== "true";
       button.setAttribute("aria-expanded", open);
+      // Further down, browsers keep what's on screen in place, so it would open out of sight.
+      document.documentElement.style.overflowAnchor = open ? "none" : "";
       panel.toggleAttribute("data-open", open);
-      if (open) { panel.focus({ preventScroll: true }); } // it isn't next to the button for a screen reader
+      if (!open) { return; }
+      panel.focus({ preventScroll: true }); // it isn't next to the button for a screen reader
+      var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
     });
   }
 
