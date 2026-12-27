@@ -43,6 +43,23 @@ RSpec.describe "Cards", :js, type: :feature do
     end
   end
 
+  it "start today's prompt at the top, level with the button beside it" do
+    Inspiration.create!(category: "Question", body: "What made you smile?")
+    FactoryBot.create(:entry, user: user, date: 1.week.ago)
+    sign_in user
+    visit today_path
+    expect(page).to have_link("Write Yesterday's Entry") # makes the buttons taller than the words
+
+    space = space_around("h2.trim-top")
+    button = page.evaluate_script(<<~JS)
+      (function(button) {
+        return button.getBoundingClientRect().top - button.closest(".rounded-2xl").getBoundingClientRect().top;
+      })(document.querySelector(".button-primary"))
+    JS
+    expect(space["top"]).to be_within(2.5).of(button)
+    expect(space["top"]).to be_within(2.5).of(space["left"])
+  end
+
   it "leave Support, Privacy and Terms under the year beside Today, where there's room" do
     FactoryBot.create(:entry, user: user)
     sign_in user
