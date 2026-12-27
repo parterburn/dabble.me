@@ -3,6 +3,10 @@
  * between the tools at the top and the photos. On a phone, --view-top and --view-height
  * (entry_editor/screen.js) are what its keyboard leaves in view.
  */
+/* What shows past its edges, such as behind Safari's bar over the keyboard. */
+body:has(.entry-page) {
+  background-color: var(--color-surface);
+}
 .entry-page {
   position: fixed;
   top: var(--view-top, 0px);
