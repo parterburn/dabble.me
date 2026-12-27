@@ -619,9 +619,7 @@ class EntriesController < ApplicationController
 
   # What Stats says about a year's words (review).
   def count_words
-    text = @entries.map { |entry| ActionView::Base.full_sanitizer.sanitize(entry.body) }.join(" ")
-    words = WordsCounted::Tokeniser.new(text).tokenise(exclude: Entry::WORDS_NOT_TO_COUNT)
-    @word_count = words.size
+    @word_count = @entries.unscope(:order).sum(:word_count) # as Api::JournalStats does, so the years add up to All years
     @top_words = Entry::TopWords.new(@entries).first(25)
     @top_hashtags = most_used(current_user.used_hashtags(@entries, false).map { |tag| "##{tag}" })
   end
