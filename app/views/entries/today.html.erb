@@ -82,7 +82,10 @@
         </section>
       <% end %>
 
-      <% if current_user.is_free? %>
+      <%# MOCKUP: enough to look back on, and nothing from this day. %>
+      <% rewind_pro = params[:look] if params[:look].present? && current_user.is_free? && @years_ago_count.zero? && current_user.entries.where(date: ...@user_today.beginning_of_day).count >= 5 %>
+      <%= render "entries/rewind_pro", look: rewind_pro if rewind_pro %>
+      <% if current_user.is_free? && rewind_pro != "quiet" %>
         <div class="px-[15px] pt-4 pb-1.5 md:px-5">
           <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
             <%= render "entries/die" %> Show me a random entry
