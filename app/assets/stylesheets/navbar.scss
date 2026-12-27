@@ -88,10 +88,17 @@
   border: 0;
   background: none;
   .site-header & {
+    position: relative;
+    isolation: isolate;
     margin: 0 -12px 0 auto;
     padding: 0 12px;
     border-radius: 22px;
-    &[aria-expanded="true"] {
+    &[aria-expanded="true"]::before { // shorter than what a tap reaches
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 8px 0;
+      border-radius: inherit;
       background-color: $cream-dark;
     }
     @media (min-width: 768px) {
