@@ -263,6 +263,16 @@ $journal-month-height: 48px;
   top: calc(var(--top-bar) + var(--month-name, 0px) + 8px);
 }
 
+// With a mouse they show while it's over their entry, or while the keyboard is on them.
+@media (hover: hover) {
+  .s-journal-row,
+  .s-look-back {
+    &:not(:hover) .j-entry-menu:not(:has(:focus-visible, [aria-expanded="true"])) {
+      opacity: 0;
+    }
+  }
+}
+
 // Linked to (the arrow back from an entry), it stops clear of its month's name.
 .s-journal-row {
   scroll-margin-top: var(--month-name, 0px);
