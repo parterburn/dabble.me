@@ -1,6 +1,6 @@
 {
   "name": "dabble-me",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Search, reflect on, recap, and write your private Dabble Me journal using its existing OAuth MCP server.",
   "author": {
     "name": "Dabble Me"
@@ -21,7 +21,7 @@
     "private",
     "productivity"
   ],
-  "icon": "./assets/logo.png",
+  "icon": "https://dabble.me/favicon-96x96.png",
   "documentationUrl": "https://dabble.me/mcp-server",
   "supportUrl": "https://dabble.me/support",
   "privacyPolicyUrl": "https://dabble.me/privacy",
