@@ -17,7 +17,7 @@ struct MonthAndYear: View {
 
     var body: some View {
         let written = model.writtenDays
-        let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+        let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
         VStack(alignment: .leading, spacing: 8) {
             if model.lastFiveDays?.contains(true) == false,
                let last = JournalYears.lastWrote(days: written, months: model.months, today: today) {
@@ -27,11 +27,11 @@ struct MonthAndYear: View {
                     .accessibilityIdentifier("LastWrote")
             }
             layout {
-                MonthCard(today: today, written: written, open: open, write: write) {
+                MonthCard(today: today, written: written, open: open, write: write, onPaper: !sideBySide) {
                     model.dayPickerOpensOn = nil
                     model.showsDayPicker = true
                 }
-                YearCard(today: today, written: written, open: open, write: write)
+                YearCard(today: today, written: written, onPaper: !sideBySide)
             }
         }
         // The days couldn't be had earlier (offline, say): asked for again.
@@ -46,6 +46,7 @@ private struct MonthCard: View {
     let written: Set<String>
     let open: (JournalDay) -> Void
     let write: ((JournalDay) -> Void)?
+    let onPaper: Bool
     let openCalendar: () -> Void
     @ScaledMetric(relativeTo: .callout) private var circle: CGFloat = 36
 
@@ -84,7 +85,7 @@ private struct MonthCard: View {
         // In from the card's sides, the days' own room makes up the rest.
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        .modifier(PaperCard())
+        .modifier(WellCard(onPaper: onPaper))
     }
 
     private func square(_ day: JournalDay) -> some View {
@@ -115,13 +116,13 @@ private struct MonthCard: View {
     }
 }
 
-/// The year so far: its days as Stats' dots, the whole year across. Its name opens the year's
-/// Rewind once there's enough for one, and under it is the way to Stats.
+/// The year so far: its days as Stats' dots, the whole year across, which open Stats on this year.
+/// Its name opens the year's Rewind once there's enough for one, and under it is the way to Stats
+/// for all the years.
 private struct YearCard: View {
     let today: JournalDay
     let written: Set<String>
-    let open: (JournalDay) -> Void
-    let write: ((JournalDay) -> Void)?
+    let onPaper: Bool
     @Environment(AppModel.self) private var model
     @State private var showingRewind = false
 
@@ -142,11 +143,20 @@ private struct YearCard: View {
                 .padding(.top, -4) // close under the title, which has a button's height
                 .padding(.bottom, 12)
                 .accessibilityIdentifier("YearSoFar")
-            WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: open, onWrite: write)
-            Button {
-                model.selectedTab = .journal
-                model.statsRequest += 1
-            } label: {
+            // (The dots are too small here to tap one: all of them are one button.)
+            Button { openStats(year) } label: {
+                WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: { _ in })
+                    .allowsHitTesting(false)
+                    .overlay(Color.clear.contentShape(.rect)) // the button's own tap, gaps included
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Writing days in \(String(year))")
+            .accessibilityValue("\(days.count) days with an entry")
+            .accessibilityHint("Shows this year's stats")
+            .accessibilityAction { openStats(year) }
+            Button { openStats(nil) } label: {
                 HStack(spacing: 8) {
                     Text(statsLink)
                         .font(.subheadline.weight(.semibold))
@@ -163,10 +173,17 @@ private struct YearCard: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
-        .modifier(PaperCard())
+        .modifier(WellCard(onPaper: onPaper))
         .fullScreenCover(isPresented: $showingRewind) {
             if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
+    }
+
+    /// Stats on a year, or on all of them.
+    private func openStats(_ year: Int?) {
+        model.statsYearRequest = year
+        model.selectedTab = .journal
+        model.statsRequest += 1
     }
 
     /// "159 entries so far, on 44% of days".
@@ -213,7 +230,7 @@ private struct CardLink: View {
     }
 }
 
-private struct CardArrow: View {
+struct CardArrow: View {
     var body: some View {
         appIcon("slab-angle-right")
             .resizable()
@@ -223,12 +240,33 @@ private struct CardArrow: View {
     }
 }
 
-/// The card Today's prompt and entry sit on.
-private struct PaperCard: ViewModifier {
+/// The cards, as on the web: white on the paper behind them (`MonthAndYearBackdrop`). In the dark
+/// they're the lighter of the two there as well, so it's the other way around: paper on black.
+/// With no paper behind them, they're the paper card Today's prompt sits on.
+private struct WellCard: ViewModifier {
+    let onPaper: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color("Paper"), in: .rect(cornerRadius: 16))
+            .background(colorScheme == .dark || !onPaper ? Color("Paper") : Color(.systemBackground), in: .rect(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
+    }
+}
+
+/// Behind the month and the year, edge to edge, with a line where Today starts and ends around it.
+struct MonthAndYearBackdrop: View {
+    let isShown: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if isShown {
+            (colorScheme == .dark ? Color(.systemBackground) : Color("Paper"))
+                .overlay(alignment: .top) { Divider() }
+                .overlay(alignment: .bottom) { Divider() }
+        } else {
+            Color.clear
+        }
     }
 }

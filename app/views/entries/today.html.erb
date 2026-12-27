@@ -8,11 +8,9 @@
   <% content_for :tailwind, true %>
   <% content_for :header_side, render("entries/last_five_days", opens: "month-and-year") %>
 
-  <div class="<%= class_names("tw mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6",
-                  "lg:grid-rows-[auto_1fr]": @rewind_year) %>">
+  <div class="tw group/today mx-auto max-w-5xl max-md:flex max-md:flex-col max-md:first:-mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
     <%= render "entries/rewind_card", year: @rewind_year if @rewind_year %>
-    <div class="<%= class_names("-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5",
-                    "lg:col-start-1 lg:row-span-2 lg:row-start-1": @rewind_year) %>">
+    <div class="-mx-[15px] border-b border-default bg-surface pt-1.5 md:mx-0 md:rounded-xl md:border md:pt-2.5">
       <div class="px-[15px] md:px-5">
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
