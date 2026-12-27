@@ -72,8 +72,10 @@ struct AccessibilitySettingsView: View {
                     .font(.title2.weight(.semibold))
             }
             .frame(width: 42)
-            Text("How was your day? A little preview of how entries will read: words, lists and #hashtags.")
-                .font(.system(size: bodySize * textSize.scale, design: fontStyle.design))
+            let font = Font.system(size: bodySize * textSize.scale, design: fontStyle.design)
+            Text(RichText.readingHashtags(in: AttributedString("How was your day? A little preview of how entries will read: words, lists and #hashtags."),
+                                          font: font, linked: false))
+                .font(font)
                 .lineSpacing(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

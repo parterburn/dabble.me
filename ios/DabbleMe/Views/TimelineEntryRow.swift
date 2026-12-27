@@ -65,7 +65,7 @@ struct TimelineEntryRow: View {
         let text = Self.tighteningParagraphGaps(in: AttributedString.journal(RichText.previewLines(source)),
                                                 fontSize: bodySize * textSize.scale, lineSpacing: lineSpacing,
                                                 design: fontStyle.design, uiDesign: fontStyle.uiDesign)
-        return RichText.linkingURLs(in: isExpanded ? RichText.linkingHashtags(in: text) : Self.tintingHashtags(in: text))
+        return RichText.linkingURLs(in: RichText.readingHashtags(in: text, font: bodyFont, linked: isExpanded))
     }
 
     /// Paragraphs come with a blank line between them, a whole line tall; the entry page spaces
@@ -95,17 +95,6 @@ struct TimelineEntryRow: View {
         let base = UIFont.systemFont(ofSize: 100)
         let font = base.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: 100) } ?? base
         return max(gap / (font.lineHeight / 100), 1)
-    }
-
-    private static func tintingHashtags(in text: AttributedString) -> AttributedString {
-        var result = text
-        let string = String(result.characters)
-        let regex = try! NSRegularExpression(pattern: "(?<![\\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)")
-        for match in regex.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
-            guard let range = Range(match.range, in: result) else { continue }
-            result[range].foregroundColor = Color("AccentColor")
-        }
-        return result
     }
 
     private var showsSongs: Bool { entry.songs?.isEmpty == false && (isExpanded || !isTruncated) }

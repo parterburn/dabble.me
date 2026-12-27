@@ -923,7 +923,7 @@ private struct EntryBody: View {
                 SelectableDocumentText(blocks: RichText.droppingTrailing(hashtags: pilled, songLinks: !entry.songs.isEmpty, from: document), fontSize: bodySize * textSize.scale,
                                        design: fontStyle.uiDesign, lineSpacing: 5 * textSize.scale)
             } else if !entry.bodyText.isEmpty {
-                Text(RichText.linkingURLs(in: RichText.linkingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: pilled, songLinks: !entry.songs.isEmpty, from: entry.bodyText)))))
+                Text(RichText.linkingURLs(in: RichText.readingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: pilled, songLinks: !entry.songs.isEmpty, from: entry.bodyText)), font: bodyFont)))
                     .font(bodyFont)
                     .lineSpacing(5 * textSize.scale)
                     .textSelection(.enabled)
@@ -1037,7 +1037,7 @@ private struct MemoryRow: View {
         let text = RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !songs.isEmpty, from: entry.excerpt)
             .replacingOccurrences(of: #"https?://open\.spotify\.com/\S+"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.isEmpty { return text }
+        if !text.isEmpty { return RichText.readingExcerpt(text) }
         if entry.imageURL != nil || entry.imageProcessing { return "📷 Photo" }
         return songs.first.map { "🎶 \($0.label)" } ?? entry.excerpt
     }
@@ -1254,7 +1254,7 @@ struct DocumentText: View {
     }
 
     private func text(for block: DocumentBlock) -> some View {
-        Text(RichText.linkingURLs(in: RichText.linkingHashtags(in: RichText.displayString(from: [DocumentBlock(type: .paragraph, runs: block.runs)]))))
+        Text(RichText.linkingURLs(in: RichText.readingHashtags(in: RichText.displayString(from: [DocumentBlock(type: .paragraph, runs: block.runs)]), font: font)))
             .lineSpacing(5 * scale)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1632,12 +1632,12 @@ struct DatedHashtagRow: View {
                     }
                 } preview: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("#\(hashtag.tag)")
+                        Text(hashtag.tag)
                             .font(.headline)
                         Text(hashtag.age.prefix(1).uppercased() + hashtag.age.dropFirst())
                             .font(.system(.title3, design: .serif))
                         if let day = hashtag.day {
-                            Text("#\(hashtag.tag) is dated \(day.formatted(.dateTime.month(.wide).day().year()))")
+                            Text("\(hashtag.tag) is dated \(day.formatted(.dateTime.month(.wide).day().year()))")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -1645,7 +1645,7 @@ struct DatedHashtagRow: View {
                     .padding()
                     .frame(width: 280, alignment: .leading)
                 }
-                .accessibilityLabel("#\(hashtag.tag)")
+                .accessibilityLabel(hashtag.tag)
                 .accessibilityValue(hashtag.age)
             }
         }
@@ -1657,8 +1657,8 @@ struct DatedHashtagRow: View {
 
 }
 
-/// The app's #tag pill: the tag in olive on a light olive card, with its age beside it for a
-/// dated tag ("#Leo  3yrs, 4mos"), on one line. Under entries, in the Actions sheet, and
+/// The app's #tag pill: the tag in olive on a light olive card (which says it's a tag, so it has
+/// no #), with its age beside it for a dated tag ("Leo  3yrs, 4mos"), on one line. Under entries, in the Actions sheet, and
 /// anywhere tags show. One too long for the space it's given scrolls sideways inside its card.
 struct HashtagPill: View {
     let tag: String
@@ -1677,7 +1677,7 @@ struct HashtagPill: View {
 
     private var line: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Text("#\(tag)")
+            Text(tag)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.tint)
             if let age {
@@ -1695,7 +1695,7 @@ struct HashtagPill: View {
     /// The age as the pill has room for it: "7 years, 11 months" (or "… and 11 months since
     /// entry", from an older server) → "7 yrs, 11 mos", a thin space (U+2009) between each number
     /// and its unit; a tag dated after the entry, "3 months from entry" → "in 3 mos" (lowercase,
-    /// like a phrase: "#Trip in 3 mos"); "today" → "Today".
+    /// like a phrase: "Trip in 3 mos"); "today" → "Today".
     static func shortAge(_ age: String) -> String {
         var short = age.replacingOccurrences(of: " since entry", with: "").replacingOccurrences(of: " and ", with: ", ")
         if short.hasSuffix(" from entry") { short = "in " + short.dropLast(" from entry".count) }

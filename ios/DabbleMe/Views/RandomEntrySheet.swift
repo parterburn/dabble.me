@@ -96,7 +96,8 @@ struct RandomEntrySheet: View {
                 if let document = entry.document {
                     DocumentText(blocks: RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: document), font: .system(size: bodySize * textSize.scale, design: fontStyle.design), scale: textSize.scale, bodySize: bodySize)
                 } else {
-                    Text(RichText.linkingURLs(in: RichText.linkingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: entry.bodyText)))))
+                    Text(RichText.linkingURLs(in: RichText.readingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: entry.bodyText)),
+                                                                       font: .system(size: bodySize * textSize.scale, design: fontStyle.design))))
                         .font(.system(size: bodySize * textSize.scale, design: fontStyle.design))
                         .lineSpacing(5)
                         .frame(maxWidth: .infinity, alignment: .leading)

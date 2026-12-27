@@ -56,12 +56,20 @@ struct SelectableDocumentText: UIViewRepresentable {
             style.lineSpacing = lineSpacing
             text.addAttribute(.paragraphStyle, value: style, range: range)
         }
-        // #hashtags search, like everywhere else.
-        let string = text.string
-        let regex = try! NSRegularExpression(pattern: "(?<![\\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)")
-        for match in regex.matches(in: string, range: whole) where text.attribute(.link, at: match.range.location, effectiveRange: nil) == nil {
-            let tag = (string as NSString).substring(with: match.range(at: 1))
-            if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { text.addAttribute(.link, value: url, range: match.range) }
+        // #hashtags search, and look, like everywhere else (`RichText.readingHashtags`). From the
+        // end, so taking a # out doesn't move the tags still to do.
+        let medium = UIFont.systemFont(ofSize: fontSize, weight: .medium)
+        let tagFont = medium.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: fontSize) } ?? medium
+        for found in RichText.hashtags(in: text.string).reversed() {
+            guard text.attribute(.link, at: found.range.location, effectiveRange: nil) == nil,
+                  let url = URL(string: "\(RichText.hashtagScheme):\(found.tag)") else { continue }
+            text.addAttribute(.link, value: url, range: found.range)
+            // A tag in bold stays bold, and one in italics leans.
+            if let current = text.attribute(.font, at: found.range.location, effectiveRange: nil) as? UIFont, !current.isBold {
+                let italic = current.isItalic ? tagFont.fontDescriptor.withSymbolicTraits(.traitItalic) : nil
+                text.addAttribute(.font, value: italic.map { UIFont(descriptor: $0, size: fontSize) } ?? tagFont, range: found.range)
+            }
+            if found.dropsHash { text.deleteCharacters(in: NSRange(location: found.range.location, length: 1)) }
         }
         return text
     }

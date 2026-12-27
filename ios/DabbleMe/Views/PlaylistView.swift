@@ -157,7 +157,7 @@ private struct PlaylistRow: View {
 
     /// The entry's words without its song links (the songs are right under it).
     private var preview: String {
-        entry.excerpt
+        RichText.readingExcerpt(entry.excerpt)
             .replacingOccurrences(of: #"https?://open\.spotify\.com/\S+"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)

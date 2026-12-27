@@ -41,7 +41,7 @@ namespace :ios do
       [today - 1, <<~HTML, "1426604966848-d7adac402bff"],
         <p>Finally made it to <strong>Yosemite</strong>. We started the Mist Trail before sunrise and had Vernal Fall almost to ourselves.</p>
         <p>Things I want to remember:</p>
-        <ul><li>The rainbow in the spray halfway up</li><li>Sam singing badly the entire descent</li><li>Cold sandwiches have never tasted better</li></ul>
+        <ul><li>The rainbow in the spray halfway up</li><li>#Sam singing badly the entire descent</li><li>Cold sandwiches have never tasted better</li></ul>
         <p>Legs are wrecked. Heart is full. #hiking #travel</p>
       HTML
       [today - 2, <<~HTML, "1442512595331-e89e73853f31"],
