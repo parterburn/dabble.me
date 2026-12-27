@@ -74,6 +74,19 @@ RSpec.describe "Navigation", type: :request do
       end
     end
 
+    it "opens every year's Stats, or the only year's" do
+      Entry.where(user: paid_user).delete_all
+      stats = -> { [tabs, side_links].map { |links| links.find { |link| link.text.squish.start_with?("Stats") }&.[]("href") }.compact.uniq }
+
+      create(:entry, user: paid_user, date: Date.new(2025, 6, 1))
+      get entries_path
+      expect(stats.call).to eq([rewind_path(2025)])
+
+      create(:entry, user: paid_user, date: Date.new(2026, 6, 1))
+      get entries_path
+      expect(stats.call).to eq([rewind_path("all")])
+    end
+
     it "lists the pages under Settings, and marks the one showing" do
       {
         edit_user_registration_path => "Settings",

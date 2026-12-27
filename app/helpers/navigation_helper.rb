@@ -34,6 +34,14 @@ module NavigationHelper
     !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
   end
 
+  # Where a link to Stats goes: all years, or the only one there is.
+  def stats_path
+    @stats_path ||= begin
+      first, last = current_user.entries.unscope(:order).pick("min(date)", "max(date)")
+      rewind_path(first && first.year == last.year ? last.year : "all")
+    end
+  end
+
   # [label, path, current?] for each page under Journal.
   def journal_links
     photos = params[:group] == "photos"
@@ -41,7 +49,7 @@ module NavigationHelper
       ["Entries", entries_path, action_name == "index" && !photos],
       ["Photos", group_entries_path("photos"), action_name == "index" && photos],
       ["Songs", spotify_path, action_name == "spotify"],
-      ["Stats", rewind_path(@user_today.year), action_name == "review"],
+      ["Stats", stats_path, action_name == "review"],
       ["Calendar", entries_calendar_path, action_name == "calendar"]
     ]
   end
