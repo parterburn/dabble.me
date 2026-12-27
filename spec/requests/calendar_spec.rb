@@ -86,6 +86,25 @@ RSpec.describe "The calendar", type: :request do
     expect(page.find("td[aria-current=date]").text.strip).to eq "18"
   end
 
+  it "is on Today too, a month of days that open their entry or Write" do
+    write(pro, Date.new(2026, 11, 3), "<p>Voted</p>")
+    write(pro, Time.utc(2026, 11, 30, 21), "<p>Written ahead</p>")
+    write(pro, Date.new(2026, 10, 31), "<p>Halloween</p>")
+    write(free, Date.new(2026, 11, 4), "<p>Someone else's day</p>")
+
+    days = { pro => 20, free => 2 }.map do |writer, count|
+      sign_in writer
+      get today_path
+      month = Capybara.string(response.body).find("section[aria-labelledby=this-month]")
+      expect(month).to have_link("November", href: "/entries/calendar").and have_css("td[aria-current=date]", text: "18", count: 1)
+      month.all("a[aria-label]").to_h { |link| [link["aria-label"], link["href"]] }.tap { |links| expect(links.size).to eq(count), links.to_s }
+    end
+
+    expect(days.first).to include("November 3, read your entry" => "/entries/2026/11/3", "November 30, read your entry" => "/entries/2026/11/30",
+                                  "November 4, write an entry" => "/entries/new?day=2026-11-04", "November 19, write an entry" => "/entries/new?day=2026-11-19")
+    expect(days.last.keys).to eq ["November 4, read your entry", "November 18, write an entry"]
+  end
+
   it "lets a Free account read any day, and write only today" do
     write(free, Date.new(2026, 11, 3), "<p>Voted before work</p>")
     page = open_month(free)

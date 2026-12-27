@@ -63,3 +63,36 @@ RSpec.describe "Today's entries from the past", :js, type: :feature do
     expect(words).to be_within(1).of(heading)
   end
 end
+
+RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
+  let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
+  let(:today) { Time.current.in_time_zone(user.send_timezone).to_date }
+
+  before do
+    page.current_window.resize_to(390, 844)
+    FactoryBot.create(:entry, user: user, date: today - 1)
+    sign_in user
+    visit today_path
+  end
+
+  after { page.current_window.resize_to(1400, 1400) }
+
+  it "open the month and year above today, and close them again" do
+    days = find(".site-header button", text: "you wrote on 1 of the last 5 days")
+    expect(page).to have_no_css("#this-month").and have_no_css("#year-so-far")
+    top = -> { find("h1").evaluate_script("this.getBoundingClientRect().top") }
+    closed = top.call
+
+    days.click
+    expect(page).to have_css("#this-month").and have_link("Open the calendar").and have_css("#year-so-far a[href='#{rewind_path(today.year)}']")
+    expect(page).to have_css(".last-five-days[aria-expanded=true]").and have_css("#month-and-year:focus")
+    expect(page).to have_no_link("Support")
+    sleep 0.4
+    expect(top.call).to be > closed + 400
+
+    days.click
+    expect(page).to have_no_css("#this-month").and have_no_css("#year-so-far")
+    sleep 0.4
+    expect(top.call).to eq closed
+  end
+end
