@@ -145,7 +145,7 @@ private struct YearCard: View {
             Button { openStats(year) } label: {
                 WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: { _ in })
                     .allowsHitTesting(false)
-                    .contentShape(.rect)
+                    .overlay(Color.clear.contentShape(.rect)) // the button's own tap, gaps included
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
