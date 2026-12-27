@@ -6,9 +6,9 @@
 <% can_write = current_user.is_pro? %>
 <% date = (entry&.date || @user_today).to_date %>
 <% templates = editing ? [] : editor_templates %>
-<% prompts = editing ? [] : editor_prompts %>
 <%# Write, on a day that has an entry: its date is the day to write about, where Edit's moves the entry. %>
 <% writing = editing && action_name == "new" %>
+<% prompts = editing && !writing ? [] : editor_prompts %>
 
 <main class="tw entry-page">
   <%= form_for :entry, url: url, method: method,
@@ -52,14 +52,12 @@
             <% formats.each do |label, command, icon, keys| %>
               <%= tag.button icon, type: "button", aria: { label: label, pressed: "false" }, data: { command: command, keys: keys } %>
             <% end %>
-            <% if group == "Lists" %>
-              <button type="button" aria-label="Link" data-keys="Mod+K" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
-            <% end %>
           </div>
           <span role="separator" aria-orientation="vertical"></span>
         <% end %>
         <div role="group" aria-label="Add">
           <button type="button" class="md:hidden" aria-label="Photos" id="entry-photos"><span class="slab-icon slab-icon--images" aria-hidden="true"></span></button>
+          <button type="button" aria-label="Link" data-keys="Mod+K" aria-expanded="false" aria-controls="entry-link" data-row="link"><span class="slab-icon slab-icon--link" aria-hidden="true"></span></button>
           <button type="button" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
           <% if prompts.any? %>
             <button type="button" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
