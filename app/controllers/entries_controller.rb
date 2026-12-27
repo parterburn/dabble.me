@@ -604,6 +604,9 @@ class EntriesController < ApplicationController
     @longest_streak = stats.longest_streak
     @longest_streak_year = stats.longest_streak_year
     @years_with_entries = @entry_dates.map(&:year).uniq
+    # A year with nothing written still gets its row, unless a very old entry would add dozens of them.
+    years = @years_with_entries.first..@years_with_entries.last
+    @grid_years = years.count <= 30 ? years.to_a : @years_with_entries
     unless current_user.is_free?
       @word_count = stats.total_words
       @top_words = Entry::TopWords.new(current_user.entries).first(25)

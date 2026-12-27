@@ -118,8 +118,8 @@ RSpec.describe "Yearly Rewind page", type: :request do
       get "/rewind/all"
 
       app = Api::JournalStats.new(paid_user).as_json
-      expect(stats).to include("entries" => app[:total_entries].to_s, "in all" => app[:total_words].to_s, "longest streak, in 2024" => "3 days",
-                               "of days since February 2024" => "1%")
+      expect(stats).to include("entries" => app[:total_entries].to_s, "in all" => app[:total_words].to_s, "longest streak, in\u00A02024" => "3 days",
+                               "of days since February\u00A02024" => "1%")
       expect(page).to have_css("nav[aria-label=Years] [aria-current=page]", text: "All years", count: 1)
       expect(page.all("nav[aria-label=Years] a").map(&:text)).to eq(["All years", "2026", "2024"])
       expect(page).to have_link("2024", href: "/rewind/2024")
@@ -132,8 +132,17 @@ RSpec.describe "Yearly Rewind page", type: :request do
       get "/rewind/all"
 
       years = page.all("section[aria-labelledby=every-month] tbody tr")
-      expect(years.map { |year| year.text.squish }).to eq(["2026 0 entries 0 entries 2 entries 2", "2024 0 entries 2 entries 1 entry #{(['0 entries'] * 9).join(' ')} 3"])
+      expect(years.map { |year| year.text.squish }).to eq(["2026 0 entries 0 entries 2 entries 2", "2025 #{(['0 entries'] * 12).join(' ')} 0", "2024 0 entries 2 entries 1 entry #{(['0 entries'] * 9).join(' ')} 3"])
+      expect(years[1]).to have_no_css("a")
       expect(years.last).to have_css("a[href='#{group_entries_path(2024, '02')}'][title='February 2024: 2 entries']")
+    end
+
+    it "leaves out the empty years when an old entry would add dozens of them" do
+      create(:entry, user: paid_user, date: Date.new(1961, 7, 4), body: "Born")
+
+      get "/rewind/all"
+
+      expect(page.all("section[aria-labelledby=every-month] tbody th").map { |year| year.text.strip }).to eq(%w[2026 2024 1961])
     end
 
     it "counts the words, hashtags, and weekdays of every year" do

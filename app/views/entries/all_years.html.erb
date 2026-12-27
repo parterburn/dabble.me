@@ -8,7 +8,7 @@
 <% heading = "font-reading text-xl/snug font-semibold" %>
 <% first_day = @entry_dates.first %>
 <%# With this many years, the grid is as tall as the two cards beside it. %>
-<% tall = !free && @years_with_entries.size >= 9 %>
+<% tall = !free && @grid_years.size >= 9 %>
 <% days_so_far = ([@user_today.to_date, @entry_dates.last].max - first_day).to_i + 1 %>
 
 <div class="tw mx-auto <%= free ? "max-w-3xl" : "max-w-5xl" %>">
@@ -18,11 +18,11 @@
     <section class="<%= class_names(card, "md:row-span-2": tall) %>" aria-labelledby="every-month">
       <h2 class="<%= heading %>" id="every-month">Every month</h2>
       <p class="text-sm text-subtle">The stronger the color, the more days you wrote.</p>
-      <%= render "entries/year_grid", dates: @entry_dates, row: tall ? (410 / @years_with_entries.size).clamp(28, 44) : 28 %>
+      <%= render "entries/year_grid", years: @grid_years, dates: @entry_dates, row: tall ? (410 / @grid_years.size).clamp(28, 44) : 28 %>
       <dl class="mt-4 flex flex-wrap gap-x-4 gap-y-3">
         <%= stat(number_with_delimiter(@total_count), @total_count == 1 ? "entry" : "entries") %>
-        <%= stat(number_to_percentage(@days_written.fdiv(days_so_far) * 100, precision: 0), "of days since #{first_day.strftime("%B %Y")}") %>
-        <%= stat(pluralize(number_with_delimiter(@longest_streak), "day"), "longest streak, in #{@longest_streak_year}") if @longest_streak > 1 %>
+        <%= stat(number_to_percentage(@days_written.fdiv(days_so_far) * 100, precision: 0), "of days since #{first_day.strftime("%B\u00A0%Y")}") %>
+        <%= stat(pluralize(number_with_delimiter(@longest_streak), "day"), "longest streak, in\u00A0#{@longest_streak_year}") if @longest_streak > 1 %>
       </dl>
     </section>
 
