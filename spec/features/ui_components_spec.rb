@@ -21,18 +21,23 @@ RSpec.describe "Navigation, tooltips and the entry editor", type: :feature, js: 
     all(".site-nav a").map { |link| link.text.strip }
   end
 
-  it "lists the five places across the top on computers, with Write as a button" do
+  it "lists the four places across the top on computers, with Write as a button after them" do
     visit entries_path
 
-    expect(visible_tabs).to eq(%w[Today Journal Search Settings Write])
+    expect(visible_tabs).to eq(%w[Today Journal Search Settings])
+    expect(page).to have_css(".site-nav + .site-header__write", text: "Write")
     expect(page.evaluate_script("document.querySelector('.site-nav').getBoundingClientRect().bottom")).to be < 100
   end
 
-  it "puts them in tabs along the bottom on phones, with Write in the middle" do
+  it "puts them in tabs along the bottom on phones, with Write at the top right but on Today" do
     on_phone do
-      visit entries_path
+      visit today_path
+      expect(page).to have_css(".site-header").and have_no_link("Write", exact: true)
 
-      expect(visible_tabs).to eq(%w[Today Journal Write Search Settings])
+      visit entries_path
+      expect(visible_tabs).to eq(%w[Today Journal Search Settings])
+      write = page.evaluate_script("(function(box) { return [box.top, innerWidth - box.right]; })(document.querySelector('.site-header__write').getBoundingClientRect())")
+      expect(write).to all(be_between(0, 16))
       gap = page.evaluate_script("window.innerHeight - document.querySelector('.site-nav').getBoundingClientRect().bottom")
       expect(gap).to eq(0)
     end
