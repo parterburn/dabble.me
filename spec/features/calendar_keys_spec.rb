@@ -38,6 +38,13 @@ RSpec.describe "The Calendar's arrow keys", :js, type: :feature do
     expect(months_asked_for).to eq 2
   end
 
+  it "go back from past the last month, which the menus can get to" do
+    visit entries_calendar_path(day: this_month.next_month(3).strftime("%Y-%m"))
+    press(:right)
+    press(:left)
+    expect(page).to have_month(this_month.next_month(2))
+  end
+
   it "leave the menus, and other shortcuts, alone" do
     press([:shift, :left])
     find("#calendar-year").send_keys(:left)

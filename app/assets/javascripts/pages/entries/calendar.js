@@ -56,7 +56,7 @@
       var month = document.getElementById("calendar-month");
       var year = document.getElementById("calendar-year");
       var next = new Date(Date.UTC(year.value, month.value - 1 + step)).toISOString().slice(0, 7);
-      if (next > page.dataset.last || !year.querySelector("option[value='" + next.slice(0, 4) + "']")) { return; }
+      if ((step > 0 && next > page.dataset.last) || !year.querySelector("option[value='" + next.slice(0, 4) + "']")) { return; }
 
       event.preventDefault();
       year.value = next.slice(0, 4);
