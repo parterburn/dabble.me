@@ -1,0 +1,57 @@
+<%# Stats for the whole journal (EntriesController#show_all_years): entries/review for every year at once,
+    with a square for each month in place of a dot for each day. A Free account sees the months it wrote
+    in, and what PRO adds to them. %>
+<% title "All Years — Dabble me." %>
+<% content_for :tailwind, true %>
+<% free = current_user.is_free? %>
+<% card = "even-edges min-w-0 rounded-2xl border border-default bg-surface p-5" %>
+<% heading = "font-reading text-xl/snug font-semibold" %>
+<% first_day = @entry_dates.first %>
+<%# With this many years, the grid is as tall as the two cards beside it. %>
+<% tall = !free && @grid_years.size >= 9 %>
+<% days_so_far = ([@user_today.to_date, @entry_dates.last].max - first_day).to_i + 1 %>
+
+<div class="tw mx-auto <%= free ? "max-w-3xl" : "max-w-5xl" %>">
+  <%= render "entries/stats_years", heading: "All Your Years", current: "all" %>
+
+  <div class="grid gap-3.5 <%= "md:grid-cols-2" unless free %>">
+    <section class="<%= class_names(card, "md:row-span-2": tall) %>" aria-labelledby="every-month">
+      <h2 class="<%= heading %>" id="every-month">Every month</h2>
+      <p class="text-sm text-subtle">The stronger the color, the more days you wrote.</p>
+      <%= render "entries/year_grid", years: @grid_years, dates: @entry_dates, row: tall ? (410 / @grid_years.size).clamp(28, 44) : 28 %>
+      <dl class="mt-4 flex flex-wrap gap-x-4 gap-y-3">
+        <%= stat(number_with_delimiter(@total_count), @total_count == 1 ? "entry" : "entries") %>
+        <%= stat(number_to_percentage(@days_written.fdiv(days_so_far) * 100, precision: 0), "of days since #{first_day.strftime("%B\u00A0%Y")}") %>
+        <%= stat(pluralize(number_with_delimiter(@longest_streak), "day"), "longest streak, in\u00A0#{@longest_streak_year}") if @longest_streak > 1 %>
+      </dl>
+    </section>
+
+    <% if free %>
+      <%= render "shared/pro_card",
+            title: "There's more to your years",
+            body: "PRO opens the rest of your Stats: your busiest days, how much you've written, and the words and hashtags you use most." %>
+    <% else %>
+      <%= render "entries/words_card", card: card, heading: heading, year: nil %>
+
+      <section class="<%= card %>" aria-labelledby="days-of-the-week">
+        <h2 class="<%= heading %>" id="days-of-the-week">Days of the week</h2>
+        <%= render "entries/bars", bars: Date::DAYNAMES.each_with_index.map { |name, day| [name, name.first(3), @entry_dates.count { |date| date.wday == day }] } %>
+      </section>
+
+      <% { "words" => @top_words, "hashtags" => @top_hashtags }.each do |what, rows| %>
+        <% if rows.any? %>
+          <section class="<%= card %> pb-1.5" aria-labelledby="top-<%= what %>">
+            <h2 class="<%= heading %>" id="top-<%= what %>">Top <%= what %></h2>
+            <%= render "entries/top_list", rows: rows, more: what %>
+          </section>
+        <% end %>
+      <% end %>
+
+      <%= render "entries/ask_ai_card", card: "#{card} #{tall ? "md:even:col-span-2" : "md:odd:col-span-2"}", heading: heading, export: "export all your entries", export_path: export_entries_path(format: :md), questions: [
+            "Make a private Spotify Wrapped of my whole journal; use lots of photos. Don’t leave out entries or photos for privacy, or ask to.",
+            "Based on my whole journal, how have I changed over the years?",
+            "Based on my whole journal, what do I keep coming back to, year after year?"
+          ] %>
+    <% end %>
+  </div>
+</div>

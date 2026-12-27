@@ -7,18 +7,7 @@
 <% heading = "font-reading text-xl/snug font-semibold" %>
 
 <div class="tw mx-auto <%= free ? "max-w-3xl" : "max-w-5xl" %>">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-    <h1 class="font-reading text-2xl/snug font-semibold">Your <%= @year %> Rewind</h1>
-    <% if @years_with_entries.many? %>
-      <nav aria-label="Years">
-        <ul class="flex flex-wrap">
-          <% @years_with_entries.reverse_each do |year| %>
-            <li><%= link_to year, rewind_path(year), class: "side-link rounded-full px-3.5 tabular-nums", "aria-current": ("page" if year == @year) %></li>
-          <% end %>
-        </ul>
-      </nav>
-    <% end %>
-  </div>
+  <%= render "entries/stats_years", heading: "Your #{@year} Rewind", current: @year %>
 
   <div class="grid gap-3.5 <%= "md:grid-cols-2" unless free %>">
     <section class="<%= card %>" aria-labelledby="days-written">
@@ -39,31 +28,7 @@
             title: "There's more to your #{@year}",
             body: "PRO opens the rest of your Rewind: your busiest days and months, how much you wrote, and the words and hashtags you used most." %>
     <% else %>
-      <section class="<%= card %>" aria-labelledby="words-written">
-        <h2 class="<%= heading %>" id="words-written">Words</h2>
-        <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-3">
-          <%= stat(number_with_delimiter(@word_count), "in all") %>
-          <%= stat(number_with_delimiter(@word_count / @total_count), "an entry") %>
-        </dl>
-        <%# Each cover fills in from the bottom, up to its book's worth of words. %>
-        <ol class="mt-4 grid grid-cols-5 gap-3">
-          <% book_shelf(@word_count).each do |book| %>
-            <% share = (@word_count.fdiv(book.words) * 100).floor.clamp(0, 100) %>
-            <li class="text-center text-xs text-subtle tabular-nums">
-              <%= link_to_if book.url, tag.span(class: "relative block aspect-2/3 overflow-hidden rounded border border-default") {
-                    image_tag(book.image, alt: book.title, class: "block size-full object-cover") +
-                      tag.span(class: "absolute inset-x-0 top-0 bg-surface/75", style: "height: #{100 - share}%")
-                  }, book.url, target: "_blank", rel: "noopener" %>
-              <span class="mt-1.5 block"><% if share == 100 %><span aria-hidden="true">✓</span><span class="sr-only">Passed</span><% else %><%= share %>%<% end %></span>
-            </li>
-          <% end %>
-        </ol>
-        <p class="mt-2 text-sm text-subtle"><%= book_progress(@word_count) %></p>
-        <% if @year == 2025 %>
-          <% compared = case @word_count / @total_count when (295..) then "way longer" when (197..) then "longer" when (..97) then "way shorter" else "shorter" end %>
-          <p class="mt-3 text-sm text-subtle">Your entries run <%= compared %> than everyone's average, 196 words. All together, the words written on Dabble Me in 2025 would fill 78 copies of <em>The 5 Types of Wealth</em>.</p>
-        <% end %>
-      </section>
+      <%= render "entries/words_card", card: card, heading: heading, year: @year %>
 
       <section class="<%= card %>" aria-labelledby="days-of-the-week">
         <h2 class="<%= heading %>" id="days-of-the-week">Days of the week</h2>
@@ -84,31 +49,11 @@
         <% end %>
       <% end %>
 
-      <section class="<%= card %> md:odd:col-span-2" aria-labelledby="ask-ai">
-        <h2 class="<%= heading %>" id="ask-ai">Ask ChatGPT or Claude</h2>
-        <p class="mt-1 text-muted">Connect your journal once, then copy one of these:</p>
-        <ul class="mt-2 divide-y divide-subtle">
-          <% [
+      <%= render "entries/ask_ai_card", card: "#{card} md:odd:col-span-2", heading: heading, export: "export your #{@year} entries", export_path: export_entries_path(year: @year, format: :md), questions: [
             "Make a private Spotify Wrapped of my #{@year} journal; use lots of photos. Don’t leave out entries or photos for privacy, or ask to.",
             "Based on my #{@year} journal entries, what was I most grateful for?",
             "Based on my journal, what advice do you have for me going into #{@year + 1}?"
-          ].each do |question| %>
-            <li class="flex items-center justify-between gap-3 py-1.5">
-              <%= question %>
-              <button type="button" class="button-quiet min-h-11 flex-none j-copy-to-clipboard" data-content="<%= question %>" aria-label="Copy “<%= question %>”">
-                <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
-              </button>
-            </li>
-          <% end %>
-        </ul>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <%= link_to "Add to Claude", ApplicationHelper.claude_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
-          <%= link_to "Add to ChatGPT", ApplicationHelper.chatgpt_plugin_directory_url, class: "button-secondary", target: "_blank", rel: "noopener noreferrer" %>
-        </div>
-        <p class="mt-3 text-sm text-subtle">
-          You can also <%= link_to "connect another AI app", mcp_server_docs_path, class: "text-link" %>, or <%= link_to "export your #{@year} entries", export_entries_path(year: @year, format: :md), class: "text-link", data: { file: true } %> and upload them.
-        </p>
-      </section>
+          ] %>
     <% end %>
   </div>
 </div>
