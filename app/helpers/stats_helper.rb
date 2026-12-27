@@ -1,5 +1,38 @@
 # Stats, and the year's card beside Today.
 module StatsHelper
+  # The books a year's words are measured against, from short to long. Word counts are approximate.
+  Book = Data.define(:title, :words, :image, :url)
+  BOOKS = [
+    Book.new("The Velveteen Rabbit", 3_877, "velveteen-rabbit.png", nil),
+    Book.new("Alice in Wonderland", 26_435, "alice.png", nil),
+    Book.new("The Great Gatsby", 47_094, "great-gatsby.png", nil),
+    Book.new("Born a Crime", 87_625, "born-a-crime.jpg", "https://amzn.to/2VwvaBe"),
+    Book.new("The 5 Types of Wealth", 97_000, "five-types-of-wealth.jpg", "https://amzn.to/44THtN1"),
+    Book.new("Caste", 124_000, "caste.jpg", "https://amzn.to/34JoS7j"),
+    Book.new("War and Peace", 587_287, "war-and-peace.png", nil)
+  ].freeze
+  BOOKS_SHOWN = 5
+
+  # Five books around where the words have got to: the last two written past, then the ones ahead.
+  def book_shelf(word_count)
+    passed = BOOKS.count { |book| word_count >= book.words }
+    BOOKS[(passed - 2).clamp(0, BOOKS.size - BOOKS_SHOWN), BOOKS_SHOWN]
+  end
+
+  # "You've written more than Caste. Next up: War and Peace, 455,900 words away."
+  def book_progress(word_count)
+    passed, ahead = BOOKS.partition { |book| word_count >= book.words }
+    if ahead.empty?
+      times = number_with_precision(word_count.fdiv(passed.last.words), precision: 1)
+      return safe_join(["That's #{times} times as long as ", tag.em(passed.last.title), "."])
+    end
+
+    left = ahead.first.words - word_count
+    left = left.round(-2) if left >= 1_000
+    next_up = [passed.any? ? "Next up: " : "First up: ", tag.em(ahead.first.title), ", #{number_with_delimiter(left)} #{'word'.pluralize(left)} away."]
+    safe_join(passed.any? ? ["You've written more than ", tag.em(passed.last.title), ". ", *next_up] : next_up)
+  end
+
   # The days of a year for entries/_contribution_graph. streak: how many days in a row had an entry
   # when this one did.
   def contribution_calendar_data(entries, year)
