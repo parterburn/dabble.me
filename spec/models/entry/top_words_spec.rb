@@ -15,6 +15,12 @@ RSpec.describe Entry::TopWords do
     expect(described_class.new(user.entries).first(2)).to eq([["lake", 3], ["day", 2]])
   end
 
+  it "keeps a word with formatting inside it whole" do
+    write("<p>Walk<strong>ing</strong><br>uphill</p><blockquote>slowly</blockquote>")
+
+    expect(described_class.new(user.entries).first(25)).to eq([["slowly", 1], ["uphill", 1], ["walking", 1]])
+  end
+
   it "leaves out common words, tags and entities" do
     write("<div>The hills &amp; the <span class=\"x\">sea</span>&nbsp;</div>")
 

@@ -5,6 +5,8 @@ class Entry
   # million words, so they're counted a thousand entries at a time and never held all at once.
   class TopWords
     WORD = WordsCounted::Tokeniser::TOKEN_REGEXP
+    # Formatting that can start or end inside a word ("walk<b>ing</b>"). Any other tag ends one.
+    INLINE_TAG = %r{</?(?:a|b|em|i|mark|s|span|strong|sub|sup|u)(?:\s[^<>]*)?>}i
     COMMON = COMMON_WORDS.uniq.freeze
 
     def initialize(entries)
@@ -28,9 +30,9 @@ class Entry
       counts.except(*COMMON)
     end
 
-    # Tags become spaces. Only an entry with an HTML entity ("&nbsp;") needs the parser, which is slow.
+    # Only an entry with an HTML entity ("&nbsp;") needs the parser, which is slow.
     def words_in(body)
-      text = body.gsub(/<[^<>]*>/, " ")
+      text = body.gsub(INLINE_TAG, "").gsub(/<[^<>]*>/, " ")
       text = Entry.html_fragment(text).content if text.include?("&")
       text.downcase
     end
