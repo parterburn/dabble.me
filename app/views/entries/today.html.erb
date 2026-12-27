@@ -82,7 +82,9 @@
         </section>
       <% end %>
 
-      <% if current_user.is_free? %>
+      <% if @rewind_teaser %>
+        <%= render "entries/rewind_teaser", teaser: @rewind_teaser %>
+      <% elsif current_user.is_free? %>
         <div class="px-[15px] pt-4 pb-1.5 md:px-5">
           <%= link_to random_entry_path, class: "button-quiet -ml-3" do %>
             <%= render "entries/die" %> Show me a random entry

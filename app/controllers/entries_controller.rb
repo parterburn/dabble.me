@@ -96,6 +96,7 @@ class EntriesController < ApplicationController
     # A free account: how many entries there are from this day in past years, not the entries
     # (the daily email's "You have 3 entries from this day in past years" links here).
     @years_ago_count = on_this_day_entries.count unless current_user.is_pro?
+    @rewind_teaser = rewind_teaser if @years_ago_count&.zero?
     return unless current_user.is_pro?
 
     set_years_ago
@@ -113,6 +114,22 @@ class EntriesController < ApplicationController
 
     @rewind_entry = Api::Throwback.new(current_user, today: @user_today.to_date).entry
     Rails.cache.write(key, @rewind_entry.id, expires_in: 1.day) if @rewind_entry
+  end
+
+  # A Free account with nothing from this day in an earlier year: what its own journal has for PRO's
+  # Rewind to bring back. Nothing until there are a few past entries.
+  def rewind_teaser
+    past = current_user.entries.where(date: ...@user_today.beginning_of_day)
+    count = past.count
+    return if count < 5
+
+    today = @user_today.to_date
+    ago = { "a month ago" => today.last_month, "a week ago" => today - 7 }.find { |_, day| past.exists?(date: day.all_day) }&.first
+    return { title: "You wrote #{ago} today", body: "PRO brings an entry from your past back to you here every day." } if ago
+
+    first = past.minimum(:date)
+    { title: "#{helpers.number_with_delimiter(count)} entries to look back on",
+      body: "Your first is from #{first.strftime(first.year == today.year ? '%B %-d' : '%B %Y')}. PRO brings one back to you here every day." }
   end
 
   # Every entry written on this month and day in an earlier year, as
