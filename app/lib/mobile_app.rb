@@ -20,7 +20,7 @@ module MobileApp
   # The app's ID for universal links: Apple team ID, then the bundle ID.
   APP_ID = 'B79A4CAS56.me.dabble.ios'
   # dabble.me pages the app opens itself when their link is tapped on a phone that has it
-  # (the Journal, Today, a new entry, a day's entry, Search, Rewind, which is in the app's Stats). Apple's
+  # (the Journal, Today, a new entry, a day's entry, Search, a year's Rewind). Apple's
   # pattern syntax: ? is one character, * any number. Everything else stays on the web.
   LINK_PATHS = %w[/entries /entries/ /today /write /entries/new /entries/19??/*/* /entries/20??/*/*
                   /search /search/ /rewind /rewind/ /rewind/*].freeze

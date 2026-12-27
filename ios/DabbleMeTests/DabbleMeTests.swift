@@ -409,15 +409,25 @@ struct AppLinkTests {
         // As the web's search form writes it: "+" for a space, "%2B" for a plus.
         #expect(try link("https://dabble.me/search?search%5Bterm%5D=hiking+OR+camping") == .search("hiking OR camping"))
         #expect(try link("https://dabble.me/search?search%5Bterm%5D=C%2B%2B+notes") == .search("C++ notes"))
-        #expect(try link("https://dabble.me/rewind") == .stats)
-        #expect(try link("https://dabble.me/rewind/") == .stats)
-        #expect(try link("https://dabble.me/rewind/2026") == .stats)
+        #expect(try link("https://dabble.me/rewind") == .rewind(nil))
+        #expect(try link("https://dabble.me/rewind/") == .rewind(nil))
+        #expect(try link("https://dabble.me/rewind/2026") == .rewind(2026))
+        #expect(try link("https://dabble.me/rewind/2019?ref=email") == .rewind(2019))
+        #expect(try link("https://dabble.me/rewind/99999") == nil)
+        #expect(try link("https://dabble.me/rewind/last") == nil)
         #expect(try link("https://dabble.me/rewind/2026/share") == nil)
         #expect(try link("https://dabble.me/entries/2026") == nil)
         #expect(try link("https://dabble.me/entries/export") == nil)
         #expect(try link("https://dabble.me/settings") == nil)
         #expect(try link("https://example.com/today") == nil)
         #expect(try link("https://dabble.me/entries/2026/13/40") == nil)
+    }
+
+    /// /rewind without a year opens the web's choice: this year in December, else the last full one.
+    @Test func rewindLinkWithoutAYear() throws {
+        #expect(RewindSeason.linkYear(on: try #require(JournalDay("2026-12-01"))) == 2026)
+        #expect(RewindSeason.linkYear(on: try #require(JournalDay("2027-01-05"))) == 2026)
+        #expect(RewindSeason.linkYear(on: try #require(JournalDay("2026-11-30"))) == 2025)
     }
 }
 

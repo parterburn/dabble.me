@@ -231,6 +231,53 @@ struct RootView: View {
     }
 }
 
+/// A year's Rewind opened by a link.
+struct LinkedRewind: Identifiable, Equatable {
+    let year: Int
+    var id: Int { year }
+}
+
+/// What a link's Rewind waits on: asked for, and the app in front and unlocked.
+private struct RewindTurn: Equatable {
+    let year: Int?
+    let mayShow: Bool
+}
+
+/// The Rewind a dabble.me/rewind link asked for, over everything (a free account's is the teaser,
+/// as from Today's card).
+private struct LinkedRewindCover: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Held until the app is in front and unlocked: it would cover the lock screen.
+    private var mayShow: Bool { scenePhase == .active && !model.lock.isLocked }
+
+    func body(content: Content) -> some View {
+        @Bindable var model = model
+        content
+            .fullScreenCover(item: $model.linkedRewind) { linked in
+                if model.me?.isPro == true { RewindView(year: linked.year) } else { RewindTeaser(year: linked.year) }
+            }
+            .task(id: RewindTurn(year: model.rewindRequest, mayShow: mayShow)) { await show() }
+    }
+
+    private func show() async {
+        guard let year = model.rewindRequest, mayShow else { return }
+        // A sheet on its way out gets a moment. One that stays (an entry being written) isn't
+        // interrupted: Stats is waiting under it.
+        for _ in 0..<10 {
+            // (Coming to the front can lock the app a beat later: this task is then cancelled.)
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            if !UIWindow.isShowingSomethingOverApp {
+                model.linkedRewind = LinkedRewind(year: year)
+                break
+            }
+        }
+        model.rewindRequest = nil
+    }
+}
+
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @Environment(\.requestReview) private var requestReview
@@ -299,6 +346,7 @@ struct MainTabs: View {
             // Busy the whole time: not this launch.
             model.passkeyPromptPending = false
         }
+        .modifier(LinkedRewindCover())
         // Ask for a rating (ReviewPrompt says when): once the composer has closed, over the entry
         // just written, and never over anything else.
         .task(id: model.reviewPromptPending) {

@@ -38,6 +38,14 @@ enum RewindSeason {
         }
     }
 
+    /// The year a link to /rewind without one opens: this year in December, else the last full
+    /// one, as the web's page does.
+    static func linkYear(on day: JournalDay) -> Int {
+        let parts = day.iso.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return Calendar(identifier: .gregorian).component(.year, from: .now) }
+        return parts[1] == 12 ? parts[0] : parts[0] - 1
+    }
+
     /// The weeks around the new year (December 10 to January 10) when Today shows the Rewind's
     /// card above the day, until it's opened or swiped away.
     static func isHeadline(on day: JournalDay) -> Bool {
