@@ -8,7 +8,7 @@
   DABBLE.shortcuts = {
     // As people know them: ⌘B on a Mac, Ctrl+B elsewhere.
     label: function(keys) {
-      return MAC ? keys.replace("Mod+", "⌘").replace("Enter", "↩") : keys.replace("Mod", "Ctrl");
+      return MAC ? keys.replace("Mod+Alt+", "⌥⌘").replace("Mod+", "⌘").replace("Enter", "↩") : keys.replace("Mod", "Ctrl");
     },
 
     // Shows each button's name and keys when the mouse is over it, or it's reached with Tab. Not on a
@@ -23,6 +23,13 @@
       UI.tooltips(selector);
       // Pressed, a button can change, close or leave the page without hearing that the mouse has gone.
       $(selector).on("click", function() { $(this).trigger("mouseleave"); });
+    },
+
+    // Whether it's Cmd+Option and a number, or Ctrl+Alt. By where the key is, as Option changes what it
+    // types. On some keyboards Ctrl+Alt is AltGr, for typing the key's other character.
+    isModAlt: function(event, number) {
+      return event.code === "Digit" + number && event.altKey && !event.shiftKey && !event.getModifierState("AltGraph") &&
+        (MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
     },
 
     // "c" opens Write from the pages whose Write button says so (shared/_navbar).

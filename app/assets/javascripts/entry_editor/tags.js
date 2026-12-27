@@ -206,6 +206,16 @@
         }, function() { say("Your tags couldn't be loaded. Try again in a moment."); });
       },
       close: function() {},
+      // The sparkles' shortcut, which works with the row closed too. Gives whether there were any to add.
+      addMatches: function() {
+        return load().then(function() {
+          if (row.hidden) { find.value = ""; }
+          show();
+          if (!written.length) { return false; }
+          addMatches();
+          return true;
+        }, function() { return false; });
+      },
       refresh: function() { if (!row.hidden) { show(); } },
       offer: offer,
       // Whether there were any to put away.

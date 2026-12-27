@@ -133,6 +133,33 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(page).to have_css("#entry-tag-matches")
     end
 
+    it "adds them with Cmd+Option+3 or Ctrl+Alt+3, with the row closed too, and opens it when there are none" do
+      type "Leo ran", [:control, :alt, "3"]
+      expect(editor).to have_text("#Leo ran", exact: true)
+      expect(page).to have_no_css("#entry-tags")
+      type " fast"
+      expect(editor).to have_text("#Leo ran fast", exact: true)
+
+      type [:control, :alt, "3"]
+      expect(page).to have_css("#entry-tags")
+      expect(editor).to have_text("#Leo ran fast", exact: true)
+
+      editor.click
+      type " with Maya"
+      find_button("Add #Maya").hover
+      expect(page).to have_css(".tooltip", text: "Add #Maya Ctrl+Alt+3")
+    end
+
+    it "leaves AltGr+3 to type its character" do
+      type "Leo"
+      left = page.evaluate_script(<<~JS)
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit3", key: "#", ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true }))
+      JS
+      expect(left).to be(true)
+      expect(page).to have_no_css("#entry-tags")
+      expect(editor).to have_text("Leo", exact: true)
+    end
+
     it "keeps the field and the sparkles as tall as the tags" do
       type "With Leo"
       click_button "Tags"

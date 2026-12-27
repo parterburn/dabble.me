@@ -394,6 +394,15 @@
       return false;
     }, function() { words.focus(); });
     DABBLE.saveShortcut(form);
+    // Cmd+Option+3 adds the tags that match. With none to add, it opens the row, which says what there is.
+    document.addEventListener("keydown", function(event) {
+      if (!form.isConnected || !DABBLE.shortcuts.isModAlt(event, 3)) { return; }
+      event.preventDefault();
+      if (event.repeat) { return; }
+      tags.addMatches().then(function(added) {
+        if (!added && tools.open() !== "tags") { tools.show("tags"); }
+      });
+    });
     returning(function() { return left() || Boolean(drafts && drafts.saved()); }, save[1]);
 
     refresh = function(typed) {
