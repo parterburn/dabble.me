@@ -27,6 +27,18 @@ describe 'Search' do
     end
   end
 
+  it "keeps its thin border in use, over a shadow", js: true do
+    sign_in paid_user
+    visit entries_path
+    box = find("search form")
+    border = box.style("border-top-width", "border-top-color")
+    expect(box).to match_style("box-shadow" => "none")
+
+    find_field("Search your entries").click
+    expect(box).to match_style("box-shadow" => /px/)
+    expect(box).to match_style(border)
+  end
+
   it "shows an entry in full on a phone when its match is past where it would be cut", js: true do
     paid_entry.update!(body: "<p>Rain first.</p>#{'<p>A line in the middle.</p>' * 12}<p>Then a rainbow.</p>")
     sign_in paid_user
