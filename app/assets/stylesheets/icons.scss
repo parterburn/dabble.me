@@ -24,8 +24,9 @@ $slab-icons-url: "/icons/slab";
   vertical-align: -0.2em;
 }
 
-// Every icon on the CDN that the app uses.
-@each $name in angle-left, angle-right, arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, book, book-full, calendar, calendar-full, check, clipboard, close, cloud, compress, copy, edit, gear, gear-full, heart, image, images, lightbulb, link, lock, music, plus, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
+// Every icon the app uses. chart-bar and dice are our own, in public/icons/slab, which are
+// served before IconsController is asked.
+@each $name in angle-left, angle-right, arrow-down-to-line, arrow-left, arrow-right, arrow-up-from-line, arrows-rotate, backward, book, book-full, calendar, calendar-full, chart-bar, check, clipboard, close, cloud, compress, copy, dice, edit, gear, gear-full, heart, image, images, lightbulb, link, list, lock, music, plus, search, shield, sign-out, sparkles, spinner, tag, trash, trophy {
   .slab-icon--#{$name} {
     @include slab-mask($name);
   }

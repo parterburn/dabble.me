@@ -3,8 +3,8 @@
 
   // A list of links to parts of the page, in a column beside it that scrolls on its own: marks the
   // part being read, and a click goes to another. Without room for the column, it does nothing.
-  // Gives back go(index), current() and shown().
-  DABBLE.followPage = function(column, links) {
+  // going(index) hears where a click, or go, is about to go. Gives back go(index), current() and shown().
+  DABBLE.followPage = function(column, links, going) {
     var parts = links.map(function(link) { return document.getElementById(link.hash.slice(1)); });
     var wide = window.matchMedia("(min-width: 1100px)"); // $panes
     var top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
@@ -56,20 +56,28 @@
     var linked = links.map(function(link) { return link.hash; }).indexOf(window.location.hash);
     if (linked >= 0 && wide.matches) { go(linked); } else { follow(); }
 
+    function visit(index) {
+      if (going) { going(index); }
+      go(index);
+    }
+
     // Photos above it are still loading, which moves it in Safari.
-    document.addEventListener("load", function() { if (asked) { go(asked.index); } }, true);
+    document.addEventListener("load", function(event) {
+      if (!asked || !(event.target instanceof Element)) { return; }
+      if (parts[asked.index].compareDocumentPosition(event.target) & Node.DOCUMENT_POSITION_PRECEDING) { go(asked.index); }
+    }, true);
 
     column.addEventListener("click", function(event) {
       var index = links.indexOf(event.target.closest("a"));
       if (index < 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
       event.preventDefault();
-      go(index);
+      visit(index);
       // A mouse stays in the list. Enter goes on to the part it went to.
       (event.detail ? links[index] : parts[index]).focus({ preventScroll: true });
     });
 
     return {
-      go: go,
+      go: visit,
       current: function() { return current; },
       shown: function() { return wide.matches; }
     };

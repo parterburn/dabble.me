@@ -22,7 +22,7 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
     12.times { |days| FactoryBot.create(:entry, user: user, date: today - days - 1, body: "<p>#{'A long day. ' * 30}</p>") }
     sign_in user
     visit entries_path
-    page.execute_script("window.samePage = true; window.scrollTo(0, 600)")
+    page.execute_script("window.samePage = true; window.scrollTo(0, 5)")
   end
 
   after do
@@ -35,7 +35,7 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
   end
 
   def open_write
-    within(".site-nav") { click_link "Write" }
+    within(".site-header") { click_link "Write" }
   end
 
   it "has the cursor in the entry, and saves it" do
@@ -70,10 +70,10 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
   it "goes back to the same place in the page it was opened from, and forward to Write" do
     open_write
     click_link "Cancel"
-    expect(page).to have_css(".site-nav a:focus", text: "Write").and have_no_css("#entry-editor")
+    expect(page).to have_css(".site-header a:focus", text: "Write").and have_no_css("#entry-editor")
     expect(page).to have_current_path(entries_path)
     expect(same_page?).to be true
-    expect(page.evaluate_script("Math.round(window.scrollY)")).to eq 600
+    expect(page.evaluate_script("Math.round(window.scrollY)")).to eq 5
 
     page.go_forward
     expect(page).to have_css("#entry-editor")

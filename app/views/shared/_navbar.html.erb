@@ -1,8 +1,7 @@
 <%# The signed-in navigation: a bar across the top on computers, and on phones
-    a row of tabs along the bottom (navbar.scss). The pages under Journal and
-    Settings are in shared/_section_nav. %>
+    a row of tabs along the bottom (navbar.scss), with Write at the top right.
+    The pages under Journal and Settings are in shared/_section_nav. %>
 <% place = nav_place %>
-<% on_write = place == :write %>
 <header class="site-header">
   <%= link_to root_path, class: "site-header__wordmark" do %>Dabble me<span class="site-header__dot">.</span><span class="site-header__cursor" aria-hidden="true">|</span><% end %>
   <%= yield :header_side %>
@@ -23,20 +22,18 @@
     <%# Chrome and Edge ask for a tab's page as the button or finger goes down, before the click. Not
         any sooner: every ask counts toward the limit in rack_attack.rb. %>
     <script type="speculationrules">
-      { "prefetch": [{ "where": { "selector_matches": ".site-nav a, .section-nav:not(.section-nav--admin) a:not([data-method]), .s-side-nav > ul:first-of-type a:not([data-method], [href^='#'])" }, "eagerness": "conservative" }] }
+      { "prefetch": [{ "where": { "selector_matches": ".site-nav a, .site-header__write, .section-nav:not(.section-nav--admin) a:not([data-method]), .s-side-nav > ul:first-of-type a:not([data-method], [href^='#'])" }, "eagerness": "conservative" }] }
     </script>
     <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">
         <% [
           [:today, "Today", today_path, "calendar"],
           [:journal, "Journal", entries_path, "book"],
-          [:write, "Write", new_entry_path, "plus"],
           [:search, "Search", search_path, "search"],
           [:settings, "Settings", edit_user_registration_path, "gear"]
         ].each do |key, label, path, icon| %>
           <% current = key == place %>
-          <%# On computers Write is the button after the tabs instead, so the Tab key's order matches the screen at both sizes. %>
-          <li class="site-nav__item site-nav__item--<%= key %>"<% if key == :settings && settings_popover %> rel="<%= settings_popover %>" data-content="<%= current_settings %>" data-placement="bottom"<% end %>>
+          <li class="site-nav__item"<% if key == :settings && settings_popover %> rel="<%= settings_popover %>" data-content="<%= current_settings %>" data-placement="bottom"<% end %>>
             <%= link_to path, class: "site-nav__link", "aria-current": ("page" if current) do %>
               <span class="site-nav__icon" aria-hidden="true">
                 <span class="slab-icon slab-icon--<%= icon %>"></span>
@@ -48,13 +45,11 @@
           </li>
         <% end %>
       </ul>
-      <%# "c" opens it from Today and the Journal (shortcuts.js), but not from an entry being edited. %>
-      <% write_key = { title: "New entry", data: { keys: "C" } } if place.in?(%i[today journal]) && !action_name.in?(%w[edit update]) %>
-      <%= link_to new_entry_path, class: "site-header__write", "aria-current": ("page" if on_write), **write_key.to_h do %>
-        <span class="slab-icon slab-icon--plus" aria-hidden="true"></span>
-        <span>Write</span>
-      <% end %>
     </nav>
+    <%# Not on Today on phones: the last five days are there, and Write Today's Entry under them. %>
+    <%# "c" opens it from Today and the Journal (shortcuts.js), but not from an entry being edited. %>
+    <% write_key = { title: "New entry", data: { keys: "C" } } if place.in?(%i[today journal]) && !action_name.in?(%w[edit update]) %>
+    <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write), **write_key.to_h %>
   <% else %>
     <%= link_to "Log in", new_user_session_path, class: "site-header__log-in" %>
   <% end %>

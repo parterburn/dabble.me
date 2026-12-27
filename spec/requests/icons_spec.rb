@@ -19,6 +19,15 @@ RSpec.describe "Slab icons", type: :request do
     expect(response.headers["Set-Cookie"]).to be_blank
   end
 
+  it "has the ones we drew ourselves, without asking S3" do
+    %w[chart-bar dice].each do |name|
+      get "/icons/slab/#{name}.svg"
+      expect(response.body).to eq(Rails.public_path.join("icons/slab/#{name}.svg").read)
+      expect(response.media_type).to eq("image/svg+xml")
+    end
+    expect(WebMock).not_to have_requested(:get, /amazonaws/)
+  end
+
   it "is a 404 when S3 doesn't have the icon" do
     stub_request(:get, source).to_return(status: 403, body: "<Error/>")
 
