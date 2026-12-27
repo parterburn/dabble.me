@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build the ChatGPT upload of plugins/dabble-me, with the logo added.
-# The logo stays out of the plugin folder because the Claude directory, which reads
-# that folder from main, refuses text changes in a plugin that bundles images.
+# Build the ChatGPT upload: the shared skills, the ChatGPT manifest, and the logo.
+# The last two stay out of plugins/dabble-me because the Claude directory refuses
+# updates to a folder that contains them. See docs/plugins.md.
 # Usage: ./script/package_chatgpt_plugin.sh [output.zip]
 set -euo pipefail
 
@@ -12,10 +12,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 cp -R "$ROOT/plugins/dabble-me" "$WORK/"
+cp "$ROOT"/plugins/dabble-me-chatgpt/*.json "$WORK/dabble-me/"
 mkdir "$WORK/dabble-me/assets"
 cp "$ROOT/public/android-chrome-512x512.png" "$WORK/dabble-me/assets/logo.png"
-jq '.extensions["com.openai"].interface += {logo: "./assets/logo.png", composerIcon: "./assets/logo.png"}' \
-  "$ROOT/plugins/dabble-me/plugin.json" >"$WORK/dabble-me/plugin.json"
 
 rm -f "$OUT"
 (cd "$WORK" && zip -qrX "$OUT" dabble-me -x '*.DS_Store')
