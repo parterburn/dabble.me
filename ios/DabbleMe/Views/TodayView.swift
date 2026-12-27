@@ -26,9 +26,9 @@ struct TodayView: View {
     /// The Rewind year's writing days, looked up for its card (it needs a few to have a Rewind).
     @State private var rewindDays: [Int: Set<String>] = [:]
     private static let tapsBetweenTyping = 10
-    /// Said, not left to the list, whose own sides are different on a wide screen: every card on
-    /// Today is 16 in, as `TodayCard` is.
-    private static let cardInsets = EdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16)
+    /// Said, not left to the list, whose own sides are different on a wide screen: every card and
+    /// line of text on Today is 16 in, as `TodayCard` is. (Top and bottom are the list's own.)
+    private static let cardInsets = EdgeInsets(top: 15, leading: 16, bottom: 15, trailing: 16)
     @State private var isRetyping = false
     @AppStorage(ShakeSetting.storageKey) private var shakeForRandomEntry = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -621,6 +621,7 @@ struct TodayView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
         }
     }
 
@@ -644,6 +645,7 @@ struct TodayView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
             // Meanwhile, a look back that's free: the random memory sheet (also a shake away),
             // once there's an entry from a day before today to come up in it.
             if (model.me?.entryCount ?? 0) - (today.entry == nil ? 0 : 1) >= 1 {
@@ -664,6 +666,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
             }
         }
         // One section per memory, so its date sticks at the top while you scroll through it.
