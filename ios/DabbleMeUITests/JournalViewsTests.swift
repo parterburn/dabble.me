@@ -2655,7 +2655,7 @@ final class JournalViewsTests: XCTestCase {
 
         // The year's dots, anywhere on them, open Stats on this year (it was on all of them).
         tab(app, "Today").tap()
-        let grid = app.buttons["Writing days in \(thisYear)"]
+        let grid = app.buttons["Writing days in \(thisYear)"].firstMatch
         for _ in 0..<3 where !grid.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         grid.tap()
         let picked = app.buttons["Year, \(thisYear)"]
