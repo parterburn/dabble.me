@@ -1,7 +1,6 @@
 <%# Write and Edit on PRO, as a page of its own: the entry fills the window, between a bar with Cancel,
-    the date and Save, and the tools (over the entry on a computer, along the bottom on a phone, where
-    entry_editor.js keeps them above the keyboard). The layout is in entry_editor.css. On a Free
-    account, Edit only changes the date; its Write page is new_today.html.erb. %>
+    the date and Save with the tools under it, and the photos. The layout is in entry_editor.css. On a
+    Free account, Edit only changes the date; its Write page is new_today.html.erb. %>
 <% content_for :tailwind, true %>
 <% editing = method == :patch %>
 <% can_write = current_user.is_pro? %>
@@ -19,7 +18,7 @@
 
     <div class="entry-editor__bar">
       <div class="flex-1">
-        <%= link_to "Cancel", leave_editor_path, class: "button-secondary min-h-11", id: "entry-cancel" %>
+        <%= link_to "Cancel", leave_editor_path, class: "button-secondary min-h-9 py-0 md:min-h-11", id: "entry-cancel" %>
         <%# In place of a warning, when there's something to lose. Escape or a click elsewhere goes back to writing. %>
         <div class="entry-editor__leave" id="entry-leave" role="group" aria-label="Leave without saving?" tabindex="-1" popover>
           <button type="button" class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 text-left text-base hover:bg-surface-elevated" id="entry-leave-draft">Save Draft</button>
@@ -34,7 +33,7 @@
         <span class="md:hidden j-date-short" aria-hidden="true"><%= date.strftime("%b %-d, %Y") %></span>
       </div>
       <div class="flex flex-1 justify-end">
-        <button type="submit" class="button-primary min-h-11 px-5 text-base md:px-6" title="Save entry" data-keys="Mod+Enter">Save</button>
+        <button type="submit" class="button-primary min-h-9 py-0 px-5 text-base md:min-h-11 md:px-6" title="Save entry" data-keys="Mod+Enter">Save</button>
       </div>
     </div>
 
