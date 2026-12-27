@@ -21,7 +21,7 @@ module StatsHelper
       elsif last >= @user_today.to_date - 30
         "You last wrote #{(@user_today.to_date - last).to_i} days ago"
       else
-        "You last wrote in #{last.strftime(last.year == @user_today.year ? "%B" : "%B %Y")}"
+        "You last wrote in #{last.strftime(last.year == @user_today.year ? '%B' : '%B %Y')}"
       end
     end
   end
