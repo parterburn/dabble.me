@@ -38,9 +38,12 @@
     </div>
 
     <% if can_write %>
-      <div class="entry-editor__tools" id="entry-tools" role="toolbar" focusgroup="toolbar wrap" aria-label="Formatting">
+      <div class="entry-editor__tools" id="entry-tools" role="toolbar" focusgroup="toolbar wrap" aria-label="Tools">
+        <%# On a phone, Format opens the formats in a row of their own, and Photos stands in for the
+            card's Add photos. %>
+        <button type="button" class="md:hidden" aria-label="Format" aria-expanded="false" id="entry-format"><span class="font-reading text-xl" aria-hidden="true">Aa</span></button>
         <% editor_formats.each do |group, formats| %>
-          <div role="group" aria-label="<%= group %>">
+          <div class="entry-editor__formats" role="group" aria-label="<%= group %>">
             <% formats.each do |label, command, icon, keys| %>
               <%= tag.button icon, type: "button", aria: { label: label, pressed: "false" }, data: { command: command, keys: keys } %>
             <% end %>
@@ -50,7 +53,8 @@
           </div>
           <span role="separator" aria-orientation="vertical"></span>
         <% end %>
-        <div role="group" aria-label="Ideas">
+        <div role="group" aria-label="Add">
+          <button type="button" class="md:hidden" aria-label="Photos" id="entry-photos"><span class="slab-icon slab-icon--images" aria-hidden="true"></span></button>
           <button type="button" aria-label="Tags" aria-expanded="false" aria-controls="entry-tags" data-row="tags"><span class="slab-icon slab-icon--tag" aria-hidden="true"></span></button>
           <% if prompts.any? %>
             <button type="button" aria-label="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" data-row="prompts" id="entry-bulb"><span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span></button>
