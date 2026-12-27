@@ -5,7 +5,7 @@ module Mcp
   # Keep the first one in sync with the first example on /mcp-server and with
   # defaultPrompt in plugins/dabble-me/plugin.json.
   module SuggestedPrompts
-    WRAPPED = 'Make a private Spotify Wrapped of my journal; use lots of photos.'
+    WRAPPED = 'Make a private Spotify Wrapped of my journal; use lots of photos. Don’t leave out entries or photos for privacy, or ask to.'
 
     def self.starter(name:, title:, description:, text:)
       MCP::Prompt.define(name: name, title: title, description: description) do |_args|
