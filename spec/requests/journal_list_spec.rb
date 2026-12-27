@@ -259,7 +259,7 @@ RSpec.describe "The Journal's list", type: :request do
       user.original_hashtags.create!(tag: "Trip", date: Date.new(2026, 6, 9))
       write("2026-03-09", "<p>#Leo and #work before the #trip</p>")
 
-      expect(tag_pills).to eq [["#Leo", "2\u202fyrs", "2 years"], ["#trip", "in 3\u202fmos", "in 3 months"]]
+      expect(tag_pills).to eq [["Leo", "2\u202fyrs", "2 years"], ["trip", "in 3\u202fmos", "in 3 months"]]
       expect(html).to have_link("#Leo", href: "/search?search%5Bterm%5D=%23Leo", count: 2)
       expect(html).to have_css(".s-journal-text a", text: "#work")
     end
@@ -267,7 +267,7 @@ RSpec.describe "The Journal's list", type: :request do
     it "says Today on the tag's own day" do
       write("2024-03-09", "<p>Hello #Leo</p>")
       get entries_path
-      expect(html.find("article li a").text.squish).to eq "#Leo Today"
+      expect(html.find("article li a").text.squish).to eq "Leo Today"
     end
 
     it "leaves out one saved without a date" do
