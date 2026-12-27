@@ -33,6 +33,20 @@ RSpec.describe "An entry's page", :js, type: :feature do
       .to eq ["Previous entry, March 9, 2026", "Calendar", "Next entry, March 11, 2026"]
   end
 
+  it "has the way to another random entry on a random one, in place of the way back" do
+    picks = [entries.first, entries.last]
+    allow_any_instance_of(User).to receive(:random_entry) { picks.one? ? picks.first : picks.shift }
+    visit entries_calendar_path
+    visit random_entry_path
+    expect(page).to have_css("h1", text: "Monday, March 9, 2026")
+    expect(page).to have_no_css("a[href*='#entry-']", visible: :all)
+
+    within("#entry-page") { click_link "Random", exact: true }
+    expect(page).to have_css("h1", text: "Wednesday, March 11, 2026")
+    expect(page).to have_current_path(random_entry_path)
+    on_phone { expect(page).to have_css("header a[aria-label='Random entry'][href='#{random_entry_path}']") }
+  end
+
   it "leaves the browser's own shortcuts alone" do
     visit day_entry_path(year: 2026, month: 3, day: 10)
     %i[control shift].each { |key| find("body").send_keys([key, :left]) }
