@@ -243,14 +243,45 @@ private struct RewindTurn: Equatable {
     let mayShow: Bool
 }
 
+/// The Rewind a dabble.me/rewind link asked for, over everything (a free account's is the teaser,
+/// as from Today's card).
+private struct LinkedRewindCover: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Held until the app is in front and unlocked: it would cover the lock screen.
+    private var mayShow: Bool { scenePhase == .active && !model.lock.isLocked }
+
+    func body(content: Content) -> some View {
+        @Bindable var model = model
+        content
+            .fullScreenCover(item: $model.linkedRewind) { linked in
+                if model.me?.isPro == true { RewindView(year: linked.year) } else { RewindTeaser(year: linked.year) }
+            }
+            .task(id: RewindTurn(year: model.rewindRequest, mayShow: mayShow)) { await show() }
+    }
+
+    private func show() async {
+        guard let year = model.rewindRequest, mayShow else { return }
+        // A sheet on its way out gets a moment. One that stays (an entry being written) isn't
+        // interrupted: Stats is waiting under it.
+        for _ in 0..<10 {
+            // (Coming to the front can lock the app a beat later: this task is then cancelled.)
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            if !UIWindow.isShowingSomethingOverApp {
+                model.linkedRewind = LinkedRewind(year: year)
+                break
+            }
+        }
+        model.rewindRequest = nil
+    }
+}
+
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @Environment(\.requestReview) private var requestReview
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
-
-    /// A link's Rewind is held until the app is in front and unlocked: it would cover the lock screen.
-    private var rewindMayShow: Bool { scenePhase == .active && !model.lock.isLocked }
 
     /// On a phone the tab bar is icons alone (they say enough). A wide window keeps the names:
     /// iPad's tab bar at the top shows names, not icons.
@@ -315,26 +346,7 @@ struct MainTabs: View {
             // Busy the whole time: not this launch.
             model.passkeyPromptPending = false
         }
-        // The Rewind a dabble.me/rewind link asked for (a free account's is the teaser, as from
-        // Today's card).
-        .fullScreenCover(item: $model.linkedRewind) { linked in
-            if model.me?.isPro == true { RewindView(year: linked.year) } else { RewindTeaser(year: linked.year) }
-        }
-        .task(id: RewindTurn(year: model.rewindRequest, mayShow: rewindMayShow)) {
-            guard let year = model.rewindRequest, rewindMayShow else { return }
-            // A sheet on its way out gets a moment. One that stays (an entry being written) isn't
-            // interrupted: Stats is waiting under it.
-            for _ in 0..<10 {
-                // (Coming to the front can lock the app a beat later: this task is then cancelled.)
-                try? await Task.sleep(for: .milliseconds(200))
-                guard !Task.isCancelled else { return }
-                if !UIWindow.isShowingSomethingOverApp {
-                    model.linkedRewind = LinkedRewind(year: year)
-                    break
-                }
-            }
-            model.rewindRequest = nil
-        }
+        .modifier(LinkedRewindCover())
         // Ask for a rating (ReviewPrompt says when): once the composer has closed, over the entry
         // just written, and never over anything else.
         .task(id: model.reviewPromptPending) {
