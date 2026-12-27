@@ -1,0 +1,13 @@
+<%# The top of Stats: its heading, and the years to choose from. current: the year showing, or "all". %>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+  <h1 class="font-reading text-2xl/snug font-semibold"><%= heading %></h1>
+  <% if @years_with_entries.many? %>
+    <nav aria-label="Years">
+      <ul class="flex flex-wrap">
+        <% ["all", *@years_with_entries.reverse].each do |year| %>
+          <li><%= link_to year == "all" ? "All years" : year, rewind_path(year), class: "side-link rounded-full px-3.5 tabular-nums", "aria-current": ("page" if year == current) %></li>
+        <% end %>
+      </ul>
+    </nav>
+  <% end %>
+</div>
