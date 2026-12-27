@@ -1,45 +1,29 @@
 (function(){
-  // Shows or hides what's in On This Day under an entry. The first time, that comes from the entry's
-  // own page. failed() hears when it can't: signed out since, or offline.
-  function showOtherYears(link, open, failed) {
-    var years = document.getElementById(link.getAttribute("aria-controls"));
-    link.setAttribute("aria-expanded", open);
-    years.hidden = !open;
-    if (!open || years.hasChildNodes()) { return; }
+  // On This Day under each entry. load() gets all of them, once, to be there before one's opened, and
+  // show(link, open, failed) opens or closes one. failed() hears when it can't be had: signed out
+  // since, or offline.
+  function otherYears(page) {
+    var request;
 
-    $.get(link.href).done(function(html) {
-      var section = new DOMParser().parseFromString(html, "text/html").querySelector("[aria-labelledby='other-years']");
-      if (!section) { return failed(); }
-      section.querySelector("#other-years").remove();
-      years.replaceChildren.apply(years, Array.from(section.childNodes));
-    }).fail(failed);
-  }
+    function load() {
+      return request = request || $.get(page.dataset.onThisDay).done(function(html) {
+        new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-for]").forEach(function(rows) {
+          var years = document.getElementById(rows.dataset.for);
+          if (years) { years.replaceChildren.apply(years, Array.from(rows.childNodes)); }
+        });
+      }).fail(function() { request = null; });
+    }
 
-  // Opens On This Day under the entry that's gone to from the list, or with the arrow keys, once they
-  // stop there, and closes the one it opened before.
-  function openingOtherYears() {
-    var LIMIT = 10; // in 20 seconds. An address gets 20 of any page (rack_attack.rb).
-    var asked = [];
-    var opened = null;
-    var timer;
+    function show(link, open, failed) {
+      var years = document.getElementById(link.getAttribute("aria-controls"));
+      link.setAttribute("aria-expanded", open);
+      years.hidden = !open;
+      if (!open || years.hasChildNodes()) { return; }
 
-    return function(entry) {
-      var link = entry.querySelector(".j-on-this-day[data-opens] > a");
-      clearTimeout(timer);
-      if (opened && opened !== link) {
-        showOtherYears(opened, false);
-        opened = null;
-      }
-      if (!link || link.getAttribute("aria-expanded") === "true") { return; }
+      load().done(function() { if (!years.hasChildNodes()) { failed(); } }).fail(failed);
+    }
 
-      var here = document.getElementById(link.getAttribute("aria-controls")).hasChildNodes(); // from before
-      var wait = here ? 0 : 20000 - (Date.now() - (asked[asked.length - LIMIT] || 0));
-      timer = setTimeout(function() {
-        if (!here) { asked.push(Date.now()); }
-        opened = link;
-        showOtherYears(link, true, function() { showOtherYears(link, false); });
-      }, Math.max(250, wait));
-    };
+    return { load: load, show: show };
   }
 
   // The Journal (entries/index). Computers with room for it have a list of the days beside the
@@ -51,8 +35,19 @@
     if (!page) { return DABBLE.photoYears(); }
     var list = page.querySelector(".s-journal-days");
     var links = Array.from(list.querySelectorAll("a[href^='#entry-']"));
-    var openOtherYears = openingOtherYears();
-    var following = DABBLE.followPage(list, links, function(index) { openOtherYears(document.getElementById(links[index].hash.slice(1))); });
+    var onThisDay = otherYears(page);
+    var opened = null; // the one that opened by itself
+    var following = DABBLE.followPage(list, links, function(index) {
+      var link = document.querySelector(links[index].hash + " .j-on-this-day[data-opens] > a");
+      if (opened && opened !== link) {
+        onThisDay.show(opened, false);
+        opened = null;
+      }
+      if (!link || link.getAttribute("aria-expanded") === "true") { return; }
+      opened = link;
+      onThisDay.show(link, true, function() { onThisDay.show(link, false); });
+    });
+    if (following.shown() && page.querySelector(".j-on-this-day")) { onThisDay.load(); }
 
     document.addEventListener("keydown", function(event) {
       if (!following.shown()) { return; }
@@ -79,7 +74,7 @@
       var link = event.target.closest(".j-on-this-day > a");
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
       event.preventDefault();
-      showOtherYears(link, link.getAttribute("aria-expanded") !== "true", function() {
+      onThisDay.show(link, link.getAttribute("aria-expanded") !== "true", function() {
         // Unless Write has opened in this page's place meanwhile (write_in_place.js).
         if (link.isConnected) { window.location = link.href; }
       });

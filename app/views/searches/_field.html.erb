@@ -2,7 +2,7 @@
     doesn't look like one, so there's Go once there's something to look for. Its border stays the same
     in use, over a soft shadow (and an outline where the reader's own colors take shadows away). %>
 <search>
-  <%= form_with model: search, scope: :search, url: search_path, method: :get, class: "relative flex items-center rounded-full border border-cream-800 bg-surface transition-shadow focus-within:shadow-md focus-within:shadow-accent/40 focus-within:outline-2 focus-within:outline-transparent",
+  <%= form_with model: search, scope: :search, url: search_path, method: :get, class: "relative flex items-center rounded-full border-2 border-brand bg-surface transition-shadow focus-within:shadow-md focus-within:shadow-accent/40 focus-within:outline-2 focus-within:outline-transparent",
                 html: { toolname: "search_journal", tooldescription: "Search the signed-in user's private Dabble Me journal. Fill the query and leave the form for the user to submit." } do |f| %>
     <button type="submit" class="flex size-12 flex-none cursor-pointer items-center justify-center rounded-full text-lg text-accent hover:text-primary" aria-label="Search">
       <span class="slab-icon slab-icon--search" aria-hidden="true"></span>

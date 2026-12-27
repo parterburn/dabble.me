@@ -64,7 +64,7 @@
                         "max-md:bg-accent max-md:font-semibold max-md:text-on-brand": entry,
                         "max-md:font-semibold max-md:ring-2 max-md:ring-accent md:bg-accent md:text-on-brand": today,
                         "max-md:ring-offset-2": today && entry,
-                        "text-subtle": !entry && day > @user_today && !@writable_days.cover?(day)) %>"><%= day.day %></span>
+                        "text-subtle": !entry && day > @user_today) %>"><%= day.day %></span>
                 <% end %>
                 <td class="relative border-subtle p-0.5 align-top md:h-27 md:border-t md:border-l md:p-1.5 md:first:border-l-0"<%= ' aria-current="date"'.html_safe if today %>>
                   <% link = "flex flex-col items-center gap-1 text-primary after:absolute after:inset-0 hover:text-primary hover:after:bg-accent/5 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent md:items-stretch" %>
@@ -111,7 +111,9 @@
         <% if @entries_by_day.any? %>
           <%= link_to "Read #{@month.strftime("%B %Y")}", group_entries_path(@month.year, @month.strftime("%m")), class: "button-quiet" %>
         <% end %>
-        <% unless @month == @user_today.beginning_of_month %>
+        <% if @first_month && @month < @first_month && @month != @user_today.beginning_of_month %>
+          <%= link_to "Go to First Month", entries_calendar_path(day: @first_month.strftime("%Y-%m")), class: "button-quiet", id: "calendar-now" %>
+        <% elsif @month != @user_today.beginning_of_month %>
           <%= link_to "Go to This Month", entries_calendar_path, class: "button-quiet", id: "calendar-now" %>
         <% end %>
       </div>

@@ -115,20 +115,19 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     before do
       [12, 11, 9].each { |day| write(Date.new(2024, 3, day), "<p>Two years before the #{day.ordinalize}</p>") }
       visit entries_path
-      page.execute_script(<<~JS)
-        window.asked = [];
-        $(document).ajaxSend(function(event, request, options) { window.asked.push(options.url); });
-      JS
     end
 
+    # What the page has asked for since it opened.
     def asked
-      page.evaluate_script("window.asked").map { |url| URI(url).path }
+      page.evaluate_script("performance.getEntriesByType('resource').filter(function(file) { return file.initiatorType === 'xmlhttprequest'; }).map(function(file) { return file.name; })")
+          .map { |url| URI(url).path }
     end
 
     it "opens for a click in the list, and the one before it closes" do
       list.find("a", text: "11").click
       expect(page).to have_css("article li a", text: "Two years before the 11th", count: 1)
       expect(offset(11)).to be_within(1).of(0)
+      list.find("a", text: "11").click # again, which leaves it
 
       list.find("a", text: "9", match: :first).click
       expect(page).to have_css("article li a", text: "Two years before the 9th")
@@ -141,30 +140,36 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
       expect(offset(10)).to be_within(1).of(0)
     end
 
-    it "opens for the arrow keys too, where they stop" do
+    it "opens for the arrow keys too" do
       list.find("a", text: "12").click
       expect(page).to have_css("article li a", text: "Two years before the 12th")
       3.times { press(:down) }
       expect(page).to have_css("article li a", text: "Two years before the 9th")
       expect(page).to have_css("article li a", count: 1)
-      expect(asked).to eq ["/entries/2026/3/12", "/entries/2026/3/9"]
     end
 
-    it "opens as often as it's gone to, once it's here" do
-      [12, 11].cycle.first(12).each do |day|
-        list.find("a", text: day.to_s).click
-        expect(page).to have_css("article li a", text: "Two years before the #{day}th", count: 1)
-      end
-      expect(asked).to eq ["/entries/2026/3/12", "/entries/2026/3/11"]
+    it "opens at once, as all of them come in one go before any is opened" do
+      expect(page).to have_css("article li a", text: "Two years before", count: 3, visible: :all)
+      opened = page.evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll(".s-journal-days a[href^='#entry-']")).slice(0, 2).map(function(day) {
+          day.click();
+          return Array.from(document.querySelectorAll("article li a")).filter(function(row) { return row.checkVisibility(); }).map(function(row) { return row.pathname; });
+        })
+      JS
+      expect(opened).to eq [["/entries/2024/3/12"], ["/entries/2024/3/11"]]
+      expect(asked).to eq ["/entries/on_this_day"]
     end
 
-    it "stays closed while the page scrolls by, and closes again when it can't be had" do
+    it "stays closed while the page scrolls by" do
       page.execute_script("window.scrollBy(0, #{offset(9)})")
       expect(page).to have_marked("MON 9")
       sleep 0.5
-      expect(asked).to be_empty
+      expect(page).to have_no_css(".j-on-this-day [aria-expanded=true]")
+    end
 
-      page.execute_script("$.get = function() { return $.Deferred().reject().promise(); }")
+    it "closes again when it can't be had" do
+      allow_any_instance_of(EntriesController).to receive(:on_this_day) { |controller| controller.head(:service_unavailable) }
+      visit entries_path
       list.find("a", text: "11").click
       sleep 0.5
       expect(page).to have_no_css(".j-on-this-day [aria-expanded=true]")

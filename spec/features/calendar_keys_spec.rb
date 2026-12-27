@@ -5,7 +5,7 @@ require "rails_helper"
 # The Calendar's left and right arrow keys (pages/entries/calendar.js).
 RSpec.describe "The Calendar's arrow keys", :js, type: :feature do
   let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
-  let(:this_month) { Time.current.in_time_zone(user.send_timezone).to_date.tomorrow.beginning_of_month } # tomorrow can be written
+  let(:this_month) { Time.current.in_time_zone(user.send_timezone).to_date.beginning_of_month }
 
   before do
     FactoryBot.create(:entry, user: user, date: this_month.prev_year(2))
