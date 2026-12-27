@@ -672,7 +672,7 @@ RSpec.describe EntriesController, type: :controller do
       link = page.at_css('a.last-five-days')
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
-      expect(page.at_css("##{button['aria-controls']}").text.squish).to include(today.strftime('%B'), "Your #{today.year}")
+      expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} \d entr/)
       expect(link.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
       expect(link['href']).to eq(rewind_path(today.year))
       [button, link].each do |days|
@@ -687,7 +687,7 @@ RSpec.describe EntriesController, type: :controller do
       page = Capybara.string(response.body)
 
       expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
-      expect(page.find('#year-so-far p').text.squish).to eq('2 entries so far, on 1% of days. 3 in all.')
+      expect(page.all('#year-so-far p').map { |line| line.text.squish }).to eq(['2 entries so far, on 1% of days', '3 entries since 2025'])
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do
@@ -817,7 +817,7 @@ RSpec.describe EntriesController, type: :controller do
       get :today
       page = Nokogiri::HTML(response.body)
 
-      expect(page.css('h1, h2').map { |heading| heading.text.squish }).to include("Your #{today.year}")
+      expect(page.css('h1, h2').map { |heading| heading.text.squish }).to include(today.strftime('%B'), today.year.to_s)
       day_links = page.css('.contribution-graph a.day')
       expect(day_links).not_to be_empty
       expect(day_links.map { |link| link['target'] }.compact).to be_empty
