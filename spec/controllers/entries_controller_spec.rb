@@ -673,11 +673,27 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
       expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} \d entr/)
-      expect(link.text.squish).to eq('Stats: you wrote on 2 of the last 5 days')
+      expect([link.text.squish, link['title']]).to eq(['Stats', 'You wrote on 2 of the last 5 days'])
       expect(link['href']).to eq(rewind_path(today.year))
       [button, link].each do |days|
         expect(days.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
       end
+    end
+
+    it "says when the last entry was if they're all empty, by the month past 30 days" do
+      sign_in pro
+      write(pro, 'A day', Date.new(2026, 11, 10))
+      write(pro, 'A day still to come', Date.new(2027, 6, 1))
+      notes = [[2026, 11, 14], [2026, 11, 15], [2026, 12, 10], [2026, 12, 11], [2027, 1, 5]].map do |date|
+        travel_to(Time.zone.local(*date, 18)) { get :today }
+        page = Nokogiri::HTML(response.body)
+        [page.at_css('a.last-five-days')['title'], page.at_css('#month-and-year p').text]
+      end
+
+      expect(notes.map(&:first)).to eq(['You wrote on 1 of the last 5 days', 'You last wrote 5 days ago', 'You last wrote 30 days ago',
+                                        'You last wrote in November', 'You last wrote in November 2026'])
+      expect(notes.drop(1)).to all(satisfy { |hint, line| hint == line })
+      expect(notes.first.last).to include('so far')
     end
 
     it 'shows them empty with none written, and how many entries there are in all' do
