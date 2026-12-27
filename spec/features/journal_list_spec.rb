@@ -52,22 +52,29 @@ RSpec.describe "The Journal", :js, type: :feature do
       expect(page).to have_current_path("/entries/2026/3/9")
     end
 
-    it "opens its page from the photo too, not the photo by itself" do
-      entry.update_columns(image: "photo.jpg", body: "<p>A short day.</p>")
+    it "has no menu here, as the entry's page has it" do
+      entry.update!(body: "<p>Few words.</p>")
+      visit entries_path
+      expect(page).to have_css("#entry-#{entry.id}").and have_no_button("Actions for March 9, 2026")
+      visit search_path(search: { term: "words" })
+      expect(page).to have_css("#entry-#{entry.id}").and have_no_button("Actions for March 9, 2026")
+      find("#entry-#{entry.id}").click(x: 5, y: 5)
+      expect(page).to have_current_path("/entries/2026/3/9")
+      expect(page).to have_button("Actions for March 9, 2026")
+    end
+
+    it "opens its page from the photo too, not the photo by itself, also when that's all there is" do
+      entry.update_columns(image: "photo.jpg", body: nil)
       visit entries_path
       find(".j-photo").click
       expect(page).to have_current_path("/entries/2026/3/9")
       expect(page.windows.size).to eq 1
     end
 
-    it "leaves a tap on a link, or one that closes the menu, alone" do
+    it "leaves a tap on a link alone" do
       entry.update!(body: "<p>A short day, with <a href=\"#here\">a link</a>.</p>")
       visit entries_path
       click_link "a link"
-      find("button[aria-label='Actions for March 9, 2026']").click
-      expect(page).to have_link("Edit Entry")
-      words.click(x: 5, y: 5)
-      expect(page).to have_no_link("Edit Entry")
       expect(page).to have_no_css("[data-loading]")
       expect(page).to have_current_path(entries_path)
     end
@@ -113,7 +120,22 @@ RSpec.describe "The Journal", :js, type: :feature do
   describe "an entry's menu" do
     let(:dots) { find("button[aria-label='Actions for March 9, 2026']") }
 
-    before { visit entries_path }
+    before do
+      visit entries_path
+      words.hover
+    end
+
+    it "shows its dots while the mouse is over the entry, the keyboard is on them, or it's open" do
+      expect(page).to have_button("Actions for March 9, 2026")
+      find("h2", text: "March 2026").hover
+      expect(page).to have_no_button("Actions for March 9, 2026")
+
+      find("#entry-#{entry.id} h3 a").send_keys(:tab)
+      expect(page).to have_button("Actions for March 9, 2026")
+      dots.send_keys(:enter)
+      expect(page).to have_link("Edit Entry")
+      expect(page).to have_button("Actions for March 9, 2026")
+    end
 
     it "opens on a click, and closes on Escape or a click elsewhere" do
       dots.click
