@@ -710,7 +710,8 @@ body:has(.entry-page) {
     &.has-keyboard .entry-editor {
       padding-bottom: 0;
     }
-    /* Format, Photos, Tags and the light bulb, and under them the formats while Format is on. */
+    /* Format, Link, Tags and the light bulb, with Photos at the right, and under them the formats while
+       Format is on. */
     .entry-editor__tools {
       flex-wrap: wrap;
       column-gap: min(0.5rem, 2vw);
@@ -730,6 +731,9 @@ body:has(.entry-page) {
     /* The letters line up with the words, as they do on a computer. */
     #entry-format {
       margin-left: -0.625rem;
+    }
+    #entry-photos {
+      margin-inline: auto -0.625rem;
     }
     .entry-editor__formats > [data-command="bold"] {
       margin-left: -0.625rem;
@@ -787,6 +791,9 @@ body:has(.entry-page) {
     }
     .entry-editor__formats > [data-command="bold"] {
       margin-left: 0;
+    }
+    #entry-photos {
+      order: 3;
     }
   }
   /* A page magnified until little fits in the window scrolls like any other. */

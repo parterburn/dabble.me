@@ -243,19 +243,20 @@ RSpec.describe "The entry editor", :js, type: :feature do
     it "keeps the formats in a row that Format opens, and puts away" do
       visit new_entry_path(day: today.iso8601)
       expect(page).to have_no_button("Bold")
+      click_button "Link"
+      expect(page).to have_field("Link address").and have_no_button("Bold")
+      click_button "Link"
       click_button "Format"
       click_button "Bold"
       type "Loud"
       expect(html).to match(%r{<(b|strong)>Loud</\1>})
       expect(page).to have_button("Bold")
-      click_button "Link"
-      expect(page).to have_field("Link address")
 
       click_button "Format"
-      expect(page).to have_no_button("Bold").and have_no_field("Link address")
+      expect(page).to have_no_button("Bold")
       page.execute_script("document.querySelector('#entry-format').focus()")
       type :arrow_right
-      expect(page.active_element["aria-label"]).to eq("Photos")
+      expect(page.active_element["aria-label"]).to eq("Link")
     end
 
     it "shows the photo card only once there's a photo" do
@@ -358,6 +359,16 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(editor).to have_text("Snow by noon")
       expect(html).to eq("<p>Snow by noon</p>")
       expect(page).to have_css(".photo-picker__thumb", count: 1)
+    end
+
+    it "has writing prompts for a day's entry too, which go at its end" do
+      Inspiration.create!(category: "Question", body: "What made you laugh?")
+      write(today - 1, "<p>Pancakes</p>")
+      visit new_entry_path(day: (today - 1).iso8601)
+      click_button "Writing prompt"
+      click_button "What made you laugh?"
+      type "Leo"
+      expect(html).to match(%r{\A<p>Pancakes</p><p><b>What made you laugh\?</b></p><p>Leo(<br>)?</p>\z})
     end
 
     it "takes what's added to an emailed entry along too" do

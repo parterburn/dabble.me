@@ -100,12 +100,11 @@
       });
     });
 
-    // The formats' own row, on a phone. It stays until it's put away here, with the link row it opened.
+    // The formats' own row, on a phone. It stays until it's put away here.
     var format = document.getElementById("entry-format");
     format.addEventListener("click", function() {
       var formatting = tools.classList.toggle("is-formatting");
       format.setAttribute("aria-expanded", String(formatting));
-      if (!formatting && open === "link") { show(null); }
     });
 
     // One Tab stop, with the arrow keys between the buttons: what focusgroup does where it's supported.

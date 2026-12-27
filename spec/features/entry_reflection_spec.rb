@@ -16,6 +16,7 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
   def open_reflection
     visit day_entry_path(year: 2026, month: 6, day: 10)
     find("button[aria-label='Actions for June 10, 2026']").click
+    expect(all("[id^=entry-menu] li").map(&:text)).to eq(["Reflect on Entry", "Edit Entry", "Delete Entry"])
     click_button "Reflect on Entry"
   end
 
