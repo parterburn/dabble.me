@@ -1,7 +1,8 @@
-Today's month and year look like the website, with one 2026 Rewind at a time.
+#tags read like the words around them, as on dabble.me.
 
-- Today: tap the five dots in the top right corner. This month and the year are white cards on a paper background, as on dabble.me. Try it in the dark too.
-- The "2026 Rewind" callout is now one slim, pale line. Tap it to open your Rewind, or swipe it away.
-- With the dots open, the callout steps aside, and it comes back when you tap the dots again (unless you swiped it away).
-- The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the callout is only there from December 10 to January 10.
-- Tap the year's grid of days, anywhere on it: Stats opens on 2026. "See stats for all" your entries still opens it on every year.
+- Open an entry with a #tag in a sentence: "#Silas got a typewriter" now reads "Silas got a typewriter". The tag is still olive, a little heavier than the words around it, and a tap still searches for it.
+- Tags after the words, or on a line of their own, keep the #: "Long day. #work #family".
+- The pills under an entry, and in its Actions, have no # either. Hold one to see its date.
+- An entry that ends "Dinner with #Leo" keeps Leo in the sentence, even when Leo has a pill under it.
+- The same goes for On This Day, Songs, widgets and reminders that show the start of an entry.
+- Writing hasn't changed: type # to tag, and Edit shows every #. So do Search and Stats.

@@ -162,7 +162,7 @@ enum WidgetSync {
         if isOnThisDay, let entryDay, let day, let years = Int(day.year).flatMap({ now in Int(entryDay.year).map { now - $0 } }) {
             title = "\(years == 1 ? "1 year ago" : "\(years) years ago") · \(entryDay.year)"
         }
-        var shown = WidgetSnapshot.Shown(title: title, text: String(entry.excerpt.prefix(400)), id: entry.id)
+        var shown = WidgetSnapshot.Shown(title: title, text: String(RichText.readingExcerpt(entry.excerpt).prefix(400)), id: entry.id)
         if withPhoto, !EntrySummary.isUploadingPlaceholder(entry.imageUrl),
            let url = EntrySummary.thumbnailURL(entry.imageUrl, width: 700) {
             let name = "entry-\(entry.id).jpg"
@@ -206,7 +206,7 @@ enum WidgetSync {
                 return nil
             }
         }
-        let text = entry.excerpt.isEmpty ? "" : String(entry.excerpt.prefix(400))
+        let text = entry.excerpt.isEmpty ? "" : String(RichText.readingExcerpt(entry.excerpt).prefix(400))
         return (title, text, entry.id, entry)
     }
 

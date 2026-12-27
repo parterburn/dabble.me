@@ -589,7 +589,7 @@ final class JournalViewsTests: XCTestCase {
         // From a list the sheet starts with Open (the entry in full), above the rest.
         XCTAssertTrue(app.buttons["Open"].exists)
         XCTAssertLessThan(app.buttons["Open"].frame.minY, app.buttons["Edit"].frame.minY)
-        XCTAssertTrue(app.buttons.matching(identifier: "ActionsSheetTag").matching(NSPredicate(format: "label == %@", "#work")).firstMatch.exists, "The entry's tags are in the Actions sheet")
+        XCTAssertTrue(app.buttons.matching(identifier: "ActionsSheetTag").matching(NSPredicate(format: "label == %@", "work")).firstMatch.exists, "The entry's tags are in the Actions sheet")
         snap("timeline-actions-sheet")
         app.buttons["Edit"].tap()
         XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10))
@@ -657,7 +657,7 @@ final class JournalViewsTests: XCTestCase {
         app.tapEntryPreview()
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
 
-        let chip = app.buttons["#Biscuit"].firstMatch
+        let chip = app.buttons["Biscuit"].firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
         chip.press(forDuration: 1.2)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "since entry")).firstMatch.waitForExistence(timeout: 5))
@@ -773,7 +773,7 @@ final class JournalViewsTests: XCTestCase {
         let memory = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Biscuit ate the carrot nose")).firstMatch
         app.scrollTo(memory)
         XCTAssertTrue(memory.exists)
-        let pill = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "#Biscuit")).firstMatch
+        let pill = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Biscuit")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 5), "The memory shows its dated tag")
         snap("on-this-day-dated-tag")
     }
@@ -2992,14 +2992,14 @@ final class JournalViewsTests: XCTestCase {
         app.scrollTo(row)
         row.tapRowText()
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
-        let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "#Biscuit", "since entry")).firstMatch
+        let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "Biscuit", "since entry")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 10))
         snap("entry-dated-pill")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.swipeLeft()
         app.buttons["Actions"].tap()
-        let tag = app.buttons.matching(identifier: "ActionsSheetTag").matching(NSPredicate(format: "label == %@", "#Biscuit")).firstMatch
+        let tag = app.buttons.matching(identifier: "ActionsSheetTag").matching(NSPredicate(format: "label == %@", "Biscuit")).firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 10))
         XCTAssertTrue((tag.value as? String ?? "").contains("since entry"), "Dated tag shows its age")
         snap("actions-dated-tag")
@@ -3025,7 +3025,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["#newthings"].waitForExistence(timeout: 10), "The sheet has the tag filled in")
         snap("hashtag-add-date")
         app.buttons["Add"].tap()
-        let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "#newthings", "since entry")).firstMatch
+        let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "newthings", "since entry")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 10), "The entry shows the tag dated")
         pill.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Edit Date"].waitForExistence(timeout: 5))
