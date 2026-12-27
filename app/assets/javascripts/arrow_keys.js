@@ -1,12 +1,16 @@
 (function(){
   window.DABBLE = window.DABBLE || {};
 
-  // Which arrow key a page can use to go between entries: not one that moves the cursor in a field,
-  // or with Alt or Cmd is the browser's Back.
-  DABBLE.arrowKey = function(event) {
-    if (!/^Arrow/.test(event.key) || event.defaultPrevented) { return null; }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return null; }
+  // The key, when it's one a page can use: not one typed in a field, or part of a shortcut of the
+  // browser's.
+  DABBLE.pageKey = function(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return null; }
     if (event.target.closest("input, select, textarea, dialog, [contenteditable]") || document.querySelector("dialog[open]")) { return null; }
     return event.key;
+  };
+
+  // Which arrow key a page can use to go between entries.
+  DABBLE.arrowKey = function(event) {
+    return /^Arrow/.test(event.key) ? DABBLE.pageKey(event) : null;
   };
 }());

@@ -12,6 +12,11 @@
   // shifting, and its arrow moves to keep pointing at the element.
   function place($tip, $el, placement) {
     $tip.css({ top: 0, left: 0, display: "block" }).addClass(placement).appendTo(document.body);
+    // Under an element at the top of the window, where there's no room above it.
+    if (placement === "top" && $el[0].getBoundingClientRect().top < $tip[0].offsetHeight) {
+      $tip.removeClass("top").addClass("bottom");
+      placement = "bottom";
+    }
     var rect = $el[0].getBoundingClientRect();
     var pos = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width, height: rect.height };
     var width = $tip[0].offsetWidth;
@@ -63,11 +68,16 @@
       }
       var $tip = null;
       $el.on("mouseenter focusin", function () {
-        var text = $el.attr("data-original-title");
+        // A button that's only an icon shows its name, which screen readers say already.
+        var title = $el.attr("data-original-title");
+        var text = title || $el.attr("aria-label");
         if (!text || $tip) return;
         $tip = $('<div class="tooltip fade" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>');
         $tip.find(".tooltip-inner").text(text);
-        describe($el, $tip, "tooltip");
+        if ($el.attr("data-keys")) {
+          $tip.find(".tooltip-inner").append(" ", $("<kbd>").text(DABBLE.shortcuts.label($el.attr("data-keys"))));
+        }
+        if (title) { describe($el, $tip, "tooltip"); }
         place($tip, $el, "top");
         $tip.addClass("in");
       });

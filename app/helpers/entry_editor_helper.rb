@@ -16,12 +16,12 @@ module EntryEditorHelper
     template["runs"].pluck("text").join.lines.map(&:strip).compact_blank.join(" · ")
   end
 
-  # [label, command, what's on the button] for each of the toolbar's groups of formats.
+  # [label, command, what's on the button, its keys] for each of the toolbar's groups of formats.
   def editor_formats
     letter = ->(text, style) { tag.span(text, class: "font-reading text-xl #{style}", aria: { hidden: true }) }
     [
-      ["Style", [["Bold", "bold", letter.call("B", "font-bold")], ["Italic", "italic", letter.call("I", "italic")],
-                 ["Underline", "underline", letter.call("U", "underline underline-offset-2")]]],
+      ["Style", [["Bold", "bold", letter.call("B", "font-bold"), "Mod+B"], ["Italic", "italic", letter.call("I", "italic"), "Mod+I"],
+                 ["Underline", "underline", letter.call("U", "underline underline-offset-2"), "Mod+U"]]],
       ["Lists", [["Bulleted list", "insertUnorderedList", render("entries/list_icon", numbered: false)],
                  ["Numbered list", "insertOrderedList", render("entries/list_icon", numbered: true)]]]
     ]
