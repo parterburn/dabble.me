@@ -11,6 +11,10 @@
 //= link anxious.jpg
 //= link monkey-wrench.jpg
 //= link five-types-of-wealth.jpg
+//= link velveteen-rabbit.png
+//= link alice.png
+//= link great-gatsby.png
+//= link war-and-peace.png
 //= link pg.jpg
 //= link cassidoo.jpg
 //= link paul-arterburn.jpg

@@ -45,15 +45,20 @@
           <%= stat(number_with_delimiter(@word_count), "in all") %>
           <%= stat(number_with_delimiter(@word_count / @total_count), "an entry") %>
         </dl>
-        <%= link_to "https://amzn.to/44THtN1", target: "_blank", rel: "noopener", class: "mt-4 flex items-center gap-3.5 text-sm text-subtle hover:text-primary" do %>
-          <%# The cover fills in from the bottom, up to a book's worth of words. %>
-          <% books = @word_count.fdiv(97_000) %>
-          <span class="relative flex-none overflow-hidden rounded">
-            <%= image_tag "five-types-of-wealth.jpg", width: 46, height: 60, alt: "", class: "block" %>
-            <span class="absolute inset-x-0 top-0 bg-surface/75" style="height: <%= number_to_percentage((1 - books).clamp(0, 1) * 100, precision: 0) %>"></span>
-          </span>
-          <span><%= books < 2 ? "#{number_to_percentage(books * 100, precision: 0)} of" : "#{number_with_precision(books, precision: 1)} times" %> the words in <em>The 5 Types of Wealth</em></span>
-        <% end %>
+        <%# Each cover fills in from the bottom, up to its book's worth of words. %>
+        <ol class="mt-4 grid grid-cols-5 gap-3">
+          <% book_shelf(@word_count).each do |book| %>
+            <% share = (@word_count.fdiv(book.words) * 100).floor.clamp(0, 100) %>
+            <li class="text-center text-xs text-subtle tabular-nums">
+              <%= link_to_if book.url, tag.span(class: "relative block aspect-2/3 overflow-hidden rounded border border-default") {
+                    image_tag(book.image, alt: book.title, class: "block size-full object-cover") +
+                      tag.span(class: "absolute inset-x-0 top-0 bg-surface/75", style: "height: #{100 - share}%")
+                  }, book.url, target: "_blank", rel: "noopener" %>
+              <span class="mt-1.5 block"><% if share == 100 %><span aria-hidden="true">✓</span><span class="sr-only">Passed</span><% else %><%= share %>%<% end %></span>
+            </li>
+          <% end %>
+        </ol>
+        <p class="mt-2 text-sm text-subtle"><%= book_progress(@word_count) %></p>
         <% if @year == 2025 %>
           <% compared = case @word_count / @total_count when (295..) then "way longer" when (197..) then "longer" when (..97) then "way shorter" else "shorter" end %>
           <p class="mt-3 text-sm text-subtle">Your entries run <%= compared %> than everyone's average, 196 words. All together, the words written on Dabble Me in 2025 would fill 78 copies of <em>The 5 Types of Wealth</em>.</p>
