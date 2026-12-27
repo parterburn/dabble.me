@@ -23,10 +23,12 @@ struct TodayView: View {
     /// The year whose card was opened and the day it first was ("2026|2026-12-13"): the card
     /// stays a few days more (`RewindSeason.cardDaysAfterOpening`).
     @AppStorage("today.rewindOpened") private var rewindOpened = ""
-    /// The Rewind year's writing days, looked up for its card (drawn on it, and it needs a few
-    /// to have a Rewind).
+    /// The Rewind year's writing days, looked up for its card (it needs a few to have a Rewind).
     @State private var rewindDays: [Int: Set<String>] = [:]
     private static let tapsBetweenTyping = 10
+    /// Said, not left to the list, whose own sides are different on a wide screen: every card and
+    /// line of text on Today is 16 in, as `TodayCard` is. (Top and bottom are the list's own.)
+    private static let cardInsets = EdgeInsets(top: 15, leading: 16, bottom: 15, trailing: 16)
     @State private var isRetyping = false
     @AppStorage(ShakeSetting.storageKey) private var shakeForRandomEntry = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -106,29 +108,33 @@ struct TodayView: View {
                         }
                         .id(TodayFocus.top.anchor)
                         .plainRow()
+                        .listRowInsets(Self.cardInsets)
                         if showsMonthAndYear {
                             MonthAndYear(today: today.day ?? JournalDay(localDate: .now), sideBySide: isWide && !showsPane, open: openDay)
-                                .plainRow()
-                                .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 14, trailing: 20))
+                                .listRowSeparator(.hidden)
+                                // (Alone on a wide screen, Today is a column down the middle, with
+                                // no edges for the paper to reach: the cards are paper there.)
+                                .listRowBackground(MonthAndYearBackdrop(isShown: !isWide || showsPane))
+                                .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
                                 .transition(.opacity)
                         }
                         // First, since PRO ends if it's missed.
                         if let failure = failedPayment {
                             FailedPaymentBanner(failure: failure)
                                 .plainRow()
-                                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 12, trailing: 20))
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 12, trailing: 16))
                         }
-                        // Around the new year: the year's Rewind, above the day.
-                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
-                            RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),
-                                         isPro: model.me?.isPro == true) {
+                        // Around the new year: the year's Rewind, above the day. Not while the dots
+                        // have the year open, which names it too: Today has one at a time.
+                        if !showsMonthAndYear, let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
+                            RewindBanner(year: year, isPro: model.me?.isPro == true) {
                                 // Opened: it stays (going at once was a jolt), for a few days.
                                 if !rewindOpened.hasPrefix("\(year)|"), let day = today.day { rewindOpened = "\(year)|\(day.iso)" }
                             } dismiss: {
                                 withAnimation(.snappy(duration: 0.3)) { rewindTapped = year }
                             }
                             .plainRow()
-                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 12, trailing: 20))
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: roomUnderRewind(today), trailing: 16))
                             .transition(.opacity)
                         }
                         // Today's date titles the day's section. No year: it's always today.
@@ -428,6 +434,7 @@ struct TodayView: View {
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
             .padding(.vertical, 8)
             .plainRow()
+            .listRowInsets(Self.cardInsets)
             .task(id: "\(today.date)|\(JournalIntelligence.isEnabled(for: model.me))") {
                 guard JournalIntelligence.isEnabled(for: model.me), aiPromptDay != today.date else { return }
                 await writePrompt(for: today, quietly: true)
@@ -533,6 +540,14 @@ struct TodayView: View {
         .accessibilityLabel("Edit Today's Entry")
     }
 
+    /// Under the Rewind line, so the date is as far below it as On This Day is below today's entry
+    /// (33 to the title) or the prompt card (46). The date's row starts 14 above its title, and is
+    /// taller, with the title in its middle, when it has the pencil.
+    private func roomUnderRewind(_ today: TodaySummary) -> CGFloat {
+        if today.entry == nil { return 32 }
+        return model.me?.canEdit == true ? 10 : 19
+    }
+
     /// Around the new year (December 10 to January 10) Today shows the year's Rewind as a card
     /// above the day, until it's swiped away, or five days on from first being opened (a free
     /// account's opens a teaser with the way to PRO). Its year, or nil the rest of the time. (Stats' year row opens any
@@ -614,6 +629,7 @@ struct TodayView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
         }
     }
 
@@ -637,6 +653,7 @@ struct TodayView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
             // Meanwhile, a look back that's free: the random memory sheet (also a shake away),
             // once there's an entry from a day before today to come up in it.
             if (model.me?.entryCount ?? 0) - (today.entry == nil ? 0 : 1) >= 1 {
@@ -657,6 +674,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
                 .plainRow()
+                .listRowInsets(Self.cardInsets)
             }
         }
         // One section per memory, so its date sticks at the top while you scroll through it.

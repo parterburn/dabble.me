@@ -848,16 +848,13 @@ private struct YearDots: View {
     }
 }
 
-/// Today's card for the year's Rewind around the new year (`RewindSeason.isHeadline`), once the
-/// year has `RewindSeason.minimumEntries`: olive, the tape deck's rewind before its title, and
-/// (from `RewindSeason.stripMinimumEntries`) the year's writing days as a strip of dots. Tapped,
-/// it opens the Rewind (a free account gets `RewindTeaser`: a few counts and the way to PRO);
-/// swiped off either side, it's gone until next season. Opened, it stays for five days more.
+/// Today's way to the year's Rewind around the new year (`RewindSeason.isHeadline`), once the
+/// year has `RewindSeason.minimumEntries`: one quiet line, as on the web, on the pale olive of
+/// written days so that Write Today's Entry is louder. Tapped, it opens the Rewind (a free account
+/// gets `RewindTeaser`: a few counts and the way to PRO); swiped off either side, it's gone until
+/// next season. Opened, it stays for five days more.
 struct RewindBanner: View {
     let year: Int
-    /// The year's days with an entry (YYYY-MM-DD).
-    let days: Set<String>
-    let today: JournalDay
     /// PRO opens the Rewind; free, the teaser.
     let isPro: Bool
     /// The Rewind (or the teaser) was opened and has closed: the card stays.
@@ -877,40 +874,23 @@ struct RewindBanner: View {
             guard !dragging else { return }
             showing = true
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    // The tape deck's rewind leading the title, a little under the wordmark's size.
-                    HStack(alignment: .center, spacing: 7) {
-                        appIcon("slab-backward")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 17, height: 17)
-                        Text("\(String(year)) Rewind")
-                            .font(.custom("InstrumentSerif-Regular", size: 24))
-                    }
-                    // What a tap does (the Rewind itself has the counts). In January the year is
-                    // last year.
-                    Text(String(year) == today.year ? "Tap to see how you journaled this year." : "Tap to see how you journaled in \(String(year)).")
-                        .font(.subheadline)
-                        .opacity(0.9)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // A few dots would look thin: the strip waits for a fuller year.
-                if days.count >= RewindSeason.stripMinimumEntries {
-                    YearStrip(year: year, days: days, through: today)
-                }
+            HStack(spacing: 8) {
+                appIcon("slab-backward")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 15, height: 15)
+                    .foregroundStyle(.tint)
+                Text("\(String(year)) Rewind")
+                    .font(.system(.callout, design: .serif, weight: .semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                CardArrow().foregroundStyle(.tint)
             }
-            // The color the filled buttons use on the accent: white on the light theme's olive,
-            // dark on the dark theme's pale sage.
-            .foregroundStyle(Color("OnAccent"))
-            .padding(.horizontal, 18)
-            // The serif title carries extra room above its letters, so the top pad is the
-            // smaller one: to the eye the card then sits a touch heavier at the bottom.
-            .padding(.top, 10)
-            .padding(.bottom, 17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color("AccentColor"), in: .rect(cornerRadius: 16))
-            .contentShape(.rect(cornerRadius: 16))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8) // (for the biggest text, which takes two lines)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color("Written"), in: .rect(cornerRadius: 12))
+            .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .offset(x: offset)
@@ -1122,43 +1102,5 @@ struct RewindTeaser: View {
         } catch {
             self.error = error.localizedDescription
         }
-    }
-}
-
-/// A year as dots, a week to a column (Sunday at the top), in the color around it: a written day
-/// solid, one gone by unwritten faint, and days still to come fainter still. Drawn in one canvas
-/// (366 views would be a lot for a card), as wide as it's given.
-private struct YearStrip: View {
-    let year: Int
-    let days: Set<String>
-    let through: JournalDay
-
-    /// Day of the week of January 1 (0 is Sunday), and the year's length.
-    private var lead: Int {
-        let y = year - 1
-        return ((y + y / 4 - y / 100 + y / 400 + 1) % 7 + 7) % 7
-    }
-    private var length: Int { (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 366 : 365 }
-    private var columns: Int { (lead + length + 6) / 7 }
-
-    var body: some View {
-        Canvas { context, size in
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = .gmt
-            guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return }
-            let pitch = size.width / CGFloat(columns)
-            let dot = pitch * 0.78
-            for index in 0..<length {
-                guard let date = calendar.date(byAdding: .day, value: index, to: start) else { continue }
-                let day = JournalDay(localDate: date, calendar: calendar)
-                let slot = index + lead
-                let rect = CGRect(x: CGFloat(slot / 7) * pitch + (pitch - dot) / 2,
-                                  y: CGFloat(slot % 7) * pitch + (pitch - dot) / 2, width: dot, height: dot)
-                let opacity = days.contains(day.iso) ? 1 : day > through ? 0.08 : 0.22
-                context.fill(Path(ellipseIn: rect), with: .color(Color("OnAccent").opacity(opacity)))
-            }
-        }
-        .aspectRatio(CGFloat(columns) / 7, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }

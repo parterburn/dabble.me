@@ -1305,7 +1305,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "All the years to begin with")
         XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
         // Its row in the grid reads as the year's entries, and a tap turns Stats to it.
-        let row = app.buttons[String(thisYear)]
+        let row = app.buttons[String(thisYear)].firstMatch
         XCTAssertTrue((row.value as? String)?.contains(" entries. ") == true, "\(row.value ?? "")")
         app.raiseStats()
         snap("stats-all-years")
@@ -2497,10 +2497,20 @@ final class JournalViewsTests: XCTestCase {
     /// Around the new year a Rewind card sits above the day (the corner keeps its dots): a swipe either way puts it away for good; tapped, it opens the Rewind and stays (for five days).
     func testTodayShowsTheRewindCardAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
-        var app = launch()
+        // The year the dots open is named for its Rewind any time of year, card or no card (none here,
+        // as if swiped away: the real date may be in its weeks).
+        var app = launch(["-today.rewindTapped", String(Calendar.current.component(.month, from: .now) == 1 ? year - 1 : year)])
         let dots = app.buttons["LastFiveDays"]
+        /// The buttons on Today named for the year's Rewind: its card, or the year the dots open.
+        let rewinds = app.buttons.matching(NSPredicate(format: "label == %@", "\(year) Rewind"))
         XCTAssertTrue(dots.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["\(year) Rewind"].exists)
+        sleep(2)
+        XCTAssertEqual(rewinds.count, 0)
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(rewinds.count, 1)
+        snap("today-dots-out-of-season")
         app.terminate()
 
         // Around the new year: the card above the day, and the corner as it was.
@@ -2509,6 +2519,17 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["LastFiveDays"].exists, "The corner keeps its dots")
         snap("today-rewind-card")
+        // The dots open the year, named for the same Rewind: the card makes way until they're closed.
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(rewinds.count, 1)
+        snap("today-dots-in-season")
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Closed: the card's back")
+        sleep(1)
+        snap("today-dots-closed-again")
         // Swiped away (either way): gone, and still gone next launch.
         card.swipeLeft()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped away")
@@ -2631,6 +2652,17 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "On all the years")
         XCTAssertTrue(app.statTile("Photos").isHittable, "At its top")
         snap("stats-from-today")
+
+        // The year's dots, anywhere on them, open Stats on this year (it was on all of them).
+        tab(app, "Today").tap()
+        let grid = app.buttons["Writing days in \(thisYear)"].firstMatch
+        for _ in 0..<3 where !grid.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        grid.tap()
+        let picked = app.buttons["Year, \(thisYear)"]
+        XCTAssertTrue(picked.waitForExistence(timeout: 10), "On this year")
+        sleep(1)
+        XCTAssertTrue(picked.isHittable, "In sight")
+        snap("stats-year-from-today")
 
         // Tapped again, the dots put them away.
         tab(app, "Today").tap()

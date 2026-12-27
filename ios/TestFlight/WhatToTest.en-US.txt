@@ -1,8 +1,7 @@
-This month and the year on Today, and all your years in Stats.
+Today's month and year look like the website, with one 2026 Rewind at a time.
 
-- Today: the five dots in the top right corner are always there now, as empty rings on days you didn't write. Tap them for this month's calendar and the year so far. Tap them again to put both away.
-- In the calendar, tap a day you wrote to open its entry, or an empty one to write it. Days still to come do nothing. The month's name opens Jump to a Day.
-- Under it, "2026 Rewind" opens your year in review, the year's dots work as they do in Stats, and "See stats for all" your entries goes to Stats.
-- Haven't written in five days? A line above the calendar says when you last did.
-- Journal > Stats now opens on All Years: a square for every month, darker the more days you wrote. Tap a square for that month's entries, or a year for its own stats. Days of the Week and Top Hashtags count your whole journal.
-- The menu under the four tiles switches between All Years and any one year.
+- Today: tap the five dots in the top right corner. This month and the year are white cards on a paper background, as on dabble.me. Try it in the dark too.
+- The "2026 Rewind" callout is now one slim, pale line. Tap it to open your Rewind, or swipe it away.
+- With the dots open, the callout steps aside, and it comes back when you tap the dots again (unless you swiped it away).
+- The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the callout is only there from December 10 to January 10.
+- Tap the year's grid of days, anywhere on it: Stats opens on 2026. "See stats for all" your entries still opens it on every year.

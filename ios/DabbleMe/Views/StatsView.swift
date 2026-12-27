@@ -60,11 +60,21 @@ struct StatsView: View {
                     .frame(maxWidth: .infinity)
                     .id(Anchor.top)
                 }
-                // Asked for from elsewhere (Today's year, say) while Stats was already open: back
-                // to all the years, at its top, as if it had just opened.
-                .onChange(of: model.statsRequest) {
-                    picked = nil
-                    proxy.scrollTo(Anchor.top, anchor: .top)
+                // Asked for from elsewhere: on the year asked for (Today's grid of it), brought up.
+                // Or, while Stats was already open, back to all the years, at its top, as if it had
+                // just opened. (Also on first appearing, for a year asked for before then.)
+                .onChange(of: model.statsRequest, initial: true) { old, new in
+                    if let year = model.statsYearRequest {
+                        model.statsYearRequest = nil
+                        picked = .year(year)
+                        Task { // once the year's laid out
+                            try? await Task.sleep(for: .milliseconds(50))
+                            proxy.scrollTo(Anchor.year, anchor: .top)
+                        }
+                    } else if old != new {
+                        picked = nil
+                        proxy.scrollTo(Anchor.top, anchor: .top)
+                    }
                 }
                 }
             } else if let error {
@@ -784,7 +794,7 @@ private struct StatTile: View {
 /// the dots bigger (easier to tap a day; month names, Mon / Wed / Fri down the side and full rings
 /// for missed days from `detailedCell`; near the most, the days' photos), which scrolls; pinch back in
 /// for the whole year again. The size is kept. Under Today's five dots it's always the whole year
-/// (`zooms` off).
+/// (`zooms` off), and all of it one button.
 struct WritingHeatmap: View {
     let year: Int
     let days: Set<String>
