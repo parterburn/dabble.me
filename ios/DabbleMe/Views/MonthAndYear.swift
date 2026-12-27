@@ -115,21 +115,26 @@ private struct MonthCard: View {
     }
 }
 
-/// The year so far: its days as Stats' dots, the whole year across, and under them the way to
-/// Stats. (Not to the Rewind: on Today that's only ever the card around the new year.)
+/// The year so far: its days as Stats' dots, the whole year across. Its name opens the year's
+/// Rewind once there's enough for one, and under it is the way to Stats.
 private struct YearCard: View {
     let today: JournalDay
     let written: Set<String>
     let open: (JournalDay) -> Void
     let write: ((JournalDay) -> Void)?
     @Environment(AppModel.self) private var model
+    @State private var showingRewind = false
 
     private var year: Int { today.yearNumber }
 
     var body: some View {
         let days = written.filter { $0.hasPrefix("\(year)-") }
         VStack(alignment: .leading, spacing: 0) {
-            CardTitle(title: String(year))
+            if days.count >= RewindSeason.minimumEntries {
+                CardLink(title: "\(String(year)) Rewind", hint: "Opens a look back on the year") { showingRewind = true }
+            } else {
+                CardTitle(title: String(year))
+            }
             Text(summary(days))
                 .font(.subheadline)
                 .monospacedDigit()
@@ -159,6 +164,9 @@ private struct YearCard: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
         .modifier(PaperCard())
+        .fullScreenCover(isPresented: $showingRewind) {
+            if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
+        }
     }
 
     /// "159 entries so far, on 44% of days".

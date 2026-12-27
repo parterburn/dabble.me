@@ -2497,22 +2497,20 @@ final class JournalViewsTests: XCTestCase {
     /// Around the new year a Rewind card sits above the day (the corner keeps its dots): a swipe either way puts it away for good; tapped, it opens the Rewind and stays (for five days).
     func testTodayShowsTheRewindCardAroundTheNewYear() throws {
         let year = Calendar.current.component(.year, from: .now)
-        /// Everything on Today that names a Rewind: never more than the one card.
-        func rewinds(_ app: XCUIApplication) -> Int {
-            app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " Rewind")).count
-        }
-        func openDots(_ app: XCUIApplication) {
-            XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 15))
-            app.buttons["LastFiveDays"].tap()
-            XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
-            sleep(2)
-        }
-        // Without its card (as if swiped away: the real date may be in its weeks), nothing on Today
-        // names it, the year the dots open included.
+        // The year the dots open is named for its Rewind any time of year, card or no card (none here,
+        // as if swiped away: the real date may be in its weeks).
         var app = launch(["-today.rewindTapped", String(Calendar.current.component(.month, from: .now) == 1 ? year - 1 : year)])
-        openDots(app)
-        XCTAssertEqual(rewinds(app), 0)
-        snap("today-dots-without-rewind-card")
+        let dots = app.buttons["LastFiveDays"]
+        /// The buttons on Today named for the year's Rewind: its card, or the year the dots open.
+        let rewinds = app.buttons.matching(NSPredicate(format: "label == %@", "\(year) Rewind"))
+        XCTAssertTrue(dots.waitForExistence(timeout: 15))
+        sleep(2)
+        XCTAssertEqual(rewinds.count, 0)
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(rewinds.count, 1)
+        snap("today-dots-out-of-season")
         app.terminate()
 
         // Around the new year: the card above the day, and the corner as it was.
@@ -2521,14 +2519,17 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["LastFiveDays"].exists, "The corner keeps its dots")
         snap("today-rewind-card")
-        // With this month and the year open above it, it's still the only one.
-        openDots(app)
-        for _ in 0..<3 where !card.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
-        XCTAssertEqual(rewinds(app), 1)
-        snap("today-dots-with-rewind-card")
-        for _ in 0..<3 where !app.buttons["LastFiveDays"].isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
-        app.buttons["LastFiveDays"].tap()
+        // The dots open the year, named for the same Rewind: the card makes way until they're closed.
+        dots.tap()
+        XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(rewinds.count, 1)
+        snap("today-dots-in-season")
+        dots.tap()
         XCTAssertTrue(app.staticTexts["YearSoFar"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Closed: the card's back")
+        sleep(1)
+        snap("today-dots-closed-again")
         // Swiped away (either way): gone, and still gone next launch.
         card.swipeLeft()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Swiped away")

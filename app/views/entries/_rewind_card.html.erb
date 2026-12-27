@@ -1,11 +1,16 @@
 <%# On Today around the new year: the way to the year's Rewind, as in the iOS app (RewindBanner). It's
     over today on phones and tablets, and over the month on computers. year: the one to look back on
     (EntriesController#rewind_season_year). It's pale so that "Write Today's Entry" is louder. from:
-    starts the five days until it goes away (rewind_card_done?). %>
-<%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "flex items-center justify-between gap-4 rounded-xl bg-written p-5 text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none max-md:my-4 md:max-lg:mb-6 lg:col-start-2 lg:row-start-1" do %>
+    starts the five days until it goes away (rewind_card_done?). On phones it makes way for the month and
+    year, as the year there is named for its Rewind too. The room at the sides is for its focus ring. %>
+<div class="max-md:-mx-1 max-md:grid max-md:grid-rows-[1fr] max-md:transition-[grid-template-rows,visibility] max-md:duration-300 motion-reduce:transition-none max-md:group-has-[#month-and-year[data-open]]/today:invisible max-md:group-has-[#month-and-year[data-open]]/today:grid-rows-[0fr] md:max-lg:mb-6 lg:col-start-2 lg:row-start-1">
+<div class="max-md:min-h-0 max-md:overflow-hidden max-md:px-1">
+<%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "flex items-center justify-between gap-4 rounded-xl bg-written p-5 text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none max-md:my-4" do %>
   <span>
     <span class="trim-top flex items-center gap-2.5 font-reading text-2xl/snug font-semibold"><span class="slab-icon slab-icon--backward flex-none text-lg text-accent" aria-hidden="true"></span> <%= year %> Rewind</span>
     <span class="trim-bottom mt-1 block text-sm">See how you journaled <%= year == @user_today.year ? "this year" : "in #{year}" %>.</span>
   </span>
   <span class="slab-icon slab-icon--angle-right flex-none text-accent" aria-hidden="true"></span>
 <% end %>
+</div>
+</div>

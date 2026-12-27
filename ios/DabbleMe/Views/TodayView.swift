@@ -118,8 +118,9 @@ struct TodayView: View {
                                 .plainRow()
                                 .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 12, trailing: 20))
                         }
-                        // Around the new year: the year's Rewind, above the day.
-                        if let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
+                        // Around the new year: the year's Rewind, above the day. Not while the dots
+                        // have the year open, which names it too: Today has one at a time.
+                        if !showsMonthAndYear, let year = rewindYear, let days = rewindDays[year], days.count >= RewindSeason.minimumEntries {
                             RewindBanner(year: year, days: days, today: today.day ?? JournalDay(localDate: .now),
                                          isPro: model.me?.isPro == true) {
                                 // Opened: it stays (going at once was a jolt), for a few days.

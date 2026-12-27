@@ -81,6 +81,8 @@ RSpec.describe "Today's entries from the past", :js, type: :feature do
 end
 
 RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
   let(:today) { Time.current.in_time_zone(user.send_timezone).to_date }
 
@@ -110,6 +112,23 @@ RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
     expect(page).to have_no_css("#this-month").and have_no_css("#year-so-far")
     sleep 0.4
     expect(top.call).to eq closed
+  end
+
+  it "put the Rewind's card away while they're open, as the year there is named for it too" do
+    year = Time.current.year
+    travel_to Time.zone.local(year, 12, 27, 18)
+    (1..5).each { |day| FactoryBot.create(:entry, user: user, date: Date.new(year, 6, day)) }
+    visit today_path
+    rewinds = -> { all(:link, "#{year} Rewind").map { |link| link[:href][/rewind.*/] } }
+    expect(page).to have_css("#year-rewind")
+    expect(rewinds.call).to eq ["rewind/#{year}?from=today"]
+
+    find(".site-header .last-five-days").click
+    expect(page).to have_css("#year-so-far").and have_no_css("#year-rewind")
+    expect(rewinds.call).to eq ["rewind/#{year}"]
+
+    find(".site-header .last-five-days").click
+    expect(page).to have_no_css("#year-so-far").and have_css("#year-rewind")
   end
 
   it "go up to the month when they're opened from further down, and stay put when they're closed there" do

@@ -1,5 +1,5 @@
-One Rewind card on Today, and only around the new year.
+One 2026 Rewind at a time on Today.
 
-- Today: tap the five dots in the top right corner. The year's card is now titled "2026" and no longer opens the Rewind, so the olive "2026 Rewind" card is the only one on Today.
-- Swipe that olive card away and tap the dots again: nothing on Today mentions the Rewind.
-- The olive card shows from December 10 to January 10. The rest of the year, a year's Rewind is in Journal > Stats: pick the year, then tap Rewind (PRO).
+- Today: tap the five dots in the top right corner. The olive "2026 Rewind" card steps aside while this month and the year are open, and comes back when you tap the dots again.
+- The year under the dots is still titled "2026 Rewind", and still opens it. It is all year round; the olive card is only there from December 10 to January 10.
+- Swipe the olive card away, then open and close the dots: it stays gone.
