@@ -46,7 +46,7 @@
             <div class="mt-4 flex flex-none flex-col items-stretch md:mt-0">
               <%= link_to "Write Today's Entry", new_entry_path(day: @user_today.iso8601, prompt: @prompt&.id), class: "button-primary text-base #{@yesterday_unwritten ? "min-h-11" : "min-h-12"}" %>
               <% if @yesterday_unwritten %>
-                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "text-link -mb-3 self-center px-2 py-3 text-sm" %>
+                <%= link_to "Write Yesterday's Entry", new_entry_path(day: (@user_today - 1).iso8601), class: "text-link no-underline -mb-3 self-center px-2 py-3 text-sm" %>
               <% end %>
             </div>
           </div>

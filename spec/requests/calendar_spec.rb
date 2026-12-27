@@ -159,7 +159,7 @@ RSpec.describe "The calendar", type: :request do
       expect(open_month(pro, "1900-01")).to have_css("button[disabled][aria-label='Previous month']")
 
       travel_to Time.utc(2026, 11, 30, 18)
-      expect(links(open_month(pro))).to include("Next month, December 2026")
+      expect(open_month(pro)).to have_css("button[disabled][aria-label='Next month']")
 
       write(pro, Date.new(2027, 2, 1), "<p>From an import</p>")
       expect(links(open_month(pro, "2027-01"))).to include("Next month, February 2027")
