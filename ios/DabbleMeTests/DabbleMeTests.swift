@@ -775,8 +775,15 @@ struct ReadingHashtagTests {
         #expect(RichText.droppingTrailing(hashtags: ["Leo"], songLinks: false, from: "Dinner with #Leo") == "Dinner with #Leo")
     }
 
+    @Test func webAddressesKeepTheirs() {
+        let line = "Read https://en.wikipedia.org/wiki/Mercury_(planet)#Orbit and www.example.com/?#top before bed."
+        #expect(read(line) == line)
+    }
+
     @Test func anExcerptGuessesWhereLinesEnded() {
         #expect(RichText.readingExcerpt("Long day. #work Then #Leo ran home.") == "Long day. #work Then Leo ran home.")
+        let song = "Long day. #work https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+        #expect(RichText.readingExcerpt(song) == song)
         #expect(RichText.readingExcerpt("#Leo built a fort. #family") == "Leo built a fort. #family")
     }
 }

@@ -311,10 +311,13 @@ enum RichText {
     static func hashtags(in text: String, onOneLine: Bool = false) -> [FoundHashtag] {
         guard text.contains("#") else { return [] }
         let string = text as NSString
-        let regex = try! NSRegularExpression(pattern: "(?<![\\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)")
+        // A web address is matched whole, so a # in it is never read as a tag. Group 1 is the tag.
+        let regex = try! NSRegularExpression(
+            pattern: #"\b(?i:[a-z][a-z0-9+.\-]{0,31}://|www\.)\S*|(?<![\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)"#)
+        let found = regex.matches(in: text, range: NSRange(location: 0, length: string.length)).filter { $0.range(at: 1).location != NSNotFound }
         // Tags with only spaces or commas between them stand or fall together.
         var runs: [[NSTextCheckingResult]] = []
-        for match in regex.matches(in: text, range: NSRange(location: 0, length: string.length)) {
+        for match in found {
             if let last = runs.last?.last,
                string.substring(with: between(last, match)).allSatisfy({ $0 == "," || ($0.isWhitespace && !$0.isNewline) }) {
                 runs[runs.count - 1].append(match)
@@ -362,8 +365,8 @@ enum RichText {
         if matches(after, #"^[^\p{L}\p{N}]*\z"#), matches(before, #"[.!?…]\s*\z"#) { return false }
         // Nothing more to read on the line. An emoji can follow the tags.
         if matches(after, #"^[^\p{L}\p{N}\p{P}]*\z"#) { return false }
-        // A capital after it probably starts what was the next line.
-        return !(onOneLine && after.range(of: #"^\s+\p{Lu}"#, options: .regularExpression) != nil)
+        // A capital, or a song's link, after it probably starts what was the next line.
+        return !(onOneLine && after.range(of: #"^\s+(?:\p{Lu}|https?://|🎶|🎵)"#, options: .regularExpression) != nil)
     }
 
     private static func matches(_ text: String, _ pattern: String) -> Bool {
