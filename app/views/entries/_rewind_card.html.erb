@@ -1,11 +1,12 @@
 <%# On Today around the new year: the way to the year's Rewind, as in the iOS app (RewindBanner). It's
     over today on phones and tablets, and over the month on computers. year: the one to look back on
-    (EntriesController#rewind_season_year). It's pale so that "Write Today's Entry" is louder. from:
-    starts the five days until it goes away (rewind_card_done?). %>
-<%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "flex items-center justify-between gap-4 rounded-xl bg-written p-5 text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none max-md:my-4 md:max-lg:mb-6 lg:col-start-2 lg:row-start-1" do %>
-  <span>
-    <span class="trim-top flex items-center gap-2.5 font-reading text-2xl/snug font-semibold"><span class="slab-icon slab-icon--backward flex-none text-lg text-accent" aria-hidden="true"></span> <%= year %> Rewind</span>
-    <span class="trim-bottom mt-1 block text-sm">See how you journaled <%= year == @user_today.year ? "this year" : "in #{year}" %>.</span>
-  </span>
-  <span class="slab-icon slab-icon--angle-right flex-none text-accent" aria-hidden="true"></span>
-<% end %>
+    (EntriesController#rewind_season_year). One quiet line: pale so that "Write Today's Entry" is
+    louder, and smaller than the cards' own headings. On phones it's on the same white as the date.
+    from: starts the five days until it goes away (rewind_card_done?). %>
+<div class="max-md:-mx-[15px] max-md:bg-surface max-md:px-[15px] max-md:pt-4 md:max-lg:mb-6 lg:col-start-2 lg:row-start-1">
+  <%= link_to rewind_path(year, from: "today"), id: "year-rewind", class: "flex min-h-11 items-center gap-2 rounded-xl bg-written px-5 font-reading text-base font-semibold text-primary transition-colors hover:bg-accent/30 hover:text-primary focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none" do %>
+    <span class="slab-icon slab-icon--backward flex-none text-sm text-accent" aria-hidden="true"></span>
+    <%= year %> Rewind
+    <span class="slab-icon slab-icon--angle-right ml-auto flex-none text-sm text-accent" aria-hidden="true"></span>
+  <% end %>
+</div>
