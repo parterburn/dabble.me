@@ -225,13 +225,13 @@ struct PlanView: View {
                     Section {
                         LabeledContent("Plan", value: "PRO Lifetime")
                     } footer: {
-                        Text("A one-time purchase: there's nothing to renew or cancel.")
+                        Text("A one-time purchase: there's nothing to renew or cancel.").listNote()
                     }
                     if let other = me.appleSubscriptionToCancel {
                         Section {
                             Button("Cancel App Store Subscription") { managing = true }
                         } footer: {
-                            Text(cancelText(other))
+                            Text(cancelText(other)).listNote()
                         }
                     }
                 } else if me.isProThroughApple {
@@ -249,6 +249,7 @@ struct PlanView: View {
                         Text(me.appleSubscription?.inGracePeriod == true
                              ? "The App Store couldn't renew your subscription. Update your payment details in Settings → your name → Subscriptions to keep PRO."
                              : "Billed by the App Store. Change or cancel it in Manage Subscription.")
+                            .listNote()
                     }
                     // A Lifetime purchase from "Thinking of cancelling?": what happened to it
                     // (failed, waiting for approval, or paid but not yet recorded).
@@ -273,13 +274,14 @@ struct PlanView: View {
                         Text(me.appleSubscription != nil
                              ? "Your PRO subscription is through dabble.me. This Apple Account is also paying for PRO: cancel it in Manage App Store Subscription."
                              : "Your PRO subscription is through dabble.me.")
+                            .listNote()
                     }
                     .task { await loadWebSubscription() }
                 } else if !me.sellsInApp {
                     Section {
                         LabeledContent("Plan", value: "Free")
                     } footer: {
-                        Text("Dabble Me is closing, so PRO is no longer sold.")
+                        Text("Dabble Me is closing, so PRO is no longer sold.").listNote()
                     }
                 } else {
                     Section {

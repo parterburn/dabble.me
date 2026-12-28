@@ -26,7 +26,7 @@ struct EntryTemplatesView: View {
                             if !summary.isEmpty {
                                 Text(summary)
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.listNote)
                                     .lineLimit(1)
                             }
                         }
@@ -55,16 +55,19 @@ struct EntryTemplatesView: View {
                     }
                 }
             } header: {
-                Text("Your Templates")
+                Text("Your Templates").listHeading()
             } footer: {
-                if EntryTemplate.isTooLong(templates) {
-                    Text("Too long to save to your account: a template can have up to 10,000 characters, and all of them 50,000. They're kept on this iPhone until one's shorter.")
-                        .foregroundStyle(.red)
-                } else if templates.count > 1 {
-                    Text("An empty entry offers the one you used last at the bottom. Tap + to start from it; the arrows pick another.")
-                } else {
-                    Text("An empty entry offers your template at the bottom. Tap + to start from it.")
+                Group {
+                    if EntryTemplate.isTooLong(templates) {
+                        Text("Too long to save to your account: a template can have up to 10,000 characters, and all of them 50,000. They're kept on this iPhone until one's shorter.")
+                            .foregroundStyle(.red)
+                    } else if templates.count > 1 {
+                        Text("An empty entry offers the one you used last at the bottom. Tap + to start from it; the arrows pick another.")
+                    } else {
+                        Text("An empty entry offers your template at the bottom. Tap + to start from it.")
+                    }
                 }
+                .listNote()
             }
 
             if !templates.isEmpty {
@@ -76,9 +79,9 @@ struct EntryTemplatesView: View {
                         }
                     }
                 } header: {
-                    Text("Reminder Emails")
+                    Text("Reminder Emails").listHeading()
                 } footer: {
-                    Text("Adds a link to your reminder emails that starts a new email with this template filled in.")
+                    Text("Adds a link to your reminder emails that starts a new email with this template filled in.").listNote()
                 }
             }
 
@@ -101,15 +104,15 @@ struct EntryTemplatesView: View {
                                 if let credit = item.credit {
                                     Text(credit)
                                         .font(.footnote)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.listNote)
                                 }
                             }
                         }
                     }
                 } header: {
-                    Text("Library")
+                    Text("Library").listHeading()
                 } footer: {
-                    Text("Add one, then change it however you like.")
+                    Text("Add one, then change it however you like.").listNote()
                 }
             }
         }
@@ -176,7 +179,7 @@ private struct LibraryTemplateView: View {
                     if let credit = item.credit {
                         Text(credit)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.listNote)
                     }
                 }
                 Text(item.blurb)

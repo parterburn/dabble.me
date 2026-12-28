@@ -649,10 +649,12 @@ struct SearchDateSheet: View {
                     row(nil, "Any Date")
                     ForEach(quick, id: \.title) { row($0.range, $0.title) }
                 }
-                Section("Seasons") {
+                Section {
                     ForEach(seasons, id: \.self) { row($0) }
+                } header: {
+                    Text("Seasons").listHeading()
                 }
-                Section("Year") {
+                Section {
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
                             ForEach(years, id: \.self) { year in
@@ -671,13 +673,17 @@ struct SearchDateSheet: View {
                         .padding(.vertical, 2)
                     }
                     .scrollIndicators(.hidden)
+                } header: {
+                    Text("Year").listHeading()
                 }
-                Section("Between Two Days") {
+                Section {
                     DatePicker("From", selection: $from, in: ...Date.now, displayedComponents: .date)
                     DatePicker("To", selection: $to, in: ...Date.now, displayedComponents: .date)
                     Button("Search These Days") {
                         onPick(.custom(from: JournalDay(localDate: from), to: JournalDay(localDate: to)))
                     }
+                } header: {
+                    Text("Between Two Days").listHeading()
                 }
             }
             .paperList()

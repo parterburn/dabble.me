@@ -29,16 +29,17 @@ struct DictationSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $isEnabled) {
-                    Label("Speak Your Entries", icon: "slab-microphone")
-                }
+                Toggle("Speak Your Entries", isOn: $isEnabled)
                 .disabled(!Dictation.isSupported)
             } footer: {
-                if Dictation.isSupported {
-                    Text("Tap the microphone while writing. It all stays on your phone.")
-                } else {
-                    Text("Not available on this iPhone.")
+                Group {
+                    if Dictation.isSupported {
+                        Text("Tap the microphone while writing. It all stays on your phone.")
+                    } else {
+                        Text("Not available on this iPhone.")
+                    }
                 }
+                .listNote()
             }
 
             if isEnabled, Dictation.isSupported {
@@ -50,7 +51,7 @@ struct DictationSettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("Automatic uses your iPhone's language.")
+                    Text("Automatic uses your iPhone's language.").listNote()
                 }
 
                 Section {
@@ -62,23 +63,24 @@ struct DictationSettingsView: View {
                     .pickerStyle(.segmented)
                     .accessibilityLabel("Style")
                 } header: {
-                    Text("Style")
+                    Text("Style").listHeading()
                 } footer: {
-                    if cleansUp {
-                        Text(style.explanation)
-                    } else {
-                        Text("Polished only works in English.")
+                    Group {
+                        if cleansUp {
+                            Text(style.explanation)
+                        } else {
+                            Text("Polished only works in English.")
+                        }
                     }
+                    .listNote()
                 }
 
                 // Apple Intelligence's pass, after Polished: only where it's on, and in English.
                 if style == .polished, cleansUp, AppleIntelligenceCleanup.isAvailable {
                     Section {
-                        Toggle(isOn: $fixesMisheardWords) {
-                            Label("Fix Misheard Words", icon: "slab-sparkles")
-                        }
+                        Toggle("Fix Misheard Words", isOn: $fixesMisheardWords)
                     } footer: {
-                        Text("Experimental. Uses Apple Intelligence to fix words it got wrong.")
+                        Text("Experimental. Uses Apple Intelligence to fix words it got wrong.").listNote()
                     }
                 }
 
@@ -114,9 +116,9 @@ struct DictationSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Custom Vocabulary")
+                    Text("Custom Vocabulary").listHeading()
                 } footer: {
-                    Text("Spell names and terms your way.")
+                    Text("Spell names and terms your way.").listNote()
                 }
 
                 // The same chips without an ×: dictation picks these up from the journal, so
@@ -131,9 +133,9 @@ struct DictationSettingsView: View {
                         }
                         .padding(.vertical, 6)
                     } header: {
-                        Text("From Your Hashtags")
+                        Text("From Your Hashtags").listHeading()
                     } footer: {
-                        Text("Added automatically. Your words above come first.")
+                        Text("Added automatically. Your words above come first.").listNote()
                     }
                 }
             }

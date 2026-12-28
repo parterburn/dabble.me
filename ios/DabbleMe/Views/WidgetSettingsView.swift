@@ -22,7 +22,7 @@ struct WidgetSettingsView: View {
             Section {
                 Toggle("Show Entry Previews", isOn: previews)
             } footer: {
-                Text("The start of an entry, and its photo, on the widget. Widgets can be seen without unlocking your phone.")
+                Text("The start of an entry, and its photo, on the widget. Widgets can be seen without unlocking your phone.").listNote()
             }
 
             Section {
@@ -32,7 +32,7 @@ struct WidgetSettingsView: View {
                             Text(option.title)
                             Text(WidgetContent(source: option, showsPreviews: content.showsPreviews).summary)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.listNote)
                         }
                         .tag(option)
                     }
@@ -40,9 +40,9 @@ struct WidgetSettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } header: {
-                Text("Next to Today's Date")
+                Text("Next to Today's Date").listHeading()
             } footer: {
-                footer
+                footer.listNote()
             }
         }
         .paperList()

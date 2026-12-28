@@ -26,7 +26,7 @@ struct TagDatesView: View {
                     Section {
                         if list.hashtags.isEmpty {
                             Text("No dated hashtags yet.")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.listNote)
                         }
                         ForEach(list.hashtags) { item in
                             // Our own date button, so every date reads the same ("May 3, 2014"); the
@@ -52,7 +52,7 @@ struct TagDatesView: View {
                             Task { for item in items { await remove(item) } }
                         }
                     } footer: {
-                        Text("Entries with a dated hashtag show how long it had been, like a child's age or years since an anniversary.")
+                        Text("Entries with a dated hashtag show how long it had been, like a child's age or years since an anniversary.").listNote()
                     }
 
                     Section {
@@ -65,11 +65,14 @@ struct TagDatesView: View {
                             Label("Another Hashtag…", icon: "slab-plus")
                         }
                     } header: {
-                        Text("Add a Date")
+                        Text("Add a Date").listHeading()
                     } footer: {
-                        if !list.suggestions.isEmpty {
-                            Text("Hashtags you've used lately.")
+                        Group {
+                            if !list.suggestions.isEmpty {
+                                Text("Hashtags you've used lately.")
+                            }
                         }
+                        .listNote()
                     }
                 }
                 .paperList()
