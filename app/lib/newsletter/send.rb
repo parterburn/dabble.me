@@ -18,18 +18,7 @@ class Newsletter
     # the most recently active first. A limited run then starts with the people
     # least likely to bounce, and leaves dormant accounts for the last runs.
     def plan
-      @plan ||= begin
-        plan = @newsletter.variants.select { |variant| @plans.include?(variant.plan) }.to_h { |variant| [variant.name, []] }
-        delivered = @newsletter.delivered_user_ids.to_set
-        @plans.each do |audience_plan|
-          @newsletter.audience(audience_plan).in_batches(of: BATCH_SIZE) do |batch|
-            ids = batch.pluck(:id).reject { |id| delivered.include?(id) }
-            counts = @newsletter.entry_counts(ids)
-            ids.each { |id| plan[@newsletter.variant_name(audience_plan, counts.fetch(id, 0))] << id }
-          end
-        end
-        plan.transform_values { |ids| most_recently_active_first(ids) }
-      end
+      @plan ||= unsent_by_variant.transform_values { |ids| most_recently_active_first(ids) }
     end
 
     # The people this run would email: everyone planned, up to the limit.
@@ -62,6 +51,19 @@ class Newsletter
     end
 
     private
+
+    def unsent_by_variant
+      people = @newsletter.variants.select { |variant| @plans.include?(variant.plan) }.to_h { |variant| [variant.name, []] }
+      delivered = @newsletter.delivered_user_ids.to_set
+      @plans.each do |audience_plan|
+        @newsletter.audience(audience_plan).in_batches(of: BATCH_SIZE) do |batch|
+          ids = batch.pluck(:id).reject { |id| delivered.include?(id) }
+          counts = @newsletter.entry_counts(ids)
+          ids.each { |id| people[@newsletter.variant_name(audience_plan, counts.fetch(id, 0))] << id }
+        end
+      end
+      people
+    end
 
     def most_recently_active_first(user_ids)
       last_active = @newsletter.last_active(user_ids)
