@@ -112,6 +112,14 @@ final class ReviewScreensTests: XCTestCase {
             app.swipeUp()
             shot("06-search-chat")
         }
+        // A tag's entries, with how many beside Any Date.
+        app.swipeDown()
+        let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#'")).firstMatch
+        if tag.waitForExistence(timeout: 5) {
+            tag.tap()
+            _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 10)
+            shot("06-search-results")
+        }
 
         app.tabBars.buttons["Settings"].tap()
         shot("07-settings")

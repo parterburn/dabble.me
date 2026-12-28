@@ -130,56 +130,87 @@ struct SearchView: View {
     }
 
     /// Under the search field: the Date chip, and the words a question was read as (each one
-    /// removable), so a wrong reading is plain to see and quick to fix.
+    /// removable), so a wrong reading is plain to see and quick to fix. How many entries matched
+    /// sits at the right, or on its own line where the chips need the width (long dates, large text).
     private var filterBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                filterChips.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                matchCount
+            }
+            .padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 0) {
+                scrollingFilterChips
+                matchCount
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
+        .animation(.snappy(duration: 0.2), value: submitted)
+        .animation(.snappy(duration: 0.2), value: isReading)
+    }
+
+    @ViewBuilder
+    private var matchCount: some View {
+        if !results.isEmpty, !isReading {
+            Text(totalCount == 1 ? "1 entry" : "\(totalCount.formatted()) entries")
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel(totalCount == 1 ? "1 matching entry" : "\(totalCount.formatted()) matching entries")
+        }
+    }
+
+    private var scrollingFilterChips: some View {
         // As tall as one chip. A sideways scroll view on its own takes more height than its chips
-        // here, and its background then covers what's under it ("Your tags", scrolled up a little).
+        // here, and the bar's background then covers what's under it ("Your tags", scrolled up a little).
         Text(verbatim: "Any Date")
             .font(.subheadline)
             .lineLimit(1)
             .padding(.vertical, 12) // a chip's own 6, and 6 around it
             .frame(maxWidth: .infinity)
             .hidden()
-            .overlay { filterChips }
-            .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
-            .animation(.snappy(duration: 0.2), value: submitted)
-            .animation(.snappy(duration: 0.2), value: isReading)
+            .overlay {
+                ScrollView(.horizontal) { filterChips.padding(.horizontal, 16) }
+                    .scrollIndicators(.hidden)
+            }
     }
 
     private var filterChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                if isReading {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text("Reading your search…")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                } else if submitted.readFromQuestion {
-                    appIcon("slab-sparkles")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 15, height: 15)
-                        .foregroundStyle(.tint)
-                        .accessibilityLabel("Read by Apple Intelligence as")
+        HStack(spacing: 8) {
+            if isReading {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("Reading your search…")
                 }
-                SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
-                                 onTap: { showsDatePicker = true },
-                                 onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
-                    .accessibilityHint("Picks the dates to search")
-                if !isReading {
-                    ForEach(submitted.terms) { term in
-                        SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
-                                         isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
-                            .accessibilityValue(term.alternatives.isEmpty ? "" : "or " + term.alternatives.joined(separator: ", "))
-                    }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            } else if submitted.readFromQuestion {
+                appIcon("slab-sparkles")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 15, height: 15)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("Read by Apple Intelligence as")
+            }
+            SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
+                             onTap: { showsDatePicker = true },
+                             onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
+                .accessibilityHint("Picks the dates to search")
+            if !isReading {
+                ForEach(submitted.terms) { term in
+                    SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
+                                     isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
+                        .accessibilityValue(term.alternatives.isEmpty ? "" : "or " + term.alternatives.joined(separator: ", "))
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
         }
-        .scrollIndicators(.hidden)
+        .padding(.vertical, 6)
     }
 
     /// Years with entries, newest first, for the date picker's year list.
@@ -246,15 +277,10 @@ struct SearchView: View {
         } else if results.isEmpty {
             ContentUnavailableView.search(text: submitted.summary)
         } else {
-            // The count scrolls away; each month's results sit under a sticky "Month YYYY"
-            // (pinned just under the search field), like the Journal.
+            // Each month's results sit under a sticky "Month YYYY" (pinned just under the search
+            // field), like the Journal.
             ScrollViewReader { proxy in
             List {
-                Text(totalCount == 1 ? "1 matching entry" : "\(totalCount.formatted()) matching entries")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                 ForEach(resultMonths, id: \.key) { month in
                     Section {
                         ForEach(month.entries) { entry in
