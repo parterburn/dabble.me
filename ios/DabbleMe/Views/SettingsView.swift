@@ -2,6 +2,8 @@ import StoreKit
 import SwiftUI
 import UIKit
 
+/// The Settings tab. Its rows, and those of the pages they open, carry no icons: every row does or
+/// none does, and the words say it. (Buttons that add something keep their plus.)
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(ShakeSetting.storageKey) private var shakeForRandomEntry = true
@@ -49,13 +51,6 @@ struct SettingsView: View {
                             // points to buying PRO outside the app.
                             LabeledContent("Plan", value: me.isPro ? "PRO" : "Free")
                         }
-                        // Dates for #tags (PRO, like the web settings); greyed out for free accounts.
-                        PaneLink {
-                            TagDatesView()
-                        } label: {
-                            Label("Manage Hashtags", icon: "slab-tag")
-                        }
-                        .disabled(!me.isPro)
                     }
                 } else {
                     // The account hasn't loaded (offline, or a request failed), so there's no
@@ -71,47 +66,20 @@ struct SettingsView: View {
                 }
 
                 remindersSection
+                writingSection
                 intelligenceSection
 
-                Section("App") {
-                    // What an entry can start from: the writer's templates, and the library to add from.
-                    PaneLink {
-                        EntryTemplatesView()
-                    } label: {
-                        Label("Entry Templates", icon: "slab-equals")
-                    }
-                    // The composer's microphone: on or off, Polished or Verbatim, and words to expect.
-                    if Dictation.isSupported {
-                        PaneLink {
-                            DictationSettingsView()
-                        } label: {
-                            LabeledContent {
-                                Text(dictationEnabled ? dictationStyle.label : "Off")
-                            } label: {
-                                Label("Dictation", icon: "slab-microphone")
-                            }
-                        }
-                    }
-                    // Which calendars the composer's lightbulb lists the day's events from.
-                    PaneLink {
-                        CalendarSettingsView()
-                    } label: {
-                        Label("Calendars", icon: "slab-calendar")
-                    }
+                Section {
                     PaneLink {
                         AccessibilitySettingsView()
                     } label: {
-                        LabeledContent {
-                            Text(theme.label)
-                        } label: {
-                            Label("Theme", icon: "slab-universal-access")
-                        }
+                        LabeledContent("Theme", value: theme.label)
                     }
                     // Shaking the phone brings up a random entry; off for anyone it surprises.
-                    Toggle(isOn: $shakeForRandomEntry) {
-                        Label("Shake for Random Entry", icon: "slab-dice")
-                    }
+                    Toggle("Shake for Random Entry", isOn: $shakeForRandomEntry)
                     lockToggle
+                } header: {
+                    Text("App").listHeading()
                 }
 
                 Section {
@@ -119,17 +87,17 @@ struct SettingsView: View {
                     // the guide links to Claude's and ChatGPT's directories.
                     if let connectors = model.me?.aiConnectors {
                         Link(destination: connectors.guideUrl) {
-                            ExternalLinkLabel("Claude/ChatGPT Connector", icon: "slab-claude")
+                            ExternalLinkLabel("Claude/ChatGPT Connector")
                         }
                     }
                     Link(destination: AppConfig.webURL("support")) {
-                        ExternalLinkLabel("Help & Support", icon: "slab-circle-question")
+                        ExternalLinkLabel("Help & Support")
                     }
                     Link(destination: AppConfig.webURL("privacy")) {
-                        ExternalLinkLabel("Privacy Policy", icon: "slab-hand")
+                        ExternalLinkLabel("Privacy Policy")
                     }
                     Link(destination: AppConfig.webURL("terms")) {
-                        ExternalLinkLabel("Terms", icon: "slab-anchor")
+                        ExternalLinkLabel("Terms")
                     }
                 } footer: {
                     // The app's name and version, centered at the foot: a tap goes to its page.
@@ -138,7 +106,7 @@ struct SettingsView: View {
                         Button { openURL(page) } label: {
                             Text("Dabble Me for iOS \(version)")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.listNote)
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, 20)
                                 .padding(.bottom, 28)
@@ -199,9 +167,47 @@ private extension SettingsView {
             EmailScheduleRow(store: emailSchedule)
             PastEntriesRow(store: emailSchedule)
         } header: {
-            Text("Reminders")
+            Text("Reminders").listHeading()
         }
         .task { await emailSchedule.load(with: model) }
+    }
+
+    // MARK: - Writing (what the composer starts from and offers)
+
+    var writingSection: some View {
+        Section {
+            // What an entry can start from: the writer's templates, and the library to add from.
+            PaneLink {
+                EntryTemplatesView()
+            } label: {
+                Text("Entry Templates")
+            }
+            // Dates for #tags (PRO, like the web settings); greyed out for free accounts.
+            if let me = model.me {
+                PaneLink {
+                    TagDatesView()
+                } label: {
+                    Text("Manage Hashtags")
+                }
+                .disabled(!me.isPro)
+            }
+            // The composer's microphone: on or off, Polished or Verbatim, and words to expect.
+            if Dictation.isSupported {
+                PaneLink {
+                    DictationSettingsView()
+                } label: {
+                    LabeledContent("Dictation", value: dictationEnabled ? dictationStyle.label : "Off")
+                }
+            }
+            // Which calendars the composer's lightbulb lists the day's events from.
+            PaneLink {
+                CalendarSettingsView()
+            } label: {
+                Text("Calendars")
+            }
+        } header: {
+            Text("Writing").listHeading()
+        }
     }
 
     // MARK: - On-device AI
@@ -210,14 +216,11 @@ private extension SettingsView {
     var intelligenceSection: some View {
         if JournalIntelligence.isSupported {
             Section {
-                // The sparkles mean on-device Apple Intelligence wherever they appear in the app.
-                Toggle(isOn: $onDeviceAI) {
-                    Label("Apple Intelligence", icon: "slab-sparkles")
-                }
+                Toggle("Apple Intelligence", isOn: $onDeviceAI)
             } header: {
-                Text("On-Device AI")
+                Text("On-Device AI").listHeading()
             } footer: {
-                Text("Reflections on your entries, a daily writing prompt from your recent days, and hashtag suggestions as you write. They run on this device with Apple Intelligence; your journal isn't sent anywhere for them.")
+                Text("Reflections on your entries, a daily writing prompt from your recent days, and hashtag suggestions as you write. They run on this device with Apple Intelligence; your journal isn't sent anywhere for them.").listNote()
             }
         }
     }
@@ -227,7 +230,7 @@ private extension SettingsView {
     /// Face ID (or Touch ID) to open the app: the last of the App rows.
     private var lockToggle: some View {
         let lock = model.lock
-        return Toggle(isOn: Binding(
+        return Toggle("Require \(lock.methodName)", isOn: Binding(
             get: { lock.isEnabled },
             set: { enabled in
                 Task {
@@ -235,9 +238,7 @@ private extension SettingsView {
                     WidgetSync.update(from: model)
                 }
             }
-        )) {
-            Label("Require \(lock.methodName)", icon: "slab-lock")
-        }
+        ))
         .disabled(!lock.isAvailable)
     }
 }
@@ -314,20 +315,16 @@ struct ProInfoView: View {
     }
 }
 
-/// A Settings row that opens dabble.me (or another site) in the browser: its label, and a light
-/// grey "opens outside" arrow at the far right.
+/// A Settings row that opens dabble.me (or another site) in the browser: its label, black like the
+/// other rows' (a link tints it), and a light grey "opens outside" arrow at the far right.
 struct ExternalLinkLabel: View {
     let title: String
-    let icon: String
 
-    init(_ title: String, icon: String) {
-        self.title = title
-        self.icon = icon
-    }
+    init(_ title: String) { self.title = title }
 
     var body: some View {
         HStack {
-            Label(title, icon: icon)
+            Text(title).foregroundStyle(Color.primary)
             Spacer()
             ExternalLinkIcon()
         }

@@ -14,7 +14,7 @@ struct CalendarSettingsView: View {
             Section {
                 explanation
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.listNote)
                     .fixedSize(horizontal: false, vertical: true)
                     .listRowBackground(Color.clear)
                     // In from the card's rounded corner, which cut off the first letter, and in
@@ -34,7 +34,7 @@ struct CalendarSettingsView: View {
             case .denied:
                 Section {
                     Text("Allow access to your calendar to see events for the day you're writing about.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.listNote)
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
@@ -42,7 +42,7 @@ struct CalendarSettingsView: View {
             case .allowed:
                 if calendars.isEmpty {
                     Section {
-                        Text("No calendars on this phone.").foregroundStyle(.secondary)
+                        Text("No calendars on this phone.").foregroundStyle(.listNote)
                     }
                 }
                 ForEach(accounts, id: \.self) { account in
@@ -62,14 +62,14 @@ struct CalendarSettingsView: View {
                             }
                         }
                     } header: {
-                        if !account.isEmpty { Text(account) }
+                        if !account.isEmpty { Text(account).listHeading() }
                     }
                 }
                 // Accounts are the phone's, not the app's: where to add or remove one. (iOS has
                 // no link an app may open to that page, so it's spelled out.)
                 Section {
                 } footer: {
-                    Text("To add or remove a calendar account, open the Settings app, then Apps → Calendar → Calendar Accounts.")
+                    Text("To add or remove a calendar account, open the Settings app, then Apps → Calendar → Calendar Accounts.").listNote()
                 }
             }
         }
