@@ -8,3 +8,4 @@ Answer today's prompt with a tap, and a last look at Search before 1.3.3 goes to
 - Search for a word: the round X beside the box is back, as in Safari. It ends the search and brings back your tags. How many entries matched is at the right of Any Date, or under the word pills. Try it in Dark Mode too.
 - Settings: no big title, so the first rows start near the top under Account Settings. Black headings, darker gray for values and notes, and no icons on the rows. Entry Templates, Manage Hashtags, Dictation and Calendars are together under a new Writing heading. The pages inside match.
 - Search, Settings and Stats: cream pages with white cards. Dark Mode pages stay black.
+- Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.

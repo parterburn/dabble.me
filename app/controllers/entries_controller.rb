@@ -275,7 +275,10 @@ class EntriesController < ApplicationController
       params[:entry].delete(:image)
       params[:entry].delete(:remove_image)
     end
-    keep_words_since_opened
+    unless kept_words_since_opened?
+      show_both_versions
+      return render "edit", status: :unprocessable_content
+    end
 
     @existing_entry = current_user.existing_entry(params[:entry][:date].to_s)
 
@@ -460,12 +463,28 @@ class EntriesController < ApplicationController
   end
 
   # Write on a day that has an entry sends all of it. If it gained words since it was opened, from an
-  # emailed reply or the phone, those stay, with what was added here (or all of it) at the end.
-  def keep_words_since_opened
-    return if params[:opened_version].blank? || params[:opened_version] == helpers.entry_version(@entry)
+  # emailed reply or the phone, those stay, with what was added here at the end. The browser sends
+  # entry[added] only when it can tell that addition from the words that were already there. Falling
+  # back to the whole editor would save those words twice.
+  def kept_words_since_opened?
+    return true if params[:opened_version].blank? || params[:opened_version] == helpers.entry_version(@entry)
+    return false unless params[:entry].key?(:added)
 
-    added = params[:entry][:added] || params[:entry][:entry]
+    added = params[:entry][:added]
     params[:entry][:entry] = [@entry.body, added].compact_blank.join("<hr>")
+    true
+  end
+
+  # The entry as it is now, then all of what was written, for the writer to sort out. Their next save
+  # is of what they see here, so nothing goes without them taking it out.
+  def show_both_versions
+    @keep_writing = true
+    photos_changed = params[:entry][:image].present? || ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+    @entry.body = [@entry.body, params[:entry][:entry]].compact_blank.join("<hr>")
+    flash.now[:alert] = [
+      "This entry changed while you were writing, so your changes aren't saved yet. The entry as it is now comes first, then what you wrote, below the line. Remove anything that's there twice, then save.",
+      ("Your photo changes weren't kept, so make them again." if photos_changed)
+    ].compact.join(" ")
   end
 
   # Where Cancel on Write and Edit goes: the page they were opened from.
