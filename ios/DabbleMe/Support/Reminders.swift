@@ -225,7 +225,7 @@ final class ReminderScheduler {
                 content.userInfo["entryID"] = memory.entry.id
                 // The memory is the notification: its label for a title, no "How was your day?".
                 content.title = Self.label(for: memory, on: iso)
-                content.body = memory.entry.excerpt.isEmpty ? "📷 Photo" : Self.clipped(memory.entry.excerpt)
+                content.body = memory.entry.excerpt.isEmpty ? "📷 Photo" : Self.clipped(RichText.readingExcerpt(memory.entry.excerpt))
                 if let attachment = await photo(for: memory, on: iso) { content.attachments = [attachment] }
                 guard isCurrent() else { return } // signed out while the photo came down
             } else if let memory = memories[iso] {

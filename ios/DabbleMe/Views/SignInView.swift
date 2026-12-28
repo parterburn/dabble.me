@@ -285,7 +285,8 @@ private struct MemoryDeck: View {
                 .foregroundStyle(.tint)
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Self.withHashtags(memory.text)
+                    // Its #hashtags as the timeline shows them.
+                    Text(RichText.readingHashtags(in: AttributedString(memory.text), font: .system(.body, design: .serif), linked: false))
                         .font(.system(.body, design: .serif))
                         .multilineTextAlignment(.leading)
                         .lineLimit(4)
@@ -311,17 +312,6 @@ private struct MemoryDeck: View {
         .background(Color(.systemBackground), in: .rect(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
         .shadow(color: .black.opacity(isFront ? 0.08 : 0.03), radius: isFront ? 12 : 4, y: isFront ? 6 : 2)
-    }
-
-    /// The entry's words with its #hashtags in the tint, as the timeline shows them.
-    private static func withHashtags(_ text: String) -> Text {
-        var attributed = AttributedString(text)
-        let regex = try! NSRegularExpression(pattern: "(?<![\\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)")
-        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-            guard let range = Range(match.range, in: attributed) else { continue }
-            attributed[range].foregroundColor = Color("AccentColor")
-        }
-        return Text(attributed)
     }
 }
 

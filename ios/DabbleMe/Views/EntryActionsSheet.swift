@@ -143,7 +143,7 @@ struct EntryActionsSheet: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("ActionsSheetTag")
-                            .accessibilityLabel("#\(item.tag)")
+                            .accessibilityLabel(item.tag)
                             .accessibilityValue(item.age ?? "")
                             .accessibilityHint("Searches for this hashtag")
                         }

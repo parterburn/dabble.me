@@ -735,16 +735,56 @@ struct RichTextTests {
 
 struct HashtagLinkTests {
     @Test func linksHashtagsButNotLookalikes() {
-        let text = RichText.linkingHashtags(in: AttributedString("Great #hike today. C# and https://x.test/#top stay plain. #2026goals too"))
+        let text = RichText.readingHashtags(in: AttributedString("Great #hike today. C# and https://x.test/#top stay plain. #2026goals too"), font: .body)
         let links = text.runs.compactMap { run in run.link.map { (String(text[run.range].characters), $0) } }
-        #expect(links.map(\.0) == ["#hike", "#2026goals"])
+        #expect(links.map(\.0) == ["hike", "2026goals"])
         #expect(links.compactMap { RichText.hashtag(from: $0.1) } == ["hike", "2026goals"])
     }
 
     @Test func leavesExistingLinksAlone() {
         var text = AttributedString("#notatag")
         text.link = URL(string: "https://example.com")
-        #expect(RichText.linkingHashtags(in: text).runs.first?.link == URL(string: "https://example.com"))
+        #expect(RichText.readingHashtags(in: text, font: .body).runs.first?.link == URL(string: "https://example.com"))
+    }
+}
+
+/// The website's rule (spec/lib/tag_hashes_spec.rb), with the same examples.
+struct ReadingHashtagTests {
+    private func read(_ text: String) -> String {
+        String(RichText.readingHashtags(in: AttributedString(text), font: .body).characters)
+    }
+
+    @Test func aTagInASentenceLosesItsHash() {
+        #expect(read("#Silas got a typewriter. #Leo got all he wanted.") == "Silas got a typewriter. Leo got all he wanted.")
+        #expect(read("Eggs with #Leo, then #Leo's nap (and #coffee).") == "Eggs with Leo, then Leo's nap (and coffee).")
+        #expect(read("#Silas, #Max and #Leo ran!") == "Silas, Max and Leo ran!")
+    }
+
+    @Test(arguments: ["Long day. #work #familytrip", "Long day #work", "Long day. #work, #familytrip", "Long day. #work.",
+                      "Long day. #family ❤️", "#work", "#work #family Long day."])
+    func aTagTackedOnKeepsIt(line: String) {
+        #expect(read(line) == line)
+        #expect(read("\(line)\n\nMore words.") == "\(line)\n\nMore words.")
+        #expect(read("\(line)\u{2028}More words.") == "\(line)\u{2028}More words.")
+    }
+
+    @Test func wordsThatNeedTheTagTakeItWithoutAPeriod() {
+        #expect(read("Dinner with #Leo") == "Dinner with Leo")
+        #expect(read("Saw #Silas and #Leo\n#family") == "Saw Silas and Leo\n#family")
+        // And its pill doesn't take it from them.
+        #expect(RichText.droppingTrailing(hashtags: ["Leo"], songLinks: false, from: "Dinner with #Leo") == "Dinner with #Leo")
+    }
+
+    @Test func webAddressesKeepTheirs() {
+        let line = "Read https://en.wikipedia.org/wiki/Mercury_(planet)#Orbit and www.example.com/?#top before bed."
+        #expect(read(line) == line)
+    }
+
+    @Test func anExcerptGuessesWhereLinesEnded() {
+        #expect(RichText.readingExcerpt("Long day. #work Then #Leo ran home.") == "Long day. #work Then Leo ran home.")
+        let song = "Long day. #work https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+        #expect(RichText.readingExcerpt(song) == song)
+        #expect(RichText.readingExcerpt("#Leo built a fort. #family") == "Leo built a fort. #family")
     }
 }
 

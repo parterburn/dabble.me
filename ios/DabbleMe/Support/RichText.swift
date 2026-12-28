@@ -289,20 +289,88 @@ enum RichText {
 
     static let hashtagScheme = "dabbleme-hashtag"
 
-    /// Turns #hashtags into links (handled in-app to search for the tag). Skips text that's
-    /// already a link and things like "C#" or URL fragments that aren't at a word start.
-    static func linkingHashtags(in text: AttributedString) -> AttributedString {
-        var result = text
-        let string = String(result.characters)
-        let regex = try! NSRegularExpression(pattern: "(?<![\\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)")
-        for match in regex.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
-            guard let range = Range(match.range, in: result),
-                  result[range].link == nil,
-                  let tagRange = Range(match.range(at: 1), in: string),
-                  let url = URL(string: "\(hashtagScheme):\(string[tagRange])") else { continue }
-            result[range].link = url
+    /// A #tag among an entry's words.
+    struct FoundHashtag: Equatable {
+        /// Where it is, with its #.
+        let range: NSRange
+        let tag: String
+        /// It's one of a sentence's words, and reads better without the #.
+        let dropsHash: Bool
+    }
+
+    /// The #tags in an entry's words. Skips things like "C#" or URL fragments that aren't at a
+    /// word start.
+    ///
+    /// In a sentence a tag is one of its words, and is shown without its #: "Silas got a
+    /// typewriter". One tacked on after the words, or on a line of its own, isn't, and keeps it:
+    /// "Long day. work familytrip" would look like a typo. When it's hard to tell, the # stays.
+    /// The website's rule (`TagHashes`): change both together.
+    ///
+    /// `onOneLine`: the text is an entry's lines run together (an excerpt), so where a line ended
+    /// has to be guessed.
+    static func hashtags(in text: String, onOneLine: Bool = false) -> [FoundHashtag] {
+        guard text.contains("#") else { return [] }
+        let string = text as NSString
+        // A web address is matched whole, so a # in it is never read as a tag. Group 1 is the tag.
+        let regex = try! NSRegularExpression(
+            pattern: #"\b(?i:[a-z][a-z0-9+.\-]{0,31}://|www\.)\S*|(?<![\w&/#])#([0-9]*[A-Za-z_][A-Za-z0-9_]*)"#)
+        let found = regex.matches(in: text, range: NSRange(location: 0, length: string.length)).filter { $0.range(at: 1).location != NSNotFound }
+        // Tags with only spaces or commas between them stand or fall together.
+        var runs: [[NSTextCheckingResult]] = []
+        for match in found {
+            if let last = runs.last?.last,
+               string.substring(with: between(last, match)).allSatisfy({ $0 == "," || ($0.isWhitespace && !$0.isNewline) }) {
+                runs[runs.count - 1].append(match)
+            } else {
+                runs.append([match])
+            }
         }
-        return result
+        return runs.flatMap { run in
+            let inSentence = isInSentence(run, of: string, onOneLine: onOneLine)
+            return run.map { FoundHashtag(range: $0.range, tag: string.substring(with: $0.range(at: 1)), dropsHash: inSentence) }
+        }
+    }
+
+    /// An excerpt's words as they're read, without the # of the tags in its sentences.
+    static func readingExcerpt(_ text: String) -> String {
+        let result = NSMutableString(string: text)
+        for tag in hashtags(in: text, onOneLine: true).reversed() where tag.dropsHash {
+            result.deleteCharacters(in: NSRange(location: tag.range.location, length: 1))
+        }
+        return result as String
+    }
+
+    private static func between(_ first: NSTextCheckingResult, _ second: NSTextCheckingResult) -> NSRange {
+        NSRange(location: first.range.upperBound, length: second.range.location - first.range.upperBound)
+    }
+
+    /// A last word that needs one after it, so a tag there is in the sentence ("Dinner with
+    /// #Leo") even when no period ends it.
+    private static let unfinishedSentence = #"(?:^|[^\p{L}\p{N}])(?:a|an|and|at|by|for|from|in|my|of|on|or|our|the|to|with|&)\s*\z"#
+
+    private static func isInSentence(_ run: [NSTextCheckingResult], of string: NSString, onOneLine: Bool) -> Bool {
+        guard let first = run.first, let last = run.last else { return false }
+        // Side by side ("#work #family"), not a list in a sentence ("#Silas, #Leo and Max").
+        if zip(run, run.dropFirst()).contains(where: { string.substring(with: between($0, $1)).allSatisfy(\.isWhitespace) }) { return false }
+
+        let start = string.rangeOfCharacter(from: .newlines, options: .backwards, range: NSRange(location: 0, length: first.range.location))
+        let lineStart = start.location == NSNotFound ? 0 : start.upperBound
+        let end = string.rangeOfCharacter(from: .newlines, range: NSRange(location: last.range.upperBound, length: string.length - last.range.upperBound))
+        let lineEnd = end.location == NSNotFound ? string.length : end.location
+        let before = string.substring(with: NSRange(location: lineStart, length: first.range.location - lineStart))
+        let after = string.substring(with: NSRange(location: last.range.upperBound, length: lineEnd - last.range.upperBound))
+
+        if matches(before, unfinishedSentence) { return true }
+        // Tacked on after "Long day.", even with a period of its own.
+        if matches(after, #"^[^\p{L}\p{N}]*\z"#), matches(before, #"[.!?…]\s*\z"#) { return false }
+        // Nothing more to read on the line. An emoji can follow the tags.
+        if matches(after, #"^[^\p{L}\p{N}\p{P}]*\z"#) { return false }
+        // A capital, or a song's link, after it probably starts what was the next line.
+        return !(onOneLine && after.range(of: #"^\s+(?:\p{Lu}|https?://|🎶|🎵)"#, options: .regularExpression) != nil)
+    }
+
+    private static func matches(_ text: String, _ pattern: String) -> Bool {
+        text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Web addresses written into an entry ("dabble.me", "https://…") as links. Text already linked
@@ -422,6 +490,8 @@ enum RichText {
         guard !dropped.isEmpty,
               let run = text.range(of: #"(?:(?<![\w&/#])#[0-9]*[A-Za-z_][A-Za-z0-9_]*\s*)+$"#, options: .regularExpression) else { return nil }
         let found = text[run].split(whereSeparator: \.isWhitespace)
+        // "Dinner with #Leo" needs its last word, pill or not.
+        guard !matches(String(text[..<run.lowerBound]), unfinishedSentence) else { return nil }
         let kept = found.filter { !dropped.contains($0.dropFirst().lowercased()) }
         guard kept.count < found.count else { return nil }
         let lead = String(text[..<run.lowerBound])
