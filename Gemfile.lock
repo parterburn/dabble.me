@@ -603,6 +603,9 @@ GEM
     useragent (0.16.11)
     warden (1.2.9)
       rack (>= 2.0.9)
+    web-push (3.1.0)
+      jwt (~> 3.0)
+      openssl (>= 3.0)
     webauthn (3.5.2)
       android_key_attestation (~> 0.3.0)
       bindata (~> 2.4)
@@ -714,6 +717,7 @@ DEPENDENCIES
   turnstile-captcha
   tzinfo-data
   uglifier
+  web-push (~> 3.1)
   webauthn
   webmock
   words_counted (~> 1.0, >= 1.0.3)

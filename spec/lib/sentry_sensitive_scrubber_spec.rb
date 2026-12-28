@@ -3,6 +3,11 @@ require Rails.root.join("lib/sentry_sensitive_scrubber")
 
 RSpec.describe SentrySensitiveScrubber do
   describe ".scrub_string" do
+    it "redacts where a phone gets its daily reminder, keeping the service's name" do
+      expect(described_class.scrub_string("POST https://fcm.googleapis.com/fcm/send/abc:123")).to eq("POST https://fcm.googleapis.com/#{described_class::FILTERED}")
+      expect(described_class.scrub_string("https://updates.push.services.mozilla.com/wpush/v2/abc")).to eq("https://updates.push.services.mozilla.com/#{described_class::FILTERED}")
+    end
+
     it "redacts Bearer header values" do
       expect(described_class.scrub_string("Authorization: Bearer oauth_secret_123")).to include(described_class::FILTERED)
       expect(described_class.scrub_string("Authorization: Bearer oauth_secret_123")).not_to include("oauth_secret")
