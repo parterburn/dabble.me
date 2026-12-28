@@ -24,12 +24,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                // The page title, set like Today's date (the nav bar shows none).
-                Text("Settings")
-                    .font(.system(.title, design: .serif, weight: .semibold))
-                    .accessibilityAddTraits(.isHeader)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 0))
                 if let me = model.me {
                     Section {
                         // Name, email, passkey, Account Security, Export Entries, Sign Out and Delete Account,
@@ -51,6 +45,8 @@ struct SettingsView: View {
                             // points to buying PRO outside the app.
                             LabeledContent("Plan", value: me.isPro ? "PRO" : "Free")
                         }
+                    } header: {
+                        accountHeading
                     }
                 } else {
                     // The account hasn't loaded (offline, or a request failed), so there's no
@@ -62,6 +58,8 @@ struct SettingsView: View {
                             } message: {
                                 Text("Your account couldn't load. Signing out here signs out this device only.")
                             }
+                    } header: {
+                        accountHeading
                     }
                 }
 
@@ -118,9 +116,11 @@ struct SettingsView: View {
                 }
             }
             .paperList()
+            // The first heading sits near the top: no page title over it, as the tab says Settings.
+            .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(removing: .title) // the heading in the list is the title
+            .toolbar(removing: .title)
             .toolbarVisibility(.hidden, for: .navigationBar) // like Today: no empty bar above it
         }
         // A name save that failed, from the Name page (on Done or on going Back). On the stack,
@@ -145,6 +145,9 @@ struct SettingsView: View {
 }
 
 private extension SettingsView {
+    /// Over the first rows, whether or not the account has loaded.
+    var accountHeading: some View { Text("Account Settings").listHeading() }
+
     // MARK: - Reminders (each on a page of its own)
 
     @ViewBuilder
