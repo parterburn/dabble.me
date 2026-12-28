@@ -418,7 +418,7 @@
 
     // What goes along to another day, or null when it can't be told from the entry that's here.
     var carry = function() {
-      var html = isNew ? (untouched() ? "" : words.html()) : photos.removing() ? null : addedTo(before, words.html());
+      var html = isNew ? (untouched() ? "" : words.html()) : photos.removing() ? null : addition();
       return html === null ? null : { html: html, files: photos.files() };
     };
     var stay = function(why) {
@@ -486,6 +486,8 @@
     };
     var outdated = function(draft) { return draft.version !== form.dataset.draftVersion; };
     var before = words.html();
+    // Null too when the page opened with words that aren't saved yet: they'd be left out of what was added.
+    var addition = function() { return form.dataset.draftUnsaved ? null : addedTo(before, words.html()); };
     var prompted = null; // what's here with the prompt from Today and nothing else new: not worth keeping
     var read = function() {
       var text = words.html();
@@ -515,7 +517,7 @@
       reset: function() { show(before, date.opened); },
       join: function(html) { join(html); },
       added: isNew || form.dataset.draftUnsaved ? null : function() {
-        var added = addedTo(before, words.html());
+        var added = addition();
         return added === null ? words.html() : added;
       },
       // New entries' drafts for a day that has an entry by now go at its end, unless they got there
@@ -601,7 +603,7 @@
     // For the server, if the entry gains words from an email or the phone while this is open.
     if (writing) {
       form.addEventListener("submit", function() {
-        var added = addedTo(before, words.html());
+        var added = addition();
         var field = document.getElementById("entry-added");
         field.disabled = added === null;
         field.value = added || "";

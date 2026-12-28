@@ -1,5 +1,6 @@
-Search's gray text now matches the notes in Settings.
+Search's gray text now matches the notes in Settings, and Rewind links open while you're writing.
 
 - Search: the line under the search box ("Search for a word, a #hashtag...") is a darker gray, with its two lines closer together. Compare it with a note in Settings, such as the one under Apple Intelligence.
 - Search for a word: the number of entries, at the right of Any Date or under the word pills, is the same darker gray.
-- Try both in Dark Mode, and with larger text.
+- Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.
+- Try Search in Dark Mode, and with larger text.

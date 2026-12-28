@@ -262,19 +262,19 @@ private struct LinkedRewindCover: ViewModifier {
     }
 
     private func show() async {
-        guard let year = model.rewindRequest, mayShow else { return }
+        guard model.rewindRequest != nil, mayShow else { return }
         // A sheet on its way out gets a moment. One that stays (an entry being written) isn't
-        // interrupted: Stats is waiting under it.
-        for _ in 0..<10 {
+        // interrupted: Stats is waiting under it. The link stays until Rewind can open.
+        while let year = model.rewindRequest {
             // (Coming to the front can lock the app a beat later: this task is then cancelled.)
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
             if !UIWindow.isShowingSomethingOverApp {
                 model.linkedRewind = LinkedRewind(year: year)
-                break
+                model.rewindRequest = nil
+                return
             }
         }
-        model.rewindRequest = nil
     }
 }
 
