@@ -1,6 +1,9 @@
-Answer today's prompt with a tap.
+Answer today's prompt with a tap, and a last look at Search before 1.3.3 goes to the App Store.
 
 - Today: tap the prompt to open today's entry with that prompt already in it, in bold, and the cursor under it. It looks the same as before.
 - If you've started a draft for today, the prompt goes at its end, and nothing you wrote is replaced.
 - Change your mind before writing anything? Cancel closes it right away, with no draft kept.
 - Write Today's Entry still opens a blank page, with the prompt behind the light bulb.
+- Search: "Your tags" starts with the six you used last, and "Show more" under them opens the rest.
+- Search for a word: there's no big round X beside the box, and the small X in it clears the search and brings back your tags. How many entries matched is at the right of Any Date, or under the word pills. Try it in Dark Mode too.
+- Search, Settings and Stats: cream pages with white cards. Dark Mode pages stay black.
