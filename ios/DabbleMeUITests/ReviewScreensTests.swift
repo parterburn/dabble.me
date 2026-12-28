@@ -136,7 +136,8 @@ final class ReviewScreensTests: XCTestCase {
 
         let arguments = app.launchArguments
 
-        // A search being read, then one that finds nothing: Any Date stays where it was.
+        // A search being read, its words as chips over the count, then one that finds nothing:
+        // Any Date stays where it was.
         app.terminate()
         app.launchArguments = arguments + ["-DabbleDebugReadingSearch", "YES"]
         app.launch()
@@ -145,8 +146,12 @@ final class ReviewScreensTests: XCTestCase {
         let field = app.searchFields.firstMatch
         if field.waitForExistence(timeout: 10) {
             field.tap()
-            field.typeText("zzyzx quokka\n")
+            field.typeText("the and\n")
             shot("08-search-reading")
+            _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 25)
+            shot("08-search-words")
+            field.tap()
+            field.typeText(" zzyzx\n")
             _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
             shot("08-search-none")
         }

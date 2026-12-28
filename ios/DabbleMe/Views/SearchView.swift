@@ -133,26 +133,37 @@ struct SearchView: View {
 
     /// Under the search field: the Date chip, and the words a question was read as (each one
     /// removable), so a wrong reading is plain to see and quick to fix. How many entries matched
-    /// sits at the right, or on its own line where the chips need the width (long dates, large text).
+    /// sits at the right of the Date chip, or on its own line under word chips, or where the dates
+    /// need the width (a long range, large text).
     private var filterBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                filterChips.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 0)
-                matchCount
-            }
-            .padding(.horizontal, 16)
-            VStack(alignment: .leading, spacing: 0) {
-                scrollingFilterChips
-                matchCount
+        Group {
+            if submitted.terms.isEmpty || isReading {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        filterChips.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        matchCount
+                    }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                    chipsOverCount
+                }
+            } else {
+                chipsOverCount
             }
         }
         .frame(maxWidth: .infinity)
         .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
         .animation(.snappy(duration: 0.2), value: submitted)
         .animation(.snappy(duration: 0.2), value: isReading)
+    }
+
+    private var chipsOverCount: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            scrollingFilterChips
+            matchCount
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+        }
     }
 
     @ViewBuilder
@@ -417,11 +428,14 @@ struct SearchView: View {
     private func filtersForQuery() async -> SearchFilters? {
         let text = query.trimmingCharacters(in: .whitespaces)
         #if DEBUG
-        // Screenshots: -DabbleDebugReadingSearch YES holds the search as it looks while a question is read.
+        // Screenshots: -DabbleDebugReadingSearch YES holds the search as it looks while a question is
+        // read, then reads each word as a chip (GitHub's simulators have no Apple Intelligence).
         if UserDefaults.standard.bool(forKey: "DabbleDebugReadingSearch") {
             isReading = true
             try? await Task.sleep(for: .seconds(10))
             isReading = false
+            return SearchFilters(terms: text.split(separator: " ").map { SearchTerm(word: String($0)) },
+                                 dates: dateRange, readFromQuestion: true)
         }
         #endif
         if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
