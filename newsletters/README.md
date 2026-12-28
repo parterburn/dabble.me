@@ -91,4 +91,4 @@ SEND=yes rake 'newsletter:send[2026-rewind]'
 SEND=yes PLAN=free LIMIT=300 rake 'newsletter:send[2026-rewind]'
 ```
 
-Each person is sent a newsletter once: running the send again only reaches people it hasn't reached yet. That is how to build up a new sending domain: send to a few hundred with `LIMIT`, check bounces and complaints in Mailgun, then run it again the next day with a larger limit.
+Each person is sent a newsletter once: running the send again only reaches people it hasn't reached yet. That is how to build up a new sending domain: send to a few hundred with `LIMIT`, check bounces and complaints in Mailgun, then run it again the next day with a larger limit. Each run starts with the people who signed in or wrote most recently, so the accounts likeliest to bounce come last.

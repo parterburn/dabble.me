@@ -16,24 +16,17 @@ class Newsletter
 
     # { variant name => [user ids] } for everyone not yet sent this newsletter.
     def plan
-      @plan ||= begin
-        plan = @newsletter.variants.select { |variant| @plans.include?(variant.plan) }.to_h { |variant| [variant.name, []] }
-        delivered = @newsletter.delivered_user_ids.to_set
-        @plans.each do |audience_plan|
-          @newsletter.audience(audience_plan).in_batches(of: BATCH_SIZE) do |batch|
-            ids = batch.pluck(:id).reject { |id| delivered.include?(id) }
-            counts = @newsletter.entry_counts(ids)
-            ids.each { |id| plan[@newsletter.variant_name(audience_plan, counts.fetch(id, 0))] << id }
-          end
-        end
-        plan
-      end
+      @plan ||= unsent_by_variant
     end
 
-    # The people this run would email: everyone planned, up to the limit.
+    # The people this run would email, the most recently active first, up to
+    # the limit. A limited run then starts with the people least likely to
+    # bounce, and leaves dormant accounts for the last runs.
     def queue
-      ids = plan.values.flatten
-      @limit ? ids.first(@limit) : ids
+      @queue ||= begin
+        ids = most_recently_active_first(plan.values.flatten)
+        @limit ? ids.first(@limit) : ids
+      end
     end
 
     def already_delivered
@@ -60,6 +53,24 @@ class Newsletter
     end
 
     private
+
+    def unsent_by_variant
+      people = @newsletter.variants.select { |variant| @plans.include?(variant.plan) }.to_h { |variant| [variant.name, []] }
+      delivered = @newsletter.delivered_user_ids.to_set
+      @plans.each do |audience_plan|
+        @newsletter.audience(audience_plan).in_batches(of: BATCH_SIZE) do |batch|
+          ids = batch.pluck(:id).reject { |id| delivered.include?(id) }
+          counts = @newsletter.entry_counts(ids)
+          ids.each { |id| people[@newsletter.variant_name(audience_plan, counts.fetch(id, 0))] << id }
+        end
+      end
+      people
+    end
+
+    def most_recently_active_first(user_ids)
+      last_active = @newsletter.last_active(user_ids)
+      user_ids.sort_by { |id| [-last_active.fetch(id, 0).to_i, id] }
+    end
 
     # The gift link reaches everyone who gets the letter, and whoever they pass it to.
     def gift_blocker
