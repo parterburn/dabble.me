@@ -184,6 +184,18 @@ final class ReviewScreensTests: XCTestCase {
             }
         }
 
+        // Photos, on stand-ins: the server here has none stored.
+        app.terminate()
+        app.launchArguments = arguments + ["-DabbleDebugGridPhotos", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30))
+        app.tabBars.buttons["Journal"].tap()
+        journal("Photos")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo from'")).firstMatch.waitForExistence(timeout: 20))
+        sleep(4) // the pictures come in
+        shot("08-photos")
+        journal("Entries")
+
         // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
         for country in ["USA", "GBR"] {
             app.terminate()

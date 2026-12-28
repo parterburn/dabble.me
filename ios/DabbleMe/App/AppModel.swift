@@ -1014,7 +1014,16 @@ final class AppModel {
     }
 
     func photoEntries(page: Int) async throws -> EntryPage {
-        try await api.get("api/v1/entries", query: ["photos": "1", "page": String(page), "per": "48"])
+        #if DEBUG
+        // Screenshots without stored photos: -DabbleDebugGridPhotos YES fills Photos with the
+        // latest entries, on stand-in photos from the development server.
+        if UserDefaults.standard.bool(forKey: "DabbleDebugGridPhotos") {
+            let latest: EntryPage = try await api.get("api/v1/entries", query: ["page": "1", "per": "48"])
+            let entries = latest.entries.map(\.withStandInPhoto).filter { $0.imageUrl != nil }
+            return EntryPage(entries: entries, page: 1, nextPage: nil, totalCount: entries.count)
+        }
+        #endif
+        return try await api.get("api/v1/entries", query: ["photos": "1", "page": String(page), "per": "48"])
     }
 
     /// Every hashtag the writer has used (most used first), the vocabulary for suggestions.
