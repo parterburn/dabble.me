@@ -14,17 +14,19 @@ class Newsletter
       @limit = limit
     end
 
-    # { variant name => [user ids] } for everyone not yet sent this newsletter,
-    # the most recently active first. A limited run then starts with the people
-    # least likely to bounce, and leaves dormant accounts for the last runs.
+    # { variant name => [user ids] } for everyone not yet sent this newsletter.
     def plan
-      @plan ||= unsent_by_variant.transform_values { |ids| most_recently_active_first(ids) }
+      @plan ||= unsent_by_variant
     end
 
-    # The people this run would email: everyone planned, up to the limit.
+    # The people this run would email, the most recently active first, up to
+    # the limit. A limited run then starts with the people least likely to
+    # bounce, and leaves dormant accounts for the last runs.
     def queue
-      ids = plan.values.flatten
-      @limit ? ids.first(@limit) : ids
+      @queue ||= begin
+        ids = most_recently_active_first(plan.values.flatten)
+        @limit ? ids.first(@limit) : ids
+      end
     end
 
     def already_delivered
