@@ -13,7 +13,8 @@ module Api
   class HashtagCounts
     RECENT_PAGE_SIZE = 200
 
-    # `upto` (a date, included) ends the span: a calendar year's tags, say.
+    # `since` nil goes back to the first entry. `upto` (a date, included) ends the span: a calendar
+    # year's tags, say.
     def initialize(user, since:, upto: nil)
       @user = user
       @since = since
@@ -21,20 +22,15 @@ module Api
     end
 
     def top(limit)
-      # spellings["run"]["Run"] = [entries using "Run", [date, id] of the newest of them]
-      spellings = Hash.new { |hash, key| hash[key] = {} }
-      entries_since.in_batches(of: 1000) do |batch|
-        batch.pluck(:date, :id, :body).each do |date, id, body|
-          tags_in(body).each do |tag|
-            count, newest = spellings[tag.downcase][tag]
-            spellings[tag.downcase][tag] = [count.to_i + 1, [newest, [date, id]].compact.max]
-          end
-        end
-      end
-
-      spellings.map { |_key, uses| { tag: uses.max_by { |_tag, use| use }.first, count: uses.values.sum(&:first) } }
+      spellings.map { |_key, uses| counted(uses) }
                .sort_by { |item| [-item[:count], item[:tag].downcase] }
                .first(limit)
+    end
+
+    # The same rows, the tags used last first: Search's, on the web and in the app. Tags from one
+    # entry are in the order they're written there.
+    def last_used
+      spellings.sort_by { |_key, uses| uses.values.map(&:last).max }.reverse.map { |_key, uses| counted(uses) }
     end
 
     # The tags used most recently first (newest entries first), each in its latest spelling.
@@ -60,8 +56,27 @@ module Api
 
     attr_reader :user, :since, :upto
 
+    # spellings["run"]["Run"] = [entries using "Run", [date, id, place] of the newest of them]
+    # place: higher for a tag written earlier in the entry.
+    def spellings
+      spellings = Hash.new { |hash, key| hash[key] = {} }
+      entries_since.in_batches(of: 1000) do |batch|
+        batch.pluck(:date, :id, :body).each do |date, id, body|
+          tags_in(body).each_with_index do |tag, index|
+            count, newest = spellings[tag.downcase][tag]
+            spellings[tag.downcase][tag] = [count.to_i + 1, [newest, [date, id, -index]].compact.max]
+          end
+        end
+      end
+      spellings
+    end
+
+    def counted(uses)
+      { tag: uses.max_by { |_tag, use| use }.first, count: uses.values.sum(&:first) }
+    end
+
     def entries_since
-      user.entries.unscope(:order).where(date: since.beginning_of_day..upto&.end_of_day)
+      user.entries.unscope(:order).where(date: since&.beginning_of_day..upto&.end_of_day)
     end
 
     def tags_in(body)

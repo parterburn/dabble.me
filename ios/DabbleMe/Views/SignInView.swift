@@ -402,7 +402,7 @@ private struct SampleJournal: View {
 private struct SampleHashtags: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Your Hashtags This Year").font(.headline)
+            Text("Your tags").font(.headline)
             FlowLayout(spacing: 8) {
                 ForEach(["#hiking", "#family", "#gratitude", "#travel", "#reading", "#work", "#cooking", "#running"], id: \.self) { tag in
                     Text(tag)

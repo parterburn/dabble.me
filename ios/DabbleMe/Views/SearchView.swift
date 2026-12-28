@@ -21,6 +21,7 @@ struct SearchView: View {
     @State private var totalCount = 0
     @State private var isSearching = false
     @State private var error: String?
+    /// Every hashtag in the journal, the one used last first.
     @State private var hashtags: [HashtagCount] = []
     @State private var isSearchActive = false
     @FocusState private var isSearchFocused: Bool
@@ -183,7 +184,7 @@ struct SearchView: View {
                         .foregroundStyle(.secondary)
                     if !hashtags.isEmpty {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("Your Hashtags This Year")
+                            Text("Your tags")
                                 .font(.headline)
                                 .accessibilityAddTraits(.isHeader)
                             HashtagCloud(hashtags: hashtags) { tag in
@@ -323,7 +324,7 @@ struct SearchView: View {
     }
 
     private func loadHashtags() async {
-        if let tags = try? await model.topHashtags() { hashtags = tags }
+        if let tags = try? await model.lastUsedHashtags() { hashtags = tags }
     }
 
     private func clear() {
@@ -608,33 +609,55 @@ struct SearchDateSheet: View {
     }
 }
 
-/// The past year's hashtags, sized by how often they're used. Tap one to search for it.
+/// The hashtags used last, then the rest behind a link (as on dabble.me), sized by how often
+/// they're used. Tap one to search for it.
 struct HashtagCloud: View {
+    /// The one used last first.
     let hashtags: [HashtagCount]
     let onSelect: (String) -> Void
+    @State private var showsAll = false
+
+    static let shownFirst = 6
+
+    private var hiddenCount: Int { showsAll ? 0 : max(hashtags.count - Self.shownFirst, 0) }
 
     var body: some View {
         let counts = hashtags.map(\.count)
         let low = Double(counts.min() ?? 1)
         let high = Double(counts.max() ?? 1)
-        FlowLayout(spacing: 8) {
-            ForEach(hashtags.sorted { $0.tag.localizedCaseInsensitiveCompare($1.tag) == .orderedAscending }) { hashtag in
-                // 0...1 by frequency, on a square-root scale so one huge tag doesn't flatten the rest.
-                let weight = high > low ? sqrt((Double(hashtag.count) - low) / (high - low)) : 0.5
+        VStack(alignment: .leading, spacing: 6) {
+            FlowLayout(spacing: 8) {
+                ForEach(hashtags.prefix(hashtags.count - hiddenCount)) { hashtag in
+                    // 0...1 by frequency, on a square-root scale so one huge tag doesn't flatten the rest.
+                    // Among all of them, so none changes size when the rest are shown.
+                    let weight = high > low ? sqrt((Double(hashtag.count) - low) / (high - low)) : 0.5
+                    Button {
+                        onSelect(hashtag.tag)
+                    } label: {
+                        Text("#\(hashtag.tag)")
+                            .font(.system(size: 14 + 12 * weight, weight: weight > 0.6 ? .semibold : .regular, design: .serif))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(.tint.opacity(0.08 + 0.14 * weight), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("#\(hashtag.tag)")
+                    .accessibilityValue(hashtag.count == 1 ? "1 entry" : "\(hashtag.count) entries")
+                    .accessibilityHint("Searches for this hashtag")
+                }
+            }
+            if hiddenCount > 0 {
                 Button {
-                    onSelect(hashtag.tag)
+                    withAnimation(.snappy(duration: 0.25)) { showsAll = true }
                 } label: {
-                    Text("#\(hashtag.tag)")
-                        .font(.system(size: 14 + 12 * weight, weight: weight > 0.6 ? .semibold : .regular, design: .serif))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.tint.opacity(0.08 + 0.14 * weight), in: .capsule)
+                    Text(hiddenCount == 1 ? "Show 1 more tag" : "Show \(hiddenCount.formatted()) more tags")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-                .accessibilityLabel("#\(hashtag.tag)")
-                .accessibilityValue(hashtag.count == 1 ? "1 entry" : "\(hashtag.count) entries")
-                .accessibilityHint("Searches for this hashtag")
             }
         }
     }

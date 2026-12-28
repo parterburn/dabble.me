@@ -1,8 +1,6 @@
-#tags read like the words around them, as on dabble.me.
+Search shows the tags you used last.
 
-- Open an entry with a #tag in a sentence: "#Silas got a typewriter" now reads "Silas got a typewriter". The tag is still olive, a little heavier than the words around it, and a tap still searches for it.
-- Tags after the words, or on a line of their own, keep the #: "Long day. #work #family".
-- The pills under an entry, and in its Actions, have no # either. Hold one to see its date.
-- An entry that ends "Dinner with #Leo" keeps Leo in the sentence, even when Leo has a pill under it.
-- The same goes for On This Day, Songs, widgets and reminders that show the start of an entry.
-- Writing hasn't changed: type # to tag, and Edit shows every #. So do Search and Stats.
+- Search's list of tags is now called "Your tags". It starts with the six you used most recently, newest first, from your whole journal instead of the past year.
+- If you have more, "Show 29 more tags" under them opens the rest in place. A tag you use a lot is still bigger.
+- Tap any tag to see its entries, as before.
+- With six tags or fewer there's no link.

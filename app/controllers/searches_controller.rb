@@ -10,8 +10,8 @@ class SearchesController < ApplicationController
       @entries = @search.entries
     end
 
-    # The writer's tags and how many entries have each, the most used first.
-    @tag_counts = current_user.used_hashtags(current_user.entries, false).tally.sort_by { |tag, count| [-count, tag] } if @search.term.blank?
+    # The writer's tags and how many entries have each, the one used last first.
+    @tag_counts = Api::HashtagCounts.new(current_user, since: nil).last_used.map(&:values) if @search.term.blank?
     # Tags with a date, for the entries found (entries/_entry_content).
     @hashtags = current_user.original_hashtags.index_by { |hashtag| hashtag.tag&.downcase }
   end

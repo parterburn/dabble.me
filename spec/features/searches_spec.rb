@@ -10,7 +10,20 @@ describe 'Search' do
 
     expect(page).to have_content('remember a thing')
     expect(page).to have_css('#search-export a', text: 'Export This Entry')
-    expect(page).to have_link('How to use the AI Connector', href: mcp_server_docs_path)
+    expect(page).to have_css("summary", text: "Chat with your journal")
+  end
+
+  it "unfolds how to connect an AI app", js: true do
+    sign_in paid_user
+    visit search_path
+    expect(page).to have_no_link("Add to Claude")
+
+    find("summary", text: "Chat with your journal").click
+    expect(page).to have_link("Add to Claude", href: ApplicationHelper.claude_plugin_directory_url)
+    expect(page).to have_link("Add to ChatGPT", href: ApplicationHelper.chatgpt_plugin_directory_url)
+    expect(page).to have_css("code", text: ApplicationHelper.mcp_server_url)
+    expect(page).to have_button("Copy connector address")
+    expect(page).to have_no_text("needs Dabble Me PRO")
   end
 
   it "has a Go button once there's something to look for, over the Journal too", js: true do

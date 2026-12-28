@@ -1083,6 +1083,13 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       expect(json["hashtags"].map { |h| h["tag"] }).to eq(%w[hiking coffee books])
     end
 
+    it "counts every hashtag, the one used last first, with order=last_used" do
+      create(:entry, user: pro_user, date: 3.years.ago, body: "<p>#books and #coffee</p>")
+      create(:entry, user: pro_user, date: 1.day.ago, body: "<p>#coffee</p>")
+      get "/api/v1/hashtags", params: { order: "last_used" }, headers: auth(pro_user)
+      expect(json["hashtags"]).to eq([{ "tag" => "coffee", "count" => 2 }, { "tag" => "books", "count" => 1 }])
+    end
+
     it "is open to free accounts (on-device hashtag suggestions pick from them)" do
       create(:entry, user: free_user, body: "<p>#coffee</p>")
       get "/api/v1/hashtags", headers: auth(free_user)

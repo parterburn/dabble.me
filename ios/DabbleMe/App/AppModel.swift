@@ -1029,8 +1029,9 @@ final class AppModel {
         return list.hashtags.map(\.tag)
     }
 
-    func topHashtags() async throws -> [HashtagCount] {
-        let list: HashtagList = try await api.get("api/v1/hashtags", query: ["days": "365"])
+    /// Every hashtag in the journal and how many entries have it, the one used last first (Search).
+    func lastUsedHashtags() async throws -> [HashtagCount] {
+        let list: HashtagList = try await api.get("api/v1/hashtags", query: ["order": "last_used"])
         return list.hashtags
     }
 

@@ -212,7 +212,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 10. Search: a hashtag's entries, from the hashtag cloud.
         tab("Search").tap()
-        XCTAssertTrue(app.staticTexts["Your Hashtags This Year"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 10))
         app.buttons["#hiking"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Yosemite")).firstMatch
             .waitForExistence(timeout: 10))
