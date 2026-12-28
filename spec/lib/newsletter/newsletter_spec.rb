@@ -152,7 +152,16 @@ RSpec.describe Newsletter do
     it 'can be limited to one plan and to a number of emails' do
       expect(Newsletter::Send.new(newsletter, plan: 'free').plan).to eq('free' => [free.id])
       expect(Newsletter::Send.new(newsletter, plan: 'pro').queue).to eq([active.id, quiet.id])
-      expect(Newsletter::Send.new(newsletter, limit: 2).queue).to eq([active.id, quiet.id])
+      expect(Newsletter::Send.new(newsletter, limit: 2).queue).to eq([active.id, free.id])
+    end
+
+    it 'starts with the most recently active people' do
+      never = FactoryBot.create(:user, plan: 'PRO Forever')
+      signed_in = FactoryBot.create(:user, plan: 'PRO Forever', last_sign_in_at: 2.days.ago)
+      wrote = FactoryBot.create(:user, plan: 'PRO Forever', last_sign_in_at: 3.years.ago)
+      FactoryBot.create(:entry, user: wrote, body: 'text', date: Time.utc(2025, 3, 1, 12), created_at: 1.day.ago)
+
+      expect(send.queue).to eq([active, wrote, signed_in, free, quiet, never].map(&:id))
     end
 
     it 'queues one spaced-out job per person' do
@@ -162,7 +171,7 @@ RSpec.describe Newsletter do
       end
 
       expect(send.deliver!(per_minute: 60)).to eq(3)
-      expect(queued).to eq([[0.seconds, active.id, 'sample'], [1.second, quiet.id, 'sample'], [2.seconds, free.id, 'sample']])
+      expect(queued).to eq([[0.seconds, active.id, 'sample'], [1.second, free.id, 'sample'], [2.seconds, quiet.id, 'sample']])
     end
 
     it 'will not send without a postal address' do
