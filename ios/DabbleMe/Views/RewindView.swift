@@ -86,18 +86,7 @@ struct RewindView: View {
             // Screenshots and UI tests without stored photos: -DabbleDebugRewindPhotos YES gives two
             // entries in three a stand-in photo from the development server.
             if UserDefaults.standard.bool(forKey: "DabbleDebugRewindPhotos") {
-                // Pictures the development server has on hand.
-                let standIns = ["baby", "runner", "first-date", "anxious", "untamed", "monkey-wrench", "caste", "born-a-crime", "second-mountain"]
-                summaries = summaries.map { summary in
-                    guard summary.imageUrl == nil, summary.id % 3 != 0 else { return summary }
-                    var copy = summary
-                    copy = EntrySummary(id: copy.id, date: copy.date, excerpt: copy.excerpt,
-                                        imageUrl: AppConfig.webURL("assets/\(standIns[copy.id % standIns.count]).jpg").absoluteString, imageProcessing: false,
-                                        hashtags: copy.hashtags, updatedAt: copy.updatedAt, previewText: copy.previewText,
-                                        yearsAgo: copy.yearsAgo, datedHashtags: copy.datedHashtags, songs: copy.songs,
-                                        previewTruncated: copy.previewTruncated, wordCount: copy.wordCount)
-                    return copy
-                }
+                summaries = summaries.map(\.withStandInPhoto)
             }
             #endif
             self.summaries = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

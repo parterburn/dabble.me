@@ -8,4 +8,9 @@ A new layout for the Journal, and New Entry on every tab.
 - Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
 - Try it in Dark Mode, and with larger text.
 - iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.
+- Photos have rounded corners and a little space between them, instead of running edge to edge.
+- Each photo's date is larger and bolder, on a dark fade, so it reads over snow, white shirts and busy collages.
+- Photos: drag the tab on the right edge to jump to a month, tap a photo to open its day, or touch and hold it for a preview. All work as before.
+- Search: the line under the search box ("Search for a word, a #hashtag...") is a darker gray, with its two lines closer together. Compare it with a note in Settings, such as the one under Apple Intelligence.
+- Search for a word: the number of entries, at the right of Any Date or under the word pills, is the same darker gray.
 - Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.

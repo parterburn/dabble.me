@@ -209,8 +209,8 @@ struct JournalView: View {
         .frame(maxWidth: 480)
         .padding(.horizontal, 12)
         .padding(.top, 6)
-        // Over a month's band, the band's own padding is room enough.
-        .padding(.bottom, mode == .list || mode == .playlist ? 2 : 10)
+        // Over a month's band, the band's own padding is room enough; the photos have some too.
+        .padding(.bottom, mode == .list || mode == .playlist ? 2 : mode == .photos ? 6 : 10)
         .opacity(barHidden ? 0 : 1)
         .frame(height: barHidden ? 0 : nil, alignment: .bottom)
         .clipped()
