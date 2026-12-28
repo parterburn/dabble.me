@@ -1,0 +1,17 @@
+<%# The daily reminder on an Android phone (PushReminder), for the browser it's opened in. Hidden
+    until daily_reminder.js finds that the browser can show notifications, and says if it's on. %>
+<% reminder = PushReminder.find_by(user_session: Current.user_session) %>
+<%= tag.section class: "card p-6 sm:p-8", id: "daily-reminder", tabindex: "-1", hidden: true,
+                data: { on: reminder.present?, key: PushReminder.vapid_public_key, path: push_reminder_path } do %>
+  <h2 class="font-serif text-2xl text-primary">Daily reminder</h2>
+  <p class="mt-1 text-sm text-muted">A notification on this phone with the day's prompt. Days you've already written are skipped.</p>
+
+  <div class="mt-5">
+    <%= label_tag :reminder_hour, "Time", class: "field-label" %>
+    <%= select_tag :reminder_hour, options_for_select((0..23).map { |hour| [Time.utc(2000, 1, 1, hour).strftime("%-l:%M %p"), hour] }, reminder&.hour || current_user.send_time.hour), class: "field-input", autocomplete: "off" %>
+    <p class="field-help">In your account's time zone, <%= current_user.send_timezone.presence || "UTC" %>. <%= link_to "Change it", "#email-schedule", class: "text-link" %></p>
+  </div>
+
+  <button type="button" class="button-primary mt-5 min-h-11">Turn on</button>
+  <p class="field-help" role="status"></p>
+<% end %>

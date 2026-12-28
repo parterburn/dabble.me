@@ -19,6 +19,7 @@ module SentrySensitiveScrubber
     signedpayload
     signedtransactioninfo
     signedrenewalinfo
+    push_reminder
   ].freeze
 
   # Journal entry text / inbound email payloads — never send to Sentry.

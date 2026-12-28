@@ -175,6 +175,8 @@ Rails.application.routes.draw do
 
   # Settings → Entry templates (EntryTemplatesController). Before settings/:user_key.
   scope "settings" do
+    # The daily reminder on this Android phone (PushRemindersController).
+    resource :push_reminder, path: "daily-reminder", only: %i[update destroy]
     resources :entry_templates, path: "templates", only: %i[index new create edit update destroy] do
       patch :move, on: :member
       collection do
@@ -284,5 +286,6 @@ Rails.application.routes.draw do
   match '/500', to: 'errors#internal_server_error', via: :all
   match '/504', to: 'errors#timeout', via: :all
 
-  get "/sw.js", to: "application#service_worker", as: :service_worker
+  # The service worker behind the daily reminder on Android.
+  get "/sw.js", to: "service_workers#show", as: :service_worker, format: false
 end

@@ -90,6 +90,7 @@ Journals must **not** reach logs, Sentry, Redis, analytics, or usage records suc
 **Files and URLs**
 
 - Fetch an outside URL only with `SafeRemoteFetch`. It refuses private addresses and pins the connection to the address it checked.
+- The daily reminder on Android posts to an address the browser gave us, so it takes only the push services in `PushReminder::PUSH_HOSTS`. What it says shows on a lock screen: the day's prompt, never anything from the journal.
 - Open a ZIP only with `SafeZipExtractor`. Image types come from the allowlist, and `Vips.block_untrusted` stays on.
 - Name stored files ourselves. Never build a storage key or a local path from what the uploader typed without cleaning it.
 

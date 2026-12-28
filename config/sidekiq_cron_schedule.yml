@@ -9,6 +9,11 @@ send_hourly_entries:
   class: "SendHourlyEntriesWorker"
   description: "Hourly at :00"
 
+send_push_reminders:
+  cron: "0 * * * *"
+  class: "SendPushRemindersWorker"
+  description: "Hourly at :00. The daily reminder on Android phones, at the hour each one is set for."
+
 user_downgrade_expired:
   cron: "30 0 * * *"
   class: "UserDowngradeExpiredWorker"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -297,6 +297,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 
+  create_table "push_reminders", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.bigint "user_session_id", null: false
+    t.text "endpoint", null: false
+    t.string "endpoint_digest", null: false
+    t.text "p256dh_key", null: false
+    t.text "auth_key", null: false
+    t.integer "hour", null: false
+    t.date "last_sent_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["endpoint_digest"], name: "index_push_reminders_on_endpoint_digest", unique: true
+    t.index ["user_id"], name: "index_push_reminders_on_user_id"
+    t.index ["user_session_id"], name: "index_push_reminders_on_user_session_id", unique: true
+  end
+
   create_table "service_notice_deliveries", force: :cascade do |t|
     t.bigint "service_notice_id", null: false
     t.bigint "user_id", null: false
@@ -441,6 +457,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
+  add_foreign_key "push_reminders", "user_sessions", on_delete: :cascade
+  add_foreign_key "push_reminders", "users", on_delete: :cascade
   add_foreign_key "service_notice_deliveries", "service_notices", on_delete: :cascade
   add_foreign_key "service_notice_deliveries", "users", on_delete: :cascade
   add_foreign_key "user_sessions", "users", on_delete: :cascade
