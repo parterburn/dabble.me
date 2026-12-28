@@ -6,7 +6,8 @@
     var body = document.getElementById("today-entry-body");
     var save = form.querySelector("button[type=submit]");
 
-    if (DABBLE.opensWriting()) { body.focus({ preventScroll: true }); }
+    var takesCursor = DABBLE.opensWriting();
+    if (takesCursor) { body.focus({ preventScroll: true }); }
 
     // Puts a prompt on a line of its own where the writer is, with the cursor under it for the
     // answer, as in the iPhone app.
@@ -53,11 +54,13 @@
       day.textContent = new Date(to + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
       if (help) { help.hidden = to !== today; }
     };
+    var prompted = null; // the prompt from Today with no answer yet: not worth keeping
+    var read = function() {
+      if (!body.value.trim() || body.value === prompted) { return null; }
+      return { text: body.value, date: date.value };
+    };
     var drafts = DABBLE.drafts.keep(form, {
-      read: function() {
-        if (!body.value.trim()) { return null; }
-        return { text: body.value, date: date.value };
-      },
+      read: read,
       accepts: function() { return true; },
       write: function(draft) {
         body.value = DABBLE.drafts.toText(draft);
@@ -71,6 +74,19 @@
         offerTemplates();
         body.focus();
       }
+    });
+
+    // The prompt that was tapped on Today, at the end, unless it's in a restored draft already.
+    // Yesterday's draft isn't the place for it.
+    (drafts ? drafts.ready : Promise.resolve()).then(function() {
+      var question = form.dataset.answer;
+      if (!question || date.value !== today || body.value.indexOf(question) !== -1) { return; }
+
+      var clean = !read();
+      body.setSelectionRange(body.value.length, body.value.length);
+      insert(question);
+      if (clean) { prompted = body.value; }
+      if (!takesCursor) { body.blur(); }
     });
 
     body.addEventListener("input", function() {

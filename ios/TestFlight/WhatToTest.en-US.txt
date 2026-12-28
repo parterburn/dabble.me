@@ -1,7 +1,6 @@
-Search, tidied, and white cards on cream, as on dabble.me.
+Answer today's prompt with a tap.
 
-- Search: the big round X beside the box is gone. The small X in it clears the search and brings back your tags. To put the keyboard away, scroll or swipe down.
-- Search: Any Date no longer shifts a little when a search has word pills.
-- Search results: how many entries matched is at the right of Any Date, or under the word pills. The month pinned at the top is solid, so photos no longer blur through it.
-- Search, Any Date: the choices are black instead of olive, on cream.
-- Search, Settings and Stats: cream pages with white cards. Dark Mode pages stay black.
+- Today: tap the prompt to open today's entry with that prompt already in it, in bold, and the cursor under it. It looks the same as before.
+- If you've started a draft for today, the prompt goes at its end, and nothing you wrote is replaced.
+- Change your mind before writing anything? Cancel closes it right away, with no draft kept.
+- Write Today's Entry still opens a blank page, with the prompt behind the light bulb.

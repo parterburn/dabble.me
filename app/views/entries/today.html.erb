@@ -36,7 +36,8 @@
             <div class="min-w-0 flex-1">
               <% if @prompt %>
                 <h2 class="trim-top font-sans text-sm font-semibold text-accent">Today's prompt</h2>
-                <p class="mt-1 md:trim-bottom font-reading text-xl/snug text-pretty text-primary"><%= strip_tags(@prompt.body) %></p>
+                <%# A tap opens today's entry with the prompt in it. %>
+                <p class="mt-1 md:trim-bottom font-reading text-xl/snug text-pretty text-primary"><%= link_to strip_tags(@prompt.body), new_entry_path(day: @user_today.iso8601, prompt: @prompt.id, answer: 1), class: "block text-primary no-underline" %></p>
               <% else %>
                 <p class="trim-top md:trim-bottom font-reading text-xl/snug text-primary">How was your day?</p>
               <% end %>

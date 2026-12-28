@@ -58,6 +58,17 @@ final class ReviewScreensTests: XCTestCase {
             shot("01-today-month-and-year")
             dots.tap()
         }
+        // The prompt, tapped, is in today's entry. With nothing added, Cancel just closes it.
+        let prompt = app.buttons["TodayPrompt"]
+        if prompt.waitForExistence(timeout: 5) {
+            prompt.tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "The prompt opens the entry")
+            let tip = app.buttons["Continue"]
+            if tip.waitForExistence(timeout: 2) { tip.tap() }
+            shot("01-today-prompt-tapped")
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
+        }
 
         app.tabBars.buttons["Journal"].tap()
         journal("Entries")

@@ -67,6 +67,29 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     expect(prompt).to eq question
   end
 
+  it "has the prompt in it, ready to answer, when that was tapped on Today" do
+    visit today_path
+    question = find("h2", text: "Today's prompt").find(:xpath, "following-sibling::p").text
+    click_link question
+    expect(page).to have_field("today-entry-body", with: "#{question}\n")
+    click_button "Writing prompt"
+    expect(prompt).not_to eq question
+
+    # Left without an answer, it isn't kept as a draft.
+    sleep 0.6 # longer than a draft waits
+    visit new_entry_path
+    expect(page).to have_field("today-entry-body", with: "")
+    expect(page).to have_no_content("Restored your unsaved draft.")
+
+    visit today_path
+    click_link question
+    expect(page).to have_field("today-entry-body", with: "#{question}\n")
+    page.active_element.send_keys("A fox on the porch.")
+    click_button "Save"
+    expect(page).to have_content("A fox on the porch.")
+    expect(user.entries.reorder(:id).last.body).to include(question, "A fox on the porch.")
+  end
+
   it "adds a prompt under the line the writer is on" do
     body.set("One\nTwo")
     page.execute_script("document.getElementById('today-entry-body').setSelectionRange(1, 1)")

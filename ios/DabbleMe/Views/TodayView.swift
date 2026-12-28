@@ -10,6 +10,12 @@ struct TodayView: View {
     /// On a wide screen, the entry open beside Today (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var composing = false
+    /// The prompt was tapped: today's entry opens with it in, ready to answer.
+    @State private var answering: TappedPrompt?
+    private struct TappedPrompt: Identifiable {
+        let id = UUID()
+        let text: String
+    }
     /// A Write button was held (so the tap that ends the hold doesn't also open the composer).
     @State private var heldWrite = false
     @State private var showingProInfo = false
@@ -282,6 +288,9 @@ struct TodayView: View {
                 }
                 // Once written, the new entry opens in full under the closing composer.
                 .sheet(isPresented: $composing) { NewEntryComposer(model: model) { open(EntryRoute(id: $0.id)) } }
+                .sheet(item: $answering) { tapped in
+                    NewEntryComposer(model: model, prompt: tapped.text) { open(EntryRoute(id: $0.id)) }
+                }
                 // Now and then (every tenth tap on the Today tab), not every time.
                 .onChange(of: model.todayTabTaps) {
                     tabTaps += 1
@@ -413,10 +422,23 @@ struct TodayView: View {
                             .accessibilityLabel("Another Prompt")
                         }
                     }
-                    Text(prompt)
+                    let words = Text(prompt)
                         .font(.system(.title2, design: .serif))
                         .contentTransition(.opacity)
+                    if model.me?.canWrite == false {
+                        words.accessibilityIdentifier("TodayPrompt")
+                    } else {
+                        // It looks the same, and a tap answers it.
+                        Button { answering = TappedPrompt(text: prompt) } label: {
+                            words
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens today's entry with this prompt in it")
                         .accessibilityIdentifier("TodayPrompt")
+                    }
                 } else {
                     Text("How was your day?")
                         .font(.system(.title2, design: .serif))

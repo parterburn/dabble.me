@@ -14,7 +14,7 @@
     <p class="mt-2 text-muted" id="today-entry-help">You've already written today. This goes at the end of that entry.</p>
   <% end %>
 
-  <%= form_with url: today_entry_path, class: "card mt-6 flex min-h-72 flex-col focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form", data: draft_data.merge(yesterday: (@user_today - 1).iso8601) do |f| %>
+  <%= form_with url: today_entry_path, class: "card mt-6 flex min-h-72 flex-col focus-within:ring-2 focus-within:ring-accent", id: "today-entry-form", data: draft_data.merge(yesterday: (@user_today - 1).iso8601, answer: prompt_to_answer) do |f| %>
     <%= render "entries/draft_restored" %>
     <%= f.hidden_field :date, value: @user_today.iso8601, id: "today-entry-date" %>
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),

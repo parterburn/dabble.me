@@ -121,6 +121,17 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
     expect(same_page?).to be false
   end
 
+  it "opens today's entry from the prompt on Today, with the prompt in it" do
+    Inspiration.create!(category: "Question", body: "What made you laugh?")
+    visit today_path
+    page.execute_script("window.samePage = true")
+    click_link "What made you laugh?"
+    expect(page).to have_css(".note-editable:focus", text: "What made you laugh?")
+    expect(same_page?).to be true
+    page.active_element.send_keys("Leo")
+    expect(find(".note-editable").text).to eq "What made you laugh?\nLeo"
+  end
+
   it "does the same on a Free account" do
     user.update!(plan: "Free")
     open_write
