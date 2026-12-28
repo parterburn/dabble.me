@@ -1,6 +1,7 @@
-Search shows the tags you used last.
+White cards, as on dabble.me.
 
-- Search's list of tags is now called "Your tags". It starts with the six you used most recently, newest first, from your whole journal instead of the past year.
-- If you have more, "Show 29 more tags" under them opens the rest in place. A tag you use a lot is still bigger.
-- Tap any tag to see its entries, as before.
-- With six tags or fewer there's no link.
+- Search: "Jump to a Day" and "Chat with your journal" are white with a thin outline instead of gray, and their small text is darker.
+- Stats: the four tiles at the top, and the Claude and ChatGPT card, match.
+- Settings > Entry Templates: a library template's preview does too.
+- Search: scrolled up a little, "Your tags" no longer disappears behind an empty band under Any Date.
+- Dark Mode: the cards are a little lighter than the page, with the same outline.

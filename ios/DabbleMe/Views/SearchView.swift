@@ -124,6 +124,21 @@ struct SearchView: View {
     /// Under the search field: the Date chip, and the words a question was read as (each one
     /// removable), so a wrong reading is plain to see and quick to fix.
     private var filterBar: some View {
+        // As tall as one chip. A sideways scroll view on its own takes more height than its chips
+        // here, and its background then covers what's under it ("Your tags", scrolled up a little).
+        Text(verbatim: "Any Date")
+            .font(.subheadline)
+            .lineLimit(1)
+            .padding(.vertical, 12) // a chip's own 6, and 6 around it
+            .frame(maxWidth: .infinity)
+            .hidden()
+            .overlay { filterChips }
+            .background(.background)
+            .animation(.snappy(duration: 0.2), value: submitted)
+            .animation(.snappy(duration: 0.2), value: isReading)
+    }
+
+    private var filterChips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if isReading {
@@ -157,9 +172,6 @@ struct SearchView: View {
             .padding(.vertical, 6)
         }
         .scrollIndicators(.hidden)
-        .background(.background)
-        .animation(.snappy(duration: 0.2), value: submitted)
-        .animation(.snappy(duration: 0.2), value: isReading)
     }
 
     /// Years with entries, newest first, for the date picker's year list.
@@ -746,7 +758,7 @@ private struct ChatWithJournalCard: View {
                             .foregroundStyle(.primary)
                         Text("Ask questions and spot patterns with your AI assistant.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 8)
@@ -754,7 +766,7 @@ private struct ChatWithJournalCard: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 12, height: 12)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .padding(14)
@@ -771,13 +783,12 @@ private struct ChatWithJournalCard: View {
                         Divider()
                         pluginLink("ChatGPT", url: connectors.chatgptUrl)
                     }
-                    .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                    .wellInset()
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Another AI app? Add a custom connector with this address, then sign in to Dabble Me when it asks.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(connectorAddress.absoluteString)
@@ -802,14 +813,13 @@ private struct ChatWithJournalCard: View {
                         }
                         .padding(.leading, 10)
                         .padding(.trailing, 2)
-                        .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                        .wellInset()
                     }
 
                     if connectors.requiresPro {
                         Text("Connecting an AI assistant needs Dabble Me PRO.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                     }
 
                     // Our page: opens in the app, like other dabble.me links.
@@ -823,7 +833,7 @@ private struct ChatWithJournalCard: View {
                 .transition(.opacity)
             }
         }
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .clipShape(.rect(cornerRadius: 14))
         .sensoryFeedback(.success, trigger: copied)
         .task(id: copied) {
@@ -868,7 +878,7 @@ private struct SearchRow: View {
                 if let message {
                     Text(message)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.wellText)
                         .multilineTextAlignment(.leading)
                 }
             }
@@ -877,10 +887,10 @@ private struct SearchRow: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 12, height: 12)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .contentShape(.rect(cornerRadius: 14))
     }
 }
@@ -900,14 +910,13 @@ struct ConnectorCallout: View {
                 .font(.subheadline.weight(.semibold))
             Text(message)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.wellText)
             if let prompt {
                 Text(prompt)
                     .font(.system(.footnote, design: .serif))
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                    .wellInset()
                     .accessibilityLabel("Prompt: \(prompt)")
             }
             // The two buttons the same size; the copy icon small, beside its words.
@@ -940,7 +949,7 @@ struct ConnectorCallout: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .sensoryFeedback(.success, trigger: copied)
         .task(id: copied) {
             guard copied else { return }

@@ -773,14 +773,14 @@ private struct StatTile: View {
                     .minimumScaleFactor(0.6)
                 Text(label)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.wellText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .contentShape(.rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }

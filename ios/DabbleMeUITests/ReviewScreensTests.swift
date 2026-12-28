@@ -96,6 +96,13 @@ final class ReviewScreensTests: XCTestCase {
 
         app.tabBars.buttons["Search"].tap()
         shot("06-search")
+        // The connector card open, scrolled to its end.
+        let chat = app.buttons["Chat with your journal"]
+        if chat.waitForExistence(timeout: 5) {
+            chat.tap()
+            app.swipeUp()
+            shot("06-search-chat")
+        }
 
         app.tabBars.buttons["Settings"].tap()
         shot("07-settings")

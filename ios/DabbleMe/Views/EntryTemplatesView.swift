@@ -183,7 +183,7 @@ private struct LibraryTemplateView: View {
                     .font(Font(RichText.Style.journal.baseFont))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    .well(cornerRadius: 12)
                 Button {
                     add()
                     added = true
