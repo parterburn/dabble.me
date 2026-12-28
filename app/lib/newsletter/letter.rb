@@ -15,17 +15,14 @@ class Newsletter
     BLOCK = /^\{\{#([\w,]+)\}\}[ \t]*\n(.*?)^\{\{\/\1\}\}[ \t]*\n?/m
     BLOCK_MARK = /\{\{[#\/][\w,]+\}\}/
 
-    # A quoted paragraph ("> ") is a shaded box, for the one thing that should stand out. It's a
-    # table cell because Outlook ignores a div's padding.
+    # A quoted paragraph ("> ") is a shaded box, for the one thing that should stand out. The
+    # shading sits on the paragraph itself, not on a table around it: the Gmail app on iPhone left
+    # out the table along with its text. A mail app that ignores the styles still shows the line.
     class Renderer < Redcarpet::Render::HTML
-      WELL = "padding:16px 20px;border-radius:12px;background-color:#F3F2EC;color:#222;"
+      WELL = "margin:0 0 20px;padding:16px 20px;border-radius:12px;background-color:#F3F2EC;color:#222;"
 
       def block_quote(quote)
-        <<~HTML
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:separate;">
-          <tr><td bgcolor="#F3F2EC" style="#{WELL}">#{quote.gsub('<p>', '<p style="margin:0;">').strip}</td></tr>
-          </table>
-        HTML
+        quote.gsub("<p>", %(<p style="#{WELL}">))
       end
     end
 

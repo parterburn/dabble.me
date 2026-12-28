@@ -219,8 +219,9 @@ RSpec.describe Newsletter do
     writer = rewind.letter.render(rewind.values_for(pro), variant: rewind.variant_for(pro))
     expect(writer.subject).to eq("What's New & Your 2026 Rewind")
     expect(writer.text).to include('You wrote 20 entries in 2026, and your Rewind is ready: dabble.me/rewind/2026 (https://test/rewind/2026)', opening)
-    # The Rewind sits in a shaded box; the plain-text part has no quote mark.
-    expect(writer.html).to match(%r{<td bgcolor="#F3F2EC"[^>]*><p style="margin:0;">You wrote 20 entries})
+    # The Rewind sits in a shaded paragraph, with no table for a mail app to drop; the plain-text part has no quote mark.
+    expect(writer.html).to match(/\A<p style="[^"]*background-color:#F3F2EC;[^"]*">You wrote 20 entries/)
+    expect(writer.html).not_to include('<table')
     expect(writer.text).to start_with('You wrote 20 entries')
 
     other = FactoryBot.create(:user, plan: 'PRO Forever', first_name: 'Bo')
@@ -228,7 +229,7 @@ RSpec.describe Newsletter do
     expect(quiet.subject).to eq("What's new in Dabble Me")
     expect(quiet.markdown).to start_with("#{opening}\n\n")
     expect(quiet.markdown).to include("your photos are handled.\n\n## 🎁 Give someone PRO")
-    expect(quiet.html).not_to include('<table')
+    expect(quiet.html).not_to include('background-color')
     expect(quiet.text).not_to include('Rewind is ready', 'You wrote', 'Subscribe to PRO')
 
     free_writer = FactoryBot.create(:user, plan: 'Free', first_name: 'Cy')
