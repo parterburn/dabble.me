@@ -19,8 +19,8 @@ RSpec.describe "Slab icons", type: :request do
     expect(response.headers["Set-Cookie"]).to be_blank
   end
 
-  it "has the ones we drew ourselves, without asking S3" do
-    %w[chart-bar dice].each do |name|
+  it "has the ones in public/icons/slab, without asking S3" do
+    %w[chart-bar dice search-full].each do |name|
       get "/icons/slab/#{name}.svg"
       expect(response.body).to eq(Rails.public_path.join("icons/slab/#{name}.svg").read)
       expect(response.media_type).to eq("image/svg+xml")
