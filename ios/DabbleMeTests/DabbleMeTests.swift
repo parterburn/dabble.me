@@ -1321,6 +1321,21 @@ struct EntryTemplateTests {
         #expect(RichText.blocks(from: text) == [DocumentBlock(type: .paragraph, runs: typed)])
     }
 
+    /// Today's prompt, tapped, goes at the end of what's written, once, on a line of its own.
+    @Test func aPromptGoesUnderWhatsWritten() {
+        let prompt = [DocumentRun("What surprised you?", bold: true), DocumentRun("\n")]
+        #expect(RichText.typed([], adding: "What surprised you?") == prompt)
+        #expect(RichText.typed([DocumentRun("\n")], adding: "What surprised you?") == prompt)
+        let written = [DocumentRun("Pancakes")]
+        let both = RichText.typed(written, adding: "What surprised you?")
+        #expect(both == written + [DocumentRun("\n")] + prompt)
+        #expect(RichText.typed(both, adding: "What surprised you?") == both)
+        #expect(RichText.typed([DocumentRun("Pancakes\n")], adding: "What surprised you?") == [DocumentRun("Pancakes\n")] + prompt)
+        // The empty line under it isn't part of what's saved.
+        let text = RichText.attributedString(typed: both, style: .journal)
+        #expect(RichText.blocks(from: text) == [.paragraph(DocumentRun("Pancakes")), .paragraph(DocumentRun("What surprised you?", bold: true))])
+    }
+
     /// A template kept by an earlier build (as an entry's blocks) still reads.
     @Test func anEarlierBuildsTemplateStillReads() throws {
         defer { EntryTemplate.clear() }

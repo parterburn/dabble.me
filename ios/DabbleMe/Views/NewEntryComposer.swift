@@ -13,14 +13,19 @@ struct NewEntryComposer: View {
     }
 
     let withTemplate: Bool
+    /// Today's prompt, tapped: it's in the entry when this opens, whichever page that is.
+    private let prompt: String?
     let onSaved: (EntryDetail) -> Void
     @State private var page: Page
     /// Still the composer it opened as (a template only starts the page it was asked for).
     @State private var isFirstPage = true
 
-    init(model: AppModel, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in }) {
+    init(model: AppModel, day: JournalDay? = nil, withTemplate: Bool = false, prompt: String? = nil, onSaved: @escaping (EntryDetail) -> Void = { _ in }) {
         self.withTemplate = withTemplate
         self.onSaved = onSaved
+        // A new entry's draft comes back here. One for another day isn't where today's prompt goes.
+        let draftDay = DraftStore.load(DraftStore.key(forEntry: nil))?.date
+        self.prompt = draftDay == nil || draftDay == (day?.iso ?? model.today?.date) ? prompt : nil
         _page = State(initialValue: Self.opening(model: model, day: day))
     }
 
@@ -36,10 +41,10 @@ struct NewEntryComposer: View {
     var body: some View {
         switch page {
         case .edit(let entry):
-            ComposeView(mode: .edit(entry), onSaved: onSaved, dayChanged: switchTo, opensSettled: !isFirstPage)
+            ComposeView(mode: .edit(entry), prompt: prompt, onSaved: onSaved, dayChanged: switchTo, opensSettled: !isFirstPage)
                 .id("edit|\(entry.id)|\(entry.updatedAt)")
         case .new(let day):
-            ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, onSaved: onSaved, dayChanged: switchTo,
+            ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, prompt: prompt, onSaved: onSaved, dayChanged: switchTo,
                         opensSettled: !isFirstPage)
                 .id("new|\(day?.iso ?? "")")
         }

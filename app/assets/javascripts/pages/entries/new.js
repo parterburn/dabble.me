@@ -486,8 +486,10 @@
     };
     var outdated = function(draft) { return draft.version !== form.dataset.draftVersion; };
     var before = words.html();
+    var prompted = null; // what's here with the prompt from Today and nothing else new: not worth keeping
     var read = function() {
       var text = words.html();
+      if (text === prompted) { return null; }
       // After a save that failed, the page opens with words that aren't saved yet (draftUnsaved).
       var same = isNew ? untouched() : !form.dataset.draftUnsaved && text === before && (writing || date.value() === date.opened);
       if (same) { return null; }
@@ -581,6 +583,15 @@
           join(carried.html);
           text.scrollTop = text.scrollHeight;
         }
+      }
+      // The prompt that was tapped on Today, at the end, unless it's in the entry or its draft already.
+      var question = form.dataset.answer;
+      if (question && words.node.textContent.indexOf(question) === -1) {
+        var clean = !read();
+        insertPrompt(words, question);
+        if (clean) { prompted = words.html(); }
+        if (!takesCursor) { words.node.blur(); }
+        text.scrollTop = text.scrollHeight;
       }
       if (!replaced || document.activeElement !== words.node) { return; }
       words.focus();

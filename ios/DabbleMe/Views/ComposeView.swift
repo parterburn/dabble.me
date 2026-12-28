@@ -145,9 +145,12 @@ struct ComposeView: View {
     private var template: [DocumentRun] { preferredTemplate?.runs ?? [] }
     /// A new entry started from the template (a held Write button).
     private let startsWithTemplate: Bool
-    /// The editor holds the template and nothing else yet (a new entry started from it):
+    /// What the page has in it when it opens, without a draft: the template, or the entry (if there's
+    /// one) with Today's prompt under it. Nil for a blank page, or the entry as it is.
+    private let startingText: [DocumentRun]?
+    /// The editor holds that and nothing else yet (a new entry started from it):
     /// there's nothing to save until something's written.
-    @State private var isUntouchedTemplate: Bool
+    @State private var isUntouchedStart: Bool
     /// No templates yet: the empty page's row says they can add one, until it's closed (then
     /// never again) or opened (not again in this entry).
     @AppStorage("tips.templateHint.dismissed") private var templateHintDismissed = false
@@ -157,8 +160,9 @@ struct ComposeView: View {
     @State private var heldAskIcon = false
 
     /// `day`: a new entry for that day (Stats' grid), not today. `withTemplate`: a new entry
-    /// that starts from the writer's template (a held Write button).
-    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, onSaved: @escaping (EntryDetail) -> Void = { _ in },
+    /// that starts from the writer's template (a held Write button). `prompt`: Today's, to answer at
+    /// the end of what's there.
+    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, prompt: String? = nil, onSaved: @escaping (EntryDetail) -> Void = { _ in },
          dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil, opensSettled: Bool = false) {
         self.mode = mode
         self.onSaved = onSaved
@@ -185,12 +189,24 @@ struct ComposeView: View {
         let startsWithTemplate = entry == nil && !template.isEmpty && withTemplate
         self.startsWithTemplate = startsWithTemplate
         originalBlocks = original
-        _isUntouchedTemplate = State(initialValue: startsWithTemplate && draft == nil)
+        var startingText: [DocumentRun]? = startsWithTemplate ? template : nil
+        if let prompt {
+            let written = RichText.typedRuns(from: RichText.attributedString(from: original, style: .journal))
+            startingText = RichText.typed(startingText ?? written, adding: prompt)
+            if let saved = draft {
+                let words = saved.typed ?? RichText.typedRuns(from: RichText.attributedString(from: saved.blocks, style: .journal))
+                draft?.typed = RichText.typed(words, adding: prompt)
+            }
+        }
+        self.startingText = startingText
+        _isUntouchedStart = State(initialValue: startingText != nil && draft == nil)
         _restoredDraft = State(initialValue: draft)
         _removesExistingPhoto = State(initialValue: entry != nil && draft?.removesPhoto == true)
         if let date = day ?? draft?.date.flatMap(JournalDay.init) ?? entry?.day { _date = State(initialValue: date.localDate) }
-        _editor = State(initialValue: draft == nil && startsWithTemplate ? RichTextEditorModel(typed: template)
-            : draft?.typed.map { RichTextEditorModel(typed: $0, atFirstBlank: false) } ?? RichTextEditorModel(blocks: draft?.blocks ?? originalBlocks))
+        // Picked up at its end, but for a template, which has room to write further up.
+        let typed = draft == nil ? startingText : draft?.typed
+        _editor = State(initialValue: typed.map { RichTextEditorModel(typed: $0, atFirstBlank: draft == nil && startsWithTemplate) }
+            ?? RichTextEditorModel(blocks: draft?.blocks ?? originalBlocks))
     }
 
     private var isNew: Bool {
@@ -209,7 +225,7 @@ struct ComposeView: View {
     /// to the day's own entry, or (editing) to a new one, without losing anything.
     private var isUntouched: Bool {
         guard !dictation.isActive, photoItems.isEmpty, restoredDraft == nil, !keptDraft else { return false }
-        return isNew ? (editor.isEmpty || isUntouchedTemplate) : (!editor.isDirty && !removesExistingPhoto)
+        return isNew ? (editor.isEmpty || isUntouchedStart) : (!editor.isDirty && !removesExistingPhoto)
     }
 
     /// (Speech still being recorded or written counts: closing would drop it.)
@@ -219,7 +235,7 @@ struct ComposeView: View {
         // Opened from New Entry, a date change alone switches days (followDay), never moves the
         // entry: no saving that, even while the day's being looked up or when it can't be.
         if !isNew, dayChanged != nil, isUntouched { return false }
-        return isNew ? ((!editor.isEmpty && !isUntouchedTemplate) || !photos.isEmpty)
+        return isNew ? ((!editor.isEmpty && !isUntouchedStart) || !photos.isEmpty)
             : ((!editor.isEmpty || keepsAPhoto) && (editor.isDirty || restoredDraft != nil || !photos.isEmpty || removesExistingPhoto || movedTo != nil))
     }
 
@@ -395,7 +411,7 @@ struct ComposeView: View {
                 Text("Adding it to that day moves this entry there.")
             }
             .onChange(of: editor.revision) {
-                isUntouchedTemplate = false
+                isUntouchedStart = false
                 scheduleDraftSave()
             }
             .onChange(of: date) { scheduleDraftSave() }
@@ -1766,7 +1782,11 @@ struct ComposeView: View {
                 .foregroundStyle(.secondary)
             Spacer()
             Button("Start Over") {
-                if startsWithTemplate { editor.replace(withTyped: template) } else { editor.replace(with: originalBlocks) }
+                if let startingText {
+                    editor.replace(withTyped: startingText, atFirstBlank: startsWithTemplate)
+                } else {
+                    editor.replace(with: originalBlocks)
+                }
                 // The draft's photos go with it (ones added since stay), and a removed photo's back.
                 // keptDraft stays true after the draft was written, and removing those photos
                 // schedules another save. Without clearing it, that save writes the draft again.
@@ -1775,7 +1795,7 @@ struct ComposeView: View {
                 removesExistingPhoto = false
                 DraftStore.clear(draftKey)
                 restoredDraft = nil
-                isUntouchedTemplate = startsWithTemplate
+                isUntouchedStart = startingText != nil
             }
             .font(.footnote.weight(.semibold))
         }

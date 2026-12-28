@@ -347,11 +347,12 @@ final class RichTextEditorModel {
         textDidChange()
     }
 
-    /// `replace(with:)`, with text as typed (a template to start over from).
-    func replace(withTyped runs: [DocumentRun]) {
+    /// `replace(with:)`, with text as typed (a template, or Today's prompt, to start over from).
+    /// `atFirstBlank`: as in `init(typed:)`.
+    func replace(withTyped runs: [DocumentRun], atFirstBlank: Bool = true) {
         textView?.attributedText = RichText.attributedString(typed: runs, style: .journal)
         textView?.typingAttributes = RichText.Style.journal.baseAttributes
-        if let textView, let blank = RichText.firstBlank(in: textView.text) { textView.selectedRange = NSRange(location: blank, length: 0) }
+        if atFirstBlank, let textView, let blank = RichText.firstBlank(in: textView.text) { textView.selectedRange = NSRange(location: blank, length: 0) }
         let text = (textView?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         isEmpty = text.isEmpty
         characterCount = text.count

@@ -634,6 +634,7 @@ RSpec.describe EntriesController, type: :controller do
 
       expect(page).to have_css('h2', text: "Today's prompt")
       expect(page).to have_css('p', exact_text: 'What made you laugh?')
+      expect(page).to have_link('What made you laugh?', href: new_entry_path(day: today.iso8601, prompt: prompt.id, answer: 1))
       expect(page).to have_link("Write Today's Entry", href: new_entry_path(day: today.iso8601, prompt: prompt.id))
       expect(page).not_to have_content('Something from last week')
     end

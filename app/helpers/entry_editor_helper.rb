@@ -4,7 +4,17 @@
 module EntryEditorHelper
   # Under the light bulb. The one Today showed (?prompt=) is first.
   def editor_prompts
+    return Inspiration.for_writing(6, first: params[:prompt]).drop(1) if prompt_to_answer
+
     Inspiration.for_writing(5, first: params[:prompt])
+  end
+
+  # The words of the prompt that was tapped on Today (?answer=1), to open Write with it in the entry.
+  def prompt_to_answer
+    return if params[:answer].blank?
+
+    prompt = Inspiration.writing_prompts.find_by(id: params[:prompt].to_s)
+    strip_tags(prompt.body) if prompt
   end
 
   def editor_templates

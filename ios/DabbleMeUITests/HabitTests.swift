@@ -64,7 +64,7 @@ final class HabitTests: XCTestCase {
         let write = app.buttons["Write Today's Entry"]
         XCTAssertTrue(write.waitForExistence(timeout: 15))
         sleep(3) // a prompt written on the device may replace the general one
-        let todays = app.staticTexts["TodayPrompt"].label
+        let todays = app.buttons["TodayPrompt"].label
         XCTAssertFalse(todays.isEmpty)
         write.tap()
         let editor = app.textViews["Entry"]
@@ -103,6 +103,33 @@ final class HabitTests: XCTestCase {
         app.buttons["Start Over"].tap()
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
+    }
+
+    /// A tap on Today's prompt opens the entry with the prompt in it. Left at that, there's nothing
+    /// to save or to lose.
+    func testTappingTodaysPromptAnswersIt() throws {
+        let app = launch()
+        let prompt = app.buttons["TodayPrompt"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 15))
+        sleep(3) // a prompt written on the device may replace the general one
+        let question = prompt.label
+        prompt.tap()
+        let editor = app.textViews["Entry"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertTrue((editor.value as? String ?? "").hasPrefix(question))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5), "Nothing to lose, so no question")
+
+        prompt.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+        editor.typeText("A fox.")
+        XCTAssertEqual(editor.value as? String, question + "\nA fox.")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Discard"].waitForExistence(timeout: 5))
+        app.buttons["Discard"].tap()
     }
 
     func testRemindersScheduleNotifications() throws {

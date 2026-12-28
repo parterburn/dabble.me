@@ -226,6 +226,16 @@ enum RichText {
         return result
     }
 
+    /// Typed text with a prompt at its end, in bold on a line of its own, and an empty line under it
+    /// for the answer, as the composer's own prompts go in. Unchanged when the prompt's there already.
+    static func typed(_ runs: [DocumentRun], adding prompt: String) -> [DocumentRun] {
+        let text = runs.map(\.text).joined()
+        guard !text.contains(prompt) else { return runs }
+        let added = [DocumentRun(prompt, bold: true), DocumentRun("\n")]
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return added }
+        return runs + (text.hasSuffix("\n") ? [] : [DocumentRun("\n")]) + added
+    }
+
     /// Where to start writing in typed text: the end of its first blank line or empty list
     /// item, or nil when it has none.
     static func firstBlank(in text: String) -> Int? {
