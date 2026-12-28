@@ -298,7 +298,13 @@ struct SearchView: View {
                             }
                         }
                     } header: {
+                        // Solid, like the bar over it: through the system's blur, a photo passing
+                        // under is a smear cut off at the bar. As tall as `timelinePinsDates` expects.
                         MonthHeader(title: month.title)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .background(Color(.systemBackground))
+                            .listRowInsets(EdgeInsets())
                     }
                 }
                 if nextPage != nil {
@@ -309,6 +315,7 @@ struct SearchView: View {
             .contentMargins(.top, 0, for: .scrollContent)
             .listStyle(.plain)
             .timelinePinsDates()
+            .environment(\.defaultMinListHeaderHeight, 0) // no taller than its background
             // Pull to reset: collapses expanded results and runs the search again.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }

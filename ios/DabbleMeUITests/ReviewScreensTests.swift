@@ -119,6 +119,8 @@ final class ReviewScreensTests: XCTestCase {
             tag.tap()
             _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 10)
             shot("06-search-results")
+            app.swipeUp(velocity: .slow) // The month pinned, with an entry passing under it.
+            shot("06-search-results-scrolled")
         }
 
         app.tabBars.buttons["Settings"].tap()
