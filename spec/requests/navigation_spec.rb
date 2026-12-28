@@ -24,7 +24,7 @@ RSpec.describe "Navigation", type: :request do
   end
 
   def marked(links)
-    links.select { |link| link["aria-current"] == "page" }.map(&:text)
+    links.select { |link| link["aria-current"] == "page" }.map { |link| link.text.squish }
   end
 
   def current(label)
