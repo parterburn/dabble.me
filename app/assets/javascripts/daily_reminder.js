@@ -39,7 +39,7 @@
         },
         body: body && JSON.stringify(body)
       }).then(function(response) {
-        if (!response.ok) { throw new Error("Request failed: " + response.status); }
+        if (!response.ok) { throw { status: response.status }; }
       });
     }
 
@@ -87,7 +87,10 @@
     function run(action, problem) {
       button.disabled = hour.disabled = true;
       return action()
-        .catch(function() { show(on, problem); })
+        .catch(function(error) {
+          // 422: its notifications go through a service we don't send to (PushReminder::PUSH_HOSTS).
+          show(on, error && error.status === 422 ? "This browser can't get reminders. Try Chrome or Firefox." : problem);
+        })
         .then(function() { button.disabled = hour.disabled = false; });
     }
 

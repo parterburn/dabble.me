@@ -53,6 +53,9 @@ module SentrySensitiveScrubber
   # The same search words in an address (a request's, its Referer, or a redirect's).
   SEARCH_IN_URL = /([?&](?:search(?:\[|%5B)term(?:\]|%5D)|q|return_to)=)[^&#\s"']+/i
 
+  # Where a phone gets its daily reminder (PushReminder), as sentry-ruby records each request we make.
+  PUSH_ADDRESS = %r{(https://(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com)/)[^\s"']+}i
+
   module_function
 
   def scrub_event!(event)
@@ -157,6 +160,7 @@ module SentrySensitiveScrubber
     out.gsub!(/Bearer\s+\S+/i, "Bearer #{FILTERED}")
     out.gsub!(/([?&]access_token=)[^&\s"']+/i, "\\1#{FILTERED}")
     out.gsub!(SEARCH_IN_URL, "\\1#{FILTERED}")
+    out.gsub!(PUSH_ADDRESS, "\\1#{FILTERED}")
     out.gsub!(%r{(https?://)[^/@\s]+@}i, "\\1#{FILTERED}@")
     out
   end

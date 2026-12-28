@@ -52,6 +52,14 @@ RSpec.describe "Turning on the daily reminder", :js, type: :feature do
     expect(PushReminder.count).to eq 0
   end
 
+  it "says so when the browser's push service isn't one we send to" do
+    stub_const("PushReminder::PUSH_HOSTS", ["push.example.com"])
+    within("#daily-reminder") do
+      click_button "Turn on"
+      expect(page).to have_text("This browser can't get reminders.").and have_button("Turn on")
+    end
+  end
+
   it "says what to do when notifications are blocked" do
     page.execute_script("window.answer = 'denied'")
     within("#daily-reminder") do
