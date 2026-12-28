@@ -711,22 +711,13 @@ class EntriesController < ApplicationController
   def show_photos
     photos = current_user.entries.only_images
     @title = 'Photos'
-    @photo_months = count_by_month(photos)
-    @photo_years = @photo_months.transform_values { |months| months.values.sum }
+    @photo_years = count_by_year(photos).transform_keys(&:to_i)
     @photos_by_year = photos_in(photos, years_sent(@photo_years, from: params[:subgroup].to_s.to_i))
 
     set_hashtags
     set_sidebar_stats
     @only_images_count = @photo_years.values.sum # the other count can be an hour old
     render "photos"
-  end
-
-  # { 2026 => { 12 => 4, 11 => 2 } }, the newest first.
-  def count_by_month(photos)
-    counts = photos.unscope(:order).group("DATE_PART('year', date)", "DATE_PART('month', date)").count
-    counts.transform_keys { |month| month.map(&:to_i) }.sort.reverse.each_with_object({}) do |((year, month), count), years|
-      (years[year] ||= {})[month] = count
-    end
   end
 
   # That year and those before it, until there are PHOTOS_AT_ONCE. The newest, if it has no photos.
