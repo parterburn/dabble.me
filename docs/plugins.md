@@ -5,8 +5,8 @@ Both plugins use the Dabble Me MCP server (`https://dabble.me/mcp`, OAuth) and t
 | Path | Used by |
 | --- | --- |
 | `plugins/dabble-me/` | Claude. The directory reads this folder from `main` and scans it after merges. Its README is the public listing text. |
-| `plugins/dabble-me-chatgpt/` | ChatGPT. The portable manifest, with review cases and release notes, and its MCP config. |
-| `script/package_chatgpt_plugin.sh` | Builds the ChatGPT upload from the Claude skills, the ChatGPT manifest, and the logo. |
+| `plugins/dabble-me-chatgpt/` | ChatGPT. The portable manifest, with review cases and release notes, its MCP config, and the README. |
+| `script/package_chatgpt_plugin.sh` | Builds the ChatGPT upload from the Claude skills, the ChatGPT files, and the logo. |
 
 Raise `version` in both manifests with every release, and keep the names and descriptions in step.
 
@@ -24,6 +24,10 @@ Once a plugin is live, an update that changes any text is refused automatically 
 `spec/lib/claude_plugin_text_spec.rb` checks for the common ones. `claude plugin validate --profile directory plugins/dabble-me` checks the format, but not these rules, and its advice to add an install line to the README would get the plugin refused. Changing `name` or `displayName` also needs an appeal.
 
 See the [submission docs](https://claude.com/docs/plugins/submit.md) and the [developer portal](https://claude.ai/directory/manage).
+
+## Updating the ChatGPT plugin
+
+ChatGPT doesn't read this repo, so skill and listing changes need a manual upload. Changes to the MCP server's tools don't: OpenAI scans those daily. Run `script/package_chatgpt_plugin.sh`, then use Upload new version in the plugin portal, submit it for review, and publish it once approved. The current version stays live until then. Write the release notes against the version live in ChatGPT, which can be several releases behind Claude's.
 
 ## ChatGPT review materials
 

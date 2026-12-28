@@ -26,9 +26,9 @@ struct AccessibilitySettingsView: View {
                 .pickerStyle(.segmented)
                 .accessibilityLabel("Theme")
             } header: {
-                Text("Theme")
+                Text("Theme").listHeading()
             } footer: {
-                Text("Auto follows your iPhone's Light or Dark Mode.")
+                Text("Auto follows your iPhone's Light or Dark Mode.").listNote()
             }
 
             Section {
@@ -49,9 +49,9 @@ struct AccessibilitySettingsView: View {
                 .pickerStyle(.segmented)
                 .accessibilityLabel("Entry Font")
             } header: {
-                Text("Entry Text")
+                Text("Entry Text").listHeading()
             } footer: {
-                Text("For your entries everywhere: the Journal, previews, an open entry and the editor. Text also follows your iPhone's text size.")
+                Text("For your entries everywhere: the Journal, previews, an open entry and the editor. Text also follows your iPhone's text size.").listNote()
             }
 
         }

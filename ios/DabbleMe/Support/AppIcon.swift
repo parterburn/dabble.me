@@ -146,6 +146,7 @@ private struct PaperPage: ViewModifier {
 }
 
 /// Behind a list of settings: paper in place of the system's gray. The dark keeps the system's own.
+/// Its rows' values ("Every day · 8 PM") are the darker gray of its notes.
 private struct PaperList: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -153,10 +154,27 @@ private struct PaperList: ViewModifier {
         content
             .scrollContentBackground(.hidden)
             .background((colorScheme == .dark ? Color(.systemGroupedBackground) : Color("Paper")).ignoresSafeArea())
+            .labeledContentStyle(ListValueStyle())
+    }
+}
+
+/// The system's row of a label and its value, with the value in `.listNote`.
+private struct ListValueStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LabeledContent {
+            configuration.content.foregroundStyle(.listNote)
+        } label: {
+            configuration.label
+        }
+        .labeledContentStyle(.automatic) // the system's own, or this would call itself
     }
 }
 
 extension ShapeStyle where Self == Color {
+    /// A settings list's values and notes: darker than `.secondary`, which is about 3.4:1 on white
+    /// and less on paper. This is over 5:1 on both.
+    static var listNote: Color { Color.primary.opacity(0.62) }
+
     /// Small text in a well: a little lighter than the title over it, darker than `.secondary`.
     static var wellText: Color { Color.primary.opacity(0.78) }
 }
@@ -169,6 +187,12 @@ extension View {
     func paperPage() -> some View { modifier(PaperPage()) }
 
     func paperList() -> some View { modifier(PaperList()) }
+
+    /// A `paperList` section's heading: black, where the system's is gray.
+    func listHeading() -> some View { foregroundStyle(Color.primary) }
+
+    /// The note under a `paperList` section, in `.listNote`.
+    func listNote() -> some View { foregroundStyle(.listNote) }
 
     /// The app's filled button: the olive fill with white words, or in Dark Mode (where the
     /// olive is pale) with dark olive ones, which white is too faint against.

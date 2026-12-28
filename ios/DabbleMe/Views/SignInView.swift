@@ -426,13 +426,13 @@ private struct GuestSettings: View {
         NavigationStack {
             List {
                 Section {
-                    Button { model.authForm = .signUp } label: { Label("Start Your Journal", icon: "slab-plus") }
-                    Button { model.authForm = .signIn } label: { Label("Sign In", icon: "slab-arrow-right-to-bracket") }
+                    Button { model.authForm = .signUp } label: { Text("Start Your Journal") }
+                    Button { model.authForm = .signIn } label: { Text("Sign In") }
                 }
                 Section {
-                    Link(destination: AppConfig.webURL("support")) { ExternalLinkLabel("Help & Support", icon: "slab-circle-question") }
-                    Link(destination: AppConfig.webURL("privacy")) { ExternalLinkLabel("Privacy Policy", icon: "slab-hand") }
-                    Link(destination: AppConfig.webURL("terms")) { ExternalLinkLabel("Terms", icon: "slab-anchor") }
+                    Link(destination: AppConfig.webURL("support")) { ExternalLinkLabel("Help & Support") }
+                    Link(destination: AppConfig.webURL("privacy")) { ExternalLinkLabel("Privacy Policy") }
+                    Link(destination: AppConfig.webURL("terms")) { ExternalLinkLabel("Terms") }
                 }
                 #if DEBUG
                 Section("Development") { ServerPicker() }

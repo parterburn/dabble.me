@@ -127,6 +127,7 @@ Only What's New changes. The rest of the listing carries over.
 > • Search starts with the hashtags you used last, and the rest are a tap away
 > • See how many entries matched, right at the top of your results
 > • Search, Stats and Settings are easier to read, with white cards on a cream page
+> • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 
 ## App Privacy ("nutrition label")
 
