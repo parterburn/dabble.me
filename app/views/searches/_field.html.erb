@@ -1,5 +1,6 @@
 <%# The search box, on Search and over the Journal on computers. The magnifier is a button too, but
-    doesn't look like one, so there's Go once there's something to look for. Its border stays the same
+    doesn't look like one, so on computers there's Go once there's something to look for (a phone's
+    keyboard has its own search key). Its border stays the same
     in use, over a soft shadow (and an outline where the reader's own colors take shadows away). %>
 <search>
   <%= form_with model: search, scope: :search, url: search_path, method: :get, class: "relative flex items-center rounded-full border-2 border-brand bg-surface transition-shadow focus-within:shadow-md focus-within:shadow-accent/40 focus-within:outline-2 focus-within:outline-transparent",
@@ -15,6 +16,6 @@
         <span class="slab-icon slab-icon--close" aria-hidden="true"></span>
       <% end %>
     <% end %>
-    <button type="submit" class="button-primary relative mr-1.5 min-h-9 flex-none px-4 py-0 after:absolute after:-inset-1.5 peer-placeholder-shown:hidden">Go</button>
+    <button type="submit" class="button-primary relative mr-1.5 min-h-9 flex-none px-4 py-0 after:absolute after:-inset-1.5 peer-placeholder-shown:hidden max-md:hidden">Go</button>
   <% end %>
 </search>
