@@ -285,7 +285,4 @@ Rails.application.routes.draw do
   match '/422', to: 'errors#unprocessable_entity', via: :all
   match '/500', to: 'errors#internal_server_error', via: :all
   match '/504', to: 'errors#timeout', via: :all
-
-  # The service worker behind the daily reminder on Android.
-  get "/sw.js", to: "service_workers#show", as: :service_worker, format: false
 end

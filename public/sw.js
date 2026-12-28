@@ -1,5 +1,6 @@
 // The daily reminder on Android (PushReminder). It does nothing else: pages load as they would
-// without it. Served at /sw.js (ServiceWorkersController).
+// without it. At the top of the site, not in /assets, because it only covers
+// pages under its own address.
 
 self.addEventListener("push", (event) => {
   const reminder = event.data?.json() ?? {};

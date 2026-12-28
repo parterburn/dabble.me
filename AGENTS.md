@@ -205,7 +205,7 @@ Settings on an Android phone has a "Daily reminder" card (`registrations/_daily_
 - `PushReminder` holds one row per browser, tied to its `UserSession` and deleted with it (a database cascade), so signing a phone out by any route ends its reminder. A browser that hasn't been opened for `Devise.remember_for` loses its session row, and so its reminder.
 - The browser's push address is encrypted, and only the hosts in `PUSH_HOSTS` are accepted, because our server posts to it.
 - Never put journal text in the notification: it shows on a lock screen.
-- `/sw.js` (`app/frontend/service_worker.js`, `ServiceWorkersController`) only shows the notification and opens its link. It has no `fetch` handler, so it can't affect how pages load.
+- `public/sw.js` only shows the notification and opens its link. It has no `fetch` handler, so it can't affect how pages load.
 - Changing the keys ends every reminder that's on, but its rows stay and Settings still says "On": run `PushReminder.delete_all` in the console afterwards. Set both on the web and worker services; without them the card isn't shown and nothing is sent.
 
 | Variable | Purpose |
