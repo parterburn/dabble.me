@@ -23,3 +23,14 @@ Applies to: `app/controllers/`
 # GOOD: `params[:email_code].present? && !current_user.has_password? && EmailCode.confirm(current_user, params[:email_code])`
 
 Introduced in #367.
+
+## Entries: a Write save after the entry changed appends only what was added
+
+Applies to: `app/controllers/`
+
+Write on a day that already has an entry posts the whole editor, plus `entry[added]` when the browser can tell the new words from the ones that were there. If the entry gained words after the page opened, `kept_words_since_opened?` keeps those words and appends `entry[added]`. When the writer changed earlier words, the browser leaves `entry[added]` out. Falling back to the whole editor saves the words that were already there a second time, after the words that arrived in between.
+
+# BAD: `added = params[:entry][:added] || params[:entry][:entry]`
+# GOOD: refuse the save when `opened_version` is stale and `entry[added]` is absent
+
+Production bug, fixed in the review of #656.
