@@ -171,7 +171,7 @@ private struct ListValueStyle: LabeledContentStyle {
 }
 
 extension ShapeStyle where Self == Color {
-    /// A settings list's values and notes: darker than `.secondary`, which is about 3.4:1 on white
+    /// A settings list's values and notes, and Search's gray text on the page: darker than `.secondary`, which is about 3.4:1 on white
     /// and less on paper. This is over 5:1 on both.
     static var listNote: Color { Color.primary.opacity(0.62) }
 
