@@ -25,35 +25,27 @@ struct AccountSettingsView: View {
 
                 Section {
                     // Until the account has one (managed, and removed, on Account Security).
-                    // Black words and an olive icon, like the rows around it (a button tints
-                    // both, and .primary in it is only a shade of the tint).
+                    // Black words, like the rows around it (a button tints them, and .primary
+                    // in it is only a shade of the tint).
                     if me.hasPasskey == false {
                         Button {
                             addingPasskey = true
                         } label: {
-                            Label {
-                                Text("Add a Passkey").foregroundStyle(Color.primary)
-                            } icon: {
-                                appIcon("slab-lock").foregroundStyle(.tint)
-                            }
+                            Text("Add a Passkey").foregroundStyle(Color.primary)
                         }
                     }
                     Link(destination: me.securityUrl) {
-                        ExternalLinkLabel("Account Security", icon: "slab-shield")
+                        ExternalLinkLabel("Account Security")
                     }
                     .accessibilityHint("Opens Account Security on dabble.me")
                 } footer: {
-                    Text("Your email, password, passkeys and two-factor sign-in are managed on dabble.me.")
+                    Text("Your email, password, passkeys and two-factor sign-in are managed on dabble.me.").listNote()
                 }
 
                 Section {
                     // Emailed, as the web's Export page does, with no sign-in to the web first.
                     ExportEntriesButton {
-                        Label {
-                            Text("Export Entries").foregroundStyle(Color.primary)
-                        } icon: {
-                            appIcon("slab-arrow-up-from-line").foregroundStyle(.tint)
-                        }
+                        Text("Export Entries").foregroundStyle(Color.primary)
                     }
                 }
             }

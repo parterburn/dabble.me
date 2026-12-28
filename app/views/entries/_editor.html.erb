@@ -16,7 +16,7 @@
                 data: { today: @user_today.iso8601, date: date.iso8601, tags_url: entry_editor_tags_path, day_url: entry_editor_day_path,
                         day_chosen: params[:day].present?, writing: writing || nil, answer: (prompt_to_answer unless editing && !writing), **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
     <% if writing %>
-      <%= hidden_field_tag :opened_version, params[:opened_version].presence || entry_version(entry), id: nil %>
+      <%= hidden_field_tag :opened_version, entry_version(entry), id: nil %>
       <%= hidden_field_tag "entry[added]", "", id: "entry-added", disabled: true %>
     <% end %>
     <h1 class="sr-only"><%= heading %></h1>

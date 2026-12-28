@@ -130,9 +130,16 @@ RSpec.describe "The entry editor", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(entry.reload.body).to eq("Pancakes with #Leo<hr>From an email")
     expect(page).to have_css("form[data-writing=true]")
-    expect(page).to have_field("entry[entry]", with: "Late Pancakes with #Leo")
-    expect(page).to have_css("#entry-added[name='entry[added]']", visible: :all)
-    expect(page.find("#error_explanation")).to have_content("This entry changed while you were writing")
-    expect(page.find("input[name=opened_version]", visible: :all).value).to eq(opened)
+    expect(page).to have_field("entry[entry]", with: "Pancakes with #Leo<hr>From an email<hr>Late Pancakes with #Leo")
+    expect(page.find("#error_explanation")).to have_content("your changes aren't saved yet")
+    expect(page).to have_no_content("photo changes weren't kept")
+    expect(page.find("input[name=opened_version]", visible: :all).value).not_to eq(opened)
+  end
+
+  it "says to redo a photo change when it shows both versions" do
+    sign_in user
+    patch entry_path(entry), params: { opened_version: "older", entry: { date: "November 10, 2026", entry: "Late", remove_image: "1" } }
+
+    expect(page.find("#error_explanation")).to have_content("Your photo changes weren't kept")
   end
 end

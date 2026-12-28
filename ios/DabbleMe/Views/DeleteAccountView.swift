@@ -32,13 +32,13 @@ struct DeleteAccountView: View {
                     Section {
                         Text("This deletes your account and all \(entries), with their photos, for good.")
                         Text("It happens an hour after you confirm. Signing back in before then keeps your account.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.listNote)
                     }
 
                     Section {
                         ExportEntriesButton(beforeDeleting: true) { Text("Email Me an Export") }
                     } footer: {
-                        Text("We'll email you a link. **Download the export before you delete your account**: deleting it deletes the export too, and the link stops working.")
+                        Text("We'll email you a link. **Download the export before you delete your account**: deleting it deletes the export too, and the link stops working.").listNote()
                     }
 
                     if let billing = info.separateBilling {
@@ -67,7 +67,7 @@ struct DeleteAccountView: View {
                                 .onSubmit { if !password.isEmpty { confirming = true } }
                         }
                     } header: {
-                        Text(model.confirmsWithEmailCode ? "Confirm with a Code from Your Email" : "Confirm with Your Password")
+                        Text(model.confirmsWithEmailCode ? "Confirm with a Code from Your Email" : "Confirm with Your Password").listHeading()
                     } footer: {
                         VStack(alignment: .leading, spacing: 6) {
                             if let error {

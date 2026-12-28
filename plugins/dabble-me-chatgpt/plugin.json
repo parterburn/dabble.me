@@ -58,7 +58,7 @@
               "description": "Setup: use a dedicated authorized PRO reviewer account. Before running, prepare exactly these entries in October 1–2, 2026: October 1: \"Walked by the river with Sarah. Felt grateful for the quiet afternoon. #gratitude\"; October 2: \"Started my pottery class today. Learning something new felt exciting. #learning\". Run read cases before write cases; restore these fixtures before repeating. Credentials belong only in secure reviewer-access fields. Save text and one photo. Attach a small local PNG or JPEG in a client capable of uploading image bytes. Use a fresh October 3 entry or reset it before repeating.",
               "prompt": "Save this attached photo to my journal for October 3, 2026, with the text: “Review test: a photo worth remembering.”",
               "tools_triggered": "get_image_upload_url, create_entry",
-              "expected_behavior": "For local bytes without a public URL, request the upload URL with the correct content_type, PUT the bytes using the required headers, then call create_entry with date \"2026-10-03\", the supplied body, and uploaded_image_key. If the client already supplies a public HTTPS image URL, create_entry with image_url directly is valid instead. Never combine image inputs. Confirm only success:true, provide the entry link, and disclose image_processing:true if returned. If upload is unavailable, explain the limitation rather than inventing a successful attachment."
+              "expected_behavior": "For local bytes without a public URL, request the upload URL with the correct content_type, PUT the bytes using the required headers, then call create_entry with date \"2026-10-03\", the supplied body, and uploaded_image_key. If ChatGPT already hosts the file on its own file service, create_entry with that image_url directly is valid instead; images on other sites are refused. Never combine image inputs. Confirm only success:true, provide the entry link, and disclose image_processing:true if returned. If upload is unavailable, explain the limitation rather than inventing a successful attachment."
             }
           ],
           "negative": [
@@ -79,7 +79,7 @@
         "demo_recording_url": "https://urg.ai/dbl-mcp"
       },
       "publication": {
-        "release_notes": "Year-in-review recaps use all of your entries and photos, without asking whether to leave some out for privacy. Connecting requires Dabble Me PRO."
+        "release_notes": "Year-in-review recaps use all of your entries and photos, and keep a copy of each photo so it doesn't stop showing later. Saving a photo to your journal follows Dabble Me's current upload rules. Connecting requires Dabble Me PRO."
       }
     }
   }

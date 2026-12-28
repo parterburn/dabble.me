@@ -31,6 +31,7 @@ Applies to: `app/controllers/`
 Write on a day that already has an entry posts the whole editor, plus `entry[added]` when the browser can tell the new words from the ones that were there. If the entry gained words after the page opened, `kept_words_since_opened?` keeps those words and appends `entry[added]`. When the writer changed earlier words, the browser leaves `entry[added]` out. Falling back to the whole editor saves the words that were already there a second time, after the words that arrived in between.
 
 # BAD: `added = params[:entry][:added] || params[:entry][:entry]`
-# GOOD: refuse the save when `opened_version` is stale and `entry[added]` is absent
+# GOOD: when `opened_version` is stale and `entry[added]` is absent, don't save. Show the entry as it is now, then everything the writer sent, with the current `opened_version`, so the next save is of what they see
+# BAD: sending `entry[added]` from a page that opened with unsaved words (`data-draft-unsaved`): it leaves those words out
 
 Production bug, fixed in the review of #656.

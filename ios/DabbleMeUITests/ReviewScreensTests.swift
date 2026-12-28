@@ -134,6 +134,16 @@ final class ReviewScreensTests: XCTestCase {
 
         app.tabBars.buttons["Settings"].tap()
         shot("07-settings")
+        app.swipeUp()
+        shot("07-settings-end")
+        // A page inside Settings, with headings, values and notes of its own.
+        let dictation = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Dictation'")).firstMatch
+        for _ in 0..<2 where !(dictation.exists && dictation.isHittable) { app.swipeDown(velocity: .slow) }
+        if dictation.exists, dictation.isHittable {
+            dictation.tap()
+            shot("07-settings-dictation")
+            app.buttons["Back"].firstMatch.tap()
+        }
 
         app.tabBars.buttons["Journal"].tap()
         for _ in 0..<3 where !app.buttons["New Entry"].firstMatch.isHittable { app.swipeDown() }
@@ -165,7 +175,7 @@ final class ReviewScreensTests: XCTestCase {
             field.typeText(" zzyzx\n")
             _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
             shot("08-search-none")
-            // The field's own X, the only one, brings back the page before a search.
+            // The field's own X brings back the page before a search.
             let clear = field.buttons.firstMatch
             if clear.waitForExistence(timeout: 5) {
                 clear.tap()

@@ -116,6 +116,19 @@ The description's opening above is new with this version, and so is What's New. 
 
 > A fix for spotty connections: when part of your journal can't load, there's now a Try Again button on Today, Search, Photos and Songs, instead of a spinner that never stops or an error with no way forward.
 
+## Version 1.3.3
+
+Only What's New changes. The rest of the listing carries over.
+
+**What's New (4,000)**: what changed since 1.3.2 (build 221).
+
+> Answer today's prompt with a tap: your entry for today opens with the prompt already in it, ready for you to write.
+>
+> • Search starts with the hashtags you used last, and the rest are a tap away
+> • See how many entries matched, right at the top of your results
+> • Search, Stats and Settings are easier to read, with white cards on a cream page
+> • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
+
 ## App Privacy ("nutrition label")
 
 Data used to track you: **none**. Data linked to you, all for **App Functionality** only:

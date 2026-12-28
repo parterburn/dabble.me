@@ -150,15 +150,18 @@ struct PastEntriesView: View {
                         }
                         .disabled(!schedule.canChooseDays)
                     } header: {
-                        Text("Leave Out Entries With")
+                        Text("Leave Out Entries With").listHeading()
                     } footer: {
-                        if !schedule.canChooseDays {
-                            Text("Leaving out entries is part of Dabble Me PRO.")
-                        } else if !schedule.pastFilter.isEmpty {
-                            Text("\(schedule.filteredCount == 1 ? "1 entry is" : "\(schedule.filteredCount.formatted()) entries are") left out of the past entries in push notifications, emails and the widget.")
-                        } else {
-                            Text("Entries with these words never come up as past entries in push notifications, emails or the widget.")
+                        Group {
+                            if !schedule.canChooseDays {
+                                Text("Leaving out entries is part of Dabble Me PRO.")
+                            } else if !schedule.pastFilter.isEmpty {
+                                Text("\(schedule.filteredCount == 1 ? "1 entry is" : "\(schedule.filteredCount.formatted()) entries are") left out of the past entries in push notifications, emails and the widget.")
+                            } else {
+                                Text("Entries with these words never come up as past entries in push notifications, emails or the widget.")
+                            }
                         }
+                        .listNote()
                     }
                 }
                 // For a journal that goes back over a year (PRO). The switch is the account's
@@ -170,7 +173,7 @@ struct PastEntriesView: View {
                             store.save(with: model) { $0.includeOldEntries = !on }
                         }))
                     } footer: {
-                        Text("With this on, a past entry is last year's from this day, or else one from the past 12 months.")
+                        Text("With this on, a past entry is last year's from this day, or else one from the past 12 months.").listNote()
                     }
                 }
             }
@@ -273,7 +276,7 @@ struct EmailScheduleView: View {
                         }
                     }))
                 } footer: {
-                    Text("A \"How was your day?\" email on the days you choose. Reply to it and your reply is that day's entry.")
+                    Text("A \"How was your day?\" email on the days you choose. Reply to it and your reply is that day's entry.").listNote()
                 }
             }
             if let schedule = store.schedule, !schedule.days.isEmpty {
@@ -286,7 +289,7 @@ struct EmailScheduleView: View {
                         }
                     }
                 } header: {
-                    Text("Days")
+                    Text("Days").listHeading()
                 }
                 Section {
                     Picker("Time", selection: Binding(get: { schedule.hour }, set: { hour in
@@ -313,7 +316,7 @@ struct EmailScheduleView: View {
                         store.save(with: model) { $0.includePastEntries = on }
                     }))
                 } footer: {
-                    Text("Adds one of your past entries to each email. With this off, the email only says how many entries you have from this day in past years.")
+                    Text("Adds one of your past entries to each email. With this off, the email only says how many entries you have from this day in past years.").listNote()
                 }
             }
         }

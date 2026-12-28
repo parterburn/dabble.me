@@ -51,7 +51,7 @@ struct PushReminderView: View {
                     }
                 }
             } footer: {
-                Text("One notification a day. It's skipped on a day you've already written. Tapping it opens Today.")
+                Text("One notification a day. It's skipped on a day you've already written. Tapping it opens Today.").listNote()
             }
 
             if isOn {
@@ -60,7 +60,7 @@ struct PushReminderView: View {
                         days = chosen.joined(separator: ",")
                     }
                 } header: {
-                    Text("Days")
+                    Text("Days").listHeading()
                 }
                 Section {
                     Toggle("Show Entry Previews", isOn: Binding(get: { ReminderSettings.includesPastEntry ?? emailShowsPastEntry },
@@ -71,7 +71,7 @@ struct PushReminderView: View {
                         pastEntrySets += 1
                     }))
                 } footer: {
-                    Text("The start of a past entry, and its photo, in the notification. Notifications can show on your Lock Screen. With this off, it only says how many entries you have from this day.")
+                    Text("The start of a past entry, and its photo, in the notification. Notifications can show on your Lock Screen. With this off, it only says how many entries you have from this day.").listNote()
                 }
             }
         }

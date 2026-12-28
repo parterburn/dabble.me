@@ -276,9 +276,7 @@ class EntriesController < ApplicationController
       params[:entry].delete(:remove_image)
     end
     unless kept_words_since_opened?
-      @keep_writing = true
-      @entry.body = params[:entry][:entry]
-      flash.now[:alert] = "This entry changed while you were writing. Copy your changes, then reload to see it as it is now."
+      show_both_versions
       return render "edit", status: :unprocessable_content
     end
 
@@ -475,6 +473,18 @@ class EntriesController < ApplicationController
     added = params[:entry][:added]
     params[:entry][:entry] = [@entry.body, added].compact_blank.join("<hr>")
     true
+  end
+
+  # The entry as it is now, then all of what was written, for the writer to sort out. Their next save
+  # is of what they see here, so nothing goes without them taking it out.
+  def show_both_versions
+    @keep_writing = true
+    photos_changed = params[:entry][:image].present? || ActiveModel::Type::Boolean.new.cast(params[:entry][:remove_image])
+    @entry.body = [@entry.body, params[:entry][:entry]].compact_blank.join("<hr>")
+    flash.now[:alert] = [
+      "This entry changed while you were writing, so your changes aren't saved yet. The entry as it is now comes first, then what you wrote, below the line. Remove anything that's there twice, then save.",
+      ("Your photo changes weren't kept, so make them again." if photos_changed)
+    ].compact.join(" ")
   end
 
   # Where Cancel on Write and Edit goes: the page they were opened from.

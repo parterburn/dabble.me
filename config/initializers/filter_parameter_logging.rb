@@ -51,6 +51,8 @@ Rails.application.config.filter_parameters += [
   :signedPayload,
   :signedTransactionInfo,
   :signedRenewalInfo,
+  # Where a browser gets its notifications, and the keys they're encrypted with (PushReminder).
+  :push_reminder,
   /\Aentry\z/i,
   # Write's append-only fragment, posted as entry[added] when the day already has an entry.
   :added
