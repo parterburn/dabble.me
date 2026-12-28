@@ -1,10 +1,10 @@
-Answer today's prompt with a tap, and a last look at Search before 1.3.3 goes to the App Store.
+A new layout for the Journal, and New Entry on every tab.
 
-- Today: tap the prompt to open today's entry with that prompt already in it, in bold, and the cursor under it. It looks the same as before.
-- If you've started a draft for today, the prompt goes at its end, and nothing you wrote is replaced.
-- Change your mind before writing anything? Cancel closes it right away, with no draft kept.
-- Write Today's Entry still opens a blank page, with the prompt behind the light bulb.
-- Search: "Your tags" starts with the six you used last, and "Show more" under them opens the rest.
-- Search for a word: the round X beside the box is back, as in Safari. It ends the search and brings back your tags. How many entries matched is at the right of Any Date, or under the word pills. Try it in Dark Mode too.
-- Settings: black headings, darker gray for values and notes, and no icons on the rows. Entry Templates, Manage Hashtags, Dictation and Calendars are together under a new Writing heading. The pages inside match.
-- Search, Settings and Stats: cream pages with white cards. Dark Mode pages stay black.
+- Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.
+- Each month's name sits on a cream band that stays at the top while you're in that month.
+- New Entry is a round button at the bottom right, beside the tabs, on Today, Journal, Search and Settings. Touch and hold it to start from one of your templates (Settings > Entry Templates).
+- Read down on any tab: the tab bar shrinks to the current tab's button at the left, and New Entry stays at the right. Tap the button at the left, or scroll up, for all the tabs.
+- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it.
+- Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
+- Try it in Dark Mode, and with larger text.
+- iPad, and iPhones on iOS 18: the row at the top is new there too, but the round + still floats over the Journal only.

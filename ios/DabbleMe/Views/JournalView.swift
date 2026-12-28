@@ -7,8 +7,8 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views, as pills at the bottom: Entries, Photos, Songs (once there's a song
-/// in the journal) and Stats, the one looked at least, last.
+/// The Journal tab's views, as pills at the top, in the web's order: Entries, Photos, Songs (once
+/// there's a song in the journal), Stats and Calendar.
 enum JournalMode: String, CaseIterable, Identifiable {
     // The raw values name the navigation bar (and are kept in scene storage); the list's pill
     // says "Entries" (`pillLabel`), since the tab is already the Journal.
@@ -16,6 +16,7 @@ enum JournalMode: String, CaseIterable, Identifiable {
     case photos = "Photos"
     case playlist = "Songs"
     case stats = "Stats"
+    case calendar = "Calendar"
 
     var id: Self { self }
 
@@ -27,6 +28,7 @@ enum JournalMode: String, CaseIterable, Identifiable {
         case .stats: "slab-chart-bar"
         case .photos: "slab-images"
         case .playlist: "slab-music"
+        case .calendar: "slab-calendar"
         }
     }
 }
@@ -42,8 +44,8 @@ struct JournalView: View {
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var expanded: Set<Int> = []
-    /// The pills, + and tab bar hide while scrolling down; `barAnchor` is where the current
-    /// direction began.
+    /// The pills hide while scrolling down (as do the tab bar and the + over it, where the bar
+    /// doesn't shrink by itself: `newInTabBar`); `barAnchor` is where the current direction began.
     @State private var barHidden = false
     @State private var barAnchor: CGFloat = 0
     @State private var barChanged = Date.distantPast
@@ -51,7 +53,7 @@ struct JournalView: View {
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
     @State private var barDragging = false
     @State private var handledStatsRequest = 0
-    /// The olive thumb slides between the pills.
+    /// The thumb slides between the pills.
     @Namespace private var modeThumb
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
@@ -64,7 +66,7 @@ struct JournalView: View {
     @State private var composingTemplate = false
     @State private var showingProInfo = false
     @State private var scrollProgress: CGFloat = 0
-    /// How tall the pills' row is: its room stays kept at the bottom while it's hidden.
+    /// How tall the + row is: its room stays kept at the bottom while it's hidden.
     @State private var bottomRowHeight: CGFloat = 0
     @State private var isScrolling = false
     /// The entries on screen now (their days), for Jump to a Day from the scrubber to open on
@@ -73,6 +75,9 @@ struct JournalView: View {
 
     /// Entries open beside the list: a wide screen, and a view that opens entries (Stats doesn't).
     private var showsPane: Bool { sizeClass == .regular && mode != .stats }
+
+    /// New Entry is in the tab bar's row, which shrinks by itself on the way down.
+    private var newInTabBar: Bool { NewTab.isShown(in: sizeClass) }
 
     var body: some View {
         EntryPaneLayout(showsPane: showsPane, routing: $routing) {
@@ -97,13 +102,12 @@ struct JournalView: View {
         NavigationStack(path: $path) {
             modeContent
                 // The whole screen, whatever is showing: a loading spinner on its own is only as
-                // tall as itself, and the pills below would ride up to sit under it (Stats).
+                // tall as itself, and the + below would ride up to sit under it (Stats).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // The room the hidden pills leave, for the Songs player to drop into (else it
+                // The room the hidden + leaves, for the Songs player to drop into (else it
                 // floats with a band of empty bar under it).
-                .environment(\.journalHiddenRowHeight, barHidden ? bottomRowHeight : 0)
-                // The pills, + and tab bar hide while reading down, in every view, and come back
-                // on the way up.
+                .environment(\.journalHiddenRowHeight, barHidden && !newInTabBar ? bottomRowHeight : 0)
+                // The pills hide while reading down, in every view, and come back on the way up.
                 .onScrollPhaseChange { _, phase in
                     barDragging = phase == .interacting || phase == .decelerating
                 }
@@ -112,11 +116,12 @@ struct JournalView: View {
                 .onScrollGeometryChange(for: BarScroll.self) { BarScroll(offset: $0.contentOffset.y, height: $0.contentSize.height) } action: { old, new in
                     updateBar(for: new.offset, contentResized: abs(new.height - old.height) > 1)
                 }
-                // No title bar at all (as on Today): the page, with the views and + at the bottom.
+                // No title bar at all (as on Today): the page, under the views.
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                // Reading down, the tab bar goes too: nothing but the page.
-                .toolbarVisibility(barHidden ? .hidden : .automatic, for: .tabBar)
-                .safeAreaInset(edge: .bottom, spacing: 0) { bottomRow }
+                // Reading down, a tab bar that can't shrink goes too.
+                .toolbarVisibility(barHidden && !newInTabBar ? .hidden : .automatic, for: .tabBar)
+                .safeAreaInset(edge: .top, spacing: 0) { pillsRow }
+                .safeAreaInset(edge: .bottom, spacing: 0) { if !newInTabBar { bottomRow } }
                 .animation(.easeInOut(duration: 0.2), value: barHidden)
                 // Not shown, but it names the page (and the back step of an entry opened from it).
                 .navigationTitle(mode.rawValue)
@@ -152,6 +157,17 @@ struct JournalView: View {
                     path = NavigationPath()
                     mode = request
                 }
+                .onChange(of: model.journalComposeRequest, initial: true) { _, withTemplate in
+                    guard let withTemplate else { return }
+                    model.journalComposeRequest = nil
+                    if path.isEmpty {
+                        composingTemplate = withTemplate
+                        composing = true
+                    } else {
+                        // An entry's open over the page this sheet belongs to.
+                        model.composingDay = StatsDay(day: model.today?.day ?? JournalDay(localDate: .now), withTemplate: withTemplate)
+                    }
+                }
                 .onChange(of: model.journalTopRequest) {
                     path = NavigationPath()
                     mode = .list
@@ -183,22 +199,38 @@ struct JournalView: View {
         JournalMode.allCases.filter { $0 != .playlist || hasSongs || mode == .playlist }
     }
 
-    /// The Journal's views as pills floating at the bottom, as the entry's ← Calendar → are, with
-    /// + (New Entry) floating at the right; both step aside while reading down. Pills at the left
-    /// and + at the right, inset like the tab bar so their ends line up with it.
+    /// The Journal's views as pills at the top, as on the web, on paper that runs up behind the
+    /// clock. Reading down they fold away and the paper behind the clock stays, joined to the
+    /// month's band.
+    private var pillsRow: some View {
+        JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
+            if picked != mode { mode = picked }
+        }
+        .frame(maxWidth: 480)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        // Over a month's band, the band's own padding is room enough.
+        .padding(.bottom, mode == .list || mode == .playlist ? 2 : 10)
+        .opacity(barHidden ? 0 : 1)
+        .frame(height: barHidden ? 0 : nil, alignment: .bottom)
+        .clipped()
+        .frame(maxWidth: .infinity)
+        .background { Color("Paper").ignoresSafeArea(edges: .top) }
+        .allowsHitTesting(!barHidden)
+        .accessibilityHidden(barHidden)
+    }
+
     /// How far in from the screen's sides the floating tab bar sits on iPhone (iOS 26): 20.3pt in
-    /// the simulator; 21 puts the glass edges of the pills and + on it.
+    /// the simulator; 21 puts the +'s glass edge on it.
     private static let tabBarInset: CGFloat = 21
 
+    /// + (New Entry) floating at the bottom right, where the tab bar has no New of its own. It
+    /// steps aside while reading down.
     private var bottomRow: some View {
-        let pick: (JournalMode) -> Void = { picked in if picked != mode { mode = picked } }
-        return PillsAndPlusLayout(gap: 8) {
-            // Always the names (Paul: never icons); where they're tight they shrink a little.
-            JournalPills(items: pillModes, selected: mode, namespace: modeThumb, pick: pick)
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
             newEntryButton
         }
-        // The iPhone tab bar's own side inset, so the pills' left end and the +'s right end line
-        // up with it.
         .padding(.horizontal, Self.tabBarInset)
         .padding(.bottom, 10)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomRowHeight = $0 }
@@ -235,6 +267,7 @@ struct JournalView: View {
                 StatsView { mode = $0 }
             }
         case .photos, .playlist: mediaPage
+        case .calendar: JournalCalendarView()
         }
     }
 
@@ -294,7 +327,8 @@ struct JournalView: View {
             }
             .listStyle(.plain)
             .scrollIndicators(.hidden) // the timeline scrubber replaces the standard indicator
-            .timelinePinsDates()
+            .timelinePinsDates(headerHeight: MonthHeader.bandHeight)
+            .environment(\.defaultMinListHeaderHeight, 0) // no taller than its band
             // Pull to reset: collapses expanded entries and picks up new ones.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
@@ -403,7 +437,7 @@ struct JournalView: View {
                         .onDisappear { onScreen.days[entry.id] = nil }
                 }
             } header: {
-                MonthHeader(title: month.title)
+                MonthHeader(title: month.title, isBand: true)
                     .onAppear { model.monthAppeared(month.key) }
                     .onDisappear { model.monthDisappeared(month.key) }
             }
@@ -430,7 +464,7 @@ struct JournalView: View {
                     await model.loadMonth(month.key)
                 }
             } header: {
-                MonthHeader(title: month.title)
+                MonthHeader(title: month.title, isBand: true)
                     .onAppear { model.monthAppeared(month.key) }
                     .onDisappear { model.monthDisappeared(month.key) }
             }
@@ -555,8 +589,26 @@ struct MonthHeader: View {
     let title: String
     /// A day's date rather than a month (On This Day, a throwback).
     var isDay = false
+    /// On a band of paper from edge to edge, as on the web (the Journal's list and Songs).
+    var isBand = false
+
+    /// About how tall the band is, for the dates that float under it (`timelinePinsDates`).
+    static let bandHeight: CGFloat = 41
 
     var body: some View {
+        if isBand {
+            text
+                .padding(.horizontal, 12) // the rows' own (`timelineRowLayout`)
+                .padding(.vertical, 10)
+                .background(Color("Paper"))
+                .overlay(alignment: .bottom) { Divider() }
+                .listRowInsets(EdgeInsets())
+        } else {
+            text
+        }
+    }
+
+    private var text: some View {
         Text(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.tint) // olive, like Random Memory's date
@@ -595,10 +647,9 @@ private final class OnScreenRows {
     var days: [Int: String] = [:]
 }
 
-/// The Journal's views as pills on the tab bar's glass, the one showing in olive on a soft grey
-/// thumb (as the tab bar marks its selected tab) that slides between them. Always the names; where
-/// they're tight (a narrow phone at a large text size, the list's column beside an entry pane)
-/// they shrink to fit. Like the tab bar, a finger can slide along them: the thumb follows it, and
+/// The Journal's views as pills in a soft grey track, as on the web, the one showing in olive on a
+/// white thumb that slides between them. Always the names (Paul: never icons); where they're tight
+/// (a narrow phone at a large text size, the list's column beside an entry pane) they shrink to fit. Like the tab bar, a finger can slide along them: the thumb follows it, and
 /// the view under it opens when it lifts (a tap is the same slide, without the sliding).
 private struct JournalPills: View {
     let items: [JournalMode]
@@ -613,6 +664,7 @@ private struct JournalPills: View {
     @State private var frames: [JournalMode: CGRect] = [:]
     /// (nonisolated: `onGeometryChange` reads it off the main actor.)
     private nonisolated static let space = "JournalPills"
+    @Environment(\.colorScheme) private var colorScheme
 
     private var shown: JournalMode { pressed ?? selected }
 
@@ -624,14 +676,13 @@ private struct JournalPills: View {
                     .font(.subheadline.weight(isOn ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    // The tab bar's own selected look: olive on a soft grey capsule, not a
-                    // solid olive thumb (the views are different enough to need no shouting).
                     .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 38)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 38)
                     .background {
                         if isOn {
-                            Capsule().fill(Color.primary.opacity(0.1))
+                            Capsule().fill(colorScheme == .dark ? Color(white: 0.27) : .white)
+                                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                                 .matchedGeometryEffect(id: "thumb", in: namespace)
                         }
                     }
@@ -658,7 +709,7 @@ private struct JournalPills: View {
                     if let chosen = pill(at: drag.location.x) { pick(chosen) }
                 }
         )
-        .modifier(GlassCapsule())
+        .background(Color.primary.opacity(0.05), in: .capsule)
         .animation(.snappy(duration: 0.25), value: shown)
         .animation(.snappy(duration: 0.25), value: items)
         // A tick for each pill the finger crosses, as on the tab bar.
@@ -675,42 +726,8 @@ private struct JournalPills: View {
     }
 }
 
-/// The Journal's bottom row: the pills at the leading edge and the + at the trailing edge, lined
-/// up with the tab bar's ends; the pills get all the room left of the +.
-private struct PillsAndPlusLayout: Layout {
-    let gap: CGFloat
-
-    /// The room the pills have: all of it but the + and the gap beside it.
-    private func pillsProposal(_ width: CGFloat?, plus: CGSize) -> ProposedViewSize {
-        guard let width, width.isFinite else { return .unspecified }
-        return ProposedViewSize(width: max(width - plus.width - gap, 0), height: nil)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 2 else { return .zero }
-        let plus = subviews[1].sizeThatFits(.unspecified)
-        let pills = subviews[0].sizeThatFits(pillsProposal(proposal.width, plus: plus))
-        let height = max(pills.height, plus.height)
-        let needed = pills.width + gap + plus.width
-        guard let offered = proposal.width, offered.isFinite else { return CGSize(width: needed, height: height) }
-        // As wide as offered: the pills at the leading edge, the + at the trailing one.
-        return CGSize(width: offered, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        let plus = subviews[1].sizeThatFits(.unspecified)
-        let room = pillsProposal(bounds.width, plus: plus)
-        let plusX = bounds.maxX - plus.width
-        // At the leading edge, under the tab bar's own (Paul: line up with the main nav).
-        let pillsX = bounds.minX
-        subviews[0].place(at: CGPoint(x: pillsX, y: bounds.midY), anchor: .leading, proposal: room)
-        subviews[1].place(at: CGPoint(x: plusX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(plus))
-    }
-}
-
 extension EnvironmentValues {
-    /// While reading down: the height of the Journal's hidden pills row, whose room at the bottom
+    /// While reading down: the height of the Journal's hidden + row, whose room at the bottom
     /// is still kept (0 while it shows).
     @Entry var journalHiddenRowHeight: CGFloat = 0
 }

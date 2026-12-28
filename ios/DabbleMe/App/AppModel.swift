@@ -9,6 +9,8 @@ import Observation
 final class AppModel {
     enum Tab: Hashable {
         case today, journal, search, settings
+        /// New Entry, in the tab bar's row (`NewTab`): never the one selected.
+        case new
     }
 
     /// Selected tab, and a search another screen asked for (e.g. tapping a #hashtag).
@@ -85,6 +87,9 @@ final class AppModel {
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player.
     var journalModeRequest: JournalMode?
+    /// New Entry tapped in the tab bar with the Journal showing: it opens the composer, on a
+    /// template if this is true.
+    var journalComposeRequest: Bool?
     /// Shake the phone for a random memory (a preview sheet); `openEntryRequest` opens it in Journal.
     var showsRandomEntry = false
     var openEntryRequest: Int?

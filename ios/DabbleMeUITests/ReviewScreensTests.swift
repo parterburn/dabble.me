@@ -44,6 +44,13 @@ final class ReviewScreensTests: XCTestCase {
             if pill.waitForExistence(timeout: 5) { pill.tap() }
         }
 
+        // Reading down shrinks the tab bar to the current tab: a little way up brings it back.
+        func tab(_ name: String) {
+            let button = app.tabBars.buttons[name]
+            for _ in 0..<3 where !(button.exists && button.isHittable) { app.swipeDown() }
+            button.tap()
+        }
+
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30), "Signed out?")
         // The first launch is slow on GitHub's simulators, and so is the server's first answer.
         let dots = app.buttons["LastFiveDays"]
@@ -70,10 +77,30 @@ final class ReviewScreensTests: XCTestCase {
             XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
         }
 
-        app.tabBars.buttons["Journal"].tap()
+        tab("Journal")
         journal("Entries")
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         shot("02-journal")
+        // Reading down: the current tab at the left, New at the right, and the month's band on top.
+        app.swipeUp()
+        shot("02-journal-reading-down")
+        let new = app.buttons["New Entry"].firstMatch
+        XCTAssertTrue(new.isHittable, "New stays while reading down")
+        if new.isHittable {
+            new.tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "New opens the composer")
+            let tip = app.buttons["Continue"]
+            if tip.waitForExistence(timeout: 2) { tip.tap() }
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
+            shot("02-journal-after-new")
+        }
+        journal("Calendar")
+        XCTAssertTrue(app.journalShowing("Calendar").waitForExistence(timeout: 5), "Still the Journal, on its Calendar")
+        shot("02-journal-calendar")
+        journal("Photos")
+        shot("02-journal-photos")
+        journal("Entries")
 
         app.openTimelineEntry(app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch)
@@ -105,7 +132,7 @@ final class ReviewScreensTests: XCTestCase {
         shot("05-songs")
         journal("Entries")
 
-        app.tabBars.buttons["Search"].tap()
+        tab("Search")
         shot("06-search")
         let dates = app.buttons["Any Date"].firstMatch
         if dates.waitForExistence(timeout: 5) {
@@ -132,7 +159,7 @@ final class ReviewScreensTests: XCTestCase {
             shot("06-search-results")
         }
 
-        app.tabBars.buttons["Settings"].tap()
+        tab("Settings")
         shot("07-settings")
         app.swipeUp()
         shot("07-settings-end")
@@ -145,7 +172,7 @@ final class ReviewScreensTests: XCTestCase {
             app.buttons["Back"].firstMatch.tap()
         }
 
-        app.tabBars.buttons["Journal"].tap()
+        tab("Journal")
         for _ in 0..<3 where !app.buttons["New Entry"].firstMatch.isHittable { app.swipeDown() }
         app.buttons["New Entry"].firstMatch.tap()
         XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10))
@@ -193,6 +220,53 @@ final class ReviewScreensTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["FailedPaymentNotice"].waitForExistence(timeout: 30))
             XCTAssertEqual(app.buttons["Update your payment method"].waitForExistence(timeout: 3), country == "USA")
             shot("09-failed-payment-\(country)")
+        }
+    }
+
+    /// New held in the tab bar: one template starts the entry, from any tab.
+    func testNewHeldStartsFromTemplate() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["DABBLE_REVIEW_DIR"], let token = env["DABBLE_TOKEN"] else {
+            throw XCTSkip("Set TEST_RUNNER_DABBLE_REVIEW_DIR and TEST_RUNNER_DABBLE_TOKEN")
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
+                               "-DabbleDebugTemplate", "Grateful for", "-appTheme", "day"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30))
+        for tab in ["Journal", "Search"] {
+            app.tabBars.buttons[tab].tap()
+            sleep(3)
+            app.buttons["New Entry"].firstMatch.press(forDuration: 0.9)
+            let editor = app.textViews["Entry"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 10), "Held on \(tab), New opens the composer")
+            sleep(1)
+            XCTAssertTrue((editor.value as? String)?.contains("Grateful for") == true, "On the template: \(editor.value ?? "")")
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-10-new-held-\(tab).png"))
+            app.buttons["Cancel"].tap()
+            if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
+            XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.tabBars.buttons[tab].isSelected, "\(tab) is still the tab showing")
+        }
+    }
+
+    // TEMPORARY: how the circle looks with each icon.
+    func testNewTabIcons() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["DABBLE_REVIEW_DIR"], let token = env["DABBLE_TOKEN"] else { throw XCTSkip("") }
+        for side in ["0", "36", "54", "62"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
+                                   "-DabbleDebugNewTabSide", side, "-appTheme", "day"]
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30))
+            app.tabBars.buttons["Journal"].tap()
+            sleep(4)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-11-icon-\(side).png"))
+            app.swipeUp()
+            sleep(2)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-11-icon-\(side)-down.png"))
+            app.terminate()
         }
     }
 }
