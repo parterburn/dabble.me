@@ -4,8 +4,9 @@ import SwiftUI
 /// entry, with Back to here; a day without one opens the composer on it.
 struct JournalCalendarView: View {
     @Environment(AppModel.self) private var model
-    /// A new calendar after each day picked or written: the day's dot is there, and the same day
-    /// can be tapped again. It opens on the month it was on.
+    /// A new calendar after each day picked or written, and on coming Back from an entry (perhaps
+    /// deleted there): the dots are right, and the same day can be tapped again. It opens on the
+    /// month it was on.
     @State private var turns = 0
 
     var body: some View {
@@ -19,7 +20,9 @@ struct JournalCalendarView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize) // nothing to read down to, so the pills stay
         .paperPage()
+        .onAppear { turns += 1 }
         .onChange(of: model.composingDay == nil) { _, closed in if closed { turns += 1 } }
     }
 

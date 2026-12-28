@@ -7,4 +7,4 @@ A new layout for the Journal, and New Entry on every tab.
 - Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it.
 - Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
 - Try it in Dark Mode, and with larger text.
-- iPad, and iPhones on iOS 18: the row at the top is new there too, but the round + still floats over the Journal only.
+- iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.

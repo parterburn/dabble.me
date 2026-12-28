@@ -452,8 +452,8 @@ struct MainTabs: View {
     /// A new entry for today. The Journal opens its own composer, so that the entry then opens
     /// over the view that's showing.
     private func startNewEntry(withTemplate: Bool = false) {
-        guard let me = model.me else { return } // still loading
-        guard me.canWrite == true else { showsWritingInfo = true; return }
+        // (Not known yet, say offline: the composer, which keeps a draft.)
+        guard model.me?.canWrite != false else { showsWritingInfo = true; return }
         if model.selectedTab == .journal {
             model.journalComposeRequest = withTemplate
         } else {

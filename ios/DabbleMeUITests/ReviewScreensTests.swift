@@ -89,7 +89,8 @@ final class ReviewScreensTests: XCTestCase {
         // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
         let scrubber = app.otherElements["Timeline scrubber"]
         app.swipeUp()
-        if scrubber.waitForExistence(timeout: 5) {
+        XCTAssertTrue(scrubber.waitForExistence(timeout: 5), "The scroller shows while reading")
+        if scrubber.exists {
             scrubber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.97)),
                        withVelocity: .fast, thenHoldForDuration: 0.1)

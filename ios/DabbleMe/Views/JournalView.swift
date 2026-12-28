@@ -712,6 +712,8 @@ private struct JournalPills: View {
         .background(Color.primary.opacity(0.05), in: .capsule)
         .animation(.snappy(duration: 0.25), value: shown)
         .animation(.snappy(duration: 0.25), value: items)
+        // Five names in a phone's width: any larger and they'd be cut off.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         // A tick for each pill the finger crosses, as on the tab bar.
         .sensoryFeedback(.selection, trigger: shown)
         .accessibilityElement(children: .contain)

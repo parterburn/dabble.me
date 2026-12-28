@@ -5,19 +5,19 @@ import UIKit
 /// only to iOS: a tap opens the composer and the tab showing stays (`MainTabs`). Reading down, iOS
 /// shrinks the bar to the current tab's button at the left, with this still at the right.
 enum NewTab {
-    /// From iOS 26 (whose bar has a circle to give), on a phone's width. Elsewhere the Journal
-    /// keeps a + of its own, floating at the bottom right.
+    /// From iOS 27 (which has a role for a tab set apart), on a phone's width. Elsewhere the
+    /// Journal keeps a + of its own, floating at the bottom right. (iOS 26 sets only Search's role
+    /// apart, and expects a search page behind it.)
     static func isShown(in sizeClass: UserInterfaceSizeClass?) -> Bool {
         guard sizeClass == .compact else { return false }
-        if #available(iOS 26.0, *) { return true }
+        if #available(iOS 27.0, *) { return true }
         return false
     }
 
-    /// What sets the tab apart: iOS 27 has a role for it. On iOS 26 only Search's role does it
-    /// (the real Search tab doesn't use the role, so the circle's free).
+    /// What sets the tab apart.
     static var role: TabRole? {
         if #available(iOS 27.0, *) { return .prominent }
-        return .search
+        return nil
     }
 
     /// The plus on an olive disc that fills the circle, as an image that keeps its own colors:
@@ -130,7 +130,7 @@ struct NewTabHold: UIViewRepresentable {
 }
 
 extension View {
-    /// iPhone's tab bar shrinks to the current tab's button while reading down (iOS 26 and up).
+    /// iPhone's tab bar shrinks to the current tab's button while reading down (where New is in the bar).
     @ViewBuilder
     func shrinksTabBar(_ shrinks: Bool) -> some View {
         if #available(iOS 26.0, *) {
