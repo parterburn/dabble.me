@@ -987,8 +987,8 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.css('#photos-2025 a').map { |link| link['href'] }).to eq(%w[/entries/2025/12/31 /entries/2025/1/1])
       expect(page.css('#photos-2019 a').map { |link| link['href'] }).to eq(%w[/entries/photos/2019#photos-2019])
       expect(page.css('#photos-2019 .s-photo-grid__photo').size).to eq(2)
-      expect(page.css('#photos-2025 h3').map(&:text)).to eq(%w[December January])
-      expect(page.at_css('#photos-2019 a').text.squish).to eq('Photos from 2019 July')
+      expect(page.css('#photos-2025 a').map { |link| link.text.squish }).to eq(['Dec 31', 'Jan 1'])
+      expect(page.at_css('#photos-2019 a').text.squish).to eq('Photos from 2019')
 
       get :index, params: { group: 'photos', subgroup: '2024' }
       expect(years_shown).to eq([headings, %w[photos-2024 photos-2019]])

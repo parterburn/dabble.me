@@ -45,7 +45,7 @@ RSpec.describe "Photos by year", :js, type: :feature do
     expect(page).to have_no_css(photos_in(2023))
     expect(top_of(2018)).to be_within(1).of(0)
     expect(page_height).to eq height
-    expect(all("#photos-2018 h3").map(&:text)).to eq %w[March February January]
+    expect(first(photos_in(2018)).text).to eq "Mar 20"
   end
 
   it "marks the year being looked at down the side of a computer, and goes to one" do

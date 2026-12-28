@@ -465,10 +465,8 @@ body:has(.s-reflection-dialog[open]) {
 
 // The photo grids on /entries/photos, one for each year: square thumbnails, each linking to its
 // entry. A year's photos can still be to come (photo_years.js), and then the squares are empty.
-// A row is taller only where a month starts, with its name over that photo.
 .s-photo-grid {
   display: grid;
-  align-items: end;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin: 0 0 24px;
@@ -491,6 +489,7 @@ body:has(.s-reflection-dialog[open]) {
 }
 
 .s-photo-grid__photo {
+  position: relative;
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
@@ -509,6 +508,19 @@ body:has(.s-reflection-dialog[open]) {
     height: 100%;
     object-fit: cover;
   }
+}
+
+// The day, on the bottom of its photo. The fade keeps it readable on snow and white shirts.
+.s-photo-grid__date {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 8px 6px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0.15) 78%, transparent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
 }
 
 // The words a link is being added to, while its address has the cursor (entry_editor/link.js).
