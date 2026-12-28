@@ -198,6 +198,20 @@ Letters to subscribers live in `newsletters/<name>/`: one Markdown `letter.md`, 
 - When Stripe gives up, the account goes Free and gets `UserMailer.payment_failed_downgrade`.
 - Every link goes to `/billing/pay` (`FailedPaymentsController`): a signed token, no login, straight to Stripe's page for that invoice. Once it's paid or cancelled, it shows a page instead; paying the invoice of a cancelled subscription would not restart it.
 
+### Daily reminder on Android
+
+Settings on an Android phone has a "Daily reminder" card (`registrations/_daily_reminder`, `daily_reminder.js`): a web push notification with the day's prompt, at an hour the writer picks in their account's time zone. iPhones aren't offered it; the app schedules its own. `SendPushRemindersWorker` runs hourly and skips anyone who has written that day.
+
+- `PushReminder` holds one row per browser, tied to its `UserSession` and deleted with it (a database cascade), so signing a phone out by any route ends its reminder. A browser that hasn't been opened for `Devise.remember_for` loses its session row, and so its reminder.
+- The browser's push address is encrypted, and only the hosts in `PUSH_HOSTS` are accepted, because our server posts to it.
+- Never put journal text in the notification: it shows on a lock screen.
+- `public/sw.js` only shows the notification and opens its link. It has no `fetch` handler, so it can't affect how pages load.
+- Changing the keys ends every reminder that's on, but its rows stay and Settings still says "On": run `PushReminder.delete_all` in the console afterwards. Set both on the web and worker services; without them the card isn't shown and nothing is sent.
+
+| Variable | Purpose |
+|----------|---------|
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Sign the notifications. Make a pair with `bin/rails push_reminders:keys` |
+
 ### iOS app
 
 SwiftUI app in `ios/` (see `ios/README.md`). Generate the project with `cd ios && xcodegen generate`; `DabbleMe.xcodeproj` is gitignored. There is no Swift toolchain on Linux, so a cloud agent can't build it: the **iOS** workflow (`.github/workflows/ios.yml`) does, on every pull request that touches `ios/`. Its `build` job compiles the app as Xcode Cloud will and runs the unit tests; don't merge an iOS change until it's green, because a merge to `main` goes straight to a TestFlight build. Its `screenshots` job uploads the main screens, light and dark, as the `ios-screens` artifact: look at them when the change shows on screen: `bin/ios-screens <pr number>` saves them as `light.jpg` and `dark.jpg` (it reads the job's log, because cloud sessions can't download artifacts). A failure in `screenshots` alone doesn't block a merge. With each iOS change, rewrite `ios/TestFlight/WhatToTest.en-US.txt` (the build's "What to Test" notes). Don't bump `CURRENT_PROJECT_VERSION` in `ios/project.yml`, and don't name a build number in the notes: Xcode Cloud replaces the build number with its own counter when it archives, so the repo's number never reaches TestFlight (open the notes with what changed instead). Rewrite the notes for the build; don't add to the last build's: TestFlight cuts them off at 4,000 characters (`WhatToTestNotesTests` checks the length). It talks to `/api/v1` (`app/controllers/api/v1/`) with Doorkeeper tokens from the first-party `MobileApp` client, which `db:migrate` / `db:seed` register. The API specs are in `spec/requests/api_v1_spec.rb`.
