@@ -1,6 +1,4 @@
-Answer today's prompt with a tap.
+A Rewind link waits if something else is open.
 
-- Today: tap the prompt to open today's entry with that prompt already in it, in bold, and the cursor under it. It looks the same as before.
-- If you've started a draft for today, the prompt goes at its end, and nothing you wrote is replaced.
-- Change your mind before writing anything? Cancel closes it right away, with no draft kept.
-- Write Today's Entry still opens a blank page, with the prompt behind the light bulb.
+- Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.
+- Today: tap the prompt to open today's entry with that prompt already in it.
