@@ -128,7 +128,7 @@ jobs:
         for theme in light dark; do
           shots=$(ls screens/$theme-*.png 2>/dev/null) || continue
           vips arrayjoin "$(echo $shots)" sheet.png --across 4 --shim 24
-          vips thumbnail sheet.png "$theme.jpg[Q=70,strip]" 1800
+          vips thumbnail sheet.png "$theme.jpg[Q=70,strip]" 1400 --height 6000
           echo "::group::$theme"
           base64 -b 200 -i $theme.jpg | sed "s/^/SCREENS $theme /"
           echo "::endgroup::"

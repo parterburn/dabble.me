@@ -119,8 +119,6 @@ final class ReviewScreensTests: XCTestCase {
             tag.tap()
             _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 10)
             shot("06-search-results")
-            app.swipeUp(velocity: .slow) // The month pinned, with an entry passing under it.
-            shot("06-search-results-scrolled")
         }
 
         app.tabBars.buttons["Settings"].tap()
@@ -150,10 +148,19 @@ final class ReviewScreensTests: XCTestCase {
             shot("08-search-reading")
             _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 25)
             shot("08-search-words")
+            app.swipeUp(velocity: .slow) // The month pinned, with an entry passing under it.
+            shot("08-search-words-scrolled")
             field.tap()
             field.typeText(" zzyzx\n")
             _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
             shot("08-search-none")
+            // The field's own X, the only one, brings back the page before a search.
+            let clear = field.buttons.firstMatch
+            if clear.waitForExistence(timeout: 5) {
+                clear.tap()
+                app.swipeDown()
+                shot("08-search-x-cleared")
+            }
         }
 
         // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
