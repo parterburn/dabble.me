@@ -175,6 +175,7 @@ struct PastEntriesView: View {
                 }
             }
         }
+        .paperList()
         .onDisappear(perform: addWord)
         .slabBackButton()
         .navigationTitle("Past Entry Filters")
@@ -316,6 +317,7 @@ struct EmailScheduleView: View {
                 }
             }
         }
+        .paperList()
         .animation(.default, value: store.schedule?.days.isEmpty)
         .slabBackButton()
         .navigationTitle("Email Notifications")
@@ -399,9 +401,9 @@ private struct TimeZonePicker: View {
                     pick(zone.name)
                 } label: {
                     HStack {
-                        Text(zone.name).foregroundStyle(.primary)
+                        Text(zone.name).foregroundStyle(Color.primary)
                         Spacer()
-                        Text("GMT\(zone.offset)").foregroundStyle(.secondary).monospacedDigit()
+                        Text("GMT\(zone.offset)").foregroundStyle(Color.secondary).monospacedDigit()
                         if zone.name == selected {
                             appIcon("slab-check").foregroundStyle(.tint)
                         }
@@ -409,6 +411,7 @@ private struct TimeZonePicker: View {
                 }
             }
         }
+        .paperList()
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search time zones")
         .slabBackButton()
         .navigationTitle("Time Zone")

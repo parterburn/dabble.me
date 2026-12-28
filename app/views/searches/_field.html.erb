@@ -9,7 +9,7 @@
     </button>
     <%= f.search_field :term, autofocus: autofocus, placeholder: "Search your entries", "aria-label": "Search your entries", enterkeyhint: "search", autocorrect: "off", autocapitalize: "none", spellcheck: false, autocomplete: "off",
                        toolparamdescription: "Keyword, topic, or quoted phrase to find in journal entries.",
-                       class: "peer s-search-field min-h-12 min-w-0 flex-1 border-0 bg-transparent pr-4 font-sans text-base text-primary outline-none placeholder:text-olive-600" %>
+                       class: "peer s-search-field -ml-1 min-h-12 min-w-0 flex-1 border-0 bg-transparent pr-4 pl-0 font-sans text-base text-primary outline-none placeholder:text-olive-600" %>
     <% if search.term.present? %>
       <%= link_to search_path, class: "flex size-12 flex-none items-center justify-center rounded-full text-accent hover:text-primary", rel: "tooltip", title: "Clear search", "aria-label": "Clear search" do %>
         <span class="slab-icon slab-icon--close" aria-hidden="true"></span>

@@ -72,6 +72,7 @@ struct TagDatesView: View {
                         }
                     }
                 }
+                .paperList()
             } else if let loadError {
                 ContentUnavailableView {
                     Label("Couldn't load your hashtags", systemImage: "exclamationmark.triangle")
@@ -84,6 +85,8 @@ struct TagDatesView: View {
                 ProgressView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperPage() // While it loads, too.
         .toolbar {
             if list?.hashtags.isEmpty == false { EditButton() }
         }
@@ -236,6 +239,7 @@ private struct AddTagDateSheet: View {
                         .foregroundStyle(Color.deleteRed)
                 }
             }
+            .paperList()
             .navigationTitle(tag.isEmpty ? "New Dated Hashtag" : "#\(tag)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

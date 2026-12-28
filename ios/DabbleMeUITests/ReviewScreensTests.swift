@@ -96,6 +96,32 @@ final class ReviewScreensTests: XCTestCase {
 
         app.tabBars.buttons["Search"].tap()
         shot("06-search")
+        let dates = app.buttons["Any Date"].firstMatch
+        if dates.waitForExistence(timeout: 5) {
+            dates.tap()
+            if app.navigationBars["Dates"].waitForExistence(timeout: 5) {
+                app.swipeUp() // To its full height, for the years.
+                shot("06-search-dates")
+                app.navigationBars["Dates"].buttons["Cancel"].tap()
+            }
+        }
+        // The connector card open, scrolled to its end.
+        let chat = app.buttons["Chat with your journal"]
+        if chat.waitForExistence(timeout: 5) {
+            chat.tap()
+            app.swipeUp()
+            shot("06-search-chat")
+        }
+        // A tag's entries, with how many beside Any Date.
+        app.swipeDown()
+        let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#'")).firstMatch
+        if tag.waitForExistence(timeout: 5) {
+            tag.tap()
+            _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 10)
+            shot("06-search-results")
+            app.swipeUp(velocity: .slow) // The month pinned, with an entry passing under it.
+            shot("06-search-results-scrolled")
+        }
 
         app.tabBars.buttons["Settings"].tap()
         shot("07-settings")
@@ -108,8 +134,29 @@ final class ReviewScreensTests: XCTestCase {
         if tip.waitForExistence(timeout: 2) { tip.tap() }
         shot("08-write")
 
-        // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
         let arguments = app.launchArguments
+
+        // A search being read, its words as chips over the count, then one that finds nothing:
+        // Any Date stays where it was.
+        app.terminate()
+        app.launchArguments = arguments + ["-DabbleDebugReadingSearch", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 30))
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        if field.waitForExistence(timeout: 10) {
+            field.tap()
+            field.typeText("the and\n")
+            shot("08-search-reading")
+            _ = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' matching entr'")).firstMatch.waitForExistence(timeout: 25)
+            shot("08-search-words")
+            field.tap()
+            field.typeText(" zzyzx\n")
+            _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
+            shot("08-search-none")
+        }
+
+        // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
         for country in ["USA", "GBR"] {
             app.terminate()
             app.launchArguments = arguments + ["-DabbleDebugStorefront", country, "-DabbleDebugFailedPayment",

@@ -45,6 +45,7 @@ struct WidgetSettingsView: View {
                 footer
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Home Screen Widget")
         .navigationBarTitleDisplayMode(.inline)

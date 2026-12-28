@@ -41,6 +41,7 @@ struct NameSettingsView: View {
                 }
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Name")
         .navigationBarTitleDisplayMode(.inline)

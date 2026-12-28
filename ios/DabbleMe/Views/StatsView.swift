@@ -94,6 +94,8 @@ struct StatsView: View {
         // An entry written, changed or deleted anywhere in the app (Stats may be sitting open
         // behind another tab): the numbers are counted again after it.
         .onChange(of: model.entriesChanged) { Task { await load() } }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperPage()
     }
 
     /// Something to ask Claude or ChatGPT with the Dabble Me connector on, about all the years.
@@ -224,8 +226,7 @@ private struct StatsOverview: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-            .background(Color("Paper"), in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary))
+            .well()
             .contentShape(.rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
@@ -773,14 +774,14 @@ private struct StatTile: View {
                     .minimumScaleFactor(0.6)
                 Text(label)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.wellText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .contentShape(.rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }

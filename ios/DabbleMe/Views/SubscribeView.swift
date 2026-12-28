@@ -291,6 +291,7 @@ struct PlanView: View {
                 }
             }
         }
+        .paperList()
         .navigationTitle("Plan")
         // Lifetime's product, offered before an App Store subscriber manages (or cancels) theirs.
         .task {

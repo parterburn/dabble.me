@@ -26,6 +26,7 @@ struct SearchView: View {
     @State private var isSearchActive = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @State private var path = NavigationPath()
     /// On a wide screen, the result open beside the list (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
@@ -39,6 +40,12 @@ struct SearchView: View {
     /// the hashtags and tips before a search).
     private var showsPane: Bool {
         sizeClass == .regular && model.me?.canSearch != false && (!submitted.isEmpty || routing.paneEntry != nil)
+    }
+
+    /// Paper behind the cards before a search, as on the web (black in the dark, where the cards are
+    /// the lighter of the two); the results sit on the Journal's own page.
+    private var pageColor: Color {
+        submitted.isEmpty && !isReading && colorScheme != .dark ? Color("Paper") : Color(.systemBackground)
     }
 
     var body: some View {
@@ -66,10 +73,13 @@ struct SearchView: View {
                     ProInfoView(feature: .search, showsDoneButton: false)
                 } else {
                     resultsList
+                        // The whole page, even around just a spinner, so the bar stays at the top.
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         // Swiping down (or scrolling the results) hides the keyboard, even on the
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
                         .safeAreaInset(edge: .top, spacing: 0) { filterBar }
+                        .background(pageColor.ignoresSafeArea())
                         .contentShape(.rect)
                         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
                             if value.translation.height > 40 { isSearchFocused = false }
@@ -122,44 +132,92 @@ struct SearchView: View {
     }
 
     /// Under the search field: the Date chip, and the words a question was read as (each one
-    /// removable), so a wrong reading is plain to see and quick to fix.
+    /// removable), so a wrong reading is plain to see and quick to fix. How many entries matched
+    /// sits at the right of the Date chip, or on its own line under word chips, or where the dates
+    /// need the width (a long range, large text).
     private var filterBar: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                if isReading {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text("Reading your search…")
+        Group {
+            if submitted.terms.isEmpty || isReading {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        filterChips.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        matchCount
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                } else if submitted.readFromQuestion {
+                    .padding(.horizontal, 16)
+                    chipsOverCount
+                }
+            } else {
+                chipsOverCount
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
+        .animation(.snappy(duration: 0.2), value: submitted)
+        .animation(.snappy(duration: 0.2), value: isReading)
+    }
+
+    private var chipsOverCount: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            scrollingFilterChips
+            matchCount
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+        }
+    }
+
+    @ViewBuilder
+    private var matchCount: some View {
+        if !results.isEmpty, !isReading {
+            Text(totalCount == 1 ? "1 entry" : "\(totalCount.formatted()) entries")
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel(totalCount == 1 ? "1 matching entry" : "\(totalCount.formatted()) matching entries")
+        }
+    }
+
+    private var scrollingFilterChips: some View {
+        // As tall as one chip. A sideways scroll view on its own takes more height than its chips
+        // here, and the bar's background then covers what's under it ("Your tags", scrolled up a little).
+        Text(verbatim: "Any Date")
+            .font(.subheadline)
+            .lineLimit(1)
+            .padding(.vertical, 12) // a chip's own 6, and 6 around it
+            .frame(maxWidth: .infinity)
+            .hidden()
+            .overlay {
+                ScrollView(.horizontal) { filterChips.padding(.horizontal, 16) }
+                    .scrollIndicators(.hidden)
+            }
+    }
+
+    private var filterChips: some View {
+        HStack(spacing: 8) {
+            // Always first, so it stays put while a search is read and run.
+            SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
+                             onTap: { showsDatePicker = true },
+                             onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
+                .accessibilityHint("Picks the dates to search")
+            if !isReading {
+                if submitted.readFromQuestion {
                     appIcon("slab-sparkles")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 15, height: 15)
                         .foregroundStyle(.tint)
-                        .accessibilityLabel("Read by Apple Intelligence as")
+                        .accessibilityLabel("Read by Apple Intelligence")
                 }
-                SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
-                                 onTap: { showsDatePicker = true },
-                                 onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
-                    .accessibilityHint("Picks the dates to search")
-                if !isReading {
-                    ForEach(submitted.terms) { term in
-                        SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
-                                         isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
-                            .accessibilityValue(term.alternatives.isEmpty ? "" : "or " + term.alternatives.joined(separator: ", "))
-                    }
+                ForEach(submitted.terms) { term in
+                    SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
+                                     isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
+                        .accessibilityValue(term.alternatives.isEmpty ? "" : "or " + term.alternatives.joined(separator: ", "))
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
         }
-        .scrollIndicators(.hidden)
-        .background(.background)
-        .animation(.snappy(duration: 0.2), value: submitted)
-        .animation(.snappy(duration: 0.2), value: isReading)
+        .padding(.vertical, 6)
     }
 
     /// Years with entries, newest first, for the date picker's year list.
@@ -213,8 +271,14 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear { Task { await loadHashtags() } }
-        } else if (isSearching || isReading) && results.isEmpty {
-            ProgressView()
+        } else if isReading || (isSearching && results.isEmpty) {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text(isReading ? "Reading your search…" : "Searching…")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
         } else if let error, results.isEmpty {
             ContentUnavailableView {
                 Label("Search failed", systemImage: "exclamationmark.triangle")
@@ -226,15 +290,10 @@ struct SearchView: View {
         } else if results.isEmpty {
             ContentUnavailableView.search(text: submitted.summary)
         } else {
-            // The count scrolls away; each month's results sit under a sticky "Month YYYY"
-            // (pinned just under the search field), like the Journal.
+            // Each month's results sit under a sticky "Month YYYY" (pinned just under the search
+            // field), like the Journal.
             ScrollViewReader { proxy in
             List {
-                Text(totalCount == 1 ? "1 matching entry" : "\(totalCount.formatted()) matching entries")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                 ForEach(resultMonths, id: \.key) { month in
                     Section {
                         ForEach(month.entries) { entry in
@@ -252,7 +311,13 @@ struct SearchView: View {
                             }
                         }
                     } header: {
+                        // Solid, like the bar over it: through the system's blur, a photo passing
+                        // under is a smear cut off at the bar. As tall as `timelinePinsDates` expects.
                         MonthHeader(title: month.title)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .background(Color(.systemBackground))
+                            .listRowInsets(EdgeInsets())
                     }
                 }
                 if nextPage != nil {
@@ -263,6 +328,7 @@ struct SearchView: View {
             .contentMargins(.top, 0, for: .scrollContent)
             .listStyle(.plain)
             .timelinePinsDates()
+            .environment(\.defaultMinListHeaderHeight, 0) // no taller than its background
             // Pull to reset: collapses expanded results and runs the search again.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
@@ -361,6 +427,17 @@ struct SearchView: View {
     /// newer action stands.
     private func filtersForQuery() async -> SearchFilters? {
         let text = query.trimmingCharacters(in: .whitespaces)
+        #if DEBUG
+        // Screenshots: -DabbleDebugReadingSearch YES holds the search as it looks while a question is
+        // read, then reads each word as a chip (GitHub's simulators have no Apple Intelligence).
+        if UserDefaults.standard.bool(forKey: "DabbleDebugReadingSearch") {
+            isReading = true
+            try? await Task.sleep(for: .seconds(10))
+            isReading = false
+            return SearchFilters(terms: text.split(separator: " ").map { SearchTerm(word: String($0)) },
+                                 dates: dateRange, readFromQuestion: true)
+        }
+        #endif
         if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
             let started = generation
             isReading = true
@@ -556,10 +633,15 @@ struct SearchDateSheet: View {
                         HStack(spacing: 8) {
                             ForEach(years, id: \.self) { year in
                                 let range = SearchDateRange.year(year)
-                                Button(String(year)) { onPick(range.clamped(to: today)) }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                    .tint(selection?.label == range.label ? .accentColor : .secondary)
+                                let isOn = selection?.label == range.label
+                                Button { onPick(range.clamped(to: today)) } label: {
+                                    Text(String(year))
+                                        .foregroundStyle(isOn ? Color.accentColor : Color.primary)
+                                }
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                                .tint(isOn ? .accentColor : .secondary)
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
                             }
                         }
                         .padding(.vertical, 2)
@@ -574,6 +656,7 @@ struct SearchDateSheet: View {
                     }
                 }
             }
+            .paperList()
             .navigationTitle("Dates")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -596,8 +679,9 @@ struct SearchDateSheet: View {
             onPick(range)
         } label: {
             HStack {
+                // Color.primary, as .primary in a list's button is a shade of the olive tint.
                 Text(title ?? range?.label ?? "Any Date")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                 Spacer()
                 if selection?.from == range?.from && selection?.to == range?.to {
                     appIcon("slab-check")
@@ -746,7 +830,7 @@ private struct ChatWithJournalCard: View {
                             .foregroundStyle(.primary)
                         Text("Ask questions and spot patterns with your AI assistant.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 8)
@@ -754,7 +838,7 @@ private struct ChatWithJournalCard: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 12, height: 12)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .padding(14)
@@ -771,13 +855,12 @@ private struct ChatWithJournalCard: View {
                         Divider()
                         pluginLink("ChatGPT", url: connectors.chatgptUrl)
                     }
-                    .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                    .wellInset()
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Another AI app? Add a custom connector with this address, then sign in to Dabble Me when it asks.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Text(connectorAddress.absoluteString)
@@ -802,14 +885,13 @@ private struct ChatWithJournalCard: View {
                         }
                         .padding(.leading, 10)
                         .padding(.trailing, 2)
-                        .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                        .wellInset()
                     }
 
                     if connectors.requiresPro {
                         Text("Connecting an AI assistant needs Dabble Me PRO.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.wellText)
                     }
 
                     // Our page: opens in the app, like other dabble.me links.
@@ -823,7 +905,7 @@ private struct ChatWithJournalCard: View {
                 .transition(.opacity)
             }
         }
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .clipShape(.rect(cornerRadius: 14))
         .sensoryFeedback(.success, trigger: copied)
         .task(id: copied) {
@@ -868,7 +950,7 @@ private struct SearchRow: View {
                 if let message {
                     Text(message)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.wellText)
                         .multilineTextAlignment(.leading)
                 }
             }
@@ -877,10 +959,10 @@ private struct SearchRow: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 12, height: 12)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .contentShape(.rect(cornerRadius: 14))
     }
 }
@@ -900,14 +982,13 @@ struct ConnectorCallout: View {
                 .font(.subheadline.weight(.semibold))
             Text(message)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.wellText)
             if let prompt {
                 Text(prompt)
                     .font(.system(.footnote, design: .serif))
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color("Paper"), in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+                    .wellInset()
                     .accessibilityLabel("Prompt: \(prompt)")
             }
             // The two buttons the same size; the copy icon small, beside its words.
@@ -940,7 +1021,7 @@ struct ConnectorCallout: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.08), in: .rect(cornerRadius: 14))
+        .well()
         .sensoryFeedback(.success, trigger: copied)
         .task(id: copied) {
             guard copied else { return }

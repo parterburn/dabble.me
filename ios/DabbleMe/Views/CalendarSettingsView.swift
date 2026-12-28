@@ -73,6 +73,7 @@ struct CalendarSettingsView: View {
                 }
             }
         }
+        .paperList()
         // The explanation sits close under the title, not a card's distance below it.
         .contentMargins(.top, 8, for: .scrollContent)
         .slabBackButton()

@@ -26,13 +26,13 @@ struct AccountSettingsView: View {
                 Section {
                     // Until the account has one (managed, and removed, on Account Security).
                     // Black words and an olive icon, like the rows around it (a button tints
-                    // both; .primary on the whole row greys the icon).
+                    // both, and .primary in it is only a shade of the tint).
                     if me.hasPasskey == false {
                         Button {
                             addingPasskey = true
                         } label: {
                             Label {
-                                Text("Add a Passkey").foregroundStyle(.primary)
+                                Text("Add a Passkey").foregroundStyle(Color.primary)
                             } icon: {
                                 appIcon("slab-lock").foregroundStyle(.tint)
                             }
@@ -50,7 +50,7 @@ struct AccountSettingsView: View {
                     // Emailed, as the web's Export page does, with no sign-in to the web first.
                     ExportEntriesButton {
                         Label {
-                            Text("Export Entries").foregroundStyle(.primary)
+                            Text("Export Entries").foregroundStyle(Color.primary)
                         } icon: {
                             appIcon("slab-arrow-up-from-line").foregroundStyle(.tint)
                         }
@@ -77,6 +77,7 @@ struct AccountSettingsView: View {
                     }
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)

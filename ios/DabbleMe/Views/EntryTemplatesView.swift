@@ -113,6 +113,7 @@ struct EntryTemplatesView: View {
                 }
             }
         }
+        .paperList()
         .toolbar {
             if templates.count > 1 { EditButton() }
         }
@@ -183,7 +184,7 @@ private struct LibraryTemplateView: View {
                     .font(Font(RichText.Style.journal.baseFont))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    .well(cornerRadius: 12)
                 Button {
                     add()
                     added = true
@@ -198,6 +199,7 @@ private struct LibraryTemplateView: View {
             }
             .padding(20)
         }
+        .paperPage()
         .slabBackButton()
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)

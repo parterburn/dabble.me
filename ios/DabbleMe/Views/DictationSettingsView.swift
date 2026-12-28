@@ -138,6 +138,7 @@ struct DictationSettingsView: View {
                 }
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Dictation")
         .navigationBarTitleDisplayMode(.inline)
