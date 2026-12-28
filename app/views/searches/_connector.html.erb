@@ -12,7 +12,7 @@
     <span class="slab-icon slab-icon--angle-down size-3.5 shrink-0 text-subtle transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true"></span>
   </summary>
   <div class="px-5 pb-3">
-    <ul class="divide-y divide-subtle overflow-hidden rounded-xl border border-default bg-page">
+    <ul class="divide-y divide-cream-400 overflow-hidden rounded-xl border border-default bg-page">
       <% plugins.each do |name, url| %>
         <li>
           <%= link_to url, class: "flex min-h-11 items-center justify-between gap-3 px-3.5 font-medium text-accent hover:bg-accent/8", target: "_blank", rel: "noopener noreferrer" do %>
@@ -22,7 +22,7 @@
         </li>
       <% end %>
     </ul>
-    <p class="mt-4 text-sm text-muted">Another AI app? Add a custom connector with this address, then sign in to Dabble Me when it asks.</p>
+    <p class="mt-4 text-sm text-pretty text-muted">Another AI app? Add a custom connector with this address, then sign in to Dabble Me when it asks.</p>
     <div class="mt-2 flex items-center justify-between gap-2 rounded-xl border border-default bg-page pl-3.5">
       <code class="min-w-0 truncate text-sm select-all"><%= address %></code>
       <button type="button" class="button-quiet min-h-11 min-w-11 flex-none j-copy-to-clipboard" data-content="<%= address %>" aria-label="Copy connector address">
@@ -30,7 +30,7 @@
       </button>
     </div>
     <% if requires_pro %>
-      <p class="mt-4 text-sm text-muted">Connecting an AI assistant needs Dabble Me PRO.</p>
+      <p class="mt-4 text-sm text-pretty text-muted">Connecting an AI assistant needs Dabble Me PRO.</p>
     <% end %>
     <%= link_to "More about the Dabble Me connector", mcp_server_docs_path, class: "mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline" %>
   </div>

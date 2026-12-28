@@ -364,7 +364,8 @@ struct SearchView: View {
         if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
             let started = generation
             isReading = true
-            let read = try? await SearchQuestion.read(text, hashtags: hashtags.map(\.tag), today: JournalDay(localDate: .now))
+            // Only tags in use lately: a word that's one of these finds just the entries tagged with it.
+            let read = try? await SearchQuestion.read(text, hashtags: hashtags.prefix(40).map(\.tag), today: JournalDay(localDate: .now))
             isReading = false
             guard started == generation else { return nil }
             if var read, !read.terms.isEmpty || read.dates != nil {

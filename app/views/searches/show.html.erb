@@ -51,8 +51,8 @@
         <% first, rest = @tag_counts.first(6), @tag_counts.drop(6) %>
         <%= render "searches/tags", tags: first %>
         <% if rest.any? %>
-          <details class="group open:-mt-1">
-            <summary class="mt-2 flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-accent hover:underline group-open:hidden">Show <%= pluralize(number_with_delimiter(rest.size), "more tag") %></summary>
+          <details class="group -mb-3 open:-mt-1 open:mb-0">
+            <summary class="mt-1 flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-accent hover:underline group-open:hidden">Show <%= pluralize(number_with_delimiter(rest.size), "more tag") %></summary>
             <%= render "searches/tags", tags: rest %>
           </details>
         <% end %>
