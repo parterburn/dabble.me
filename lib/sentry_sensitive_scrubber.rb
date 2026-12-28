@@ -37,6 +37,7 @@ module SentrySensitiveScrubber
     stripped-signature
     message-headers
     entry
+    added
     entry_template
     entry_templates
     template_name

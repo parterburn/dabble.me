@@ -51,5 +51,7 @@ Rails.application.config.filter_parameters += [
   :signedPayload,
   :signedTransactionInfo,
   :signedRenewalInfo,
-  /\Aentry\z/i
+  /\Aentry\z/i,
+  # Write's append-only fragment, posted as entry[added] when the day already has an entry.
+  :added
 ]

@@ -75,6 +75,7 @@ RSpec.describe SentrySensitiveScrubber do
           "entry" => {
             "body" => "nested private",
             "entry" => "web form journal body",
+            "added" => "words appended in Write",
             "date" => "2026-07-15"
           }
         }
@@ -93,6 +94,7 @@ RSpec.describe SentrySensitiveScrubber do
       expect(out["subject"]).to eq("Sunday journal")
       expect(out["params"]["entry"]["body"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["entry"]).to eq(described_class::FILTERED)
+      expect(out["params"]["entry"]["added"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["date"]).to eq("2026-07-15")
     end
   end
