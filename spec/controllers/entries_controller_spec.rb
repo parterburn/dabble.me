@@ -953,7 +953,7 @@ RSpec.describe EntriesController, type: :controller do
       expect(older.date.day).to eq(1)
       expect(links.map { |link| link['target'] }.compact).to be_empty
       expect(links.map { |link| link['rel'] }).to all(eq('tooltip'))
-      expect(links.first['title']).to match(/\AMarch 2, 2026 • (.+ ago|in .+|Today|Yesterday)\z/)
+      expect(links.first['title']).to match(/\A(.+ ago|in .+|Today|Yesterday)\z/)
       expect(links.first.at_css('img')['src']).to include('/cdn-cgi/image/width=480,height=480,fit=cover,quality=80/https://')
       expect(response.body).not_to have_content('A day with a photo')
     end
@@ -987,7 +987,7 @@ RSpec.describe EntriesController, type: :controller do
       expect(page.css('#photos-2025 a').map { |link| link['href'] }).to eq(%w[/entries/2025/12/31 /entries/2025/1/1])
       expect(page.css('#photos-2019 a').map { |link| link['href'] }).to eq(%w[/entries/photos/2019#photos-2019])
       expect(page.css('#photos-2019 .s-photo-grid__photo').size).to eq(2)
-      expect(page.css('#photos-2025 a').map { |link| link.text.squish }).to eq(['Dec 31', 'Jan 1'])
+      expect(page.css('#photos-2025 a').map { |link| link.text.squish }).to eq(['Dec 31, 2025', 'Jan 1, 2025'])
       expect(page.at_css('#photos-2019 a').text.squish).to eq('Photos from 2019')
 
       get :index, params: { group: 'photos', subgroup: '2024' }

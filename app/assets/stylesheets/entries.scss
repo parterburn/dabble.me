@@ -521,6 +521,13 @@ body:has(.s-reflection-dialog[open]) {
   font-weight: 600;
   line-height: 1.2;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+
+  // Three across a small phone, the year only just fits.
+  @media (max-width: 374px) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
 }
 
 // The words a link is being added to, while its address has the cursor (entry_editor/link.js).
