@@ -40,6 +40,21 @@ describe 'Search' do
     end
   end
 
+  it "leaves Go to the keyboard on phones", js: true do
+    paid_entry.update!(body: "<p>Then a rainbow.</p>")
+    sign_in paid_user
+    page.current_window.resize_to(390, 844)
+
+    visit search_path
+    fill_in "Search your entries", with: "rainbow"
+    expect(page).to have_no_button("Go")
+    find_field("Search your entries").send_keys(:enter)
+    expect(page).to have_css("article mark", text: "rainbow")
+    expect(page).to have_no_button("Go")
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   it "has the same green border in use, over a shadow", js: true do
     sign_in paid_user
     visit entries_path
