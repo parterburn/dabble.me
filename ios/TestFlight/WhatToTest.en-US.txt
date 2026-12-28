@@ -1,7 +1,8 @@
-Photos in the Journal has a new look, matching dabble.me.
+Photos in the Journal has a new look, matching dabble.me, and Rewind links wait for an open sheet to close.
 
 - Photos have rounded corners and a little space between them, instead of running edge to edge.
 - Each photo's date is larger and bolder, on a dark fade, so it reads over snow, white shirts and busy collages.
 - Scroll a long way down, and drag the tab on the right edge to jump to a month: both work as before.
 - Tap a photo to open its day, or touch and hold it for a preview.
 - Try it in Dark Mode, with larger text, and on an iPad.
+- Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.

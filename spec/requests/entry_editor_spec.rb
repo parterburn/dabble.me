@@ -102,4 +102,44 @@ RSpec.describe "The entry editor", type: :request do
     expect(page.find_by_id("error_explanation")).to have_content(/Date/)
     expect(page).to have_field("entry[entry]", with: "<p>Still here</p>")
   end
+
+  it "keeps words the entry gained while Write was open, and only what was appended" do
+    sign_in user
+    opened = Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16)
+    entry.update!(body: "Pancakes with #Leo<hr>From an email")
+
+    patch entry_path(entry), params: {
+      opened_version: opened,
+      entry: { date: "November 10, 2026", entry: "Pancakes with #Leo<p>Snow by noon</p>", added: "<p>Snow by noon</p>" }
+    }
+
+    expect(response).to redirect_to(day_entry_path(year: 2026, month: 11, day: 10))
+    expect(entry.reload.body).to eq("Pancakes with #Leo<hr>From an email<hr><p>Snow by noon</p>")
+  end
+
+  it "does not save the whole editor again when Write changed earlier words after the entry gained words" do
+    sign_in user
+    opened = Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16)
+    entry.update!(body: "Pancakes with #Leo<hr>From an email")
+
+    patch entry_path(entry), params: {
+      opened_version: opened,
+      entry: { date: "November 10, 2026", entry: "Late Pancakes with #Leo" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(entry.reload.body).to eq("Pancakes with #Leo<hr>From an email")
+    expect(page).to have_css("form[data-writing=true]")
+    expect(page).to have_field("entry[entry]", with: "Pancakes with #Leo<hr>From an email<hr>Late Pancakes with #Leo")
+    expect(page.find("#error_explanation")).to have_content("your changes aren't saved yet")
+    expect(page).to have_no_content("photo changes weren't kept")
+    expect(page.find("input[name=opened_version]", visible: :all).value).not_to eq(opened)
+  end
+
+  it "says to redo a photo change when it shows both versions" do
+    sign_in user
+    patch entry_path(entry), params: { opened_version: "older", entry: { date: "November 10, 2026", entry: "Late", remove_image: "1" } }
+
+    expect(page.find("#error_explanation")).to have_content("Your photo changes weren't kept")
+  end
 end
