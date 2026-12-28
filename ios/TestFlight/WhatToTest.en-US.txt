@@ -1,6 +1,9 @@
-Search's gray text now matches the notes in Settings, and Rewind links open while you're writing.
+Photos in the Journal has a new look, Search's gray text matches the notes in Settings, and Rewind links open while you're writing.
 
+- Photos have rounded corners and a little space between them, instead of running edge to edge.
+- Each photo's date is larger and bolder, on a dark fade, so it reads over snow, white shirts and busy collages.
+- Photos: drag the tab on the right edge to jump to a month, tap a photo to open its day, or touch and hold it for a preview. All work as before.
 - Search: the line under the search box ("Search for a word, a #hashtag...") is a darker gray, with its two lines closer together. Compare it with a note in Settings, such as the one under Apple Intelligence.
 - Search for a word: the number of entries, at the right of Any Date or under the word pills, is the same darker gray.
 - Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.
-- Try Search in Dark Mode, and with larger text.
+- Try Photos and Search in Dark Mode, with larger text, and on an iPad.

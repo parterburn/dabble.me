@@ -38,7 +38,7 @@ struct PhotoGridView: View {
             } else {
                 ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 220 : 110), spacing: 2)], spacing: 2) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 210 : 110), spacing: 8)], spacing: 8) {
                         ForEach(entries) { entry in
                             // Through `open`, so on a wide screen the day opens beside the grid.
                             Button { open(EntryRoute(id: entry.id)) } label: {
@@ -51,6 +51,8 @@ struct PhotoGridView: View {
                             }
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 4)
                     if nextPage != nil {
                         NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
                             .padding()
@@ -108,8 +110,18 @@ struct PhotoGridView: View {
     }
 }
 
+/// A square photo with its date over a dark fade, as on the web (`.s-photo-grid__photo`).
 private struct PhotoCell: View {
     let entry: EntrySummary
+
+    private static let shape = RoundedRectangle(cornerRadius: 8)
+
+    /// Dark enough at the bottom for the date to read on snow, white shirts and busy collages.
+    private static let fade = LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
+                                                     .init(color: .black.opacity(0.5), location: 0.45),
+                                                     .init(color: .black.opacity(0.15), location: 0.78),
+                                                     .init(color: .clear, location: 1)],
+                                             startPoint: .bottom, endPoint: .top)
 
     var body: some View {
         Color.secondary.opacity(0.12)
@@ -129,13 +141,18 @@ private struct PhotoCell: View {
             }
             .overlay(alignment: .bottomLeading) {
                 Text(entry.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? "")
-                    .font(.caption2.weight(.semibold))
+                    .font(.footnote.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6) // the year still fits at large text sizes
                     .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.6), radius: 2)
-                    .padding(6)
+                    .shadow(color: .black.opacity(0.6), radius: 1.5)
+                    .padding(EdgeInsets(top: 28, leading: 8, bottom: 6, trailing: 8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Self.fade)
             }
-            .clipped()
-            .contentShape(.rect)
+            .clipShape(Self.shape)
+            .overlay(Self.shape.strokeBorder(Color.primary.opacity(0.08)))
+            .contentShape(Self.shape)
             .accessibilityElement()
             .accessibilityLabel("Photo from \(entry.day?.long ?? entry.date)")
             .accessibilityAddTraits(.isButton)
@@ -164,4 +181,18 @@ extension EntrySummary {
                                                     options: .regularExpression)
         return URL(string: resized)
     }
+
+    #if DEBUG
+    /// Screenshots and UI tests without stored photos: two entries in three with a stand-in photo
+    /// the development server has on hand, the rest as they are.
+    var withStandInPhoto: EntrySummary {
+        let standIns = ["baby", "runner", "first-date", "anxious", "untamed", "monkey-wrench", "caste", "born-a-crime", "second-mountain"]
+        guard imageUrl == nil, id % 3 != 0 else { return self }
+        return EntrySummary(id: id, date: date, excerpt: excerpt,
+                            imageUrl: AppConfig.webURL("assets/\(standIns[id % standIns.count]).jpg").absoluteString, imageProcessing: false,
+                            hashtags: hashtags, updatedAt: updatedAt, previewText: previewText,
+                            yearsAgo: yearsAgo, datedHashtags: datedHashtags, songs: songs,
+                            previewTruncated: previewTruncated, wordCount: wordCount)
+    }
+    #endif
 }
