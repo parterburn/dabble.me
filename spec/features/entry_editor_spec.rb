@@ -408,25 +408,24 @@ RSpec.describe "The entry editor", :js, type: :feature do
     it "shows both versions when the entry changed and so did its earlier words, and saves what's left" do
       entry = write(today, "<p>Pancakes</p>")
       visit new_entry_path(day: today.iso8601)
-      expect(page).to have_css(".note-editable", text: "Pancakes")
-      page.execute_script("document.querySelector('.note-editable p').textContent = 'Late pancakes'")
+      editor.send_keys([:control, :home], "Late ")
       entry.update!(body: "<p>Pancakes</p><hr><p>From an email</p>")
       click_button "Save"
 
       expect(page).to have_css("#error_explanation", text: "your changes aren't saved yet")
-      expect(editor).to have_text("From an email").and have_text("Late pancakes")
+      expect(page).to have_css(".note-editable", text: /From an email.*Late Pancakes/m)
       expect(entry.reload.body).to eq("<p>Pancakes</p><hr><p>From an email</p>")
 
       # It gains words once more: nothing written is dropped by a second Save, or by the one after it.
       entry.update!(body: "<p>Pancakes</p><hr><p>From an email</p><hr><p>From the phone</p>")
       click_button "Save"
-      expect(editor).to have_text("From the phone").and have_text("Late pancakes")
+      expect(page).to have_css(".note-editable", text: /From the phone.*Late Pancakes/m)
       expect(page).to have_css("#error_explanation", text: "your changes aren't saved yet")
-      expect(entry.reload.body).not_to include("Late pancakes")
+      expect(entry.reload.body).not_to include("Late Pancakes")
 
       click_button "Save"
       expect(page).to have_text("Entry successfully updated!")
-      expect(entry.reload.body).to include("From an email", "From the phone", "Late pancakes")
+      expect(entry.reload.body).to include("From an email", "From the phone", "Late Pancakes")
       expect(stored_drafts).to eq(0)
     end
 
