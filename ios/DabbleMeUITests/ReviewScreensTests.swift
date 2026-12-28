@@ -86,6 +86,17 @@ final class ReviewScreensTests: XCTestCase {
         shot("02-journal-reading-down")
         let new = app.buttons["New Entry"].firstMatch
         XCTAssertTrue(new.isHittable, "New stays while reading down")
+        // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
+        let scrubber = app.otherElements["Timeline scrubber"]
+        app.swipeUp()
+        if scrubber.waitForExistence(timeout: 5) {
+            scrubber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.97)),
+                       withVelocity: .fast, thenHoldForDuration: 0.1)
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: "\(dir)/\(prefix)-02-journal-scrubbed.png"))
+            XCTAssertLessThanOrEqual(scrubber.frame.maxY, new.frame.minY, "The scroller's foot is above New")
+        }
         if new.isHittable {
             new.tap()
             XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "New opens the composer")
@@ -247,26 +258,6 @@ final class ReviewScreensTests: XCTestCase {
             if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
             XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.tabBars.buttons[tab].isSelected, "\(tab) is still the tab showing")
-        }
-    }
-
-    // TEMPORARY: how the circle looks with each icon.
-    func testNewTabIcons() throws {
-        let env = ProcessInfo.processInfo.environment
-        guard let dir = env["DABBLE_REVIEW_DIR"], let token = env["DABBLE_TOKEN"] else { throw XCTSkip("") }
-        for side in ["0", "36", "54", "62"] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer,
-                                   "-DabbleDebugNewTabSide", side, "-appTheme", "day"]
-            app.launch()
-            XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30))
-            app.tabBars.buttons["Journal"].tap()
-            sleep(4)
-            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-11-icon-\(side).png"))
-            app.swipeUp()
-            sleep(2)
-            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-11-icon-\(side)-down.png"))
-            app.terminate()
         }
     }
 }

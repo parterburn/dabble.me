@@ -103,6 +103,9 @@ jobs:
         echo "TEST_RUNNER_DABBLE_TOKEN=$token" >> "$GITHUB_ENV"
         nohup bundle exec puma -p 3000 -C config/puma.rb > log/puma.log 2>&1 &
         curl --retry 30 --retry-delay 2 --retry-all-errors -fsS -o /dev/null http://localhost:3000/health_check
+        # One API request on its own first: the app opens with several at once, and as they raced to
+        # load the API's classes the server could answer 500 to everything after.
+        curl -fsS -o /dev/null -H "Authorization: Bearer $token" http://localhost:3000/api/v1/me
 
     - name: Generate the Xcode project
       run: ios/ci_scripts/ci_post_clone.sh
@@ -125,6 +128,7 @@ jobs:
       if: always()
       run: |
         tail -n 40 log/puma.log || true
+        grep -B2 -A6 'Internal Server Error' log/development.log | tail -n 40 || true
         for theme in light dark; do
           shots=$(ls screens/$theme-*.png 2>/dev/null) || continue
           vips arrayjoin "$(echo $shots)" sheet.png --across 4 --shim 24

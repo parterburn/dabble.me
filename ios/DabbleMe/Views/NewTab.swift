@@ -21,14 +21,8 @@ enum NewTab {
     }
 
     /// The plus on an olive disc that fills the circle, as an image that keeps its own colors:
-    /// iOS paints a tab's plain icon black.
-    static func icon(dark: Bool, side: CGFloat = 48) -> UIImage {
-        #if DEBUG
-        // TEMPORARY, to compare in the simulator: -DabbleDebugNewTabSide 62, or 0 for the plain icon.
-        let asked = UserDefaults.standard.object(forKey: "DabbleDebugNewTabSide") as? String
-        if asked == "0", let plain = UIImage(named: "slab-plus") { return plain }
-        let side = asked.flatMap(Double.init).map { CGFloat($0) } ?? side
-        #endif
+    /// iOS paints a tab's plain icon black. 62pt is the circle's own size: any smaller leaves a ring.
+    static func icon(dark: Bool, side: CGFloat = 62) -> UIImage {
         let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
         let olive = (UIColor(named: "AccentColor") ?? .systemGreen).resolvedColor(with: traits)
         let ink = (UIColor(named: "OnAccent") ?? .white).resolvedColor(with: traits)
