@@ -32,6 +32,18 @@ RSpec.describe Api::HashtagCounts do
     end
   end
 
+  describe "#last_used" do
+    it "lists every tag with its count, the one used last first, one entry's in the order written" do
+      entry_with("#old and #run", days_ago: 900)
+      entry_with("#run then #coffee", days_ago: 2)
+      entry_with("#coffee and #Books", days_ago: 1)
+
+      expect(described_class.new(user, since: nil).last_used).to eq(
+        [{ tag: "coffee", count: 2 }, { tag: "Books", count: 1 }, { tag: "run", count: 2 }, { tag: "old", count: 1 }]
+      )
+    end
+  end
+
   describe '#top' do
     it 'counts each tag once per entry, in its most used spelling' do
       entry_with('#Run #Run', days_ago: 1)

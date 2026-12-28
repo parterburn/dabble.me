@@ -165,7 +165,7 @@ final class JournalViewsTests: XCTestCase {
         let search = tab(app, "Search")
         XCTAssertTrue(search.waitForExistence(timeout: 15))
         search.tap()
-        XCTAssertTrue(app.staticTexts["Your Hashtags This Year"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 10))
         snap("search-cloud")
         // Jump to a Day is here too: it opens the calendar of written days.
         app.buttons["Jump to a Day"].tap()

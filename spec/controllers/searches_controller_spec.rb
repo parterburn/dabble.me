@@ -66,29 +66,29 @@ RSpec.describe SearchesController, type: :controller do
       expect(response.body).to have_content('remember a thing')
       expect(response.body).to have_css('mark', text: 'a thing', count: 2) # in the count and in the entry
       expect(response.body).to have_link('Export This Entry', href: export_entries_path(search: { term: 'a thing' }))
-      expect(response.body).to have_link('How to use the AI Connector', href: mcp_server_docs_path)
+      expect(response.body).to have_link("More about the Dabble Me connector", href: mcp_server_docs_path, visible: :all)
     end
 
-    it 'lists the tags in use, the most used first' do
+    it 'lists the tags in use, the one used last first' do
       sign_in paid_user
-      { 1 => '#Leo at the park', 2 => '#hiking with #leo', 3 => '#hiking' , 4 => '#hiking' }.each do |days, body|
+      { 1 => '#Leo at the park', 2 => '#hiking with #Leo', 3 => '#hiking' , 4 => '#hiking' }.each do |days, body|
         FactoryBot.create(:entry, user: paid_user, date: Date.current - days, body: body)
       end
       get :show
       tags = Nokogiri::HTML(response.body).css('section[aria-labelledby=your-tags] li').map { |tag| tag.text.squish }
 
-      expect(tags).to eq(['#hiking 3 entries', '#leo 2 entries'])
+      expect(tags).to eq(['#Leo 2 entries', '#hiking 3 entries'])
     end
 
-    it "shows ten tags, with the rest behind a link" do
+    it "shows six tags, with the rest behind a link" do
       FactoryBot.create(:entry, user: paid_user, date: 1.day.ago, body: ("a".."l").map { |letter| "#tag#{letter}" }.join(" "))
       sign_in paid_user
       get :show
 
       section = Nokogiri::HTML(response.body).at_css("section[aria-labelledby=your-tags]")
       expect(section.css("li").size).to eq 12
-      expect(section.css("details li").size).to eq 2
-      expect(section.at_css("summary").text).to eq "Show 2 more tags"
+      expect(section.css("details li").size).to eq 6
+      expect(section.at_css("summary").text).to eq "Show 6 more tags"
     end
 
     it 'lists results a page at a time' do
