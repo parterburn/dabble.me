@@ -172,7 +172,7 @@ struct SearchView: View {
             Text(totalCount == 1 ? "1 entry" : "\(totalCount.formatted()) entries")
                 .font(.subheadline)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .listNote()
                 .lineLimit(1)
                 .fixedSize()
                 .accessibilityLabel(totalCount == 1 ? "1 matching entry" : "\(totalCount.formatted()) matching entries")
@@ -230,8 +230,8 @@ struct SearchView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("Search for a word, a #hashtag, an \"exact phrase\", or either of two words with hiking OR camping.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.footnote.leading(.tight)) // a list footer's line spacing, as in Settings
+                        .listNote()
                     if !hashtags.isEmpty {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Your tags")
@@ -268,7 +268,7 @@ struct SearchView: View {
                 ProgressView()
                 Text(isReading ? "Reading your search…" : "Searching…")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .listNote()
             }
             .accessibilityElement(children: .combine)
         } else if let error, results.isEmpty {
