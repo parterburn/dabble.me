@@ -38,7 +38,7 @@
               <span class="site-nav__icon" aria-hidden="true">
                 <span class="slab-icon slab-icon--<%= icon %>"></span>
                 <%# Filled in for the current tab. Both are here so a tap on another shows at once. %>
-                <% if icon.in?(%w[calendar book gear]) %><span class="slab-icon slab-icon--<%= icon %>-full"></span><% end %>
+                <span class="slab-icon slab-icon--<%= icon %>-full"></span>
               </span>
               <span><%= label %></span>
             <% end %>
