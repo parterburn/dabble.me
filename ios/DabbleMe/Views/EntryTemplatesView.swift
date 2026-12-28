@@ -199,6 +199,7 @@ private struct LibraryTemplateView: View {
             }
             .padding(20)
         }
+        .paperPage()
         .slabBackButton()
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)

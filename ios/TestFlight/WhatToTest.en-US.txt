@@ -1,6 +1,7 @@
 White cards on cream, as on dabble.me.
 
 - Search: the page is cream, and "Jump to a Day" and "Chat with your journal" are white with a thin outline instead of gray. Their small text is darker. Results are on white, like the Journal.
+- Search, Any Date: the choices are black instead of olive (the check stays olive), the years are darker, and the page is cream. The same goes for the time zone list, and for Export Entries and Add a Passkey in Settings.
 - Settings, and every page in it: cream behind the white rows instead of gray.
 - Stats: cream, with the tiles, the Overview and the Claude and ChatGPT card in white.
 - Today, the Journal and entries haven't changed.

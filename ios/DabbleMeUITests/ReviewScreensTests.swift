@@ -96,6 +96,15 @@ final class ReviewScreensTests: XCTestCase {
 
         app.tabBars.buttons["Search"].tap()
         shot("06-search")
+        let dates = app.buttons["Any Date"].firstMatch
+        if dates.waitForExistence(timeout: 5) {
+            dates.tap()
+            if app.navigationBars["Dates"].waitForExistence(timeout: 5) {
+                app.swipeUp() // To its full height, for the years.
+                shot("06-search-dates")
+                app.navigationBars["Dates"].buttons["Cancel"].tap()
+            }
+        }
         // The connector card open, scrolled to its end.
         let chat = app.buttons["Chat with your journal"]
         if chat.waitForExistence(timeout: 5) {

@@ -438,6 +438,7 @@ private struct GuestSettings: View {
                 Section("Development") { ServerPicker() }
                 #endif
             }
+            .paperList()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)

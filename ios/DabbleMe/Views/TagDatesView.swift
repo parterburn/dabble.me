@@ -85,6 +85,8 @@ struct TagDatesView: View {
                 ProgressView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperPage() // While it loads, too.
         .toolbar {
             if list?.hashtags.isEmpty == false { EditButton() }
         }

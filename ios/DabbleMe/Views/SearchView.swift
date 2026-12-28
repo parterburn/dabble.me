@@ -576,10 +576,15 @@ struct SearchDateSheet: View {
                         HStack(spacing: 8) {
                             ForEach(years, id: \.self) { year in
                                 let range = SearchDateRange.year(year)
-                                Button(String(year)) { onPick(range.clamped(to: today)) }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                    .tint(selection?.label == range.label ? .accentColor : .secondary)
+                                let isOn = selection?.label == range.label
+                                Button { onPick(range.clamped(to: today)) } label: {
+                                    Text(String(year))
+                                        .foregroundStyle(isOn ? Color.accentColor : Color.primary)
+                                }
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                                .tint(isOn ? .accentColor : .secondary)
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
                             }
                         }
                         .padding(.vertical, 2)
@@ -594,6 +599,7 @@ struct SearchDateSheet: View {
                     }
                 }
             }
+            .paperList()
             .navigationTitle("Dates")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -616,8 +622,9 @@ struct SearchDateSheet: View {
             onPick(range)
         } label: {
             HStack {
+                // Color.primary, as .primary in a list's button is a shade of the olive tint.
                 Text(title ?? range?.label ?? "Any Date")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                 Spacer()
                 if selection?.from == range?.from && selection?.to == range?.to {
                     appIcon("slab-check")

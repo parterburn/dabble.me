@@ -401,9 +401,9 @@ private struct TimeZonePicker: View {
                     pick(zone.name)
                 } label: {
                     HStack {
-                        Text(zone.name).foregroundStyle(.primary)
+                        Text(zone.name).foregroundStyle(Color.primary)
                         Spacer()
-                        Text("GMT\(zone.offset)").foregroundStyle(.secondary).monospacedDigit()
+                        Text("GMT\(zone.offset)").foregroundStyle(Color.secondary).monospacedDigit()
                         if zone.name == selected {
                             appIcon("slab-check").foregroundStyle(.tint)
                         }
