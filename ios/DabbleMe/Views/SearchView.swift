@@ -73,6 +73,8 @@ struct SearchView: View {
                     ProInfoView(feature: .search, showsDoneButton: false)
                 } else {
                     resultsList
+                        // The whole page, even around just a spinner, so the bar stays at the top.
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         // Swiping down (or scrolling the results) hides the keyboard, even on the
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
@@ -183,26 +185,20 @@ struct SearchView: View {
 
     private var filterChips: some View {
         HStack(spacing: 8) {
-            if isReading {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
-                    Text("Reading your search…")
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            } else if submitted.readFromQuestion {
-                appIcon("slab-sparkles")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 15, height: 15)
-                    .foregroundStyle(.tint)
-                    .accessibilityLabel("Read by Apple Intelligence as")
-            }
+            // Always first, so it stays put while a search is read and run.
             SearchFilterChip(label: dateRange?.label ?? "Any Date", icon: "slab-calendar", isOn: dateRange != nil,
                              onTap: { showsDatePicker = true },
                              onRemove: dateRange == nil ? nil : { Task { await setDates(nil) } })
                 .accessibilityHint("Picks the dates to search")
             if !isReading {
+                if submitted.readFromQuestion {
+                    appIcon("slab-sparkles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 15, height: 15)
+                        .foregroundStyle(.tint)
+                        .accessibilityLabel("Read by Apple Intelligence")
+                }
                 ForEach(submitted.terms) { term in
                     SearchFilterChip(label: term.label, detail: term.alternatives.isEmpty ? nil : "+\(term.alternatives.count)",
                                      isOn: true, onTap: nil, onRemove: { Task { await remove(term) } })
@@ -264,8 +260,14 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear { Task { await loadHashtags() } }
-        } else if (isSearching || isReading) && results.isEmpty {
-            ProgressView()
+        } else if isReading || (isSearching && results.isEmpty) {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text(isReading ? "Reading your search…" : "Searching…")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
         } else if let error, results.isEmpty {
             ContentUnavailableView {
                 Label("Search failed", systemImage: "exclamationmark.triangle")
@@ -414,6 +416,14 @@ struct SearchView: View {
     /// newer action stands.
     private func filtersForQuery() async -> SearchFilters? {
         let text = query.trimmingCharacters(in: .whitespaces)
+        #if DEBUG
+        // Screenshots: -DabbleDebugReadingSearch YES holds the search as it looks while a question is read.
+        if UserDefaults.standard.bool(forKey: "DabbleDebugReadingSearch") {
+            isReading = true
+            try? await Task.sleep(for: .seconds(10))
+            isReading = false
+        }
+        #endif
         if SearchQuestion.looksLikeQuestion(text), JournalIntelligence.isEnabled(for: model.me) {
             let started = generation
             isReading = true

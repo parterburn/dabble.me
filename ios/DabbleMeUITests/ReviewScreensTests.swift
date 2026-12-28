@@ -134,8 +134,24 @@ final class ReviewScreensTests: XCTestCase {
         if tip.waitForExistence(timeout: 2) { tip.tap() }
         shot("08-write")
 
-        // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
         let arguments = app.launchArguments
+
+        // A search being read, then one that finds nothing: Any Date stays where it was.
+        app.terminate()
+        app.launchArguments = arguments + ["-DabbleDebugReadingSearch", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 30))
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        if field.waitForExistence(timeout: 10) {
+            field.tap()
+            field.typeText("zzyzx quokka\n")
+            shot("08-search-reading")
+            _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
+            shot("08-search-none")
+        }
+
+        // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.
         for country in ["USA", "GBR"] {
             app.terminate()
             app.launchArguments = arguments + ["-DabbleDebugStorefront", country, "-DabbleDebugFailedPayment",
