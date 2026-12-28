@@ -88,8 +88,6 @@ struct SearchView: View {
                         .searchable(text: $query, isPresented: $isSearchActive,
                                     placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your journal")
                         .searchFocused($isSearchFocused)
-                        // One X, the one in the field: scrolling or swiping down puts the keyboard away.
-                        .background(SearchWithoutCancelButton(isActive: isSearchActive).accessibilityHidden(true))
                         // With results showing, search is already "active", so focus the field itself.
                         // Also on first appearing: a quick action can ask before Search exists.
                         .onChange(of: model.searchFocusRequest, initial: true) { _, request in
@@ -506,36 +504,6 @@ struct SearchView: View {
         } catch {
             guard current == generation else { return }
             self.error = error.localizedDescription
-        }
-    }
-}
-
-/// Takes away the round X beside an active search field. SwiftUI has no setting for it, so this asks
-/// the `UISearchController` under `.searchable`, which does. Should a later iOS keep it elsewhere,
-/// the X comes back and nothing else changes.
-private struct SearchWithoutCancelButton: UIViewControllerRepresentable {
-    /// Only so this runs again as search opens, in case SwiftUI has set the button back.
-    let isActive: Bool
-
-    func makeUIViewController(context: Context) -> Finder { Finder() }
-
-    func updateUIViewController(_ finder: Finder, context: Context) { finder.hideCancelButton() }
-
-    final class Finder: UIViewController {
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            hideCancelButton()
-        }
-
-        func hideCancelButton() {
-            var controller = parent
-            while let current = controller {
-                if let search = current.navigationItem.searchController {
-                    if search.automaticallyShowsCancelButton { search.automaticallyShowsCancelButton = false }
-                    return
-                }
-                controller = current.parent
-            }
         }
     }
 }
