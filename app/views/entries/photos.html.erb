@@ -32,10 +32,10 @@
       <% if @photos_by_year.key?(year) %>
         <div class="s-photo-grid">
           <% @photos_by_year[year].each do |entry| %>
-            <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: photo_tooltip(entry, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
+            <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day), title: day_from_today(entry.date, @user_today), rel: "tooltip", class: "s-photo-grid__photo" do %>
               <%= photo_thumbnail(entry) %>
-              <%# The picture's alt text says the whole date. %>
-              <span class="s-photo-grid__date" aria-hidden="true"><%= entry.date.strftime("%b %-d") %></span>
+              <%# The picture's alt text says it too. %>
+              <span class="s-photo-grid__date" aria-hidden="true"><%= entry.date.strftime("%b %-d, %Y") %></span>
             <% end %>
           <% end %>
         </div>
