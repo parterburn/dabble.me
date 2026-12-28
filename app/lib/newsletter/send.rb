@@ -14,7 +14,9 @@ class Newsletter
       @limit = limit
     end
 
-    # { variant name => [user ids] } for everyone not yet sent this newsletter.
+    # { variant name => [user ids] } for everyone not yet sent this newsletter,
+    # the most recently active first. A limited run then starts with the people
+    # least likely to bounce, and leaves dormant accounts for the last runs.
     def plan
       @plan ||= begin
         plan = @newsletter.variants.select { |variant| @plans.include?(variant.plan) }.to_h { |variant| [variant.name, []] }
@@ -26,7 +28,7 @@ class Newsletter
             ids.each { |id| plan[@newsletter.variant_name(audience_plan, counts.fetch(id, 0))] << id }
           end
         end
-        plan
+        plan.transform_values { |ids| most_recently_active_first(ids) }
       end
     end
 
@@ -60,6 +62,11 @@ class Newsletter
     end
 
     private
+
+    def most_recently_active_first(user_ids)
+      last_active = @newsletter.last_active(user_ids)
+      user_ids.sort_by { |id| [-last_active.fetch(id, 0).to_i, id] }
+    end
 
     # The gift link reaches everyone who gets the letter, and whoever they pass it to.
     def gift_blocker

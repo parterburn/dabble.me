@@ -112,6 +112,14 @@ class Newsletter
     Entry.unscoped.where(user_id: user_ids, date: year_range).group(:user_id).count
   end
 
+  # { user_id => when they last signed in or wrote an entry }, leaving out
+  # anyone who has done neither.
+  def last_active(user_ids)
+    signed_in = User.where(id: user_ids).pluck(:id, :current_sign_in_at, :last_sign_in_at).to_h { |id, *times| [id, times.compact.max] }
+    wrote = Entry.unscoped.where(user_id: user_ids).group(:user_id).maximum(:created_at)
+    signed_in.merge(wrote) { |_id, *times| times.compact.max }.compact
+  end
+
   def delivered_user_ids
     NewsletterDelivery.where(newsletter: key).pluck(:user_id)
   end

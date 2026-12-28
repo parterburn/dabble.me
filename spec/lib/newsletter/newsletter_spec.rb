@@ -155,6 +155,16 @@ RSpec.describe Newsletter do
       expect(Newsletter::Send.new(newsletter, limit: 2).queue).to eq([active.id, quiet.id])
     end
 
+    it 'starts with the most recently active people' do
+      never = FactoryBot.create(:user, plan: 'PRO Forever')
+      signed_in = FactoryBot.create(:user, plan: 'PRO Forever', last_sign_in_at: 2.days.ago)
+      wrote = FactoryBot.create(:user, plan: 'PRO Forever', last_sign_in_at: 3.years.ago)
+      FactoryBot.create(:entry, user: wrote, body: 'text', date: Time.utc(2025, 3, 1, 12), created_at: 1.day.ago)
+
+      expect(send.plan['quiet']).to eq([wrote.id, signed_in.id, quiet.id, never.id])
+      expect(Newsletter::Send.new(newsletter, plan: 'pro', limit: 2).queue).to eq([active.id, wrote.id])
+    end
+
     it 'queues one spaced-out job per person' do
       queued = []
       allow(NewsletterDeliveryJob).to receive(:set) do |wait:|
