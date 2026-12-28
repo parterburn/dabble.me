@@ -77,6 +77,7 @@ struct AccountSettingsView: View {
                     }
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)

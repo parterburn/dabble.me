@@ -135,6 +135,27 @@ private struct WellInset: ViewModifier {
     }
 }
 
+/// Behind a page made of wells (Stats; Search has its own): paper, as on the web. In the dark the page stays
+/// black, and the wells are the lighter of the two.
+private struct PaperPage: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background((colorScheme == .dark ? Color(.systemBackground) : Color("Paper")).ignoresSafeArea())
+    }
+}
+
+/// Behind a list of settings: paper in place of the system's gray. The dark keeps the system's own.
+private struct PaperList: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background((colorScheme == .dark ? Color(.systemGroupedBackground) : Color("Paper")).ignoresSafeArea())
+    }
+}
+
 extension ShapeStyle where Self == Color {
     /// Small text in a well: a little lighter than the title over it, darker than `.secondary`.
     static var wellText: Color { Color.primary.opacity(0.78) }
@@ -144,6 +165,10 @@ extension View {
     func well(cornerRadius: CGFloat = 14) -> some View { modifier(Well(cornerRadius: cornerRadius)) }
 
     func wellInset() -> some View { modifier(WellInset()) }
+
+    func paperPage() -> some View { modifier(PaperPage()) }
+
+    func paperList() -> some View { modifier(PaperList()) }
 
     /// The app's filled button: the olive fill with white words, or in Dark Mode (where the
     /// olive is pale) with dark olive ones, which white is too faint against.

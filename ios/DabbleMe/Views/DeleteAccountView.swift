@@ -119,6 +119,7 @@ struct DeleteAccountView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
+            .paperList()
             .navigationTitle("Delete Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

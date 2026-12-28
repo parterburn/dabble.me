@@ -26,6 +26,7 @@ struct SearchView: View {
     @State private var isSearchActive = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @State private var path = NavigationPath()
     /// On a wide screen, the result open beside the list (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
@@ -39,6 +40,12 @@ struct SearchView: View {
     /// the hashtags and tips before a search).
     private var showsPane: Bool {
         sizeClass == .regular && model.me?.canSearch != false && (!submitted.isEmpty || routing.paneEntry != nil)
+    }
+
+    /// Paper behind the cards before a search, as on the web (black in the dark, where the cards are
+    /// the lighter of the two); the results sit on the Journal's own page.
+    private var pageColor: Color {
+        submitted.isEmpty && !isReading && colorScheme != .dark ? Color("Paper") : Color(.systemBackground)
     }
 
     var body: some View {
@@ -70,6 +77,7 @@ struct SearchView: View {
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
                         .safeAreaInset(edge: .top, spacing: 0) { filterBar }
+                        .background(pageColor.ignoresSafeArea())
                         .contentShape(.rect)
                         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
                             if value.translation.height > 40 { isSearchFocused = false }
@@ -133,7 +141,7 @@ struct SearchView: View {
             .frame(maxWidth: .infinity)
             .hidden()
             .overlay { filterChips }
-            .background(.background)
+            .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
             .animation(.snappy(duration: 0.2), value: submitted)
             .animation(.snappy(duration: 0.2), value: isReading)
     }

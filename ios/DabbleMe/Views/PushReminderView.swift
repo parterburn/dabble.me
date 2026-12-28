@@ -75,6 +75,7 @@ struct PushReminderView: View {
                 }
             }
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Push Notifications")
         .navigationBarTitleDisplayMode(.inline)

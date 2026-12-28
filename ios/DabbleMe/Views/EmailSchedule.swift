@@ -175,6 +175,7 @@ struct PastEntriesView: View {
                 }
             }
         }
+        .paperList()
         .onDisappear(perform: addWord)
         .slabBackButton()
         .navigationTitle("Past Entry Filters")
@@ -316,6 +317,7 @@ struct EmailScheduleView: View {
                 }
             }
         }
+        .paperList()
         .animation(.default, value: store.schedule?.days.isEmpty)
         .slabBackButton()
         .navigationTitle("Email Notifications")
@@ -409,6 +411,7 @@ private struct TimeZonePicker: View {
                 }
             }
         }
+        .paperList()
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search time zones")
         .slabBackButton()
         .navigationTitle("Time Zone")

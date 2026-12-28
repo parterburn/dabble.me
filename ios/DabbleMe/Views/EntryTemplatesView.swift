@@ -113,6 +113,7 @@ struct EntryTemplatesView: View {
                 }
             }
         }
+        .paperList()
         .toolbar {
             if templates.count > 1 { EditButton() }
         }

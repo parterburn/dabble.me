@@ -149,6 +149,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .paperList()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title) // the heading in the list is the title

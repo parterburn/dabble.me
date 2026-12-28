@@ -1,7 +1,8 @@
-White cards, as on dabble.me.
+White cards on cream, as on dabble.me.
 
-- Search: "Jump to a Day" and "Chat with your journal" are white with a thin outline instead of gray, and their small text is darker.
-- Stats: the four tiles at the top, and the Claude and ChatGPT card, match.
-- Settings > Entry Templates: a library template's preview does too.
+- Search: the page is cream, and "Jump to a Day" and "Chat with your journal" are white with a thin outline instead of gray. Their small text is darker. Results are on white, like the Journal.
+- Settings, and every page in it: cream behind the white rows instead of gray.
+- Stats: cream, with the tiles, the Overview and the Claude and ChatGPT card in white.
+- Today, the Journal and entries haven't changed.
 - Search: scrolled up a little, "Your tags" no longer disappears behind an empty band under Any Date.
-- Dark Mode: the cards are a little lighter than the page, with the same outline.
+- Dark Mode: pages stay black. The cards are a little lighter, with the same outline.

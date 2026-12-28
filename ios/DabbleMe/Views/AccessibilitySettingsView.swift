@@ -55,6 +55,7 @@ struct AccessibilitySettingsView: View {
             }
 
         }
+        .paperList()
         .slabBackButton()
         .navigationTitle("Theme")
         .navigationBarTitleDisplayMode(.inline)
