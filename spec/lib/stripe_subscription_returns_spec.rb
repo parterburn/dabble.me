@@ -8,9 +8,9 @@ RSpec.describe StripeSubscriptionReturns do
   let(:user) { create(:user, plan: "PRO Yearly PayHere", stripe_id: "cus_sub") }
   let(:charge) { double(id: "ch_1", refunded: false, disputed: false, amount_refunded: 0) }
   let(:invoice) { invoice_with(subscription: "sub_1") }
-  let!(:payment) { pay(40, 10.days.ago, stripe_invoice_id: "in_1") }
 
   before do
+    allow(Stripe::Customer).to receive(:update)
     allow(Stripe::Checkout::Session).to receive(:list).and_return(double(data: []))
     allow(Stripe::InvoicePayment).to receive(:list)
       .with(payment: { type: "payment_intent", payment_intent: "pi_1" }, limit: 1).and_return(double(data: [double(invoice: "in_1")]))
@@ -18,6 +18,9 @@ RSpec.describe StripeSubscriptionReturns do
     allow(Stripe::PaymentIntent).to receive(:retrieve).and_return(double(latest_charge: charge))
     allow(Stripe::Subscription).to receive_messages(retrieve: double(status: "active"), cancel: true, list: double(data: []))
   end
+
+  # After the stubs above: creating the user tells Stripe.
+  let!(:payment) { pay(40, 10.days.ago, stripe_invoice_id: "in_1") }
 
   def invoice_with(subscription:)
     Stripe::Invoice.construct_from({
