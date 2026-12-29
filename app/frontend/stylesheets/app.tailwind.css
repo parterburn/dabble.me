@@ -154,7 +154,6 @@
   --color-inset: var(--inset);
   --color-field: var(--color-cream-300);
   --color-written: #dce3d3; /* pale olive, for days with an entry: bg-accent/20 looks gray, as if switched off */
-  --color-no-day: var(--color-cream-200); /* the Calendar's squares before the 1st and after the last day */
 
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
@@ -200,7 +199,6 @@
       --color-surface: var(--surface);
       --color-page: var(--page);
       --color-written: #39412f;
-      --color-no-day: var(--color-cream-100); /* a lighter one would stand out more than the days */
       --color-field: #55564c; /* cards are dark too, so it's all that shows where to type */
 
       --color-red-50: #371b1a;

@@ -403,7 +403,7 @@ sample_entry_heading = Entry.new(date: sample_entry[:date]).look_back_label(emai
   </div>
 </section>
 
-<script>
+<script nonce="<%= content_security_policy_nonce %>">
   // Testimonial carousel
   document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.querySelector('[data-testimonial-carousel]');
@@ -627,7 +627,7 @@ pro_features = [
   </div>
 </section>
 
-<script>
+<script nonce="<%= content_security_policy_nonce %>">
   // Real-time entry counter animation
   document.addEventListener("DOMContentLoaded", () => {
     const entryCountElement = document.getElementById('entry-count');

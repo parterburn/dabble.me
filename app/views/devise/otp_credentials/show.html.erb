@@ -42,7 +42,7 @@
         </div>
       </div>
       <button type="button" id="otp-use-passkey" class="button-secondary w-full">Use a passkey instead</button>
-      <script>
+      <script nonce="<%= content_security_policy_nonce %>">
         DABBLE.webauthn.setupSignIn({
           buttonId: "otp-use-passkey"
         });

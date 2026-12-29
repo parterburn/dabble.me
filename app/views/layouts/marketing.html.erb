@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <%= render "shared/web_app_class" %>
     <%# Defer fragment scroll until marketing.js expands accordions + scrolls with scroll-padding-top %>
-    <script>
+    <script nonce="<%= content_security_policy_nonce %>">
       (function(){var h=location.hash;if(!h||h==="#")return;history.replaceState(null,"",location.pathname+location.search);window.__marketingPendingHash=h;})();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
