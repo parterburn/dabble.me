@@ -126,6 +126,7 @@ Log in and Sign up ask only for an email (web: `EmailCodesController`; app: `Api
 - A new account starts on its owner's time zone (`SignUpTimeZone`): the code page sends the browser's, and an account made in the app takes the phone's from its first signed-in call (`X-Time-Zone`), since the app's sign-up requests don't send it. Any new way to make an account should set it too.
 - `EmailCode` holds keyed digests only, never the code or the address. Codes last 10 minutes and work once; the three newest stay live so a resend doesn't break the one before. Limits: 5 wrong guesses per code, 20 per address per day, 5 sends per address per hour, one per 30 seconds, plus Rack::Attack per IP. `EmailCodeCleanupWorker` deletes rows after two days.
 - An account made this way has no password (`User#has_password?`). Wherever the password is asked for (Account Security, the delete page, adding a passkey, the app's Delete Account and Add a Passkey) it gets "Email me a code" instead: an `EmailCode` with purpose `confirm`, tied to the account. On the web delete-account page (`/settings/delete-account`), accounts *with* a password can also confirm deletion with a passkey or an emailed `confirm` code. Setting a password later works as usual, and so does Forgot password.
+- A password reset proves the inbox too (`User#reset_password`). On an unclaimed account (`EmailSignIn.unclaimed?`) it clears what a first code sign-in would, keeping the new password. On an account from before `EmailSignIn::UNCLAIMED_FROM` it removes the passkeys. Newer accounts with a proven address, admins, and accounts with 2FA keep theirs.
 - The emailed code is the only way to make an account, on the web and in the app: there is no sign-up by password. Accounts with a password keep it. Nothing forces anyone off passwords.
 
 ### Where sign-ups come from
@@ -148,6 +149,15 @@ Build every link to an entry's photo with `Entry#image_url_cdn` or `display_imag
 |----------|---------|
 | `PHOTO_LINK_KEY_ID` | ID of the CloudFront public key (`K…`) |
 | `PHOTO_LINK_PRIVATE_KEY` | Its RSA private key: a PEM, or that PEM as one line of Base64 |
+
+### Content security policy
+
+`config/initializers/content_security_policy.rb` says what a page may load. It is **report-only**: browsers block nothing and post what they would have blocked to `/csp_reports`, which passes it to Sentry as "Content security policy: …" (`CspReport`).
+
+- An inline `<script>` needs `nonce="<%= content_security_policy_nonce %>"`. Don't use `onclick=""` or other `on…` attributes; add the listener from a script. `spec/requests/content_security_policy_spec.rb` checks the views.
+- A page that loads from a new site needs that site in the policy: for every page in the initializer, or for one with `content_security_policy(only: …)` in its controller (`AdminController`).
+- `CspReport` keeps only the route, the blocked site, and the script's name and line, because the report itself holds full addresses. It sends each problem 3 times a day at most, and 50 in all, since anyone can post one.
+- To start blocking, set `content_security_policy_report_only` to false once Sentry has had none of ours for a couple of weeks. A day tagged `csp_daily_limit_reached` proves nothing, because later reports were dropped.
 
 ### Exports
 

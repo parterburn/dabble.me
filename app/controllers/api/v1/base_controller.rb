@@ -2,8 +2,9 @@
 
 module Api
   module V1
-    # JSON API for the first-party iOS app. Bearer tokens come from the MobileApp
-    # OAuth client; MCP tokens (mcp:access) are rejected by the scope check.
+    # JSON API for the first-party iOS app only. Bearer tokens come from the MobileApp
+    # OAuth client: MCP tokens (mcp:access) are rejected by the scope check, and any other
+    # client's token by the client check, whatever its scopes.
     class BaseController < ActionController::API
       include Doorkeeper::Rails::Helpers
 
@@ -20,14 +21,19 @@ module Api
       # Sign-in and sign-up skip this: they're how the app gets a token.
       def authorize_app_token!
         doorkeeper_authorize! MobileApp::SCOPE
-        track_app_session! unless performed?
+        return if performed?
+        return refuse_other_client unless AppSessions.app_token?(doorkeeper_token)
+
+        track_app_session!
+      end
+
+      def refuse_other_client
+        render doorkeeper_forbidden_render_options(error: nil).merge(status: :forbidden)
       end
 
       # The device's row in the Sessions list (AppSessions). A token whose device was signed out
       # on dabble.me (or by Sign out of all devices) stops here.
       def track_app_session!
-        return unless AppSessions.app_token?(doorkeeper_token)
-
         if (session = AppSessions.for_token(doorkeeper_token, current_user, request))
           Current.user_session = session
         else

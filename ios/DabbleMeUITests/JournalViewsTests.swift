@@ -387,6 +387,37 @@ final class JournalViewsTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    /// New held in the tab bar with several templates: the list opens above it, over its middle,
+    /// and the one picked starts the entry. (With one, see `ReviewScreensTests`.)
+    func testHoldingNewOffersTheTemplatesAboveIt() throws {
+        let app = launch(["-DabbleDebugTemplate", "Morning|Evening"])
+        let new = app.buttons["New Entry"].firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 15))
+        for shrunk in [false, true] {
+            if shrunk {
+                tab(app, "Journal").tap()
+                XCTAssertTrue(app.pinnedMonth.waitForExistence(timeout: 15))
+                app.swipeUp()
+                sleep(1)
+            }
+            let place = new.frame
+            new.press(forDuration: 0.9)
+            XCTAssertTrue(app.staticTexts["Start from a Template"].waitForExistence(timeout: 5))
+            sleep(1)
+            let list = app.popovers.firstMatch.frame
+            XCTAssertEqual(list.maxY, place.minY, accuracy: 6, "Its arrow comes down to New")
+            XCTAssertTrue((list.minX...list.maxX).contains(place.midX), "Over New: \(list), \(place)")
+            snap("new-held-templates\(shrunk ? "-shrunk" : "")")
+            if !shrunk { app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.12)).tap() }
+            if !shrunk { XCTAssertTrue(app.staticTexts["Start from a Template"].waitForNonExistence(timeout: 5)) }
+        }
+        app.buttons["Evening"].firstMatch.tap()
+        let editor = app.textViews["Entry"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, "Evening")
+        app.buttons["Cancel"].tap()
+    }
+
     /// The "Start New Entries with It" setting is gone: one left on by an earlier build doesn't
     /// put the template in a new entry, or on Today in place of the prompt. The empty page shows it.
     func testAnOldAutoTemplateSettingDoesNothing() throws {

@@ -1,10 +1,17 @@
 Hey <%= @user.first_name_or_fallback %>,
 
-We received your email at an old posting address and could not confirm it was sent from your account email (<%= @user.email %>), so the entry was not saved.
+We received an email from <%= @user.email %>, but it went to an old or mistyped posting address, so the entry was not saved. If you got a new address, replies to older Dabble Me emails still go to the old one.
 
-Send it again from <%= @user.email %> to your current posting address. You can find that address in your settings:
-<%= posting_address_url %>
+To save it, copy your entry from your Sent folder and email it to the posting address in your settings:
+<%= edit_user_registration_url %>
 
-If you didn't send this, you can ignore this email.
+Or add it on the website:
+<%= new_entry_url %>
+
+We send this notice at most once a day, so check for any other entries you sent there.
+
+Please don't reply to this email with your entry: replies go to our support inbox.
+
+If you didn't send this, you can ignore this email. Nothing was added to your journal.
 
 <%= render "shared/email_sign_off" %>

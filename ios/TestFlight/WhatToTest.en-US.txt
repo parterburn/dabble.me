@@ -11,6 +11,7 @@ The small calendar on Today now looks like the Journal's: your photos in the day
 
 Still new since the last build, if you haven't tried them:
 
+- Touch and hold the + in the tab bar with two or more templates: the list opens right above it, its arrow at the +.
 - Journal's top row is plain words: Entries, Calendar, Photos, Songs and Stats.
 - In Entries, tap the month's row to see only one year or month. The x beside it brings back every entry.
 - Pull down to refresh in Entries, Photos, Songs and Stats: the space that opens is cream (near black in Dark Mode), above the top row.

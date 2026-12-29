@@ -24,6 +24,27 @@ enum NewTab {
     /// The circle on the bar: what iOS makes its own in the shrunk bar (from 62pt in the full one).
     static let side: CGFloat = 48
 
+    /// Where New is, for a menu to open over it.
+    @MainActor
+    struct Place {
+        let view: UIView
+        let rect: CGRect
+
+        /// iOS's own list of choices, above New with its arrow at it. (SwiftUI's `confirmationDialog`
+        /// can't say which side it opens on: a short list went beside New, over the tabs.)
+        func offer(_ choices: [(name: String, pick: () -> Void)], title: String) {
+            guard var top = view.window?.rootViewController else { return }
+            while let over = top.presentedViewController { top = over }
+            let list = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
+            for choice in choices { list.addAction(UIAlertAction(title: choice.name, style: .default) { _ in choice.pick() }) }
+            list.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            list.popoverPresentationController?.sourceView = view
+            list.popoverPresentationController?.sourceRect = rect
+            list.popoverPresentationController?.permittedArrowDirections = .down
+            top.present(list, animated: true)
+        }
+    }
+
     /// The plus on an olive disc, as an image that keeps its own colors: iOS paints a tab's plain
     /// icon black. Drawn once for each look, so the tab bar isn't handed a new picture each time
     /// it's updated.
@@ -48,7 +69,7 @@ enum NewTab {
 }
 
 /// Touch and hold on New: SwiftUI has no gesture for a tab, so this listens on the tab bar itself,
-/// at the end where New is. `changed` hears true once the hold takes and false when it lifts.
+/// at the end where New is. `changed` hears where New is once the hold takes, and nil when it lifts.
 /// `currentTapped` hears a tap at the other end, where the shrunk bar has the current tab's button:
 /// iOS opens the bar for it without telling the app.
 /// It also opens the shrunk bar a little way into scrolling up (`open`), on every tab and any
@@ -59,7 +80,7 @@ struct NewTabHold: UIViewRepresentable {
     let opens: Int
     /// New tapped, where it's the app's own button. (Over iOS's, the tab's selection says so.)
     let tapped: () -> Void
-    let changed: (Bool) -> Void
+    let changed: (NewTab.Place?) -> Void
     let currentTapped: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -101,7 +122,7 @@ struct NewTabHold: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var isOn = false
-        var changed: (Bool) -> Void = { _ in }
+        var changed: (NewTab.Place?) -> Void = { _ in }
         var currentTapped: () -> Void = {}
         private var hiding: NSKeyValueObservation?
         private var hold: UILongPressGestureRecognizer?
@@ -304,10 +325,18 @@ struct NewTabHold: UIViewRepresentable {
 
         @objc private func held(_ hold: UILongPressGestureRecognizer) {
             switch hold.state {
-            case .began: changed(true)
-            case .ended, .cancelled, .failed: changed(false)
+            case .began: changed(place(of: hold))
+            case .ended, .cancelled, .failed: changed(nil)
             default: break
             }
+        }
+
+        /// New's place on the screen: the app's own button, or, should iOS be showing its own, the finger's.
+        private func place(of hold: UIGestureRecognizer) -> NewTab.Place? {
+            if button.window != nil { return NewTab.Place(view: button, rect: button.bounds) }
+            guard let bar else { return nil }
+            let finger = hold.location(in: bar)
+            return NewTab.Place(view: bar, rect: CGRect(origin: finger, size: .zero).insetBy(dx: -NewTab.side / 2, dy: -NewTab.side / 2))
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

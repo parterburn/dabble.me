@@ -72,6 +72,13 @@ module EmailSignIn
     user.email_verified_at.nil? && (user.created_at >= UNCLAIMED_FROM || user.email_changed_at.present?)
   end
 
+  # Made before UNCLAIMED_FROM, so nothing recorded says who added its passkeys: every password
+  # reset removes them (User#reset_password). As with #unclaimed?, never an admin's or those of
+  # an account with 2FA on.
+  def passkeys_unvouched?(user)
+    !AdminAccounts.protected?(user) && user.created_at < UNCLAIMED_FROM && !user.otp_enabled?
+  end
+
   # A signed-in account proves its address with a "confirm" code (EmailCode.send_confirmation).
   # False when the code is wrong or used up.
   def prove_address!(user, code)
@@ -102,7 +109,11 @@ module EmailSignIn
 
       created = true
     end
-    user.clear_credentials_for_email_claim! if !created && unclaimed?(user)
+    if !created && unclaimed?(user)
+      user.clear_credentials_for_email_claim!
+      # That reset the posting address too, and mail to the old one isn't saved.
+      UserMailer.posting_address_changed(user, requested: false).deliver_later
+    end
     # On the web the 2FA code comes after this, so an unproven account with 2FA on isn't marked
     # proven by the emailed code alone.
     user.update_column(:email_verified_at, Time.current) unless unproven?(user) && user.otp_enabled?
