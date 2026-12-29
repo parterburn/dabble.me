@@ -659,7 +659,7 @@ RSpec.describe "Email-code sign-in and sign-up", type: :request do
       follow_redirect!
       unknown = response.body.gsub("nobody@example.com", "EMAIL").gsub(CGI.escape("nobody@example.com"), "EMAIL")
 
-      strip = ->(html) { html.gsub(/name="authenticity_token" value="[^"]+"/, "").gsub(/<meta name="csrf-token"[^>]+>/, "") }
+      strip = ->(html) { html.gsub(/name="authenticity_token" value="[^"]+"/, "").gsub(/<meta name="csrf-token"[^>]+>/, "").gsub(/ nonce="[^"]+"/, "") }
       expect(strip.call(unknown)).to eq(strip.call(known))
       expect(response.body).to include("Wrong email?")
       expect(response.body).to include('autocomplete="one-time-code"')
