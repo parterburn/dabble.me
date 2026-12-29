@@ -3,6 +3,8 @@ import SwiftUI
 /// Journal > Calendar: Jump to a Day's calendar as a page. A written day (a dot under it) opens its
 /// entry, with Back to here; a day without one opens the composer on it.
 struct JournalCalendarView: View {
+    /// Changes each time its pill is tapped: the calendar turns to this month.
+    let showsToday: Int
     @Environment(AppModel.self) private var model
     /// A new calendar after each day picked or written, and on coming Back from an entry (perhaps
     /// deleted there): the dots are right, and the same day can be tapped again. It opens on the
@@ -11,7 +13,7 @@ struct JournalCalendarView: View {
 
     var body: some View {
         ScrollView {
-            DayPickerCalendar { finish() }
+            DayPickerCalendar(showsToday: showsToday) { finish() }
                 .id(turns)
                 .frame(height: 440)
                 .padding(8)

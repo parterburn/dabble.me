@@ -8,7 +8,7 @@ No more vertical line on the Journal's month headers, and scrolling up brings ba
 - Each month's name sits on a cream band that stays at the top while you're in that month.
 - New Entry is a round button at the bottom right, beside the tabs, on Today, Journal, Search and Settings. Touch and hold it to start from one of your templates (Settings > Entry Templates).
 - Read down on any tab: the tab bar shrinks to the current tab's button at the left, and New Entry stays at the right.
-- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it.
+- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it. Tapping Calendar in the row at the top, also when it's already showing, takes you to this month.
 - Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
 - Try it in Dark Mode, and with larger text.
 - iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.

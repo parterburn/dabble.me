@@ -55,6 +55,8 @@ struct JournalView: View {
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
     @State private var barDragging = false
     @State private var handledStatsRequest = 0
+    /// Taps on the Calendar pill: each turns the calendar to this month.
+    @State private var calendarTaps = 0
     /// The thumb slides between the pills.
     @Namespace private var modeThumb
     /// A jump to a far month that's still being brought home (`settle`).
@@ -214,6 +216,11 @@ struct JournalView: View {
     /// month's band.
     private var pillsRow: some View {
         JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
+            if picked == .calendar {
+                // This month, from another view or tapped again. (Back from an entry keeps its place.)
+                model.dayPickerOpensOn = nil
+                calendarTaps += 1
+            }
             if picked != mode { mode = picked }
         }
         .frame(maxWidth: 480)
@@ -277,7 +284,7 @@ struct JournalView: View {
                 StatsView { mode = $0 }
             }
         case .photos, .playlist: mediaPage
-        case .calendar: JournalCalendarView()
+        case .calendar: JournalCalendarView(showsToday: calendarTaps)
         }
     }
 
