@@ -44,10 +44,11 @@ module StripeLifetime
     # A refund or dispute webhook for any payment on the Stripe account. For a Lifetime payment,
     # brings the account in line with where the money is now (asked of Stripe, not read from the
     # event, so late or repeated events do no harm): Lifetime ends once the money is gone, stays
-    # after a partial refund, and comes back when the dispute that ended it is won.
+    # after a partial refund, and comes back when the dispute that ended it is won. Any other
+    # payment goes to StripeSubscriptionReturns.
     def payment_changed!(payment_intent)
       session = lifetime_session(payment_intent)
-      return unless session
+      return StripeSubscriptionReturns.payment_changed!(payment_intent) unless session
 
       user = User.find_by(id: session.client_reference_id.to_s)
       return reconcile!(user, session) if user

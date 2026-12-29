@@ -27,7 +27,7 @@ StripeEvent.configure do |events|
 
   # Lifetime ends when its payment is refunded in full or disputed, and comes back if the dispute
   # is won. (An inquiry sends dispute.created but takes no money; funds_withdrawn follows if it
-  # turns into a chargeback.) Subscription payments are left alone.
+  # turns into a chargeback.) A subscription's payment goes on to StripeSubscriptionReturns.
   %w[charge.refunded charge.dispute.created charge.dispute.funds_withdrawn charge.dispute.closed].each do |type|
     events.subscribe(type) { |event| StripeLifetime::Returns.payment_changed!(event.data.object.payment_intent) }
   end

@@ -198,6 +198,14 @@ Letters to subscribers live in `newsletters/<name>/`: one Markdown `letter.md`, 
 - When Stripe gives up, the account goes Free and gets `UserMailer.payment_failed_downgrade`.
 - Every link goes to `/billing/pay` (`FailedPaymentsController`): a signed token, no login, straight to Stripe's page for that invoice. Once it's paid or cancelled, it shows a page instead; paying the invoice of a cancelled subscription would not restart it.
 
+### Refunds and disputes
+
+Refund in full, or lose a dispute, in Stripe and `StripeSubscriptionReturns` (`app/lib/stripe_subscription_returns.rb`) settles a monthly or yearly plan. The `Payment` drops to $0 and is marked "(refunded or disputed)", the subscription is cancelled at once and the account goes Free.
+
+- A refund ends nothing if a later payment was kept. To give a payment back and keep the subscription going, make it a partial refund.
+- A lost dispute always cancels the subscription. PRO stays only while another kept payment still covers it. No email goes out.
+- An open or won dispute changes nothing. Lifetime has its own rules (`StripeLifetime::Returns`).
+
 ### Daily reminder on Android
 
 Settings on an Android phone has a "Daily reminder" card (`registrations/_daily_reminder`, `daily_reminder.js`): a web push notification with the day's prompt, at an hour the writer picks in their account's time zone. iPhones aren't offered it; the app schedules its own. `SendPushRemindersWorker` runs hourly and skips anyone who has written that day.
