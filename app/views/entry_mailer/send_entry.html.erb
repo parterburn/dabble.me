@@ -123,8 +123,8 @@
           </p>
         <% end %>
         <% if shows_photo %>
-          <div style="line-height: 0 !important;">
-            <%= link_to image_tag(@random_entry_image_url, style: 'max-width: 100%; border-radius: 4px;'), @random_entry_image_link, style: "display: inline-block; line-height: 0 !important;" %>
+          <div style="max-width: 480px; line-height: 0 !important;">
+            <%= link_to email_photo_tag(@random_entry_image_url), @random_entry_image_link, style: "display: inline-block; line-height: 0 !important;" %>
           </div>
         <% end %>
       </div>

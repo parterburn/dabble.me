@@ -40,6 +40,17 @@ module EntriesHelper
     Digest::SHA256.hexdigest(entry.body_in_database.to_s).first(16)
   end
 
+  # An entry's photo in an email: at most EMAIL_PHOTO_SIZE wide and tall, however wide the
+  # window is, and never wider than the screen. Cloudflare sends it at twice that, so it's
+  # sharp on phones, and Outlook on Windows, which ignores max-width, gets a smaller one too.
+  EMAIL_PHOTO_SIZE = 480
+
+  def email_photo_tag(url)
+    side = EMAIL_PHOTO_SIZE * 2
+    resized = url.to_s.sub(%r{/cdn-cgi/image/[^/]+/}, "/cdn-cgi/image/width=#{side},height=#{side},fit=scale-down,quality=85/")
+    image_tag resized, style: "max-width: 100%; max-height: #{EMAIL_PHOTO_SIZE}px; width: auto; height: auto; border-radius: 4px;"
+  end
+
   def format_body(body)
     return nil unless body.present?
 
