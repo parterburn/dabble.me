@@ -2,17 +2,15 @@
 
 <p>
   We received an email from <%= @user.email %>, but it went to an old or mistyped posting address, so the entry was not saved.
-  If you replied to an older Dabble Me email, it went to your old address.
+  If you got a new address, replies to older Dabble Me emails still go to the old one.
 </p>
 
 <p>
-  Copy your entry from your Sent folder and email it to your current posting address as a new message.
-  You can find that address in <%= link_to "your settings", edit_user_registration_url %>. Or <%= link_to "add it on the website", new_entry_url %>.
+  To save it, copy your entry from your Sent folder and email it to the posting address in <%= link_to "your settings", edit_user_registration_url %>, or <%= link_to "add it on the website", new_entry_url %>.
+  Please don't reply to this email with your entry: replies go to our support inbox.
 </p>
 
 <p>We send this notice at most once a day, so check for any other entries you sent there.</p>
-
-<p>Please don't reply to this email with your entry. Replies go to our support inbox, not your journal.</p>
 
 <p>If you didn't send this, you can ignore this email. Nothing was added to your journal.</p>
 

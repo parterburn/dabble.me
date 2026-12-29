@@ -239,10 +239,13 @@ class EmailProcessor
       # Mail to a reset (retired) or mistyped posting address lands here, spam
       # included, so only alert when the sender is one of our users: that's
       # someone whose entry was dropped. Everyone else stays silent.
-      sender = User.find_by(email: @from) if @from.present?
+      # So does mail to a current address from someone other than its owner. No
+      # address or subject in the log or Sentry: a mistyped address is close to
+      # a real one, and a subject can hold journal text.
+      sender = User.find_by(email: @from) if @from.present? && !@envelope_sender_refused
       if sender
-        Sentry.set_user(id: @token, email: @from)
-        Sentry.capture_message("Inbound entry not associated to user", level: :warning, extra: { subject: @subject, from: @from })
+        Sentry.set_user(id: sender.id, email: sender.email)
+        Sentry.capture_message("Inbound entry not associated to user", level: :warning)
         if send_entry_not_saved?(sender)
           begin
             # Journal text stays out of the job arguments.
@@ -252,7 +255,7 @@ class EmailProcessor
           end
         end
       else
-        Rails.logger.info("Inbound email matched no user (token: #{@token.inspect})")
+        Rails.logger.info("Inbound email matched no user")
       end
     end
   end
@@ -353,7 +356,10 @@ class EmailProcessor
   def find_user_by_posting_address
     posting_tokens.each do |token|
       user = user_for_token(token)
-      return user if user
+      next unless user
+
+      @token = user.user_key
+      return user
     end
 
     find_user_by_envelope
@@ -368,16 +374,22 @@ class EmailProcessor
       next unless posting_host?(host)
 
       user = user_for_token(token)
-      return user if user && user.email == @from
+      next unless user
+
+      if user.email != @from
+        @envelope_sender_refused = true
+        next
+      end
+
+      @token = user.user_key
+      return user
     end
     nil
   end
 
   # Mail apps may change the case of an address, and the key is matched exactly.
   def user_for_token(token)
-    user = [token, token.downcase].uniq.lazy.filter_map { |key| User.find_by(user_key: key) }.first
-    @token = user.user_key if user
-    user
+    [token, token.downcase].uniq.lazy.filter_map { |key| User.find_by(user_key: key) }.first
   end
 
   def parse_subject_for_date(subject)

@@ -51,7 +51,7 @@ describe EmailProcessor do
 
           expect { EmailProcessor.new(email).process }.to change { ActionMailer::Base.deliveries.size }.by(1)
           expect(user.entries.reload).to be_empty
-          expect(Sentry).to have_received(:capture_message).with("Inbound entry not associated to user", hash_including(level: :warning))
+          expect(Sentry).to have_received(:capture_message).with("Inbound entry not associated to user", level: :warning)
 
           notice = ActionMailer::Base.deliveries.last
           body = notice.html_part.body.decoded + notice.text_part.body.decoded
@@ -576,9 +576,17 @@ describe EmailProcessor do
         expect(user.entries.reload.first.body).to eq("I am great")
       end
 
-      it "doesn't save it from anyone else" do
-        EmailProcessor.new(bcc_email("stranger@example.com")).process
+      it "doesn't save it from anyone else, tell them, or log the address" do
+        other = FactoryBot.create(:user)
+        ActionMailer::Base.deliveries.clear
+        allow(Rails.logger).to receive(:info)
+        allow(Sentry).to receive(:set_user)
+        ["stranger@example.com", other.email].each { |from| EmailProcessor.new(bcc_email(from)).process }
+
         expect(user.entries.reload).to be_empty
+        expect(ActionMailer::Base.deliveries).to be_empty
+        expect(Sentry).not_to have_received(:set_user)
+        expect(Rails.logger).not_to have_received(:info).with(a_string_including(user.user_key))
       end
     end
 

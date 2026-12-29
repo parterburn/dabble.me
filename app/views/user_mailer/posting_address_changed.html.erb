@@ -1,17 +1,15 @@
 <p>Hey <%= @user.first_name_or_fallback %>,</p>
 
-<p>You asked for a new Dabble Me posting address. Here it is:</p>
+<p><% if @requested %>You asked for a new Dabble Me posting address.<% else %>You signed in with an emailed code for the first time, so we gave your account a new posting address.<% end %> Here it is:</p>
 
 <p><strong><%= @user.user_key %>@<%= ENV['SMTP_DOMAIN'] %></strong></p>
 
-<p>
-  This email came from that address, so you can save it to your contacts from here.
-  Your old address no longer accepts entries, and that includes replies to older
-  Dabble Me emails. Update the address anywhere you've saved it.
-</p>
+<p>Your old address no longer accepts entries, and that includes replies to older Dabble Me emails.</p>
+
+<p>This email came from the new address, so you can save it to your contacts from here. Update it anywhere else you've saved it.</p>
 
 <p>
-  If you didn't ask for this, go to
+  If you didn't <%= @requested ? "ask for this" : "sign in" %>, go to
   <%= link_to "Account Security", security_url %>
   right away. <%= secure_account_steps(@user) %>
 </p>
