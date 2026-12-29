@@ -1,30 +1,15 @@
-The Journal's top row is now plain words instead of buttons on a track, and a tap on the month filters your entries by year or month. Calendar shows your photos, like the website. On Today, the stats for your whole journal have a card of their own.
+Touch and hold the + in the tab bar and your templates now open right above it, with the arrow pointing at the +. Before, the list floated over the middle of the tab bar and its arrow pointed at nothing.
 
-Journal:
+You need two or more templates to see the list: add some in Settings > Entry Templates.
 
-- Journal's top row: Entries, Calendar, Photos, Songs (once an entry has a song) and Stats, the current one in bold. Tap each, and slide a finger along them: the bold follows and the view opens when you let go. No word should move as another turns bold.
-- Tap the word you're on: Entries, Photos, Songs and Stats go back to their top, and Calendar goes to this month.
-- In Entries, tap anywhere on the month's row. A list opens with All Entries, then your years, each with its count, and the months of this year (or of the year you've picked). A tap outside closes it without a change.
-- Pick a year, then a month. Only those entries show, from the newest, and "2024 x" or "Mar 2024 x" sits at the right of the month's row. The x brings back every entry.
-- Do the same from the middle of the list, with the top row slid away.
-- Start a scroll with your finger on the month's row: it should scroll, not open the list. This works right under the clock too, where a scroll used to do nothing.
-- With a year picked: open an entry and go Back. The year and your place are kept. Pull down to refresh, and drag the scroller at the right edge (it shows from three months): both stay within the year.
-- With an older year picked, write an entry for today: every entry comes back, the new one among them. The same goes for tapping the Journal tab again, or a month in Stats.
-- Delete the only entry in a month you've picked: every entry comes back.
-- Calendar: days with an entry are filled in, with the entry's photo if it has one. Tap one to open it (Back returns to the same month), and tap an empty day to write on it. Days to come don't open.
-- Turn the month with the arrows or a swipe, or tap its name for the years and months. The page shouldn't jump. "Read July 2026" opens that month in Entries.
-- Write, edit or delete an entry, add or remove its photo, and look at its day in Calendar again.
-- Pull down to refresh in Entries, Photos, Songs and Stats: the space that opens is cream (near black in Dark Mode), above the top row. Try it offline, then online again, and keep your finger down a moment before letting go. No gap should stay between the top row and the month.
-- Read up and down on every tab: the New button at the bottom right keeps its size and its place while the bar beside it shrinks and opens. In a long entry it goes away with the bar.
-- Songs still has plain month names, with no list.
-- Read down slowly, then with quick flicks. The top row slides away and back, and the entries should move only with your finger.
-- Try it in Dark Mode, with larger text, and with VoiceOver (the month says it filters by year or month, and the x says what's showing).
-- iPad, and iPhones on iOS 18 or 26: the same top row and the same list.
+- Hold the + on Today, Journal, Search and Settings. The list opens above the + each time, with its arrow on it.
+- Scroll down until the tab bar shrinks, then hold the + again. Same place, same arrow.
+- Pick a template: a new entry opens, starting from it.
+- Tap outside the list: it closes, and no entry opens.
+- With many templates, the list scrolls to the last one.
+- With one template, there's no list: a hold starts the entry from it.
+- With no templates, a hold opens a blank entry, like a tap.
+- Tap the +: a blank entry opens, as before.
+- Try it with larger text, in Dark Mode, and with VoiceOver, which should read the list's title and each template's name.
 
-Today:
-
-- Today: tap the five dots at the top. Under the month and this year is a card that says "Stats for 1,367 entries since 2011", with your own numbers, in black like the titles of the cards above it, with an olive arrow. Tap it: Stats opens on All years.
-- The year's card above it ends at its dots, with the same space under them as at its sides. Tapping the dots still opens Stats on this year.
-- With entries from this year only, the new card isn't there.
-- iPad: the new card sits under the year, beside the month.
-- Journal > Stats: the overview sits as close to the four counts as they do to each other.
+Nearby, and unchanged: holding Write Today's Entry on Today, the row that offers a template on a new entry's empty page, and the Journal's floating + on iPad and on iOS 18 and 26.
