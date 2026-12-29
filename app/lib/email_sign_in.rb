@@ -72,6 +72,13 @@ module EmailSignIn
     user.email_verified_at.nil? && (user.created_at >= UNCLAIMED_FROM || user.email_changed_at.present?)
   end
 
+  # Made before UNCLAIMED_FROM, so nothing recorded says who added its passkeys: every password
+  # reset removes them (User#reset_password). As with #unclaimed?, never an admin's or those of
+  # an account with 2FA on.
+  def passkeys_unvouched?(user)
+    !AdminAccounts.protected?(user) && user.created_at < UNCLAIMED_FROM && !user.otp_enabled?
+  end
+
   # A signed-in account proves its address with a "confirm" code (EmailCode.send_confirmation).
   # False when the code is wrong or used up.
   def prove_address!(user, code)

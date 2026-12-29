@@ -37,9 +37,8 @@ module Oauth
         return render_oauth_rule_error(Doorkeeper::OAuth::ErrorResponse.new(name: :invalid_redirect_uri))
       end
 
-      unless Mcp::OauthRules.allowed_resource?(params[:resource], request.base_url)
-        return render_oauth_rule_error(oauth_rule_error(:invalid_target))
-      end
+      refusal = refused_target_or_scope
+      return render_oauth_rule_error(oauth_rule_error(refusal)) if refusal
 
       # Doorkeeper's force_pkce exempts confidential clients; OAuth 2.1 and MCP don't.
       return if action_name == 'destroy' || params[:code_challenge].present?
@@ -51,6 +50,14 @@ module Oauth
           redirect_uri: params[:redirect_uri]
         )
       )
+    end
+
+    # Only the iOS app holds MobileApp::SCOPE, and it signs in natively, so nothing is given it
+    # here, whatever scopes the client was registered with.
+    def refused_target_or_scope
+      return :invalid_target unless Mcp::OauthRules.allowed_resource?(params[:resource], request.base_url)
+
+      :invalid_scope if Doorkeeper::OAuth::Scopes.from_string(params[:scope].to_s).exists?(MobileApp::SCOPE)
     end
 
     def oauth_rule_error(name)

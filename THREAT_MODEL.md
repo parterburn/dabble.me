@@ -39,7 +39,7 @@ Everything that arrives here is untrusted until the check in the last column has
 | Way in | What it can do | What checks it |
 |---|---|---|
 | Website | Everything in one journal | Devise session backed by a `UserSession` row (`WebSessions`), CSRF tokens |
-| iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope (`Api::V1::BaseController`) |
+| iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope, issued to the iPhone app's own client (`Api::V1::BaseController`) |
 | MCP, `/mcp` | Read, search, and add entries | Doorkeeper token with the `mcp:access` scope, PRO, and an `Origin` check (`McpController`) |
 | WebMCP, `/webmcp/journal` | Read and search entries | The website's session (`Webmcp::JournalController`) |
 | Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account by its current posting address, never by the sender alone |
@@ -77,6 +77,8 @@ Journals must **not** reach logs, Sentry, Redis, analytics, or usage records suc
 
 - Every new way to sign in or prove identity needs a rate limit in `rack_attack.rb`, an expiry, and an answer that doesn't reveal whether the account exists.
 - Adding a passkey, changing the email or password, and deleting the account all ask for proof again. Only adding a passkey may skip it, minutes after signing in (`FreshSignIn`).
+- `app:journal` is the iPhone app's alone. No client gets it at `/oauth/authorize`, and `/api/v1` refuses any other client's token.
+- A password reset removes passkeys when nothing shows who added them (`User#reset_password`).
 - A new admin controller uses `authenticate_admin!`, and its routes go inside the `CloudflareAccess` constraint.
 - New endpoints require a sign-in unless there's a reason written next to the exception. The same goes for skipping CSRF.
 
