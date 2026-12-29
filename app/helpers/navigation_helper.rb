@@ -29,6 +29,12 @@ module NavigationHelper
     user_signed_in? && controller_path.in?(SETTINGS_CONTROLLERS)
   end
 
+  # Whether a pull loads the page again in an iPhone's Home Screen app (pull_to_refresh.js). Not a page
+  # that came from sending a form, which would send it again, and nowhere with something to fill in.
+  def refreshable_page?
+    user_signed_in? && request.get? && nav_place.in?(%i[today journal search])
+  end
+
   # Whether a page ends with the site's own links (shared/_footer). Signed in, only Settings does.
   def footer?
     !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
