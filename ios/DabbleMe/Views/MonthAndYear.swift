@@ -27,7 +27,7 @@ struct MonthAndYear: View {
                     .accessibilityIdentifier("LastWrote")
             }
             layout {
-                MonthCard(today: today, written: written, open: open, write: write, onPaper: !sideBySide) {
+                MonthCard(today: today, written: written, photos: photos, open: open, write: write, onPaper: !sideBySide) {
                     model.selectedTab = .journal
                     model.journalModeRequest = .calendar
                 }
@@ -39,16 +39,29 @@ struct MonthAndYear: View {
                 }
             }
         }
-        // The days couldn't be had earlier (offline, say): asked for again.
-        .task { if model.recentWrittenDays == nil { WidgetSync.update(from: model) } }
+        // The days, or the month's entries for their photos, couldn't be had earlier (offline,
+        // say): asked for again.
+        .task {
+            if model.recentWrittenDays == nil { WidgetSync.update(from: model) }
+            await model.loadMonth(today.monthKey)
+        }
+    }
+
+    /// This month's photos by day, from the entries the Journal already has.
+    private var photos: [String: URL] {
+        let entries = model.calendarEntries(in: today.monthKey) ?? []
+        return Dictionary(entries.compactMap { entry in entry.calendarPhoto.map { (entry.date, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 }
 
-/// This month: the days with an entry on pale olive (so Write Today's Entry stays the loudest
-/// thing on Today), today ringed, days still to come faint. Its name opens it in the Journal's Calendar.
+/// This month, its days as in the Journal's Calendar, a little smaller: olive with an entry, or its
+/// photo; today ringed, days still to come faint. (The web's, always there beside Write Today's
+/// Entry, is paler so as not to compete with it; this one is only there once opened.) Its name
+/// opens the Journal's Calendar.
 private struct MonthCard: View {
     let today: JournalDay
     let written: Set<String>
+    let photos: [String: URL]
     let open: (JournalDay) -> Void
     let write: ((JournalDay) -> Void)?
     let onPaper: Bool
@@ -101,15 +114,8 @@ private struct MonthCard: View {
             if isWritten { open(day); return }
             write?(day)
         } label: {
-            Text(day.dayNumber)
-                .font(.callout.weight(isWritten || isToday ? .semibold : .regular))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .foregroundStyle(isWritten ? AnyShapeStyle(.tint) : isAhead ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
-                .frame(width: min(circle, 42), height: min(circle, 42))
-                .background(isWritten ? Color("Written") : .clear, in: .circle)
-                .overlay { if isToday { Circle().strokeBorder(.tint, lineWidth: 2) } }
+            CalendarDay(day: day, isWritten: isWritten, photo: photos[day.iso], isToday: isToday, isAhead: isAhead,
+                        size: min(circle, 42), font: .callout)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)
         }

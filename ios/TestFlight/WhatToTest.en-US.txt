@@ -1,6 +1,8 @@
-On Today, the month's name now opens the Journal's Calendar, with your photos in its days, instead of Jump to a Day.
+The small calendar on Today now looks like the Journal's: your photos in the days that have one, solid olive for the other days you wrote. The month's name opens the Journal's Calendar instead of Jump to a Day.
 
 - Today: tap the five dots at the top, then the month's name. The Journal opens on Calendar, at this month.
+- The small calendar's photos match the ones in Calendar. Add, change or remove a photo on one of this month's entries, and look again.
+- Look at it in Dark Mode and with larger text: each number should be easy to read, over a photo too.
 - In Calendar, turn to an earlier month, go back to Today and tap the month's name again: it's this month again.
 - Leave the Journal on Stats, or with an entry open, and do the same: Calendar shows, with nothing left open over it.
 - In the small calendar, a written day still opens its entry, and an empty one still opens a new entry for that day.
