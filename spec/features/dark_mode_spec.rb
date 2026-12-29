@@ -56,7 +56,7 @@ RSpec.describe "Dark mode", :js, type: :feature do
     visit entries_path
 
     expect(page).to have_css(".s-journal-days")
-    [".s-journal-panes", ".s-journal-days"].each { |part| expect(style(part, "backgroundColor")).to eq("rgb(22, 23, 20)") }
+    [".site-header", ".s-journal-panes", ".s-journal-days"].each { |part| expect(style(part, "backgroundColor")).to eq("rgb(22, 23, 20)") }
     [".s-side-nav", ".s-journal-days li a > span"].each { |part| expect(style(part, "backgroundColor")).to eq("rgb(31, 32, 28)") }
 
     emulate(scheme: "light")
