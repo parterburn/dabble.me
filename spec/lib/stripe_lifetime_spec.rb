@@ -325,6 +325,7 @@ RSpec.describe StripeLifetime do
 
       it "ignores refunds of other payments" do
         allow(Stripe::Checkout::Session).to receive(:list).with(payment_intent: "pi_sub", limit: 1).and_return(double(data: []))
+        allow(Stripe::InvoicePayment).to receive(:list).and_return(double(data: []))
         deliver("charge.refunded", { id: "ch_sub", object: "charge", payment_intent: "pi_sub" })
         deliver("charge.refunded", { id: "ch_old", object: "charge", payment_intent: nil })
         expect(user.reload.plan).to eq("PRO Forever PayHere")
