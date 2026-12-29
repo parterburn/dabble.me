@@ -29,7 +29,7 @@ final class JournalViewsTests: XCTestCase {
         app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name].firstMatch
     }
 
-    /// Picks one of the Journal's views from the pills at the bottom (by their identifiers, not
+    /// Picks one of the Journal's views from the pills at the top (by their identifiers, not
     /// the tab bar's buttons of the same name). `current` is the one showing.
     private func switchJournal(_ app: XCUIApplication, from current: String, to mode: String) {
         let pill = ["Journal": "Entries"][mode] ?? mode
@@ -1572,28 +1572,29 @@ final class JournalViewsTests: XCTestCase {
         snap("calendar-empty-day")
     }
 
-    /// The Journal's views are pills at the bottom, all in view: Entries, Photos, Songs (the
-    /// journal has songs) and Stats, the one showing selected, with + beside them. No title bar.
+    /// The Journal's views are pills at the top, all in view: Entries, Photos, Songs (the journal
+    /// has songs), Stats and Calendar, the one showing selected. New Entry is at the bottom right.
+    /// No title bar.
     func testJournalViewPills() throws {
         let app = launch()
         tab(app, "Journal").tap()
         let list = app.buttons["JournalMode-Entries"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
-        for pill in ["Photos", "Songs", "Stats"] {
+        for pill in ["Photos", "Songs", "Stats", "Calendar"] {
             XCTAssertTrue(app.buttons["JournalMode-\(pill)"].waitForExistence(timeout: 10), "\(pill) is in view without opening anything")
             XCTAssertTrue(app.buttons["JournalMode-\(pill)"].isHittable)
         }
-        XCTAssertTrue(app.buttons["New Entry"].isHittable, "+ sits beside the pills")
+        XCTAssertTrue(app.buttons["New Entry"].isHittable, "New is there too")
         XCTAssertFalse(app.navigationBars.firstMatch.exists, "No title bar")
         XCTAssertTrue(list.isSelected, "The view that's showing is marked")
         sleep(1)
         snap("journal-pills")
-        for pill in ["Photos", "Songs", "Stats"] {
+        for pill in ["Photos", "Songs", "Stats", "Calendar"] {
             app.buttons["JournalMode-\(pill)"].tap()
             XCTAssertTrue(app.journalShowing(pill).waitForExistence(timeout: 10))
             snap("journal-\(pill.lowercased())")
         }
-        // Reading down hides the pills and +; a little way up brings them back.
+        // Reading down hides the pills; a little way up brings them back.
         list.tap()
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         app.swipeUp()

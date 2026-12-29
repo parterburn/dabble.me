@@ -112,7 +112,7 @@ final class ScreenshotTests: XCTestCase {
             back()
         }
 
-        // Journal's Photos and Stats views, from the pills at the bottom (not the tab bar's
+        // Journal's Photos and Stats views, from the pills at the top (not the tab bar's
         // buttons of the same name).
         func journalView(_ current: String, _ mode: String) {
             let pill = ["Journal": "Entries"][mode] ?? mode

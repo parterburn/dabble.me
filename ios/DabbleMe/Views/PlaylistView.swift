@@ -21,7 +21,7 @@ struct PlaylistView: View {
     @State private var playing: Song?
     /// Counts the taps on Play: each starts the player's song.
     @State private var plays = 0
-    /// The room the Journal's pills leave while hidden: the player drops into it.
+    /// The room the Journal's + leaves while hidden: the player drops into it.
     @Environment(\.journalHiddenRowHeight) private var hiddenRowHeight
 
     /// The loaded entries by month, newest first.
@@ -72,7 +72,7 @@ struct PlaylistView: View {
                                     }
                             }
                         } header: {
-                            MonthHeader(title: month.title)
+                            MonthHeader(title: month.title, isBand: true)
                         }
                     }
                     if nextPage != nil {
@@ -92,7 +92,7 @@ struct PlaylistView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let playing {
                 SongPlayerBar(song: playing, plays: plays) { self.playing = nil }
-                    // Reading down, the pills and tab bar go but the pills' room stays: the player
+                    // Reading down, the + and tab bar go but the +'s room stays: the player
                     // drops into it, so it sits at the bottom with no empty band under it.
                     .offset(y: hiddenRowHeight)
                     .animation(.easeOut(duration: 0.15), value: hiddenRowHeight)

@@ -287,6 +287,17 @@ struct MainTabs: View {
     /// iPad's tab bar at the top shows names, not icons.
     private var iconOnlyTabs: Bool { sizeClass == .compact }
 
+    @Environment(\.colorScheme) private var colorScheme
+    /// New was held (for a template), so the tap that ends the hold does nothing more.
+    @State private var heldNew = false
+    /// New held with several templates: which one?
+    @State private var picksTemplate = false
+    /// New tapped by someone who can't write in the app.
+    @State private var showsWritingInfo = false
+    /// Counts taps on New. Read by the body, so iOS is told again which tab is selected: New isn't.
+    @State private var newTaps = 0
+    private var showsNewTab: Bool { NewTab.isShown(in: sizeClass) }
+
     var body: some View {
         @Bindable var model = model
         // No `.search` role: it pins Search to the far right, and Settings belongs there.
@@ -294,12 +305,18 @@ struct MainTabs: View {
         let selection = Binding<AppModel.Tab>(
             get: { model.selectedTab },
             set: { tab in
+                if tab == .new {
+                    newTaps += 1
+                    if heldNew { heldNew = false } else { startNewEntry() }
+                    return
+                }
                 if tab == .search, model.selectedTab == .search { model.searchFocusRequest += 1 }
                 if tab == .journal, model.selectedTab == .journal { model.journalTopRequest += 1 }
                 if tab == .today { model.todayTabTaps += 1 }
                 model.selectedTab = tab
             }
         )
+        let _ = newTaps
         TabView(selection: selection) {
             Tab(value: AppModel.Tab.today) { TodayView().tabBarClearance() } label: {
                 TabLabel(name: "Today", image: tabIcon("slab-calendar", .today), iconOnly: iconOnlyTabs)
@@ -313,7 +330,19 @@ struct MainTabs: View {
             Tab(value: AppModel.Tab.settings) { SettingsView().tabBarClearance() } label: {
                 TabLabel(name: "Settings", image: tabIcon("slab-gear", .settings), iconOnly: iconOnlyTabs)
             }
+            Tab(value: AppModel.Tab.new, role: NewTab.role) { Color.clear } label: {
+                Image(uiImage: NewTab.icon(dark: colorScheme == .dark)).accessibilityLabel("New Entry")
+            }
+            .hidden(!showsNewTab)
         }
+        .shrinksTabBar(showsNewTab)
+        .background { NewTabHold(isOn: showsNewTab) { newHeld($0) } }
+        .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
+            ForEach(templates) { template in
+                Button(template.name) { write(with: template) }
+            }
+        }
+        .sheet(isPresented: $showsWritingInfo) { ProInfoView(feature: .writing) }
         .sheet(isPresented: $model.showsRandomEntry) { RandomEntrySheet() }
         // Once written, the entry opens in full: on Today if that's where it was started,
         // otherwise in the Journal.
@@ -391,6 +420,45 @@ struct MainTabs: View {
             }
             return WebLinks.open(url)
         })
+    }
+
+    /// The writer's templates (Settings → Entry Templates), if they can write in the app.
+    private var templates: [SavedTemplate] {
+        model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+    }
+
+    /// New held: one template starts the entry, several are offered. Without any, a hold is a tap.
+    private func newHeld(_ down: Bool) {
+        guard down else {
+            // The tap that ends the hold comes about now, if it comes.
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                heldNew = false
+            }
+            return
+        }
+        let templates = templates
+        guard !templates.isEmpty else { return }
+        heldNew = true
+        HoldHaptic.play()
+        if templates.count == 1 { write(with: templates[0]) } else { picksTemplate = true }
+    }
+
+    private func write(with template: SavedTemplate) {
+        EntryTemplate.markUsed(template)
+        startNewEntry(withTemplate: true)
+    }
+
+    /// A new entry for today. The Journal opens its own composer, so that the entry then opens
+    /// over the view that's showing.
+    private func startNewEntry(withTemplate: Bool = false) {
+        // (Not known yet, say offline: the composer, which keeps a draft.)
+        guard model.me?.canWrite != false else { showsWritingInfo = true; return }
+        if model.selectedTab == .journal {
+            model.journalComposeRequest = withTemplate
+        } else {
+            model.composingDay = StatsDay(day: model.today?.day ?? JournalDay(localDate: .now), withTemplate: withTemplate)
+        }
     }
 
     /// The selected tab shows the filled version of its icon.

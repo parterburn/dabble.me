@@ -1,9 +1,16 @@
-Photos in the Journal has a new look, Search's gray text matches the notes in Settings, and Rewind links open while you're writing.
+A new layout for the Journal, and New Entry on every tab.
 
+- Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.
+- Each month's name sits on a cream band that stays at the top while you're in that month.
+- New Entry is a round button at the bottom right, beside the tabs, on Today, Journal, Search and Settings. Touch and hold it to start from one of your templates (Settings > Entry Templates).
+- Read down on any tab: the tab bar shrinks to the current tab's button at the left, and New Entry stays at the right. Tap the button at the left, or scroll up, for all the tabs.
+- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it.
+- Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
+- Try it in Dark Mode, and with larger text.
+- iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.
 - Photos have rounded corners and a little space between them, instead of running edge to edge.
 - Each photo's date is larger and bolder, on a dark fade, so it reads over snow, white shirts and busy collages.
 - Photos: drag the tab on the right edge to jump to a month, tap a photo to open its day, or touch and hold it for a preview. All work as before.
 - Search: the line under the search box ("Search for a word, a #hashtag...") is a darker gray, with its two lines closer together. Compare it with a note in Settings, such as the one under Apple Intelligence.
 - Search for a word: the number of entries, at the right of Any Date or under the word pills, is the same darker gray.
 - Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.
-- Try Photos and Search in Dark Mode, with larger text, and on an iPad.
