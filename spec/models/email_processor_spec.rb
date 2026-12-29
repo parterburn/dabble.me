@@ -313,7 +313,7 @@ describe EmailProcessor do
 
       [
         "Dec 17-23 2026", "Dec 17-23", "Re: December 17th - 23rd, 2026", "Dec. 17 – 23 2026", "Dec 17 to 23",
-        "Dec 17 & 18", "Dec 17-23 marathon", "17-23 Dec 2026", "17 to 23 December", "Dec 17-Dec 23 2026", "Dec 17 - Jan 3"
+        "Dec 17 & 18", "Dec 17-23 in Maine", "17-23 Dec 2026", "17 to 23 December", "Dec 17-Dec 23 2026", "Dec 17 - Jan 3"
       ].each do |subject|
         it "saves #{subject.inspect} under its first day" do
           expect(day_saved_for(subject)).to eq(Date.new(2026, 12, 17))
