@@ -21,8 +21,9 @@ class CspReport
     style-src-elem worker-src
   ].freeze
   KEYWORDS = %w[inline eval wasm-eval self data blob].freeze
-  # Browser extensions add their own scripts and styles to pages. Nothing here to fix.
-  EXTENSION = /\A(?:[a-z-]*extension|webkit-masked-url):/i
+  # Browser extensions add their own scripts and styles to pages. Nothing here to fix. Reports often
+  # name only the scheme ("chrome-extension").
+  EXTENSION = /\A(?:[a-z-]*extension|webkit-masked-url)(?::|\z)/i
   HOST = /\A[a-z0-9.-]{1,253}\z/i
   OUR_SCRIPT = %r{\A/(?:assets/)?[\w.-]+\.js\z}
 
@@ -47,13 +48,18 @@ class CspReport
   end
 
   def deliver
-    return unless allowed?("problem:#{Digest::SHA256.hexdigest(details.to_json)}", PER_PROBLEM)
-    return unless allowed?("all", PER_DAY)
+    # Asked first, so that made-up reports don't go on filling the cache with counts of their own.
+    return if Rails.cache.read(count_key("all"), raw: true).to_i >= PER_DAY
+    return unless count("problem:#{Digest::SHA256.hexdigest(details.to_json)}").between?(1, PER_PROBLEM)
+
+    today = count("all")
+    return unless today.between?(1, PER_DAY)
 
     Sentry.with_scope do |scope|
       # Without the request: its Referer is the page's full address.
       scope.clear
-      scope.set_tags(csp_directive: directive, csp_blocked: blocked)
+      # The day's last one says so: what came after it was dropped.
+      scope.set_tags(csp_directive: directive, csp_blocked: blocked, csp_daily_limit_reached: today == PER_DAY)
       scope.set_extras(details)
       scope.set_fingerprint(["csp", directive, blocked])
       Sentry.capture_message("Content security policy: #{directive} would block #{blocked}", level: :info)
@@ -99,22 +105,26 @@ class CspReport
     return "another site" unless file.host == @host
 
     name = file.path.match?(OUR_SCRIPT) ? file.path : "the page"
-    "#{name}:#{@fields['line-number'].to_i}"
+    "#{name}:#{value('line-number')[/\A\d{1,9}\z/].to_i}"
   end
 
-  # Counts in the cache; with the cache down nothing is sent.
-  def allowed?(name, limit)
-    count = Rails.cache.increment("csp-reports:#{Date.current}:#{name}", 1, expires_in: 1.day)
-    count.present? && count <= limit
+  # Today's count in the cache, with this one; 0 when the cache is down, and then nothing is sent.
+  def count(name)
+    Rails.cache.increment(count_key(name), 1, expires_in: 1.day).to_i
   end
 
+  def count_key(name)
+    "csp-reports:#{Date.current}:#{name}"
+  end
+
+  # As text, whatever was posted.
   def value(name)
-    @fields[name].to_s
+    @fields[name].to_s.dup.force_encoding(Encoding::UTF_8).scrub
   end
 
   def uri(name)
     URI.parse(value(name))
-  rescue URI::InvalidURIError
+  rescue URI::Error
     nil
   end
 end

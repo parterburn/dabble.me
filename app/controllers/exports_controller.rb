@@ -6,6 +6,11 @@ class ExportsController < ApplicationController
   before_action :find_export, only: %i[show download]
   before_action :set_subset, only: %i[new create]
 
+  # The page's form can redirect to a ZIP that's ready, which is in storage (#download).
+  content_security_policy(only: :new) do |policy|
+    policy.form_action(*policy.form_action, "https://*.amazonaws.com")
+  end
+
   # The Export page. With .md, the journal as Markdown, streamed right away.
   def new
     return stream_markdown if request.format.md?

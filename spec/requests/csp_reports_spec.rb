@@ -59,7 +59,10 @@ RSpec.describe "Reports of what the content security policy would block", type: 
   it "ignores browser extensions, other sites' pages, unknown directives and anything that isn't a report" do
     report({ "blocked-uri" => "chrome-extension://abcdef/x.js" })
     report({ "source-file" => "moz-extension://abcdef/x.js", "blocked-uri" => "inline" })
+    report({ "blocked-uri" => "chrome-extension" })
+    report({ "source-file" => "moz-extension", "blocked-uri" => "inline" })
     report({ "document-uri" => "https://elsewhere.example/" })
+    report({ "document-uri" => "mailto:x" })
     report({ "effective-directive" => "private words" })
     report({}, type: "text/plain")
     ["", "[]", "null", "{", '{"csp-report":"x"}', "\xFF", "x" * 20_000].each do |body|
@@ -78,6 +81,18 @@ RSpec.describe "Reports of what the content security policy would block", type: 
     expect(events.last.extra[:page]).not_to include("private")
   end
 
+  it "takes made-up values without an error, which would be sent to Sentry with the request" do
+    [{}, [1], true, nil, "x", "9" * 400].each { |line| report({ "line-number" => line }) }
+    ["mailto:x", { "a" => 1 }, "http://[", "\u0000"].each { |address| report({ "blocked-uri" => address, "source-file" => address }) }
+    [%("line-number":1e999), %("blocked-uri":"a\xFFb"), '"blocked-uri":"\udc00"', '"effective-directive":"\udc00"'].each do |field|
+      body = %({"csp-report":{"document-uri":"http://www.example.com/","effective-directive":"img-src","source-file":"http://www.example.com/",#{field}}})
+      post "/csp_reports", params: body.b, headers: { "CONTENT_TYPE" => "application/csp-report" }
+      expect(response).to have_http_status(:no_content)
+    end
+
+    expect(events.map(&:message)).to all(start_with("Content security policy: "))
+  end
+
   it "stops at the daily limits, for one problem and for all of them" do
     5.times { report({}) }
     expect(events.size).to eq(CspReport::PER_PROBLEM)
@@ -85,6 +100,9 @@ RSpec.describe "Reports of what the content security policy would block", type: 
     stub_const("CspReport::PER_DAY", 5)
     6.times { |i| report({ "blocked-uri" => "https://site#{i}.example" }) }
     expect(events.size).to eq(5)
+    expect(events.map { |event| event.tags[:csp_daily_limit_reached] }).to eq([false, false, false, false, true])
+    expect(cache).not_to receive(:increment)
+    report({ "blocked-uri" => "https://one-more.example" })
   end
 
   it "sends nothing when the counts can't be kept" do

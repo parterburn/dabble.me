@@ -36,9 +36,28 @@ RSpec.describe "Content security policy", type: :request do
     expect(directive("form-action")).to include("https://checkout.stripe.com")
   end
 
+  it "lets an export that's ready come from storage" do
+    sign_in create(:user)
+    get "/entries/export"
+
+    expect(directive("form-action")).to include("'self'", "https://*.amazonaws.com")
+  end
+
+  it "adds Google's charts to Admin Stats, and only there" do
+    allow(AdminAccess).to receive(:passkey_required?).and_return(false)
+    sign_in create(:user, admin: true)
+
+    get "/admin/stats"
+    expect(directive("script-src")).to include("'self'", "https://www.gstatic.com", "'nonce-")
+    expect(directive("style-src")).to include("'self'", "'unsafe-inline'", "https://www.gstatic.com")
+
+    get "/admin/users"
+    expect(policy).not_to include("www.gstatic.com")
+  end
+
   it "has a nonce on every inline script, and no inline event handlers, in the views" do
     views = Rails.root.glob("app/views/**/*.html.erb")
-    tags = views.flat_map { |view| view.read.scan(/<script\b(?:<%.*?%>|[^>])*>/m).map { |tag| "#{view.basename}: #{tag}" } }
+    tags = views.flat_map { |view| view.read.scan(/<script\b(?:<%.*?%>|[^>])*>/mi).map { |tag| "#{view.basename}: #{tag}" } }
     expect(tags.grep_v(/nonce=|src=|json/)).to be_empty
 
     handlers = views.select { |view| view.read.match?(/\s(?:on(?:click|change|submit|load|error|input|key\w+)=|onclick:)/) }
