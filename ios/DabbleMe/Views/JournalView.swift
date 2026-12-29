@@ -67,7 +67,7 @@ struct JournalView: View {
     /// The composer opens on this template (picked by holding +).
     @State private var composingTemplate = false
     @State private var showingProInfo = false
-    @State private var scrollProgress: CGFloat = 0
+    @State private var scrollProgress = ScrollProgress()
     /// How tall the + row is: its room stays kept at the bottom while it's hidden.
     @State private var bottomRowHeight: CGFloat = 0
     @State private var isScrolling = false
@@ -363,7 +363,7 @@ struct JournalView: View {
                 let scrollable = geometry.contentSize.height - geometry.containerSize.height
                 return scrollable > 0 ? min(max((geometry.contentOffset.y + geometry.contentInsets.top) / scrollable, 0), 1) : 0
             } action: { _, progress in
-                scrollProgress = progress
+                scrollProgress.value = progress
             }
             .onScrollPhaseChange { _, phase in
                 isScrolling = phase.isScrolling
@@ -373,24 +373,26 @@ struct JournalView: View {
                 if model.months.count >= 3 {
                     // Beside the entry pane, held in from the list's edge: on iPhone Duo that
                     // edge is the fold, where a thumb is hard to grab.
-                    TimelineScrubber(months: model.months, progress: scrollProgress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
-                        jump?.cancel()
-                        // Jump to the month's first row: its first entry if loaded, else its first placeholder.
-                        if let first = model.monthEntries[month.key]?.first {
-                            proxy.scrollTo(first.id, anchor: .top)
-                        } else {
-                            proxy.scrollTo(PlaceholderID(month: month.key, index: 0), anchor: .top)
-                        }
-                    }, onRelease: { month in
-                        // Load where the scrubber landed now, and make sure the list really is
-                        // there: a far jump lands short (below).
-                        jump?.cancel()
-                        jump = Task { await settle(proxy, on: month) }
-                    }, onTap: {
-                        // On the month of the entry at the top of the screen (the newest showing).
-                        if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
-                        model.showsDayPicker = true
-                    })
+                    ProgressReader(progress: scrollProgress) { progress in
+                        TimelineScrubber(months: model.months, progress: progress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
+                            jump?.cancel()
+                            // Jump to the month's first row: its first entry if loaded, else its first placeholder.
+                            if let first = model.monthEntries[month.key]?.first {
+                                proxy.scrollTo(first.id, anchor: .top)
+                            } else {
+                                proxy.scrollTo(PlaceholderID(month: month.key, index: 0), anchor: .top)
+                            }
+                        }, onRelease: { month in
+                            // Load where the scrubber landed now, and make sure the list really is
+                            // there: a far jump lands short (below).
+                            jump?.cancel()
+                            jump = Task { await settle(proxy, on: month) }
+                        }, onTap: {
+                            // On the month of the entry at the top of the screen (the newest showing).
+                            if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
+                            model.showsDayPicker = true
+                        })
+                    }
                 }
             }
         }
@@ -625,6 +627,21 @@ struct MonthHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
+}
+
+/// How far down the list is, 0 to 1. It changes on every frame of a scroll, so only the scrubber
+/// reads it (`ProgressReader`): as the Journal's own state, each frame would redo the whole page.
+@MainActor
+@Observable
+private final class ScrollProgress {
+    var value: CGFloat = 0
+}
+
+private struct ProgressReader<Content: View>: View {
+    let progress: ScrollProgress
+    @ViewBuilder let content: (CGFloat) -> Content
+
+    var body: some View { content(progress.value) }
 }
 
 private struct EntryRowPlaceholder: View {

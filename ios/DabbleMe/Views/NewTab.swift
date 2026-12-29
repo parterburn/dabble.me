@@ -4,6 +4,7 @@ import UIKit
 /// New Entry as a circle of its own at the end of the iPhone's tab bar, on every tab. It's a tab
 /// only to iOS: a tap opens the composer and the tab showing stays (`MainTabs`). Reading down, iOS
 /// shrinks the bar to the current tab's button at the left, with this still at the right.
+@MainActor
 enum NewTab {
     /// From iOS 27 (which has a role for a tab set apart), on a phone's width. Elsewhere the
     /// Journal keeps a + of its own, floating at the bottom right. (iOS 26 sets only Search's role
@@ -22,7 +23,12 @@ enum NewTab {
 
     /// The plus on an olive disc that fills the circle, as an image that keeps its own colors:
     /// iOS paints a tab's plain icon black. 62pt is the circle's own size: any smaller leaves a ring.
-    static func icon(dark: Bool, side: CGFloat = 62) -> UIImage {
+    /// Drawn once for each look, so the tab bar isn't handed a new picture each time it's updated.
+    static func icon(dark: Bool) -> UIImage { dark ? darkIcon : lightIcon }
+    private static let lightIcon = drawnIcon(dark: false)
+    private static let darkIcon = drawnIcon(dark: true)
+
+    private static func drawnIcon(dark: Bool, side: CGFloat = 62) -> UIImage {
         let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
         let olive = (UIColor(named: "AccentColor") ?? .systemGreen).resolvedColor(with: traits)
         let ink = (UIColor(named: "OnAccent") ?? .white).resolvedColor(with: traits)

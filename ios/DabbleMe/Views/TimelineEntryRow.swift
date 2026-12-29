@@ -301,10 +301,20 @@ extension View {
 private struct TimelinePinsDates: ViewModifier {
     let headerHeight: CGFloat
     @State private var top: CGFloat = 0
+    @State private var settling: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, inset in top = inset }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, inset in
+                // Every row reads this, so not on each frame while the Journal's pills fold away
+                // or come back over a moving list: once they're done.
+                settling?.cancel()
+                guard top > 0 else { top = inset; return }
+                settling = Task {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    if !Task.isCancelled { top = inset }
+                }
+            }
             .environment(\.timelinePinTop, top + headerHeight)
     }
 }
