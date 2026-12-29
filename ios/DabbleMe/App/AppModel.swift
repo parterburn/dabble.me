@@ -90,9 +90,8 @@ final class AppModel {
     /// New Entry tapped in the tab bar with the Journal showing: it opens the composer, on a
     /// template if this is true.
     var journalComposeRequest: Bool?
-    /// Reading back up the Journal: the shrunk tab bar opens in full (`MainTabs`). iOS leaves it
-    /// shrunk there. True until the finger's next touch, so that reading down shrinks it again.
-    var opensTabBar = false
+    /// Bumped to show the tab bar in full, if it had shrunk.
+    var tabBarOpens = 0
     /// Counts taps on the current tab's button in the tab bar: with the bar shrunk, the Journal's
     /// pills come back along with the tabs.
     var currentTabTaps = 0

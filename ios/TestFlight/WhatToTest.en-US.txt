@@ -1,20 +1,15 @@
-New Entry's plus keeps its size as the tab bar shrinks, and the Journal scrolls more smoothly.
+The Journal no longer jumps as the row at the top folds away, and the tab bar comes back on a short scroll up on every tab.
 
-- Journal and Songs: each month's cream band starts right under the entry above it, with no gap, and has a thin line along its bottom edge, none down its middle. Check it in Dark Mode too.
-- Journal: scroll through a few months, slowly and with quick flicks, changing direction. It should feel smooth, also as the row at the top folds away and comes back.
-- New Entry: the plus is smaller, and stays the same size and in the middle of its olive circle as the tab bar shrinks and comes back. Try quick flicks, all four tabs, and Dark Mode.
-- Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar. Tapping the Journal button in the shrunk tab bar brings back the tabs and the row at the top, and keeps your place.
-- Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.
-- Each month's name sits on a cream band that stays at the top while you're in that month.
-- New Entry is a round button at the bottom right, beside the tabs, on Today, Journal, Search and Settings. Touch and hold it to start from one of your templates (Settings > Entry Templates).
-- Read down on any tab: the tab bar shrinks to the current tab's button at the left, and New Entry stays at the right.
-- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it. Tapping Calendar in the row at the top, also when it's already showing, takes you to this month.
-- Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
-- Try it in Dark Mode, and with larger text.
-- iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.
-- Photos have rounded corners and a little space between them, instead of running edge to edge.
-- Each photo's date is larger and bolder, on a dark fade, so it reads over snow, white shirts and busy collages.
-- Photos: drag the tab on the right edge to jump to a month, tap a photo to open its day, or touch and hold it for a preview. All work as before.
-- Search: the line under the search box ("Search for a word, a #hashtag...") is a darker gray, with its two lines closer together. Compare it with a note in Settings, such as the one under Apple Intelligence.
-- Search for a word: the number of entries, at the right of Any Date or under the word pills, is the same darker gray.
-- Open a Rewind link while you're writing, or while another sheet is up. Rewind opens after that sheet closes, instead of the link doing nothing.
+- Journal: read down slowly, then with quick flicks, changing direction often. The row at the top (Entries, Photos, Songs, Stats, Calendar) slides away once you've scrolled a bit and slides back over the page on the way up. The entries should move only with your finger. Try Photos, Songs and Stats the same way.
+- Each month's band sits right under the row, or right under the clock while the row is away, with no gap and no text showing between.
+- The empty strip above the first month is gone.
+- Pull down to refresh, in Entries, Photos and Songs: the dots show above the row.
+- Tap the row's current view while you're in it (Entries, Photos, Songs or Stats): it scrolls to its top, from any distance, with the row and all the tabs showing. Calendar goes to this month, as before.
+- Every tab: read down until the tab bar shrinks, then scroll up a little, anywhere on the page. All the tabs should come back. Try Today, Search results, Settings, an open entry and the pages inside Settings. Reading down again shrinks it.
+- Tap the button at the left of the shrunk tab bar in the Journal: the tabs and the row come back, and you keep your place.
+- New Entry is a smaller olive circle, always the same size, with no pale ring around it and in line with the tab bar. Tap it, and touch and hold it to start from a template (Settings > Entry Templates), with the tab bar both full and shrunk.
+- Show More on a long entry, then read through it: its date stays under the month's band.
+- Drag the scroller at the right edge to your oldest month and back, then scroll up: the row and the tabs come back.
+- Swipe actions on an entry in the Journal work as before.
+- Try it in Dark Mode, with larger text, and with VoiceOver.
+- iPad, and iPhones on iOS 18 or 26: New Entry is still the round + floating over the Journal, and the Journal's row should slide away and back the same way.

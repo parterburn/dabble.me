@@ -82,6 +82,7 @@ struct PlaylistView: View {
                 }
                 .listStyle(.plain)
                 .listSectionSpacing(0) // a month's band starts right under the last one's entries
+                .stickyUnderPills()
                 // The month heading as tall as its line, no taller: the list's own minimum left
                 // more room under it than under the row's last song.
                 .environment(\.defaultMinListHeaderHeight, 0)
