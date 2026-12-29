@@ -294,6 +294,41 @@ describe EmailProcessor do
       end
     end
 
+    describe "the day read from the subject" do
+      include ActiveSupport::Testing::TimeHelpers
+
+      around { |example| travel_to(Time.utc(2026, 12, 29, 19)) { example.run } }
+
+      def day_saved_for(subject)
+        user.entries.destroy_all
+        email = FactoryBot.build(
+          :email,
+          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          subject: subject,
+          body: "A week away"
+        )
+        EmailProcessor.new(email).process
+        user.entries.reload.first.date.to_date
+      end
+
+      [
+        "Dec 17-23 2026", "Dec 17-23", "Re: December 17th - 23rd, 2026", "Dec. 17 – 23 2026", "Dec 17 to 23",
+        "Dec 17 & 18", "17-23 Dec 2026", "17 to 23 December", "Dec 17-Dec 23 2026", "Dec 17 - Jan 3"
+      ].each do |subject|
+        it "saves #{subject.inspect} under its first day" do
+          expect(day_saved_for(subject)).to eq(Date.new(2026, 12, 17))
+        end
+      end
+
+      it "leaves other subjects alone, and picks the nearest past year" do
+        expect(day_saved_for("Re: It's Thursday, Dec 17. How was your day?")).to eq(Date.new(2026, 12, 17))
+        expect(day_saved_for("Dec 17, 2024")).to eq(Date.new(2024, 12, 17))
+        expect(day_saved_for("Dec 17 - 8pm dinner")).to eq(Date.new(2026, 12, 17))
+        expect(day_saved_for("Jan 5-7")).to eq(Date.new(2026, 1, 5))
+        expect(day_saved_for("Hello")).to eq(Date.new(2026, 12, 29))
+      end
+    end
+
     describe "when an entry can't be saved" do
       let(:journal) { "Private journal line 7b2e that must not be mailed" }
       let(:email) do

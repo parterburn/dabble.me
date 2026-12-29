@@ -17,6 +17,11 @@ class EmailProcessor
   ].freeze
   # How long EmailReplyTrimmer may spend on one body. See #trim_reply.
   TRIM_BUDGET = 2.seconds
+  # Two days of one month in a subject line. See #first_day_of_range.
+  MONTH_NAME = /\b(?<month>(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?)/i
+  DAY_RANGE = /(?<first>\d{1,2})(?:st|nd|rd|th)?\s{0,3}(?:[-–—&]|to|thru|through|and)\s{0,3}(?<last>\d{1,2})(?:st|nd|rd|th)?\b/i
+  MONTH_THEN_DAYS = /#{MONTH_NAME}\s{0,3}#{DAY_RANGE}(?!:\d|\s?[ap]\.?m\b)/i
+  DAYS_THEN_MONTH = /(?<![\d:\/-])#{DAY_RANGE}\s{1,3}(?:of\s)?#{MONTH_NAME}/i
 
   def initialize(email)
     @token = pick_meaningful_recipient(email.to, email.cc)
@@ -377,7 +382,7 @@ class EmailProcessor
   def parse_subject_for_date(subject)
     # Find the date from the subject "It's Sept 2. How was your day?" and figure out the best year
     now = Time.now.in_time_zone(@user.send_timezone)
-    parsed_date = Time.parse(subject) rescue now
+    parsed_date = Time.parse(first_day_of_range(subject)) rescue now
     dates = [parsed_date, parsed_date.prev_year]
     dates_to_use = []
     dates.each do |d|
@@ -388,6 +393,15 @@ class EmailProcessor
     else
       dates_to_use.min_by { |d| (d - now).abs }.strftime('%Y-%m-%d')
     end
+  end
+
+  # Time.parse reads the "-23" in "Dec 17-23 2026" as the year -23, and the "23" in
+  # "Dec 17 – 23 2026" as 2023. Drop a range's last day, so it saves under its first:
+  # "Dec 17 2026". Only when the days count up and the second isn't a time ("Dec 17 - 8pm").
+  def first_day_of_range(subject)
+    subject.to_s
+           .sub(MONTH_THEN_DAYS) { |match| $~[:last].to_i > $~[:first].to_i ? "#{$~[:month]} #{$~[:first]}" : match }
+           .sub(DAYS_THEN_MONTH) { |match| $~[:last].to_i > $~[:first].to_i ? "#{$~[:first]} #{$~[:month]}" : match }
   end
 
   def unfold_paragraphs(body)
