@@ -106,6 +106,7 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
+                .journalEdgeSwipe(pillModes, mode: $mode, isOn: sizeClass == .compact && path.isEmpty) // a trial: see its file
                 .background { TopScroller(trigger: scrollToTop).accessibilityHidden(true) }
                 // The whole screen, whatever is showing: a loading spinner on its own is only as
                 // tall as itself, and the + below would ride up to sit under it (Stats).

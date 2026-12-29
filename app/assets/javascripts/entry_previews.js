@@ -61,7 +61,7 @@
     var phone = window.matchMedia("(max-width: 767px)");
     var closedMenu;
     window.addEventListener("pointerdown", function() {
-      closedMenu = !!document.querySelector(".j-entry-menu [aria-expanded=true]"); // entry_menu.js
+      closedMenu = !!document.querySelector(".j-entry-menu [aria-expanded=true], [aria-controls='month-menu'][aria-expanded=true]"); // entry_menu.js, pages/entries/index.js
     }, true);
     // On each entry, as an iPhone sends no click to the document for a tap on plain text.
     document.querySelectorAll("[data-entry-page]").forEach(function(entry) {
