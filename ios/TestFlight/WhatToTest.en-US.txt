@@ -5,3 +5,4 @@ On Today, the link to the stats for your whole journal is now a card of its own.
 - With entries from this year only, the new card isn't there.
 - Try it in Dark Mode, with larger text, and with VoiceOver.
 - iPad: the new card sits under the year, beside the month.
+- Journal > Stats: the overview sits as close to the four counts as they do to each other.
