@@ -1708,12 +1708,14 @@ final class JournalViewsTests: XCTestCase {
             XCTAssertEqual(entries.frame.minY, tabsTop, accuracy: 1, "The tabs after \(after)")
             XCTAssertEqual(month.frame.minY, monthTop, accuracy: 1, "The month after \(after)")
         }
-        // (A refresh ending in the very moment the finger lifts, which `PullingFinger` is for,
+        // (A refresh ending in the very moment the finger lifts, which `PulledPage` is also for,
         // comes down to a few hundredths of a second: this doesn't catch it.)
         for _ in 0..<2 {
             pull()
             XCTAssertTrue(error.waitForExistence(timeout: 5))
+            sleep(1)
             XCTAssertEqual(entries.frame.minY, tabsTop, accuracy: 1, "The tabs after a failed refresh")
+            XCTAssertGreaterThan(error.frame.minY, entries.frame.maxY, "The message is in view, under the tabs")
             pull()
             XCTAssertTrue(error.waitForNonExistence(timeout: 10))
             atRest("a refresh that works after one that failed")

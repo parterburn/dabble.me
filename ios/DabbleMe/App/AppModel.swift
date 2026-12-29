@@ -1,6 +1,7 @@
 import Foundation
 import ImageIO
 import Observation
+import SwiftUI
 
 /// App-wide state: auth, the signed-in account, Today, and the journal timeline. Detail,
 /// compose and search screens call through here so edits show up everywhere.
@@ -502,13 +503,21 @@ final class AppModel {
         .split(separator: ",").map(String.init)
     #endif
 
+    /// At once: animated, the message's row leaves white between the tabs and the month as it opens and closes.
+    private func show(timelineError message: String?) {
+        guard timelineError != message else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { timelineError = message }
+    }
+
     /// The Journal pulled down.
     func refreshPulled() async {
         #if DEBUG
         if !debugPulls.isEmpty {
             switch debugPulls.removeFirst() {
             case "fail":
-                timelineError = "Couldn't reach Dabble Me."
+                show(timelineError: "Couldn't reach Dabble Me.")
                 return
             case "slow": try? await Task.sleep(for: .seconds(4))
             default: break
@@ -536,7 +545,7 @@ final class AppModel {
             // visible ones (and the newest) now, and the rest when they scroll back into view.
             monthEntries = monthEntries.filter { key, _ in months.contains { $0.key == key } }
             staleMonths = Set(monthEntries.keys)
-            timelineError = nil
+            show(timelineError: nil)
             hasLoaded = true
             considerPasskeyPrompt()
             WidgetSync.update(from: self)
@@ -669,7 +678,7 @@ final class AppModel {
 
     private func report(_ error: Error) {
         if case APIError.signedOut = error { return } // handled by didLoseSession
-        timelineError = error.localizedDescription
+        show(timelineError: error.localizedDescription)
     }
 
     // MARK: - Entries

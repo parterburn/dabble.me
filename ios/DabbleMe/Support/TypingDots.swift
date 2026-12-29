@@ -72,20 +72,20 @@ struct RefreshDots: ViewModifier {
     static let threshold: CGFloat = 70
     /// Where the gap opens above something else (the Journal's pills): the dots show there instead.
     @Environment(\.refreshShelf) private var shelf
-    @State private var finger = PullingFinger()
+    @State private var page = PulledPage()
 
     func body(content: Content) -> some View {
         content
             .refreshable { @MainActor in
                 isRefreshing = true
                 shelf?.isRefreshing = true
-                await finger.lifted()
+                await page.still()
                 await action()
                 isRefreshing = false
                 shelf?.isRefreshing = false
             }
-            .onScrollPhaseChange { _, phase in finger.isDown = phase == .tracking || phase == .interacting }
-            .onDisappear { finger.isDown = false }
+            .onScrollPhaseChange { _, phase in page.isMoving = phase != .idle }
+            .onDisappear { page.isMoving = false }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 -(geometry.contentOffset.y + geometry.contentInsets.top)
             } action: { _, overscroll in
@@ -112,22 +112,23 @@ struct RefreshDots: ViewModifier {
     }
 }
 
-/// The finger pulling a page down. iOS starts a refresh while it's still pulling, and a refresh
-/// that also ends by then, having added or removed a row, leaves the page hanging where it was
-/// held: iOS drops the bounce back. So the refresh waits for the finger.
+/// Whether a page is still. iOS starts a refresh while the page is still pulled, and one that adds
+/// or removes a row before it has come to rest goes wrong: under the finger the page is left hanging
+/// where it was held (iOS drops the bounce back), and on the way back the new row lands out of view
+/// above. So the refresh waits for the page.
 @MainActor
-private final class PullingFinger {
-    var isDown = false {
+private final class PulledPage {
+    var isMoving = false {
         didSet {
-            guard !isDown else { return }
+            guard !isMoving else { return }
             waiting.forEach { $0.resume() }
             waiting = []
         }
     }
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    func lifted() async {
-        guard isDown else { return }
+    func still() async {
+        guard isMoving else { return }
         await withCheckedContinuation { waiting.append($0) }
     }
 }
