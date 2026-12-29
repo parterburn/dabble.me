@@ -33,6 +33,13 @@ RSpec.describe "Signed photo links", type: :request do
     expect(verified_expiry(thumbnail)).to eq(Time.utc(2027, 1, 8))
   end
 
+  it "caps an email's photo and keeps its signature" do
+    photo = Nokogiri::HTML(ApplicationController.helpers.email_photo_tag(photo_entry.reload.image_url_cdn(expires: :email))).at("img")
+    expect(photo["src"]).to start_with("https://dabble.me/cdn-cgi/image/width=960,height=960,fit=scale-down,")
+    expect(photo["style"]).to include("max-width: 100%; max-height: 480px;")
+    expect(verified_expiry(photo["src"])).to eq(Time.utc(2027, 4, 1))
+  end
+
   it "signs the app's links" do
     expect(verified_expiry(Api::EntrySerializer.full(photo_entry.reload)[:image_url])).to eq(Time.utc(2027, 1, 8))
   end
