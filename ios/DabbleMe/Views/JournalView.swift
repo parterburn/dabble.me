@@ -330,6 +330,7 @@ struct JournalView: View {
                 }
             }
             .listStyle(.plain)
+            .listSectionSpacing(0) // a month's band starts right under the last one's entries
             .scrollIndicators(.hidden) // the timeline scrubber replaces the standard indicator
             .timelinePinsDates(headerHeight: MonthHeader.bandHeight)
             .environment(\.defaultMinListHeaderHeight, 0) // no taller than its band

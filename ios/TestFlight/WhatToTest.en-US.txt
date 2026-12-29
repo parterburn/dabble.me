@@ -1,6 +1,6 @@
 No more vertical line on the Journal's month headers, and scrolling up brings back all the tabs.
 
-- Journal and Songs: the month's cream band has a thin line along its bottom edge, and none down its middle. Check it in Dark Mode too.
+- Journal and Songs: each month's cream band starts right under the entry above it, with no gap, and has a thin line along its bottom edge, none down its middle. Check it in Dark Mode too.
 - Journal: scroll through a few months, slowly and with quick flicks, changing direction. It should feel smooth, also as the row at the top folds away and comes back.
 - New Entry: the plus is smaller, in the same olive circle.
 - Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar.
