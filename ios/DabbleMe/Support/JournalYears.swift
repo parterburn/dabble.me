@@ -53,6 +53,13 @@ enum JournalYears {
         return min(Double(month.count) / Double(days), 1)
     }
 
+    /// The year of the first entry, if that was before this year. Nil while all there is is this
+    /// year's, whose own stats say it already. (`months` is the journal's.)
+    static func firstEarlierYear(_ months: [MonthCount], today: JournalDay) -> Int? {
+        guard let first = months.filter({ $0.count > 0 }).map(\.year).min(), first < today.yearNumber else { return nil }
+        return first
+    }
+
     /// When the last entry was, for five dots with none filled: "You last wrote 9 days ago". Past
     /// 30 days it names the month, as a big count of days reads like a scolding. Nil with nothing
     /// written. (The web's words: `last_five_days_in_words`.) `days` reaches back at least 30 days
