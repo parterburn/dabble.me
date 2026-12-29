@@ -138,7 +138,10 @@ final class ReviewScreensTests: XCTestCase {
         app.raiseStats()
         app.raiseStats()
         shot("04-stats-all-years")
+        app.swipeDown(); app.swipeDown()
         app.pickStatsYear(Calendar.current.component(.year, from: .now))
+        shot("04-stats-year-top")
+        app.raiseStats()
         shot("04-stats-year")
         // A tapped dabble.me/rewind link opens that year's Rewind, over Stats.
         // (In January, last year's: the new one has too few entries.)

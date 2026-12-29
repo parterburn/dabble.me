@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Stats shows under its tiles: the whole journal, or one year of it.
+/// What Stats shows: the whole journal, or one year of it.
 enum StatsSpan: Hashable, Sendable {
     case all
     case year(Int)
@@ -75,6 +75,16 @@ enum JournalYears {
         return Array((first...today.yearNumber).reversed())
     }
 
+    /// The years to pick from in Stats, newest first: those with an entry, as on the web, and this
+    /// one even before its first. `showing`: a year without entries that was picked in the grid is
+    /// among them while it shows.
+    static func choices(_ stats: JournalStats, today: JournalDay, showing: StatsSpan = .all) -> [Int] {
+        guard let written = stats.entriesByYear else { return years(stats, today: today) }
+        var years = Set(written.map(\.year)).union([today.yearNumber])
+        if case .year(let year) = showing { years.insert(year) }
+        return years.sorted(by: >)
+    }
+
     /// The years All Years draws a row for: every one, with or without entries, unless a very old
     /// entry would add dozens of empty rows (then those with entries). As on the web.
     static func rows(_ stats: JournalStats, today: JournalDay) -> [Int] {
@@ -87,6 +97,46 @@ enum JournalYears {
 extension JournalDay {
     /// The calendar year, whatever the reader's own calendar counts it as.
     var yearNumber: Int { Int(iso.prefix(4)) ?? 0 }
+}
+
+/// What a year's days (YYYY-MM-DD, in any order) add up to.
+struct YearFigures: Equatable, Sendable {
+    /// January to December, with the days written in each.
+    let months: [MonthCount]
+    /// The most days written in a row, within the year.
+    let longestStreak: Int
+    /// The day of the week written on most ("Sunday"; the earlier in the week, on a tie), nil with
+    /// nothing written.
+    let busiestWeekday: String?
+
+    init(year: Int, days: [String]) {
+        let written = Set(days).compactMap { JournalDay($0) }.sorted()
+        var weekdays: [Int: [JournalDay]] = [:]
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        var longest = 0, run = 0
+        var last: JournalDay?
+        for day in written {
+            weekdays[utc.component(.weekday, from: day.date), default: []].append(day)
+            run = last?.adding(days: 1) == day ? run + 1 : 1
+            longest = max(longest, run)
+            last = day
+        }
+        months = Self.months(year: year, days: Set(days))
+        longestStreak = longest
+        busiestWeekday = weekdays.max { ($0.value.count, -$0.key) < ($1.value.count, -$1.key) }?
+            .value.first?.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// The months alone, without reading the days as dates: Stats draws them again at every step of
+    /// a pinch on its grid.
+    static func months(year: Int, days: Set<String>) -> [MonthCount] {
+        var counts = [Int](repeating: 0, count: 12)
+        for day in days {
+            if let month = Int(day.dropFirst(5).prefix(2)), (1...12).contains(month) { counts[month - 1] += 1 }
+        }
+        return counts.enumerated().map { MonthCount(year: year, month: $0.offset + 1, count: $0.element) }
+    }
 }
 
 /// What All Years counts from every day written: the months, the days of the week, and the hashtags.

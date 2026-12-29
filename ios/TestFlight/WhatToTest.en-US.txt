@@ -1,4 +1,11 @@
-New Entry's plus keeps its size as the tab bar shrinks, and the Journal scrolls more smoothly.
+Stats has its years at the top, as buttons.
+
+- Journal > Stats: tap a year. The four counts, the overview, the grid, the months and the hashtags should all be about that year. All years brings back the whole journal.
+- With a year picked, its Rewind is a large card under the years (for a year with five entries or more).
+- All years: tap a year at the left of the grid, or the Streak count. Stats turns to that year, at its top.
+- A year's Entries count opens that year in your journal.
+
+Still new in the last builds:
 
 - Journal and Songs: each month's cream band starts right under the entry above it, with no gap, and has a thin line along its bottom edge, none down its middle. Check it in Dark Mode too.
 - Journal: scroll through a few months, slowly and with quick flicks, changing direction. It should feel smooth, also as the row at the top folds away and comes back.
