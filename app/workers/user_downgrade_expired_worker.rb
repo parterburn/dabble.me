@@ -16,12 +16,13 @@ class UserDowngradeExpiredWorker
 
   # Only web payments count: App Store charges (apple_transaction_id) would otherwise keep a
   # cancelled web plan alive forever, and Apple's own state decides those (AppStore::Entitlement).
-  # Any amount counts, even $0 (a coupon or credit covered the year), so a yearly plan always ends.
+  # Any amount counts. A payment set to $0 (refunded or disputed) adds no time after a real one,
+  # but on its own it still ends the plan a year later.
   def downgrade_yearly
     User.pro_only.yearly.not_forever.not_apple.joins(:payments)
         .where(payments: { apple_transaction_id: nil })
         .where("payments.amount >= 0")
-        .having("MAX(payments.date) < ?", 375.days.ago)
+        .having("COALESCE(MAX(payments.date) FILTER (WHERE payments.amount > 0), MAX(payments.date)) < ?", 375.days.ago)
         .group("users.id")
         .each { |user| downgrade(user) }
   end

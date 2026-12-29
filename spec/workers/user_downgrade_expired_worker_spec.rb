@@ -24,14 +24,21 @@ RSpec.describe UserDowngradeExpiredWorker do
       end
     end
 
-    it "goes on for a year after a renewal that a coupon or credit covered" do
+    it "goes on for a year after the last payment" do
       pay(40, 700.days.ago)
-      pay(0, 340.days.ago)
+      pay(3, 340.days.ago)
       described_class.new.perform
       expect(user.reload.plan).to eq("PRO Yearly PayHere")
     end
 
-    it "isn't extended by a refund" do
+    it "isn't extended by a renewal set to $0, as a refunded or disputed one is" do
+      pay(40, 700.days.ago)
+      pay(0, 340.days.ago)
+      described_class.new.perform
+      expect(user.reload.plan).to eq("Free")
+    end
+
+    it "isn't extended by a negative amount" do
       pay(40, 380.days.ago)
       pay(-40, 10.days.ago)
       described_class.new.perform
