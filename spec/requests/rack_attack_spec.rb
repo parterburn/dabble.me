@@ -40,6 +40,19 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
+  it "counts browsers' security policy reports apart from a visitor's own requests" do
+    env = { 'REMOTE_ADDR' => '203.0.113.203' }
+    statuses = Array.new(61) do
+      post '/csp_reports', params: '{}', headers: { 'CONTENT_TYPE' => 'application/csp-report' }, env: env
+      response.status
+    end
+    expect(statuses.first(60)).to all(eq(204))
+    expect(statuses.last).to eq(429)
+
+    get '/health_check', env: env
+    expect(response).to have_http_status(:ok)
+  end
+
   it 'holds one refresh token to a few tries a minute, whatever the IP' do
     statuses = Array.new(11) do |i|
       post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: 'stale-refresh-token', client_id: 'x' },

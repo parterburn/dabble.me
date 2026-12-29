@@ -25,6 +25,8 @@ if ENV["SENTRY_DSN"].present?
     config.traces_sampler = lambda do |context|
       # Ignore health checks entirely
       return 0.0 if context[:transaction_context][:name]&.include?("/health")
+      # Browsers' reports come with the page's full address as their Referer (CspReport).
+      return 0.0 if context[:transaction_context][:name]&.include?("/csp_reports")
       0.1
     end
 

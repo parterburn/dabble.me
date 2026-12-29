@@ -128,7 +128,7 @@
 <!-- Spacer for fixed header -->
 <div class="h-15"></div>
 
-<script>
+<script nonce="<%= content_security_policy_nonce %>">
   (function() {
     const navbar = document.querySelector('[data-navbar]');
     const mobileMenuButtons = document.querySelectorAll('[data-mobile-menu-button]');

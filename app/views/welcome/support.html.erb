@@ -27,7 +27,6 @@ llm_text += "---\nFor more help, contact: hello@#{ENV['MAIN_DOMAIN'] || 'dabble.
         <button 
           type="button"
           class="text-accent hover:text-primary underline cursor-pointer font-semibold"
-          onclick="copyFaqForLlm()"
           id="copy-llm-btn"
         ><span id="copy-llm-text">Copy these FAQs</span></button>
         into your favorite AI chat tool, or browse by topic below. Still have a question? Email us anytime at <%= mail_to("hello@#{ENV['MAIN_DOMAIN']}", "hello@#{ENV['MAIN_DOMAIN']}", encode: "hex", class: "text-accent hover:text-primary font-medium underline") %>.
@@ -73,8 +72,8 @@ llm_text += "---\nFor more help, contact: hello@#{ENV['MAIN_DOMAIN'] || 'dabble.
 <!-- Hidden textarea for copying -->
 <textarea id="llm-faq-content" class="sr-only" aria-hidden="true"><%= llm_text %></textarea>
 
-<script>
-function copyFaqForLlm() {
+<script nonce="<%= content_security_policy_nonce %>">
+document.getElementById('copy-llm-btn').addEventListener('click', function() {
   const content = document.getElementById('llm-faq-content').value;
   const btnText = document.getElementById('copy-llm-text');
   
@@ -95,5 +94,5 @@ function copyFaqForLlm() {
       btnText.textContent = 'Copy these FAQs';
     }, 2000);
   });
-}
+});
 </script>

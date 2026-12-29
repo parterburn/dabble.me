@@ -10,7 +10,13 @@ class Rack::Attack
   # signature, and one that's throttled is only redelivered hours later.
   APP_STORE_NOTIFICATIONS_PATH = '/app_store/notifications'.freeze
   throttle('req/ip', limit: 20, period: 20.seconds) do |req|
-    req.ip unless req.path.starts_with?('/assets') || auth_path(req) == APP_STORE_NOTIFICATIONS_PATH
+    req.ip unless req.path.starts_with?('/assets') || auth_path(req) == APP_STORE_NOTIFICATIONS_PATH || csp_report?(req)
+  end
+
+  # A browser sends one of these for each thing the content security policy would block, so a page
+  # can send several: they must not use up the visitor's own requests above.
+  throttle('csp_reports/ip', limit: 60, period: 1.minute) do |req|
+    req.ip if csp_report?(req)
   end
 
   # The notifications' own limit, high enough for Apple's bursts: each one costs a signature
@@ -300,6 +306,10 @@ class Rack::Attack
     path = req.path.squeeze('/')
     path = path.chomp('/') unless path == '/'
     path.sub(%r{\.[^/.]+\z}, '')
+  end
+
+  def self.csp_report?(req)
+    req.post? && auth_path(req) == CspReport::PATH
   end
 
   # Rack::Request#params only reads query strings and form bodies; Rails also
