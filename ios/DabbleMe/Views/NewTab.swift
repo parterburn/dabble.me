@@ -103,6 +103,8 @@ struct NewTabHold: UIViewRepresentable {
         var isOn = false
         var changed: (Bool) -> Void = { _ in }
         var currentTapped: () -> Void = {}
+        private var hiding: NSKeyValueObservation?
+        private var hold: UILongPressGestureRecognizer?
         private var tap: UITapGestureRecognizer?
         private var pan: UIPanGestureRecognizer?
         var opens = 0
@@ -144,11 +146,13 @@ struct NewTabHold: UIViewRepresentable {
         private func listen(on found: UITabBar) {
             guard found !== bar else { return }
             bar = found
+            if let hold { hold.view?.removeGestureRecognizer(hold) }
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
             hold.minimumPressDuration = 0.4
             hold.cancelsTouchesInView = false // with no templates, a hold ends as a tap on `button`
             hold.delegate = self
             found.addGestureRecognizer(hold)
+            self.hold = hold
             // On the window: the shrunk bar's button may not be inside the bar's own view.
             if let tap { tap.view?.removeGestureRecognizer(tap) }
             let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -242,8 +246,9 @@ struct NewTabHold: UIViewRepresentable {
 
         private func place() {
             guard isOn, let bar else {
-                circle?.alpha = 1
+                if let circle { show(circle, true) }
                 circle = nil
+                if let hold { bar?.addGestureRecognizer(hold) }
                 button.removeFromSuperview()
                 return
             }
@@ -253,18 +258,40 @@ struct NewTabHold: UIViewRepresentable {
                     && $0.bounds.width > NewTab.side - 1 && $0.bounds.width < Self.reach
                     && ($0.center.x > bar.bounds.midX) != isRightToLeft
             }
-            guard let found else { return }
-            found.alpha = 0
-            guard found !== circle || button.superview !== bar else { return }
+            guard let found else {
+                // Its place has gone with a bar iOS has rebuilt.
+                if circle?.window == nil { circle = nil; button.removeFromSuperview() }
+                return
+            }
+            show(found, false)
+            // Beside the bar, not in it: iOS squeezes all of the bar a little each time it shrinks.
+            let host = tabBarController?.view ?? bar
+            guard found !== circle || button.superview !== host else { return }
             circle = found
             button.removeFromSuperview()
-            bar.addSubview(button)
+            host.addSubview(button)
+            button.alpha = bar.isHidden ? 0 : 1
+            // An open entry puts the bar away while it's read: New goes with it.
+            hiding = bar.observe(\.isHidden) { [weak self] bar, _ in
+                MainActor.assumeIsolated {
+                    let alpha: CGFloat = bar.isHidden ? 0 : 1
+                    UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self?.button.alpha = alpha }
+                }
+            }
+            if let hold { button.addGestureRecognizer(hold) } // it hears only touches in its own view
             NSLayoutConstraint.activate([
                 button.centerXAnchor.constraint(equalTo: found.centerXAnchor),
                 button.centerYAnchor.constraint(equalTo: found.centerYAnchor),
                 button.widthAnchor.constraint(equalToConstant: NewTab.side),
                 button.heightAnchor.constraint(equalToConstant: NewTab.side),
             ])
+        }
+
+        /// What's in the circle too: as the bar shrinks, iOS changes one into the other in a view of
+        /// its own, over everything, where the circle's own alpha doesn't count and theirs does.
+        private func show(_ circle: UIView, _ shows: Bool) {
+            let alpha: CGFloat = shows ? 1 : 0
+            for view in [circle] + circle.subviews where view.alpha != alpha { view.alpha = alpha }
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {

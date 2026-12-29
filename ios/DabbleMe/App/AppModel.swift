@@ -1,6 +1,7 @@
 import Foundation
 import ImageIO
 import Observation
+import SwiftUI
 
 /// App-wide state: auth, the signed-in account, Today, and the journal timeline. Detail,
 /// compose and search screens call through here so edits show up everywhere.
@@ -76,14 +77,17 @@ final class AppModel {
     /// Bumped when the Search tab is tapped while already showing, to focus the search field.
     var searchFocusRequest = 0
     /// Bumped when the Journal tab is tapped while already showing: back to the list, at the top.
-    var journalTopRequest = 0
+    var journalTopRequest = 0 { didSet { journalFilter = nil } }
+    /// The year or month the Journal's list is narrowed to, if it is. Whatever needs an entry
+    /// outside it takes it off, as does the last of its entries going. Not kept between launches.
+    private(set) var journalFilter: JournalFilter?
     /// The Journal shows Stats (Today's count for the year was tapped).
     var statsRequest = 0
     /// The year for Stats to open on, set before `statsRequest` (Today's grid of the year was
     /// tapped); without one it opens on all of them.
     var statsYearRequest: Int?
     /// A month for the Journal's list to go to (`MonthCount.key`): a square of Stats' All Years.
-    var journalMonthRequest: String?
+    var journalMonthRequest: String? { didSet { if journalMonthRequest != nil { journalFilter = nil } } }
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player.
     var journalModeRequest: JournalMode?
@@ -146,7 +150,11 @@ final class AppModel {
 
     /// The journal is one section per month (newest first). Months load their entries when they
     /// scroll into view, so the scrubber can jump years back without loading everything between.
-    private(set) var months: [MonthCount] = []
+    private(set) var months: [MonthCount] = [] {
+        didSet { if let journalFilter, !months.contains(where: journalFilter.includes) { self.journalFilter = nil } }
+    }
+    /// The months the Journal's list shows: all of them, or the filter's.
+    var shownMonths: [MonthCount] { journalFilter.map { months.filter($0.includes) } ?? months }
     private(set) var monthEntries: [String: [EntrySummary]] = [:]
     /// Journal > Media's Photos and Songs, as far as they've loaded: kept here, not in the
     /// views, so switching back shows them at once (and refreshes quietly) instead of a spinner.
@@ -164,7 +172,13 @@ final class AppModel {
     /// Cached months a refresh hasn't reloaded yet (they reload when they scroll into view),
     /// and the months currently on screen (reloaded right away on refresh).
     private var staleMonths: Set<String> = []
-    private var visibleMonths: Set<String> = []
+    /// (With the filter they're in: a list that's just been replaced says its months have gone
+    /// after the new one has said the same months are here.)
+    private var visibleMonths: Set<VisibleMonth> = []
+    private struct VisibleMonth: Hashable {
+        let key: String
+        let filter: JournalFilter?
+    }
     private(set) var hasLoaded = false
     var timelineError: String?
 
@@ -483,6 +497,36 @@ final class AppModel {
 
     // MARK: - Timeline
 
+    #if DEBUG
+    /// -DabbleDebugPulls fail,slow,ok: how each pull to refresh on the Journal goes, for tests.
+    @ObservationIgnored private lazy var debugPulls = (UserDefaults.standard.string(forKey: "DabbleDebugPulls") ?? "")
+        .split(separator: ",").map(String.init)
+    #endif
+
+    /// At once: animated, the message's row leaves white between the tabs and the month as it opens and closes.
+    private func show(timelineError message: String?) {
+        guard timelineError != message else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { timelineError = message }
+    }
+
+    /// The Journal pulled down.
+    func refreshPulled() async {
+        #if DEBUG
+        if !debugPulls.isEmpty {
+            switch debugPulls.removeFirst() {
+            case "fail":
+                show(timelineError: "Couldn't reach Dabble Me.")
+                return
+            case "slow": try? await Task.sleep(for: .seconds(4))
+            default: break
+            }
+        }
+        #endif
+        await refresh()
+    }
+
     /// Reloads the account, Today, and the month index (pull to refresh, app foreground).
     func refresh() async {
         guard isSignedIn else { return }
@@ -501,7 +545,7 @@ final class AppModel {
             // visible ones (and the newest) now, and the rest when they scroll back into view.
             monthEntries = monthEntries.filter { key, _ in months.contains { $0.key == key } }
             staleMonths = Set(monthEntries.keys)
-            timelineError = nil
+            show(timelineError: nil)
             hasLoaded = true
             considerPasskeyPrompt()
             WidgetSync.update(from: self)
@@ -510,7 +554,8 @@ final class AppModel {
             AccountSettings.sync(with: self)
             Task { await ReminderScheduler.shared.reschedule(for: self) }
             // On screen and out of date, or still blank because loading it failed.
-            var reloadNow = visibleMonths.filter { staleMonths.contains($0) || monthEntries[$0] == nil }
+            var reloadNow = Set(visibleMonths.filter { $0.filter == journalFilter }.map(\.key))
+                .filter { staleMonths.contains($0) || monthEntries[$0] == nil }
             if let newest = months.first { reloadNow.insert(newest.key) }
             await withTaskGroup(of: Void.self) { group in
                 for key in reloadNow {
@@ -554,22 +599,49 @@ final class AppModel {
         }
     }
 
-    func monthAppeared(_ key: String) {
-        visibleMonths.insert(key)
+    /// Narrows the Journal's list to a year or month with entries, or (nil) shows them all.
+    func filterJournal(_ filter: JournalFilter?) {
+        guard filter.map({ months.contains(where: $0.includes) }) ?? true else { return }
+        journalFilter = filter
     }
 
-    func monthDisappeared(_ key: String) {
-        visibleMonths.remove(key)
+    /// An entry written outside the Journal's filter: all the entries again, this one among them.
+    func showWritten(monthKey: String) {
+        if let journalFilter, !journalFilter.includes(monthKey: monthKey) { self.journalFilter = nil }
+    }
+
+    /// An entry opened over the list from elsewhere (a link, Jump to a Day): unless it's known to be
+    /// within the filter, all the entries are under it for Back.
+    func showOpened(id: Int) {
+        guard let journalFilter else { return }
+        if !monthEntries.contains(where: { journalFilter.includes(monthKey: $0.key) && $0.value.contains { $0.id == id } }) {
+            self.journalFilter = nil
+        }
+    }
+
+    #if DEBUG
+    func setMonthsForTesting(_ months: [MonthCount]) { self.months = months }
+    #endif
+
+    func monthAppeared(_ key: String, in filter: JournalFilter? = nil) {
+        visibleMonths.insert(VisibleMonth(key: key, filter: filter))
+    }
+
+    func monthDisappeared(_ key: String, in filter: JournalFilter? = nil) {
+        visibleMonths.remove(VisibleMonth(key: key, filter: filter))
     }
 
     /// Whether the month's header is on screen (a jump there has arrived).
     func isMonthVisible(_ key: String) -> Bool {
-        visibleMonths.contains(key)
+        visibleMonths.contains(VisibleMonth(key: key, filter: journalFilter))
     }
 
     func isStale(_ key: String) -> Bool {
         staleMonths.contains(key)
     }
+
+    /// Whether the month is on its way.
+    func isLoading(_ key: String) -> Bool { loadingMonths.contains(key) }
 
     /// The month at `key` and the next couple of older ones (what fills the screen after a jump).
     func loadMonths(around key: String) async {
@@ -606,7 +678,7 @@ final class AppModel {
 
     private func report(_ error: Error) {
         if case APIError.signedOut = error { return } // handled by didLoseSession
-        timelineError = error.localizedDescription
+        show(timelineError: error.localizedDescription)
     }
 
     // MARK: - Entries
@@ -710,6 +782,7 @@ final class AppModel {
         let envelope: EntryEnvelope = try await api.post("api/v1/entries",
                                                         NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys))
         upsert(envelope.entry.summary)
+        showWritten(monthKey: day.monthKey)
         // Added to the day's entry (Siri, say): a page already showing it shows the new text, so
         // an edit from there can't save over what was added.
         if envelope.merged == true {

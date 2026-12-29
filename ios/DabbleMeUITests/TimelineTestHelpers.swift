@@ -12,6 +12,13 @@ extension XCUIApplication {
         return buttons.matching(NSPredicate(format: "identifier == %@ AND selected == true", "JournalMode-\(pill)")).firstMatch
     }
 
+    /// The month whose band is under the Journal's pills, or under the clock while they're away.
+    var pinnedMonth: XCUIElement {
+        let months = buttons.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]+ [0-9]{4}"))
+        let top = months.allElementsBoundByIndex.filter { $0.frame.minY > 40 }.min { $0.frame.minY < $1.frame.minY }
+        return top ?? months.firstMatch
+    }
+
     /// An entry's preview (a row or a day held): its date, at the top of it. A tap on the
     /// preview opens the entry.
     var entryPreview: XCUIElement { staticTexts["EntryPreviewDate"].firstMatch }
