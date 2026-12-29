@@ -300,8 +300,8 @@ final class ReviewScreensTests: XCTestCase {
         sleep(4) // the pictures come in
         shot("08-photos")
         // Down among them, the year stays at the top, first under the Journal's views, then without them.
-        let year = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'PhotoYear-'")).firstMatch
-        XCTAssertTrue(year.exists, "Photos are under their year")
+        let photoYear = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'PhotoYear-'")).firstMatch
+        XCTAssertTrue(photoYear.exists, "Photos are under their year")
         app.swipeUp(velocity: .slow)
         sleep(1)
         shot("08-photos-down")
