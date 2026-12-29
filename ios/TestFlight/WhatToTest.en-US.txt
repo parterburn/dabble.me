@@ -1,4 +1,4 @@
-Two things are new: a trial of changing the Journal's views with a swipe from the edge of the screen, and a small calendar on Today that looks like the Journal's.
+Three things are new: a trial of changing the Journal's views with a swipe from the edge of the screen, a small calendar on Today that looks like the Journal's, and a Search that stays cream while you search.
 
 THE EDGE SWIPE (a trial, iPhone)
 
@@ -29,5 +29,12 @@ Tap the five dots at the top of Today. Days with a photo show it, and the other 
 - A written day still opens its entry, and an empty one still opens a new entry for that day.
 - Each number should be easy to read, over a photo too, in Dark Mode and with larger text.
 - Try it with VoiceOver (the month says it opens the Journal's Calendar) and on iPad.
+
+SEARCH STAYS CREAM
+
+- Search for a word or tap a tag. The search box, Any Date, the count and each month's row stay cream; only the entries are white.
+- Scroll the results: the month stays put under Any Date, with no white line or gap between them.
+- Pull down to refresh: the space that opens is cream. So is the page when nothing's found.
+- Clear the search: the top shouldn't change color. In Dark Mode it stays black.
 
 If you haven't yet: with two or more templates, touch and hold the + in the tab bar. The list opens right above it, its arrow at the +.
