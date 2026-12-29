@@ -20,7 +20,7 @@
   <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
 </section>
 <% if first_year && first_year < year %>
-  <%= link_to stats_path, id: "all-stats", class: "flex min-h-12.5 items-center justify-between gap-2 rounded-xl border border-default bg-surface px-5 py-2 text-sm font-semibold text-accent hover:text-primary" do %>
-    Stats for <%= pluralize(number_with_delimiter(current_user.entries.count), "entry") %> since <%= first_year %> <span class="slab-icon slab-icon--angle-right flex-none" aria-hidden="true"></span>
+  <%= link_to stats_path, id: "all-stats", class: "flex min-h-12.5 items-center justify-between gap-2 rounded-xl border border-default bg-surface px-5 py-2 text-sm font-semibold text-primary hover:text-accent" do %>
+    Stats for <%= pluralize(number_with_delimiter(current_user.entries.count), "entry") %> since <%= first_year %> <span class="slab-icon slab-icon--angle-right flex-none text-accent" aria-hidden="true"></span>
   <% end %>
 <% end %>

@@ -191,11 +191,11 @@ private struct AllStatsCard: View {
                 Text("Stats for \(count == 1 ? "1 entry" : "\(count.formatted()) entries") since \(String(since))")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                CardArrow()
+                CardArrow().foregroundStyle(.tint)
             }
-            .foregroundStyle(.tint)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(minHeight: 50)
