@@ -50,6 +50,20 @@ RSpec.describe "Dark mode", :js, type: :feature do
     expect(style(".s-journal-text a", "color")).to eq("rgb(92, 102, 84)")
   end
 
+  it "is darkest behind entries, with the side menu and the badges a step lighter" do
+    entry
+    emulate(scheme: "dark")
+    visit entries_path
+
+    expect(page).to have_css(".s-journal-days")
+    [".site-header", ".s-journal-panes", ".s-journal-days"].each { |part| expect(style(part, "backgroundColor")).to eq("rgb(22, 23, 20)") }
+    [".s-side-nav", ".s-journal-days li a > span"].each { |part| expect(style(part, "backgroundColor")).to eq("rgb(31, 32, 28)") }
+
+    emulate(scheme: "light")
+    expect(style(".s-journal-panes", "backgroundColor")).to eq("rgb(255, 255, 255)")
+    expect(style(".s-side-nav", "backgroundColor")).to eq("rgb(249, 247, 243)")
+  end
+
   it "stays light on paper, and on a light device" do
     emulate(media: "print", scheme: "dark")
     visit day_entry_path(year: 2026, month: 3, day: entry.date.day)

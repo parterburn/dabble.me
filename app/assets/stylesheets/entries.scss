@@ -8,7 +8,7 @@
 }
 
 .note-editable, .summernote, .s-journal-text {
-  background: $surface !important;
+  background: $reading !important;
   text-rendering: optimizeLegibility !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
@@ -194,7 +194,7 @@ mark {
   .s-journal-panes {
     display: grid;
     grid-template-columns: clamp(300px, 28vw, 400px) minmax(0, 1fr);
-    background-color: $surface;
+    background-color: $reading;
     .s-side-layout .s-page:has(> &) {
       padding: 0;
     }

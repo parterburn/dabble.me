@@ -1,7 +1,7 @@
 <%# The pages under Settings, down the left on computers with room for it (.s-side-layout,
     navbar.scss), with the parts of the Settings page itself. Everywhere else it's the tabs in
     shared/_section_nav. pages/registrations/edit.js marks the part being read. %>
-<nav class="tw s-side-nav border-r border-default bg-cream-100 px-3 pt-[19px] pb-4" aria-label="Settings">
+<nav class="tw s-side-nav border-r border-default bg-inset px-3 pt-[19px] pb-4" aria-label="Settings">
   <% icons = { "Settings" => "gear", "Templates" => "clipboard", "Security" => "shield", "Import" => "arrow-up-from-line", "Export" => "arrow-down-to-line", "Support" => "circle-question" } %>
   <ul class="space-y-0.5">
     <% settings_links.each do |label, path, current| %>
