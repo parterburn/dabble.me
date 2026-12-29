@@ -26,6 +26,58 @@
     return { load: load, show: show };
   }
 
+  // The years and months, where the list of days isn't: a month's name opens them right under it, or
+  // over it when there's more room there. Escape, a click elsewhere, or tabbing away closes them.
+  function monthMenu(page) {
+    var menu = document.getElementById("month-menu");
+    var opener;
+
+    function close() {
+      if (!opener) { return; }
+      opener.setAttribute("aria-expanded", "false");
+      menu.hidden = true;
+      opener = null;
+    }
+
+    function open(button) {
+      close();
+      opener = button;
+      button.setAttribute("aria-expanded", "true");
+      button.after(menu);
+      menu.hidden = false;
+
+      var band = button.parentElement.getBoundingClientRect();
+      var tabs = document.querySelector(".site-nav").getBoundingClientRect();
+      var tabsBelow = tabs.top > window.innerHeight / 2; // on phones
+      var above = band.top - (tabsBelow ? 0 : Math.max(tabs.bottom, 0)) - band.height; // clear of the month stuck there
+      var below = (tabsBelow ? tabs.top : window.innerHeight) - band.bottom;
+      var up = below < Math.min(menu.scrollHeight, 300) && above > below;
+      menu.toggleAttribute("data-up", up);
+      menu.style.maxHeight = Math.min((up ? above : below) - 12, window.innerHeight * 0.6) + "px";
+
+      var chosen = menu.querySelector("[aria-current]");
+      menu.scrollTop = 0;
+      menu.scrollTop = chosen.getBoundingClientRect().top - menu.getBoundingClientRect().top - (menu.clientHeight - chosen.offsetHeight) / 2;
+    }
+
+    page.addEventListener("click", function(event) {
+      var button = event.target.closest("[aria-controls='month-menu']");
+      if (button) { return button === opener ? close() : open(button); }
+      if (menu.contains(event.target) && event.target.closest("a")) { close(); } // for Back
+    });
+    // (A tap on plain text sends no click to the document on an iPhone.)
+    ["pointerdown", "focusin"].forEach(function(name) {
+      document.addEventListener(name, function(event) {
+        if (opener && !opener.parentElement.contains(event.target)) { close(); }
+      });
+    });
+    document.addEventListener("keydown", function(event) {
+      if (event.key !== "Escape" || !opener) { return; }
+      opener.focus();
+      close();
+    });
+  }
+
   // The Journal (entries/index). Computers with room for it have a list of the days beside the
   // entries: it marks the one being read, and a click goes to another. Up and down do too, from
   // the list. Left and right go to the entry before and after, as on an entry's own page. The entry
@@ -80,7 +132,6 @@
       });
     });
 
-    // The years, where the list isn't.
-    DABBLE.closingMenu(page.querySelector("details"));
+    monthMenu(page);
   };
 }());

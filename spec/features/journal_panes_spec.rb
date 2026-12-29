@@ -189,22 +189,67 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
     end
   end
 
-  it "has the years in a menu, and no list, on a smaller window" do
-    page.current_window.resize_to(900, 900)
-    visit entries_path
-    expect(page).to have_no_css("aside").and have_no_css(".s-side-nav")
+  describe "on a smaller window" do
+    before { page.current_window.resize_to(900, 900) }
 
-    find("summary", text: "Filter by year").click
-    expect(page).to have_link("2026 12")
-    press(:escape)
-    expect(page).to have_no_link("2026 12")
+    let(:month) { find_button("March 2026, filter by year or month") }
 
-    find("summary", text: "Filter by year").click
-    click_link "March 12"
-    expect(page).to have_css("summary", text: "Entries from Mar 2026")
+    it "has the years under a month's name, and no list" do
+      visit entries_path
+      expect(page).to have_no_css("aside").and have_no_css(".s-side-nav")
+      expect(page).to have_no_link("show all entries")
 
-    find("summary").click
-    click_link "All Entries"
-    expect(page).to have_css("summary", text: "Filter by year")
+      month.click
+      expect(page).to have_link("2026 12")
+      press(:escape)
+      expect(page).to have_no_link("2026 12")
+      expect(page.evaluate_script("document.activeElement.getAttribute('aria-expanded')")).to eq "false"
+
+      month.click
+      month.click
+      expect(page).to have_no_link("2026 12")
+
+      month.click
+      click_link "March 12"
+      expect(page).to have_current_path(group_entries_path("2026", "03"))
+      click_link "Mar 2026, show all entries"
+      expect(page).to have_current_path(entries_path)
+    end
+
+    it "opens it from a month further down, over the name when there's more room there" do
+      (1..12).each { |day| write(Date.new(2026, 2, day), "<p>February</p>") }
+      visit group_entries_path("2026")
+      expect(page).to have_link("2026, show all entries")
+      page.execute_script(<<~JS)
+        var band = document.querySelectorAll("#entries section")[1].firstElementChild;
+        window.scrollBy(0, band.getBoundingClientRect().bottom - window.innerHeight + 20);
+      JS
+      find_button("February 2026, filter by year or month").click
+      inside = page.evaluate_script(<<~JS)
+        (function(menu, band) { return menu.bottom <= band.top && menu.top >= 64; })(
+          document.getElementById("month-menu").getBoundingClientRect(),
+          document.querySelectorAll("#entries section")[1].firstElementChild.getBoundingClientRect())
+      JS
+      expect(inside).to be true
+    end
+
+    it "closes on a tap on an entry on a phone, without opening it" do
+      page.current_window.resize_to(500, 900)
+      visit entries_path
+      month.click
+      expect(page).to have_link("2026 12")
+      page.execute_script("document.getElementById('month-menu').style.maxHeight = '60px'")
+      page.all(".s-journal-text")[2].click
+      expect(page).to have_no_link("2026 12")
+      expect(page).to have_no_css("[data-opening]")
+      expect(page).to have_current_path(entries_path)
+    end
+  end
+
+  it "has no menu on the months where the years are down the side" do
+    visit group_entries_path("2026")
+    expect(page).to have_css(".s-side-nav")
+    expect(page).to have_no_button("March 2026, filter by year or month")
+    expect(page).to have_no_link("2026, show all entries")
   end
 end

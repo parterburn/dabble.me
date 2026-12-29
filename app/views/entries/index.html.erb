@@ -1,6 +1,6 @@
 <%# The Journal: every entry, or a year's or a month's. Phones have them under a heading for each
-    month. Computers with room for it have a list of the days beside them (entries/_days), and each
-    entry under its whole date. pages/entries/index.js has the keys. %>
+    month, which opens the years. Computers with room for it have a list of the days beside them
+    (entries/_days), and each entry under its whole date. pages/entries/index.js has the keys. %>
 <% title "#{@title} — Dabble me." %>
 <% content_for :tailwind, true %>
 <div class="tw s-journal-panes" id="journal" data-on-this-day="<%= on_this_day_entries_path(ids: @entries.map(&:id).join("-")) %>">
@@ -9,25 +9,33 @@
   <div class="mx-auto max-w-[780px] panes:w-full panes:max-w-180 panes:px-10 panes:pt-[7px] panes:pb-10" id="entries" tabindex="-1">
     <h1 class="sr-only"><%= @title %></h1>
 
-    <%# Where the list on the left isn't: the years, in a menu. %>
-    <details class="group relative z-4 mb-1 panes:hidden md:mb-3">
-      <summary class="flex min-h-11 w-fit max-md:w-full max-md:justify-between cursor-pointer list-none items-center gap-2 rounded-full border border-default bg-surface px-4 text-sm font-semibold hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
-        <%= params[:group] ? @title : "Filter by year" %> <span class="slab-icon slab-icon--angle-right rotate-90 text-accent group-open:-rotate-90" aria-hidden="true"></span>
-      </summary>
-      <nav class="absolute top-full left-0 mt-1 max-h-[60vh] w-64 max-md:w-full overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg" aria-label="Years">
-        <% link = "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
-        <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
-          All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>
-        <% end %>
-        <%= render "entries/years", years: @entries_by_year, link: link %>
-      </nav>
-    </details>
-
     <% unless @entries.first_page? %>
       <div class="py-4"><%= paginate @entries, theme: "tw" %></div>
     <% end %>
 
-    <%= render "entries/months", entries: @entries, panes: true %>
+    <div>
+      <% if params[:group] %>
+        <%# Where the years down the left aren't: across from whichever month is at the top, it goes back to every entry. %>
+        <div class="sticky top-(--top-bar) z-5 h-0 panes:hidden">
+          <% showing = [Date::ABBR_MONTHNAMES[params[:subgroup].to_i], params[:group]].compact.join(" ") %>
+          <%= link_to entries_path, class: "group absolute top-0.5 -right-1 md:right-1 flex min-h-11 items-center px-1", "aria-label": "#{showing}, show all entries" do %>
+            <span class="flex h-7 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-[13px] font-semibold text-accent tabular-nums group-hover:bg-accent/25">
+              <%= showing %> <span class="slab-icon slab-icon--close text-[11px]" aria-hidden="true"></span>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
+      <%= render "entries/months", entries: @entries, panes: true %>
+    </div>
+
+    <%# Every year, and the months of the one that's open. A month's name opens it there (pages/entries/index.js). %>
+    <nav class="absolute top-full left-0 mt-1 w-72 max-md:inset-x-[15px] max-md:w-auto overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-1 panes:hidden" id="month-menu" aria-label="Filter by year or month" hidden>
+      <% link = "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
+      <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
+        All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>
+      <% end %>
+      <%= render "entries/years", years: @entries_by_year, link: link %>
+    </nav>
 
     <div class="pt-6"><%= paginate @entries, theme: "tw" %></div>
 
