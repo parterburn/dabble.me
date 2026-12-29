@@ -276,6 +276,7 @@
     document.addEventListener("keydown", function(event) {
       if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) { return; }
       if (!form.isConnected || form.classList.contains("is-saving") || event.target.matches("select")) { return; }
+      if (document.querySelector("dialog[open]")) { return; } // it closes by itself
       if (event.repeat) { return event.preventDefault(); } // one press, one step
       if (asking() || date.picking()) { return; } // they close by themselves
       event.preventDefault();
@@ -546,7 +547,7 @@
     DABBLE.saveShortcut(form);
     // Cmd+Option+3 adds the tags that match. With none to add, it opens the row, which says what there is.
     document.addEventListener("keydown", function(event) {
-      if (!form.isConnected || !DABBLE.shortcuts.isModAlt(event, 3)) { return; }
+      if (!form.isConnected || document.querySelector("dialog[open]") || !DABBLE.shortcuts.isModAlt(event, 3)) { return; }
       event.preventDefault();
       if (event.repeat) { return; }
       tags.addMatches().then(function(added) {

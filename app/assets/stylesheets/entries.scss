@@ -406,8 +406,9 @@ $journal-month-height: 48px;
     justify-content: space-between;
     padding: 15px;
     border-bottom: 1px solid $line;
-    h4 {
+    h1, h4 {
       margin: 0;
+      font-size: 18px;
       font-weight: 600;
     }
   }
@@ -455,6 +456,58 @@ $journal-month-height: 48px;
     margin: 20px 0 0;
     color: $mid-gray;
     font-size: 12px;
+  }
+}
+
+// The list of keyboard shortcuts (shared/_shortcuts)
+.s-shortcuts {
+  max-width: 700px;
+  font-family: $font-sans;
+  .s-shortcuts__columns {
+    padding: 0 15px 20px;
+    @media (min-width: 640px) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+    }
+  }
+  h2 {
+    margin: 20px 0 4px;
+    color: $mid-gray;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  dl {
+    margin: 0;
+    > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 6px 0;
+    }
+  }
+  dt {
+    font-size: 15px;
+    font-weight: 400;
+  }
+  dd {
+    flex: none;
+    margin: 0;
+    color: $mid-gray;
+    font-size: 13px;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 24px;
+    padding: 3px 6px;
+    border: 1px solid $line;
+    border-radius: 5px;
+    box-shadow: none;
+    background: var(--inset);
+    color: $ink;
+    font: 13px/16px $font-sans;
+    text-align: center;
   }
 }
 

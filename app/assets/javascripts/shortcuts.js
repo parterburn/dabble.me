@@ -1,9 +1,14 @@
-// Keyboard shortcuts shown with their buttons. A button's data-keys has them as "Mod+B", where Mod is
-// Cmd on a Mac and Ctrl everywhere else.
+// Keyboard shortcuts: the ones between pages, the list of them all, and the ones shown with their
+// buttons. data-keys has a button's as "Mod+B", where Mod is Cmd on a Mac and Ctrl everywhere else. A new
+// shortcut goes in the list too (shared/_shortcuts).
 (function() {
   window.DABBLE = window.DABBLE || {};
 
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+  function isMod(event) {
+    return MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  }
 
   DABBLE.shortcuts = {
     // As people know them: ⌘B on a Mac, Ctrl+B elsewhere.
@@ -29,19 +34,47 @@
     // types. On some keyboards Ctrl+Alt is AltGr, for typing the key's other character.
     isModAlt: function(event, number) {
       return event.code === "Digit" + number && event.altKey && !event.shiftKey && !event.getModifierState("AltGraph") &&
-        (MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+        isMod(event);
     },
 
-    // "c" opens Write from the pages whose Write button says so (shared/_navbar).
-    write: function() {
+    // From any page with the site's navigation: "n" for a new entry, "/" for Search, and "g" then a
+    // letter for a tab (data-shortcut in shared/_navbar). "?" shows the whole list (shared/_shortcuts), and
+    // so does Cmd+/, also while writing, where "?" is typed.
+    listen: function() {
+      var started = null; // when "g" was pressed
+
       document.addEventListener("keydown", function(event) {
-        if (event.repeat || (DABBLE.pageKey(event) || "").toLowerCase() !== "c") { return; }
-        var link = document.querySelector(".site-header__write[data-keys]"); // not there once Write has opened in place
+        if (/^(Shift|CapsLock)$/.test(event.key)) { return; }
+        var key = (DABBLE.pageKey(event) || "").toLowerCase();
+        var going = started !== null && event.timeStamp - started < 1500;
+        started = null;
+        if (event.repeat || document.querySelector("dialog[open]")) { return; }
+        if (key === "?" || (event.key === "/" && !event.altKey && isMod(event))) {
+          event.preventDefault();
+          return DABBLE.shortcuts.show();
+        }
+        if (!key) { return; }
+        if (key === "g") { return started = event.timeStamp; }
+
+        var link = document.querySelector('.site-header [data-shortcut="' + CSS.escape((going ? "g " : "") + key) + '"]');
         if (!link) { return; }
 
-        event.preventDefault(); // or an iPad would type it in the entry
+        event.preventDefault(); // or it would be typed in the page that opens
+        var field = location.pathname === link.pathname && document.querySelector("main .s-search-field");
+        if (key === "/" && field) { return field.select(); } // on Search already
         link.click();
       });
+    },
+
+    show: function() {
+      var dialog = document.getElementById("shortcuts");
+      if (!dialog) { return; }
+
+      dialog.querySelectorAll("[data-keys]").forEach(function(keys) { keys.textContent = DABBLE.shortcuts.label(keys.dataset.keys); });
+      dialog.onclick = function(event) { // on the X, or outside the box, which is the dialog itself
+        if (event.target === dialog || event.target.closest(".close")) { dialog.close(); }
+      };
+      dialog.showModal();
     }
   };
 })();

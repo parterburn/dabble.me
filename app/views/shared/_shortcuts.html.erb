@@ -1,0 +1,37 @@
+<%# Every keyboard shortcut, opened with "?", or Cmd+/ while writing (shortcuts.js). Each has a
+    name and its keys, written as on the buttons (data-keys). Editing, tags and formats are PRO's. %>
+<% writing = [["Save", ["Mod+Enter"]]]
+   if current_user.is_pro?
+     writing += [["Close what’s open, or cancel", ["Esc"]], ["Bold", ["Mod+B"]], ["Italic", ["Mod+I"]], ["Underline", ["Mod+U"]], ["Link", ["Mod+K"]],
+                 ["Add matching tags", ["Mod+Alt+3"]], ["Finish a suggested tag", ["Tab"]],
+                 ["Bulleted list", %w[- Space]], ["Numbered list", %w[1. Space]]]
+   end
+   columns = [
+     [["Go to", [["New entry", ["N"]], ["Search", ["/"]], ["Today", %w[G T]], ["Journal", %w[G J]], ["Settings", %w[G S]]]],
+      ["Reading", [["Entry before or after", %w[← →], "or"], ["Up or down the Journal’s list", %w[↑ ↓], "or"], ["Month in Calendar", %w[← →], "or"]]]],
+     [["Writing", writing],
+      ["This list", [["Anywhere", ["?"]], ["While writing", ["Mod+/"]]]]]
+   ] %>
+<dialog id="shortcuts" class="s-reflection-dialog s-shortcuts" aria-labelledby="shortcuts-title" closedby="any">
+  <div class="s-reflection-header">
+    <h1 id="shortcuts-title">Keyboard shortcuts</h1>
+    <button type="button" class="close" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  </div>
+  <div class="s-reflection-content s-shortcuts__columns">
+    <% columns.each do |groups| %>
+      <div>
+        <% groups.each do |name, shortcuts| %>
+          <h2><%= name %></h2>
+          <dl>
+            <% shortcuts.each do |label, keys, between| %>
+              <div>
+                <dt><%= label %></dt>
+                <dd><%= safe_join(keys.map { |key| tag.kbd(key, data: { keys: key }) }, " #{between || 'then'} ") %></dd>
+              </div>
+            <% end %>
+          </dl>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</dialog>

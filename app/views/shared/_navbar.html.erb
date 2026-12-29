@@ -26,15 +26,16 @@
     </script>
     <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">
+        <%# The last is the keys that open it (shortcuts.js). %>
         <% [
-          [:today, "Today", today_path, "calendar"],
-          [:journal, "Journal", entries_path, "book"],
-          [:search, "Search", search_path, "search"],
-          [:settings, "Settings", edit_user_registration_path, "gear"]
-        ].each do |key, label, path, icon| %>
+          [:today, "Today", today_path, "calendar", "g t"],
+          [:journal, "Journal", entries_path, "book", "g j"],
+          [:search, "Search", search_path, "search", "/"],
+          [:settings, "Settings", edit_user_registration_path, "gear", "g s"]
+        ].each do |key, label, path, icon, shortcut| %>
           <% current = key == place %>
           <li class="site-nav__item"<% if key == :settings && settings_popover %> rel="<%= settings_popover %>" data-content="<%= current_settings %>" data-placement="bottom"<% end %>>
-            <%= link_to path, class: "site-nav__link", "aria-current": ("page" if current) do %>
+            <%= link_to path, class: "site-nav__link", "aria-current": ("page" if current), data: { shortcut: shortcut } do %>
               <span class="site-nav__icon" aria-hidden="true">
                 <span class="slab-icon slab-icon--<%= icon %>"></span>
                 <%# Filled in for the current tab. Both are here so a tap on another shows at once. %>
@@ -47,9 +48,7 @@
       </ul>
     </nav>
     <%# Not on Today on phones: the last five days are there, and Write Today's Entry under them. %>
-    <%# "c" opens it from Today and the Journal (shortcuts.js), but not from an entry being edited. %>
-    <% write_key = { title: "New entry", data: { keys: "C" } } if place.in?(%i[today journal]) && !action_name.in?(%w[edit update]) %>
-    <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write), **write_key.to_h %>
+    <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write), data: { shortcut: "n" } %>
   <% else %>
     <%= link_to "Log in", new_user_session_path, class: "site-header__log-in" %>
   <% end %>

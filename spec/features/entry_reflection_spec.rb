@@ -42,7 +42,7 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
         var close = dialog.querySelector(".close"), from = close.getBoundingClientRect().top;
         dialog.scrollTop = 500;
         return [dialog.scrollTop, close.getBoundingClientRect().top - from];
-      })(document.querySelector("dialog.s-reflection-dialog"))
+      })(document.querySelector("dialog.s-reflection-dialog[open]"))
     JS
     expect(moved).to eq([500, 0])
   end
