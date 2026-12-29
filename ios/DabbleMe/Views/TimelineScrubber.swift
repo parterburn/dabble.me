@@ -200,16 +200,22 @@ extension View {
     /// The Journal's timeline scrubber over another scrolling run of entries, newest first
     /// (Journal > Photos and Songs): the thumb shows while scrolling, a drag goes to a month (of
     /// the entries loaded so far), a tap opens Jump to a Day. From three months up, as in the
-    /// Journal's list. `proxy` is the reader around the scroll view this is put on.
-    func entriesScrubber(_ entries: [EntrySummary], proxy: ScrollViewProxy) -> some View {
-        modifier(EntriesScrubber(entries: entries, proxy: proxy))
+    /// Journal's list. `proxy` is the reader around the scroll view this is put on. `headerHeight`:
+    /// of a heading that lies over the top of the page, which the month then lands right under.
+    /// `rowHeight`: of an entry there, which that takes.
+    func entriesScrubber(_ entries: [EntrySummary], proxy: ScrollViewProxy, headerHeight: CGFloat = 0, rowHeight: CGFloat = 0) -> some View {
+        modifier(EntriesScrubber(entries: entries, proxy: proxy, headerHeight: headerHeight, rowHeight: rowHeight))
     }
 }
 
 private struct EntriesScrubber: ViewModifier {
     let entries: [EntrySummary]
     let proxy: ScrollViewProxy
+    let headerHeight: CGFloat
+    let rowHeight: CGFloat
     @Environment(AppModel.self) private var model
+    @Environment(\.journalBars) private var bars
+    @State private var pageHeight: CGFloat = 0
     /// Beside the entry pane: the list's edge is iPhone Duo's fold.
     @Environment(\.compactTimelineRows) private var besidePane
     @State private var progress: CGFloat = 0
@@ -230,6 +236,14 @@ private struct EntriesScrubber: ViewModifier {
         return result
     }
 
+    /// Puts the top of a row right under the heading: `scrollTo` lines up the same fraction of the
+    /// row and of the page (which is the scroll view without its insets). While the Journal's views
+    /// are away the heading is up in their place, and the row goes up with it.
+    private var anchor: UnitPoint {
+        guard headerHeight > 0, pageHeight > rowHeight else { return .top }
+        return UnitPoint(x: 0.5, y: (headerHeight - (bars?.lift ?? 0)) / (pageHeight - rowHeight))
+    }
+
     func body(content: Content) -> some View {
         let months = months
         let shows = months.count >= 3
@@ -241,13 +255,16 @@ private struct EntriesScrubber: ViewModifier {
             } action: { _, progress in
                 self.progress = progress
             }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
+                pageHeight = height
+            }
             .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling }
             .overlay(alignment: .trailing) {
                 if shows {
                     TimelineScrubber(months: months.map(\.month), progress: progress, isScrolling: isScrolling,
                                      inset: besidePane ? TimelineScrubber.foldInset : 0, onSelect: { month in
                         if let first = months.first(where: { $0.month.key == month.key })?.first {
-                            proxy.scrollTo(first, anchor: .top)
+                            proxy.scrollTo(first, anchor: anchor)
                         }
                     }, onTap: {
                         model.showsDayPicker = true

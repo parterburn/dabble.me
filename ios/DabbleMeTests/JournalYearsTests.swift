@@ -13,6 +13,16 @@ struct JournalYearsTests {
                      writingDays: [], months: [], busiestWeekday: nil, topHashtags: [])
     }
 
+    @Test func groupsPhotosByYear() {
+        let entries = ["2026-12-27", "2026-01-01", "2025-12-31", "2023-06-02"].enumerated().map { id, date in
+            EntrySummary(id: id, date: date, excerpt: "", imageUrl: nil, imageProcessing: false, hashtags: [], updatedAt: "")
+        }
+        let years = PhotoYear.group(entries)
+        #expect(years.map(\.year) == [2026, 2025, 2023])
+        #expect(years.map { $0.entries.map(\.id) } == [[0, 1], [2], [3]])
+        #expect(PhotoYear.group([]).isEmpty)
+    }
+
     @Test func laysAMonthOutInWeeks() throws {
         // December 1, 2026 is a Tuesday: two days in with weeks from Sunday, one from Monday.
         let sunday = JournalYears.weeks(ofMonth: today, firstWeekday: 1)

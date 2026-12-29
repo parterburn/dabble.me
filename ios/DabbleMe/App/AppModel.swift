@@ -904,7 +904,10 @@ final class AppModel {
     func deleteEntry(id: Int) async throws {
         try await api.delete("api/v1/entries/\(id)")
         deletedEntryID = id
-        photoPages.entries.removeAll { $0.id == id }
+        if let photo = photoPages.entries.first(where: { $0.id == id }) {
+            photoPages.yearCounts[photo.year]? -= 1
+            photoPages.entries.removeAll { $0.id == id }
+        }
         songPages.entries.removeAll { $0.id == id }
         entriesChanged += 1
         markMediaStale()
@@ -1109,6 +1112,17 @@ final class AppModel {
         return try await api.get("api/v1/entries", query: ["photos": "1", "page": String(page), "per": "48"])
     }
 
+    /// How many entries with a photo each year has.
+    func photoYearCounts() async throws -> [Int: Int] {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "DabbleDebugGridPhotos") {
+            return Dictionary(try await photoEntries(page: 1).entries.map { ($0.year, 1) }, uniquingKeysWith: +)
+        }
+        #endif
+        let list: MonthList = try await api.get("api/v1/entries/months", query: ["photos": "1"])
+        return Dictionary(list.months.map { ($0.year, $0.count) }, uniquingKeysWith: +)
+    }
+
     /// Every hashtag the writer has used (most used first), the vocabulary for suggestions.
     func allHashtags() async throws -> [HashtagCount] {
         let list: HashtagList = try await api.get("api/v1/hashtags", query: ["days": "3650", "limit": "200"])
@@ -1169,6 +1183,8 @@ final class PagedEntries {
     var nextPage: Int? = 1
     var isLoading = false
     var error: String?
+    /// Photos only: how many there are in each year, loaded or not. Empty until that's known.
+    var yearCounts: [Int: Int] = [:]
     /// Entries changed since these loaded (`AppModel.markMediaStale`).
     var stale = false
 }

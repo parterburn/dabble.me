@@ -1,4 +1,4 @@
-Three things are new: a trial of changing the Journal's views with a swipe from the edge of the screen, a small calendar on Today that looks like the Journal's, and a Search that stays cream while you search.
+Four things are new: Photos by year on cream, like the website, a trial of changing the Journal's views with a swipe from the edge of the screen, a small calendar on Today that looks like the Journal's, and a Search that stays cream while you search.
 
 THE EDGE SWIPE (a trial, iPhone)
 
@@ -36,5 +36,14 @@ SEARCH STAYS CREAM
 - Scroll the results: the month stays put under Any Date, with no white line or gap between them.
 - Pull down to refresh: the space that opens is cream. So is the page when nothing's found.
 - Clear the search: the top shouldn't change color. In Dark Mode it stays black.
+
+PHOTOS BY YEAR
+
+Journal > Photos is cream (black in Dark Mode), with each year's photos under its name and count ("2026  45 photos").
+
+- Read down: the year stays under the top row, moves up under the clock as that row slides away, and gives way to the next year.
+- Drag the scroller to a month: its photos land right under the year. Try it with larger text too.
+- Pull down to refresh, then keep reading: more photos load, and no gap stays at the top.
+- Open a photo and go Back: your place is kept.
 
 If you haven't yet: with two or more templates, touch and hold the + in the tab bar. The list opens right above it, its arrow at the +.
