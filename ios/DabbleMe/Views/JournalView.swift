@@ -44,12 +44,12 @@ struct JournalView: View {
     /// On a wide screen, the entry open beside the timeline (see `EntryPaneLayout`).
     @State private var routing = EntryPaneRouting()
     @State private var expanded: Set<Int> = []
-    /// The pills hide while scrolling down (as do the tab bar and the + over it, where the bar
-    /// doesn't shrink by itself: `newInTabBar`); `barAnchor` is where the current direction began.
-    @State private var barHidden = false
+    /// Whether the pills are showing, and where (`JournalBars`); `barAnchor` is where the current
+    /// direction began.
+    @State private var bars = JournalBars()
     @State private var barAnchor: CGFloat = 0
-    /// The furthest down since the last turn: well above it, the shrunk tab bar opens again.
-    @State private var lowest: CGFloat = 0
+    /// A pull to refresh, which opens its gap above the pills (`RefreshShelf`).
+    @State private var shelf = RefreshShelf()
     @State private var barChanged = Date.distantPast
     @State private var isDragging = false
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
@@ -61,7 +61,7 @@ struct JournalView: View {
     @Namespace private var modeThumb
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
-    /// Bumped to scroll the timeline to its newest entry (after the Entries view is back on screen).
+    /// Bumped to scroll the view that's showing to its top (`TopScroller`).
     @State private var scrollToTop = 0
     /// Tapping the timeline scrubber: a calendar of written days, and the day picked from it.
     @State private var actions = EntryActions()
@@ -105,17 +105,16 @@ struct JournalView: View {
     private var stack: some View {
         NavigationStack(path: $path) {
             modeContent
+                .background { TopScroller(trigger: scrollToTop).accessibilityHidden(true) }
                 // The whole screen, whatever is showing: a loading spinner on its own is only as
                 // tall as itself, and the + below would ride up to sit under it (Stats).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // The room the hidden + leaves, for the Songs player to drop into (else it
                 // floats with a band of empty bar under it).
-                .environment(\.journalHiddenRowHeight, barHidden && !newInTabBar ? bottomRowHeight : 0)
+                .environment(\.journalHiddenRowHeight, !newInTabBar && bars.isHidden ? bottomRowHeight : 0)
                 // The pills hide while reading down, in every view, and come back on the way up.
                 .onScrollPhaseChange { _, phase in
                     barDragging = phase == .interacting || phase == .decelerating
-                    // Open by now: free to shrink on the next way down.
-                    if phase == .idle || phase == .interacting { model.opensTabBar = false }
                 }
                 // With the content's height, so a jump from rows loading or resizing isn't taken
                 // for scrolling.
@@ -125,10 +124,11 @@ struct JournalView: View {
                 // No title bar at all (as on Today): the page, under the views.
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 // Reading down, a tab bar that can't shrink goes too.
-                .toolbarVisibility(barHidden && !newInTabBar ? .hidden : .automatic, for: .tabBar)
+                .toolbarVisibility(!newInTabBar && bars.isHidden ? .hidden : .automatic, for: .tabBar)
+                .environment(\.journalBars, bars)
+                .environment(\.refreshShelf, shelf)
                 .safeAreaInset(edge: .top, spacing: 0) { pillsRow }
                 .safeAreaInset(edge: .bottom, spacing: 0) { if !newInTabBar { bottomRow } }
-                .animation(.easeInOut(duration: 0.2), value: barHidden)
                 // Not shown, but it names the page (and the back step of an entry opened from it).
                 .navigationTitle(mode.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
@@ -188,12 +188,12 @@ struct JournalView: View {
                 // swapped out never reports coming to rest, and Stats scrolling itself into place
                 // as it loads would then read as reading down, hiding the pills and bringing
                 // them straight back.)
-                .onChange(of: mode) { barHidden = false; barDragging = false; model.opensTabBar = false }
-                .onChange(of: path.count) { barHidden = false; barDragging = false; model.opensTabBar = false }
+                .onChange(of: mode) { bars.hide(false); shelf.close(); model.tabBarOpens += 1; barDragging = false }
+                .onChange(of: path.count) { bars.hide(false); barDragging = false }
                 // The shrunk tab bar's Journal button: the pills come back too, and the page stays put.
                 .onChange(of: model.currentTabTaps) {
-                    guard barHidden, model.selectedTab == .journal else { return }
-                    barHidden = false
+                    guard bars.isHidden, model.selectedTab == .journal else { return }
+                    bars.hide(false)
                     barChanged = .now
                 }
                 // Asked on opening the Journal and on each change of view, so a song added since
@@ -212,8 +212,9 @@ struct JournalView: View {
     }
 
     /// The Journal's views as pills at the top, as on the web, on paper that runs up behind the
-    /// clock. Reading down they fold away and the paper behind the clock stays, joined to the
-    /// month's band.
+    /// clock. They float over the view, in room it always keeps for them: reading down they slide
+    /// up behind the clock, and back down over the entries on the way up. The paper behind the
+    /// clock stays, joined to the month's band.
     private var pillsRow: some View {
         JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
             if picked == .calendar {
@@ -221,20 +222,22 @@ struct JournalView: View {
                 model.dayPickerOpensOn = nil
                 calendarTaps += 1
             }
-            if picked != mode { mode = picked }
+            if picked != mode {
+                mode = picked
+            } else if picked != .calendar {
+                // The view that's showing: back to its top, with everything around it showing too.
+                bars.hide(false)
+                model.tabBarOpens += 1
+                scrollToTop += 1
+            }
         }
         .frame(maxWidth: 480)
         .padding(.horizontal, 12)
         .padding(.top, 6)
         // Over a month's band, the band's own padding is room enough; the photos have some too.
         .padding(.bottom, mode == .list || mode == .playlist ? 2 : mode == .photos ? 6 : 10)
-        .opacity(barHidden ? 0 : 1)
-        .frame(height: barHidden ? 0 : nil, alignment: .bottom)
-        .clipped()
         .frame(maxWidth: .infinity)
-        .background { Color("Paper").ignoresSafeArea(edges: .top) }
-        .allowsHitTesting(!barHidden)
-        .accessibilityHidden(barHidden)
+        .modifier(FloatingPills(bars: bars, shelf: shelf))
     }
 
     /// How far in from the screen's sides the floating tab bar sits on iPhone (iOS 26): 20.3pt in
@@ -251,12 +254,12 @@ struct JournalView: View {
         .padding(.horizontal, Self.tabBarInset)
         .padding(.bottom, 10)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomRowHeight = $0 }
-        .opacity(barHidden ? 0 : 1)
-        .offset(y: barHidden ? 40 : 0)
+        .opacity(bars.isHidden ? 0 : 1)
+        .offset(y: bars.isHidden ? 40 : 0)
         // Quick, so the row is gone with the tab bar rather than fading on after it.
-        .animation(.easeOut(duration: 0.15), value: barHidden)
-        .allowsHitTesting(!barHidden)
-        .accessibilityHidden(barHidden)
+        .animation(.easeOut(duration: 0.15), value: bars.isHidden)
+        .allowsHitTesting(!bars.isHidden)
+        .accessibilityHidden(bars.isHidden)
     }
 
     /// Photos or Songs, filling the page.
@@ -345,24 +348,14 @@ struct JournalView: View {
             .listStyle(.plain)
             .listSectionSpacing(0) // a month's band starts right under the last one's entries
             .scrollIndicators(.hidden) // the timeline scrubber replaces the standard indicator
-            .timelinePinsDates(headerHeight: MonthHeader.bandHeight)
+            .stickyUnderPills()
             .environment(\.defaultMinListHeaderHeight, 0) // no taller than its band
             // Pull to reset: collapses expanded entries and picks up new ones.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
                 await model.refresh()
             }
-            .onChange(of: scrollToTop) {
-                jump?.cancel()
-                guard let month = model.months.first else { return }
-                withAnimation {
-                    if let first = model.monthEntries[month.key]?.first {
-                        proxy.scrollTo(first.id, anchor: .top)
-                    } else {
-                        proxy.scrollTo(PlaceholderID(month: month.key, index: 0), anchor: .top)
-                    }
-                }
-            }
+            .onChange(of: scrollToTop) { jump?.cancel() }
             // A month picked in Stats. (Also on first appearing: the list has only just come back.)
             .onChange(of: model.journalMonthRequest, initial: true) { _, key in
                 guard let key else { return }
@@ -499,24 +492,22 @@ struct JournalView: View {
     }
 
     private func updateBar(for offset: CGFloat, contentResized: Bool = false) {
-        // Rows loading (placeholders turning into entries) move the offset without anyone scrolling.
-        guard !contentResized, Date.now.timeIntervalSince(barChanged) > 0.35 else { barAnchor = offset; lowest = offset; return }
-        if !barDragging || offset > lowest {
-            lowest = offset
-        } else if newInTabBar, lowest - offset > 60 {
-            model.opensTabBar = true
-        }
-        let wasHidden = barHidden
-        defer { if barHidden != wasHidden { barChanged = .now } }
+        // At the top they always show, whatever else is going on: the first month rests under them.
         if offset < 0 {
-            barHidden = false
+            if bars.isHidden { bars.hide(false); barChanged = .now }
             barAnchor = offset
-        } else if !barDragging {
+            return
+        }
+        // Rows loading (placeholders turning into entries) move the offset without anyone scrolling.
+        guard !contentResized, Date.now.timeIntervalSince(barChanged) > 0.35 else { barAnchor = offset; return }
+        let wasHidden = bars.isHidden
+        defer { if bars.isHidden != wasHidden { barChanged = .now } }
+        if !barDragging {
             barAnchor = offset
-        } else if barHidden {
-            if offset > barAnchor { barAnchor = offset } else if barAnchor - offset > 60 { barHidden = false; barAnchor = offset }
+        } else if bars.isHidden {
+            if offset > barAnchor { barAnchor = offset } else if barAnchor - offset > 60 { bars.hide(false); barAnchor = offset }
         } else {
-            if offset < barAnchor { barAnchor = offset } else if offset - barAnchor > 40 { barHidden = true; barAnchor = offset; model.opensTabBar = false }
+            if offset < barAnchor { barAnchor = offset } else if offset - barAnchor > 40 { bars.hide(true); barAnchor = offset }
         }
     }
 
@@ -773,4 +764,210 @@ extension EnvironmentValues {
     /// While reading down: the height of the Journal's hidden + row, whose room at the bottom
     /// is still kept (0 while it shows).
     @Entry var journalHiddenRowHeight: CGFloat = 0
+    @Entry var journalBars: JournalBars?
+}
+
+/// The Journal's pills: hidden while reading down (as are the tab bar and the + over it, where the
+/// bar doesn't shrink by itself). An object of its own, read only by what moves with them: as the
+/// Journal's own state, each change redrew every row, a stutter in the middle of a scroll.
+@MainActor
+@Observable
+final class JournalBars {
+    private(set) var isHidden = false
+    /// The pills' own height: the room kept for them at the top of every view, shown or not, so
+    /// nothing under them moves as they go and come back.
+    var pillsHeight: CGFloat = 0
+    /// Where the pills end when they show, down from the top of the screen.
+    var pillsBottom: CGFloat = 0
+
+    /// How far up the pills are, out of the way: a sticky month goes up with them, as far.
+    var lift: CGFloat { isHidden ? pillsHeight : 0 }
+
+    func hide(_ hide: Bool) {
+        guard hide != isHidden else { return }
+        withAnimation(.easeInOut(duration: 0.2)) { isHidden = hide }
+    }
+}
+
+/// The pills over the view, on paper: up behind the clock while hidden, down with a pull to refresh.
+private struct FloatingPills: ViewModifier {
+    let bars: JournalBars
+    let shelf: RefreshShelf
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bars.pillsHeight = $0 }
+            .modifier(OnRefreshShelf(shelf: shelf))
+            .offset(y: -bars.lift)
+            // The clock's paper, over the pills as they pass under it.
+            .overlay(alignment: .top) {
+                let clock = max(bars.pillsBottom - bars.pillsHeight, 0)
+                Color("Paper").frame(height: clock).offset(y: -clock)
+            }
+            .allowsHitTesting(!bars.isHidden)
+            .accessibilityHidden(true, isEnabled: bars.isHidden)
+            // (Out here, where it's the place kept for them, wherever they've slid to.)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+                bars.pillsBottom = $0
+                shelf.restTop = $0
+            }
+    }
+}
+
+extension View {
+    /// For a Journal list with sticky months: they stop right under the pills, or right under the
+    /// clock while the pills are away. Only the months move: the rows stay where they are.
+    func stickyUnderPills() -> some View {
+        // (Said outright, or a plain list keeps 22pt of its own over the first month.)
+        contentMargins(.top, 0, for: .scrollContent)
+            .background { StickyLift().accessibilityHidden(true) }
+    }
+}
+
+/// Lifts a list's sticky headers with the pills, by the inset of the list's own scroll view.
+/// SwiftUI's content margin does the same, but measures every row again each time: a stutter in
+/// the middle of a scroll. (A change of safe area moves the rows as well.)
+private struct StickyLift: UIViewRepresentable {
+    @Environment(\.journalBars) private var bars
+
+    func makeUIView(context: Context) -> Probe {
+        let view = Probe()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.lift = bars?.lift ?? 0
+    }
+
+    final class Probe: UIView {
+        var lift: CGFloat = 0 {
+            didSet {
+                guard lift != oldValue else { return }
+                apply(animated: true)
+                if lift == 0 { finishClockTap(from: oldValue) } else { finishing?.cancel() }
+            }
+        }
+        private var finishing: Task<Void, Never>?
+        private weak var list: UICollectionView?
+        private var watch: NSKeyValueObservation?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // The list is put in beside this view, perhaps just after it.
+            DispatchQueue.main.async { [weak self] in self?.apply(animated: false) }
+        }
+
+        private func apply(animated: Bool) {
+            if list?.window == nil {
+                list = nearest(UICollectionView.self)
+                // SwiftUI sets the inset again as it updates the list.
+                watch = list?.observe(\.contentInset) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.apply(animated: false) }
+                }
+            }
+            guard let list, list.contentInset.top != -lift else { return }
+            guard animated else { return setInset(of: list) }
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+                self.setInset(of: list)
+                list.layoutIfNeeded()
+            }
+        }
+
+        /// A tap on the clock with the pills away: iOS picked where to stop while the top was theirs
+        /// lower, so the page comes to rest just there. The rest of the way, once it has.
+        private func finishClockTap(from old: CGFloat) {
+            finishing?.cancel()
+            guard let list, !list.isTracking, !list.isDecelerating else { return }
+            finishing = Task { [weak list] in
+                var last = CGFloat.infinity
+                for _ in 0..<15 {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    guard !Task.isCancelled, let list, !list.isTracking else { return }
+                    let top = -list.adjustedContentInset.top
+                    if list.contentOffset.y == last {
+                        if abs(last - (top + old)) < 1 { list.setContentOffset(CGPoint(x: list.contentOffset.x, y: top), animated: true) }
+                        return
+                    }
+                    last = list.contentOffset.y
+                }
+            }
+        }
+
+        /// The band moves to a new inset only with the next scroll, and there isn't one when a tap
+        /// brings the pills back. So the layout is told what a scroll tells it: no row is measured again.
+        private func setInset(of list: UICollectionView) {
+            list.contentInset.top = -lift
+            let layout = list.collectionViewLayout
+            layout.invalidateLayout(with: layout.invalidationContext(forBoundsChange: list.bounds))
+        }
+    }
+}
+
+/// Scrolls the view beside it to its very top each time `trigger` changes, as a tap on the clock
+/// does: to where the first month's band rests, however far down (a list's own `scrollTo` goes by
+/// its guesses at the rows between).
+private struct TopScroller: UIViewRepresentable {
+    let trigger: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(last: trigger) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        guard trigger != context.coordinator.last else { return }
+        context.coordinator.last = trigger
+        context.coordinator.scrolling?.cancel()
+        context.coordinator.scrolling = Task { [weak view] in
+            await Task.yield() // the pills are on their way back, if they were away
+            guard let scroll = view?.nearest(UIScrollView.self) else { return }
+            await Self.scrollToTop(scroll)
+        }
+    }
+
+    private static func scrollToTop(_ scroll: UIScrollView) async {
+        var top: CGFloat { -(scroll.adjustedContentInset.top - scroll.contentInset.top) }
+        // From far down, only the last of the way is shown going by.
+        let near = top + scroll.bounds.height * 1.5
+        if scroll.contentOffset.y > near {
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: near), animated: false)
+            scroll.layoutIfNeeded()
+        }
+        // Again if it stopped short: a list that measures a new row on the way does. A finger on
+        // it takes over.
+        for turn in 0..<5 {
+            guard !Task.isCancelled, !scroll.isTracking, scroll.contentOffset.y > top + 0.5 else { return }
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: turn < 4)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+    }
+
+    final class Coordinator {
+        var last: Int
+        var scrolling: Task<Void, Never>?
+        init(last: Int) { self.last = last }
+    }
+}
+
+private extension UIView {
+    /// The nearest view of a kind around this one: beside it, or beside one it's in.
+    func nearest<Kind: UIView>(_ kind: Kind.Type) -> Kind? {
+        func inside(_ view: UIView) -> Kind? {
+            if let found = view as? Kind { return found }
+            for child in view.subviews {
+                if let found = inside(child) { return found }
+            }
+            return nil
+        }
+        var above = superview
+        while let view = above {
+            if let found = inside(view) { return found }
+            above = view.superview
+        }
+        return nil
+    }
 }

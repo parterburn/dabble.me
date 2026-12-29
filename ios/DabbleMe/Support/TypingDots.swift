@@ -63,29 +63,39 @@ extension View {
     func refreshDots(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(RefreshDots(action: action)) }
 }
 
-private struct RefreshDots: ViewModifier {
+struct RefreshDots: ViewModifier {
     let action: @MainActor () async -> Void
     @State private var pull: CGFloat = 0
     /// The refresh is under way (the pull's been let go, and may have settled back).
     @State private var isRefreshing = false
     /// How far a pull goes before letting go refreshes (iOS's own distance, near enough).
-    private let threshold: CGFloat = 70
+    static let threshold: CGFloat = 70
+    /// Where the gap opens above something else (the Journal's pills): the dots show there instead.
+    @Environment(\.refreshShelf) private var shelf
 
     func body(content: Content) -> some View {
         content
             .refreshable { @MainActor in
                 isRefreshing = true
+                shelf?.isRefreshing = true
                 await action()
                 isRefreshing = false
+                shelf?.isRefreshing = false
             }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 -(geometry.contentOffset.y + geometry.contentInsets.top)
             } action: { _, overscroll in
-                pull = max(0, overscroll)
+                if shelf == nil { pull = max(0, overscroll) }
+            }
+            // How far under its place the page is: for the shelf, which moves with it.
+            .onScrollGeometryChange(for: CGFloat.self) { -$0.contentOffset.y } action: { _, top in
+                guard let shelf else { return }
+                let gap = max(0, top - shelf.restTop)
+                if shelf.gap != gap { shelf.gap = gap }
             }
             .overlay(alignment: .top) {
-                if pull > 14 || isRefreshing {
-                    TypingDots(size: .regular, progress: isRefreshing ? nil : min(1, pull / threshold))
+                if shelf == nil, pull > 14 || isRefreshing {
+                    TypingDots(size: .regular, progress: isRefreshing ? nil : min(1, pull / Self.threshold))
                         .opacity(isRefreshing ? 1 : min(1, (pull - 14) / 24))
                         // In the middle of the gap the pull opens above the page (or, once the
                         // page has settled with the refresh still going, of the gap it's left).
@@ -95,5 +105,51 @@ private struct RefreshDots: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: isRefreshing)
+    }
+}
+
+/// A row that stays over a page at its top (the Journal's pills): a pull to refresh opens its gap,
+/// and shows its dots, above the row instead of between it and the page.
+@MainActor
+@Observable
+final class RefreshShelf {
+    /// How far down the page has been pulled (or is held, while it refreshes).
+    var gap: CGFloat = 0
+    var isRefreshing = false
+    /// Where the page's content starts at rest, down from the top of the screen.
+    @ObservationIgnored var restTop: CGFloat = 0 {
+        didSet { if gap > 0 { gap = max(0, gap + oldValue - restTop) } }
+    }
+
+    /// Another page is under the row, and one that can't be pulled wouldn't say it's at rest.
+    func close() {
+        gap = 0
+        isRefreshing = false
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var refreshShelf: RefreshShelf?
+}
+
+/// The row itself: down with the page as it's pulled, on paper, with the dots in the gap.
+/// (On its own, as the gap changes on every frame of a pull.)
+struct OnRefreshShelf: ViewModifier {
+    let shelf: RefreshShelf
+
+    func body(content: Content) -> some View {
+        let gap = shelf.gap
+        content
+            .offset(y: gap)
+            .background(alignment: .top) { Color("Paper").padding(.bottom, -gap) }
+            .overlay(alignment: .top) {
+                if gap > 14 {
+                    TypingDots(size: .regular, progress: shelf.isRefreshing ? nil : min(1, gap / RefreshDots.threshold))
+                        .opacity(min(1, (gap - 14) / 24))
+                        .frame(height: gap)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 }

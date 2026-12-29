@@ -16,7 +16,6 @@ struct TimelineEntryRow: View {
     let onOpen: () -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.timelinePinTop) private var pinTop
     /// Beside the entry pane (a wide screen): a shorter preview and a small photo at its side, as
     /// the entry itself is open on the right at full size.
     @Environment(\.compactTimelineRows) private var compact
@@ -153,7 +152,7 @@ struct TimelineEntryRow: View {
         // At least as tall as the date beside it, so a one-line entry doesn't crowd the divider.
         .frame(maxWidth: .infinity, minHeight: showsDate ? 56 : nil, alignment: .topLeading)
         .padding(.leading, showsDate ? Self.avatarColumn + Self.gutter : 0)
-        .overlay(alignment: .topLeading) { if showsDate { floatingDate } }
+        .overlay(alignment: .topLeading) { if showsDate { FloatingDate(day: entry.day, width: Self.avatarColumn) } }
         .padding(.vertical, 6)
         .contentShape(.rect)
         .onTapGesture {
@@ -229,13 +228,21 @@ struct TimelineEntryRow: View {
             EntryPhoto(url: nil, isProcessing: true, size: .thumbnail)
         }
     }
+}
 
-    /// "THU / 7" on a paper badge in the left column. In a row taller than the screen it stays just
-    /// below the sticky month header while the row scrolls by, then leaves with it.
-    private var floatingDate: some View {
-        let pin = pinTop
+/// "THU / 7" on a paper badge in the left column. In a row taller than the screen it stays just
+/// below the sticky month header while the row scrolls by, then leaves with it. (On its own: the
+/// header moves with the Journal's pills, and only the dates need to know.)
+private struct FloatingDate: View {
+    let day: JournalDay?
+    let width: CGFloat
+    @Environment(\.timelinePinTop) private var pinTop
+    @Environment(\.journalBars) private var bars
+
+    var body: some View {
+        let pin = bars.map { $0.pillsBottom - $0.lift + MonthHeader.bandHeight } ?? pinTop
         let height: CGFloat = 52
-        return DayBadge(day: entry.day, width: Self.avatarColumn, height: height)
+        return DayBadge(day: day, width: width, height: height)
             .frame(maxHeight: .infinity, alignment: .top)
             .visualEffect { content, proxy in
                 let frame = proxy.frame(in: .scrollView)
@@ -306,8 +313,7 @@ private struct TimelinePinsDates: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, inset in
-                // Every row reads this, so not on each frame while the Journal's pills fold away
-                // or come back over a moving list: once they're done.
+                // Every row's date reads this, so not on each frame of a change: once it's done.
                 settling?.cancel()
                 guard top > 0 else { top = inset; return }
                 settling = Task {

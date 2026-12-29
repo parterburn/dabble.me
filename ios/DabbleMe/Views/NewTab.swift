@@ -21,21 +21,17 @@ enum NewTab {
         return nil
     }
 
-    /// The plus on an olive disc that fills the circle, as an image that keeps its own colors:
-    /// iOS paints a tab's plain icon black. 62pt is the circle's own size: any smaller leaves a ring.
-    /// Without the plus once that's on the bar as a view of its own (`FixedPlus`).
-    /// Drawn once for each look, so the tab bar isn't handed a new picture each time it's updated.
-    static func icon(dark: Bool, hasPlus: Bool) -> UIImage {
-        if hasPlus { return dark ? darkIcon : lightIcon }
-        return dark ? darkDisc : lightDisc
-    }
-    private static let lightIcon = drawnIcon(dark: false, hasPlus: true)
-    private static let darkIcon = drawnIcon(dark: true, hasPlus: true)
-    private static let lightDisc = drawnIcon(dark: false, hasPlus: false)
-    private static let darkDisc = drawnIcon(dark: true, hasPlus: false)
-    static let plusSide: CGFloat = 15
+    /// The circle on the bar: what iOS makes its own in the shrunk bar (from 62pt in the full one).
+    static let side: CGFloat = 48
 
-    private static func drawnIcon(dark: Bool, hasPlus: Bool, side: CGFloat = 62) -> UIImage {
+    /// The plus on an olive disc, as an image that keeps its own colors: iOS paints a tab's plain
+    /// icon black. Drawn once for each look, so the tab bar isn't handed a new picture each time
+    /// it's updated.
+    static func icon(dark: Bool) -> UIImage { dark ? darkIcon : lightIcon }
+    private static let lightIcon = drawnIcon(dark: false)
+    private static let darkIcon = drawnIcon(dark: true)
+
+    private static func drawnIcon(dark: Bool) -> UIImage {
         let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
         let olive = (UIColor(named: "AccentColor") ?? .systemGreen).resolvedColor(with: traits)
         let ink = (UIColor(named: "OnAccent") ?? .white).resolvedColor(with: traits)
@@ -43,8 +39,7 @@ enum NewTab {
         return UIGraphicsImageRenderer(size: bounds.size).image { context in
             olive.setFill()
             context.cgContext.fillEllipse(in: bounds)
-            guard hasPlus else { return }
-            let plus = plusSide
+            let plus: CGFloat = 16
             UIImage(named: "slab-plus")?.withTintColor(ink, renderingMode: .alwaysOriginal)
                 .draw(in: CGRect(x: (side - plus) / 2, y: (side - plus) / 2, width: plus, height: plus))
         }
@@ -56,12 +51,16 @@ enum NewTab {
 /// at the end where New is. `changed` hears true once the hold takes and false when it lifts.
 /// `currentTapped` hears a tap at the other end, where the shrunk bar has the current tab's button:
 /// iOS opens the bar for it without telling the app.
+/// It also opens the shrunk bar a little way into scrolling up (`open`), on every tab and any
+/// page in one: iOS by itself waits for the top of the page.
 struct NewTabHold: UIViewRepresentable {
     let isOn: Bool
+    /// Changes to open the shrunk bar right away.
+    let opens: Int
+    /// New tapped, where it's the app's own button. (Over iOS's, the tab's selection says so.)
+    let tapped: () -> Void
     let changed: (Bool) -> Void
     let currentTapped: () -> Void
-    /// Whether the plus is on the bar by itself: then the icon goes without.
-    let plusPlaced: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -77,10 +76,17 @@ struct NewTabHold: UIViewRepresentable {
         context.coordinator.isOn = isOn
         context.coordinator.changed = changed
         context.coordinator.currentTapped = currentTapped
-        context.coordinator.plus.isOn = isOn
-        context.coordinator.plus.placed = plusPlaced
+        context.coordinator.tappedNew = tapped
+        context.coordinator.button.setImage(NewTab.icon(dark: context.environment.colorScheme == .dark), for: .normal)
         context.coordinator.attach(in: view.window)
+        context.coordinator.placeSoon()
+        if context.coordinator.opens != opens {
+            context.coordinator.opens = opens
+            context.coordinator.open()
+        }
     }
+
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) { coordinator.stopListening() }
 
     /// Knows when it's in a window, which is where the tab bar is found.
     private final class Probe: UIView {
@@ -99,7 +105,24 @@ struct NewTabHold: UIViewRepresentable {
         var currentTapped: () -> Void = {}
         private var tap: UITapGestureRecognizer?
         private var pan: UIPanGestureRecognizer?
-        let plus = FixedPlus()
+        var opens = 0
+        /// iOS's own circle for New, kept clear under `button`.
+        private weak var circle: UIView?
+        lazy var button: UIButton = {
+            let button = UIButton(type: .custom)
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.accessibilityLabel = "New Entry"
+            button.layer.zPosition = 1
+            button.addAction(UIAction { [weak self] _ in self?.tappedNew() }, for: .touchUpInside)
+            return button
+        }()
+        var tappedNew: () -> Void = {}
+        /// How far up the page a finger has scrolled since it last went down it.
+        private var scrolledUp: CGFloat = 0
+        /// Whether iOS may have shrunk the bar since it was last opened. (Not told by which way the
+        /// finger went: dragging the Journal's scroller down goes down the page.)
+        private var mayBeShrunk = true
+        private var closing: Task<Void, Never>?
         private weak var bar: UITabBar?
         private var search: Task<Void, Never>?
         /// The circle's width with the bar's side margin and a little slack.
@@ -123,6 +146,7 @@ struct NewTabHold: UIViewRepresentable {
             bar = found
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
             hold.minimumPressDuration = 0.4
+            hold.cancelsTouchesInView = false // with no templates, a hold ends as a tap on `button`
             hold.delegate = self
             found.addGestureRecognizer(hold)
             // On the window: the shrunk bar's button may not be inside the bar's own view.
@@ -132,22 +156,115 @@ struct NewTabHold: UIViewRepresentable {
             tap.delegate = self
             found.window?.addGestureRecognizer(tap)
             self.tap = tap
-            // Any scroll can shrink the bar or open it: the plus follows.
+            // On the window too: every page of every tab scrolls under it.
             if let pan { pan.view?.removeGestureRecognizer(pan) }
             let pan = UIPanGestureRecognizer(target: self, action: #selector(panned))
             pan.cancelsTouchesInView = false
             pan.delegate = self
             found.window?.addGestureRecognizer(pan)
             self.pan = pan
-            plus.bar = found
-            plus.follow()
+            placeSoon()
         }
 
-        @objc private func panned() { plus.follow() }
+        /// Signed out: the window outlives the tab bar.
+        func stopListening() {
+            search?.cancel()
+            for recognizer in [tap, pan] { recognizer.map { $0.view?.removeGestureRecognizer($0) } }
+        }
 
-        @objc private func tapped() {
-            currentTapped()
-            plus.follow()
+        /// Follows the finger rather than the page, which also moves as its rows load. A flick
+        /// counts for as far as it will carry.
+        @objc private func panned(_ pan: UIPanGestureRecognizer) {
+            switch pan.state {
+            case .began:
+                place()
+                allowShrinking()
+                moved(pan.translation(in: pan.view).y)
+            case .changed:
+                moved(pan.translation(in: pan.view).y)
+            case .ended:
+                moved(pan.velocity(in: pan.view).y * 0.5)
+            default: break
+            }
+            pan.setTranslation(.zero, in: pan.view)
+        }
+
+        private func moved(_ distance: CGFloat) {
+            guard mayBeShrunk else { return }
+            scrolledUp = max(scrolledUp + distance, 0)
+            if scrolledUp > 60 { open() }
+        }
+
+        /// iOS shows the bar in full while it isn't allowed to shrink, so for a moment it isn't.
+        /// (On the controller itself: through SwiftUI, each change redraws every tab, mid-scroll.)
+        func open() {
+            scrolledUp = 0
+            mayBeShrunk = false
+            guard #available(iOS 26.0, *), isOn, let tabs = tabBarController else { return }
+            tabs.tabBarMinimizeBehavior = .never
+            closing?.cancel()
+            closing = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(700)) // it's open by then
+                if !Task.isCancelled { self?.allowShrinking() }
+            }
+        }
+
+        private func allowShrinking() {
+            closing?.cancel()
+            mayBeShrunk = true
+            guard #available(iOS 26.0, *), isOn, let tabs = tabBarController else { return }
+            if tabs.tabBarMinimizeBehavior != .onScrollDown { tabs.tabBarMinimizeBehavior = .onScrollDown }
+        }
+
+        private var tabBarController: UITabBarController? {
+            var responder: UIResponder? = bar
+            while let next = responder?.next {
+                if let controller = next as? UITabBarController { return controller }
+                responder = next
+            }
+            return bar?.delegate as? UITabBarController
+        }
+
+        @objc private func tapped() { currentTapped() }
+
+        /// New as a button of the app's own (`button`), over where iOS has it: iOS's circle is
+        /// glass that grows and shrinks with the bar, and there's no setting for its size. That
+        /// one's found by its place, the round view at the bar's end, and kept clear. Should iOS
+        /// ever build the bar another way, New is just iOS's own.
+        func placeSoon() {
+            Task { [weak self] in
+                for wait in [0, 300, 1000] { // the bar's laid out by the last
+                    try? await Task.sleep(for: .milliseconds(wait))
+                    self?.place()
+                }
+            }
+        }
+
+        private func place() {
+            guard isOn, let bar else {
+                circle?.alpha = 1
+                circle = nil
+                button.removeFromSuperview()
+                return
+            }
+            let isRightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let found = bar.subviews.first {
+                $0 !== button && abs($0.bounds.width - $0.bounds.height) < 1
+                    && $0.bounds.width > NewTab.side - 1 && $0.bounds.width < Self.reach
+                    && ($0.center.x > bar.bounds.midX) != isRightToLeft
+            }
+            guard let found else { return }
+            found.alpha = 0
+            guard found !== circle || button.superview !== bar else { return }
+            circle = found
+            button.removeFromSuperview()
+            bar.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.centerXAnchor.constraint(equalTo: found.centerXAnchor),
+                button.centerYAnchor.constraint(equalTo: found.centerYAnchor),
+                button.widthAnchor.constraint(equalToConstant: NewTab.side),
+                button.heightAnchor.constraint(equalToConstant: NewTab.side),
+            ])
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {
@@ -168,7 +285,7 @@ struct NewTabHold: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard isOn, let bar else { return false }
-            if gestureRecognizer === pan { return true }
+            if gestureRecognizer === pan { return isPage(touch.view) }
             let point = touch.location(in: bar)
             let isLeft = point.x <= Self.reach
             let isRight = point.x >= bar.bounds.maxX - Self.reach
@@ -177,102 +294,34 @@ struct NewTabHold: UIViewRepresentable {
             return isRightToLeft ? isLeft : isRight
         }
 
+        /// Whether a touch there scrolls a page up and down: not a sheet's, and not a row of pictures.
+        private func isPage(_ touched: UIView?) -> Bool {
+            var view = touched
+            var scrolls = false
+            while let current = view {
+                if let scroll = current as? UIScrollView, scroll.isScrollEnabled,
+                   // A page too short to scroll still gives a little: one opened under a shrunk bar.
+                   scroll.alwaysBounceVertical || scroll.contentSize.height > scroll.bounds.height
+                       - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom { scrolls = true }
+                if current === bar?.window?.rootViewController?.view { return scrolls } // a sheet's are outside it
+                view = current.superview
+            }
+            return false
+        }
+
         // Beside the bar's own touches, which slide its selection.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
     }
 }
 
-/// The plus on New, as a view of its own on the tab bar. iOS scales a tab's whole icon down as the
-/// bar shrinks (62pt to 48pt): the olive disc goes with it, and this stays the size it is.
-@MainActor
-final class FixedPlus: NSObject {
-    var isOn = false { didSet { if isOn != oldValue { follow() } } }
-    var placed: (Bool) -> Void = { _ in }
-    weak var bar: UITabBar?
-    private var isPlaced = false
-    private var link: CADisplayLink?
-    private var until: CFTimeInterval = 0
-
-    private let view: UIImageView = {
-        let view = UIImageView(image: UIImage(named: "slab-plus")?.withRenderingMode(.alwaysTemplate))
-        view.tintColor = UIColor(named: "OnAccent") ?? .white
-        view.contentMode = .scaleAspectFit
-        view.bounds = CGRect(x: 0, y: 0, width: NewTab.plusSide, height: NewTab.plusSide)
-        view.isUserInteractionEnabled = false
-        view.isAccessibilityElement = false
-        view.layer.zPosition = 1
-        return view
-    }()
-
-    /// Keeps the plus on New for the next few seconds, as long as a flick may go on moving the bar.
-    /// iOS doesn't say when it shrinks or opens.
-    func follow() {
-        until = CACurrentMediaTime() + 4
-        guard link == nil else { return }
-        let link = CADisplayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        self.link = link
-    }
-
-    @objc private func tick() {
-        place()
-        if CACurrentMediaTime() > until {
-            link?.invalidate()
-            link = nil
-        }
-    }
-
-    private func place() {
-        guard isOn, let bar, let frame = newFrame(in: bar) else {
-            view.isHidden = true
-            if isPlaced {
-                isPlaced = false
-                placed(false) // back on the icon
-            }
-            return
-        }
-        let center = CGPoint(x: frame.midX, y: frame.midY)
-        if view.superview !== bar { bar.addSubview(view) }
-        if view.isHidden || !isPlaced {
-            view.isHidden = false
-            view.center = center
-        } else if abs(view.center.x - center.x) > 0.5 || abs(view.center.y - center.y) > 0.5 {
-            UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
-                self.view.center = center
-            }
-        }
-        if !isPlaced {
-            isPlaced = true
-            placed(true)
-        }
-    }
-
-    /// Where iOS has New just now.
-    private func newFrame(in bar: UITabBar) -> CGRect? {
-        guard #available(iOS 27.0, *), let controller = tabBarController(of: bar),
-              let id = controller.prominentTabIdentifier, let tab = controller.tab(forIdentifier: id),
-              let frame = tab.frame(in: bar), frame.width > 0 else { return nil }
-        return frame
-    }
-
-    private func tabBarController(of bar: UITabBar) -> UITabBarController? {
-        var responder: UIResponder? = bar
-        while let next = responder?.next {
-            if let controller = next as? UITabBarController { return controller }
-            responder = next
-        }
-        return bar.delegate as? UITabBarController
-    }
-}
-
 extension View {
     /// iPhone's tab bar shrinks to the current tab's button while reading down (where New is in the
-    /// bar). `opens` brings a shrunk one back: with shrinking not allowed, iOS shows it in full.
+    /// bar). `NewTabHold` opens it again on the way up.
     @ViewBuilder
-    func shrinksTabBar(_ shrinks: Bool, opens: Bool) -> some View {
+    func shrinksTabBar(_ shrinks: Bool) -> some View {
         if #available(iOS 26.0, *) {
-            tabBarMinimizeBehavior(!shrinks ? .automatic : opens ? .never : .onScrollDown)
+            tabBarMinimizeBehavior(shrinks ? .onScrollDown : .automatic)
         } else {
             self
         }

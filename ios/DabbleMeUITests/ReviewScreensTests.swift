@@ -38,9 +38,12 @@ final class ReviewScreensTests: XCTestCase {
             try? XCUIScreen.main.screenshot().pngRepresentation
                 .write(to: URL(fileURLWithPath: "\(dir)/\(prefix)-\(name).png"))
         }
+        // Slid away, the pills aren't there for a test to find. (`isHittable` is no help: it says no
+        // for pills in plain sight over a scrolled list, though a tap on them works.)
+        func isShowing(_ pill: XCUIElement) -> Bool { pill.exists && pill.frame.minY > 40 }
         func journal(_ mode: String) {
             let pill = app.buttons["JournalMode-\(mode)"]
-            for _ in 0..<3 where !pill.isHittable { app.swipeDown() }
+            for _ in 0..<3 where !isShowing(pill) { app.swipeDown() }
             if pill.waitForExistence(timeout: 5) { pill.tap() }
         }
 
@@ -81,6 +84,8 @@ final class ReviewScreensTests: XCTestCase {
         journal("Entries")
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         shot("02-journal")
+        let atTop = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch.frame.minY
         // Reading down: the current tab at the left, New at the right, and the month's band on top.
         // (A shrunk bar's buttons aren't in what a test can look up, so New is tapped by its place.)
         let new = app.buttons["New Entry"].firstMatch.frame
@@ -93,12 +98,27 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
                       "Scrolling up opens the tab bar")
         shot("02-journal-back-up")
+        // The pill of the view showing scrolls it back to its top: the newest entry, right under
+        // the pills and its month.
+        app.buttons["JournalMode-Entries"].tap()
+        sleep(3)
+        let newest = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
+        XCTAssertTrue(newest.exists, "The Entries pill scrolls to the newest entry")
+        if newest.exists {
+            XCTAssertEqual(newest.frame.minY, atTop, accuracy: 2, "The newest entry is back where it started")
+        }
+        app.swipeUp()
         app.swipeUp()
         // The shrunk bar's one button brings back the tabs and the pills.
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width - new.midX, dy: new.midY)).tap()
-        XCTAssertTrue(app.buttons["JournalMode-Stats"].waitForExistence(timeout: 3) && app.buttons["JournalMode-Stats"].isHittable,
+        XCTAssertTrue(app.buttons["JournalMode-Stats"].waitForExistence(timeout: 3) && isShowing(app.buttons["JournalMode-Stats"]),
                       "The Journal button brings back the pills")
         shot("02-journal-button-tapped")
+        let pills = app.buttons["JournalMode-Stats"].frame
+        let months = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]+ 20[0-9][0-9]")).allElementsBoundByIndex
+        XCTAssertTrue(months.contains { $0.frame.minY > pills.maxY - 4 && $0.frame.minY < pills.maxY + 24 },
+                      "The month is right under the pills: \(months.map { $0.frame }), \(pills)")
         app.swipeUp()
         // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
         let scrubber = app.otherElements["Timeline scrubber"]
@@ -121,6 +141,8 @@ final class ReviewScreensTests: XCTestCase {
         shot("02-journal-after-new")
         journal("Calendar")
         XCTAssertTrue(app.journalShowing("Calendar").waitForExistence(timeout: 5), "Still the Journal, on its Calendar")
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
+                      "Another view of the Journal has the whole tab bar")
         shot("02-journal-calendar")
         journal("Photos")
         shot("02-journal-photos")
@@ -225,6 +247,13 @@ final class ReviewScreensTests: XCTestCase {
             shot("08-search-words")
             app.swipeUp(velocity: .slow) // The month pinned, with an entry passing under it.
             shot("08-search-words-scrolled")
+            // As in the Journal, a little way back up opens the shrunk tab bar.
+            app.swipeUp()
+            app.swipeUp()
+            app.swipeDown(velocity: .slow)
+            XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
+                          "Scrolling up opens the tab bar in Search too")
+            shot("08-search-back-up")
             field.tap()
             field.typeText(" zzyzx\n")
             _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)

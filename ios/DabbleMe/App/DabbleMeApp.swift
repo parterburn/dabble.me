@@ -290,8 +290,6 @@ struct MainTabs: View {
     @Environment(\.colorScheme) private var colorScheme
     /// New was held (for a template), so the tap that ends the hold does nothing more.
     @State private var heldNew = false
-    /// New's plus is on the tab bar by itself, so its icon goes without.
-    @State private var plusIsPlaced = false
     /// New held with several templates: which one?
     @State private var picksTemplate = false
     /// New tapped by someone who can't write in the app.
@@ -309,7 +307,7 @@ struct MainTabs: View {
             set: { tab in
                 if tab == .new {
                     newTaps += 1
-                    if heldNew { heldNew = false } else { startNewEntry() }
+                    newTapped()
                     return
                 }
                 if tab == .search, model.selectedTab == .search { model.searchFocusRequest += 1 }
@@ -333,13 +331,12 @@ struct MainTabs: View {
                 TabLabel(name: "Settings", image: tabIcon("slab-gear", .settings), iconOnly: iconOnlyTabs)
             }
             Tab(value: AppModel.Tab.new, role: NewTab.role) { Color.clear } label: {
-                Image(uiImage: NewTab.icon(dark: colorScheme == .dark, hasPlus: !plusIsPlaced)).accessibilityLabel("New Entry")
+                Image(uiImage: NewTab.icon(dark: colorScheme == .dark)).accessibilityLabel("New Entry")
             }
             .hidden(!showsNewTab)
         }
-        .shrinksTabBar(showsNewTab, opens: model.opensTabBar && model.selectedTab == .journal)
-        .background { NewTabHold(isOn: showsNewTab, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 },
-                                 plusPlaced: { plusIsPlaced = $0 }) }
+        .shrinksTabBar(showsNewTab)
+        .background { NewTabHold(isOn: showsNewTab, opens: model.tabBarOpens, tapped: { newTapped() }, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
         .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
             ForEach(templates) { template in
                 Button(template.name) { write(with: template) }
@@ -428,6 +425,10 @@ struct MainTabs: View {
     /// The writer's templates (Settings → Entry Templates), if they can write in the app.
     private var templates: [SavedTemplate] {
         model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+    }
+
+    private func newTapped() {
+        if heldNew { heldNew = false } else { startNewEntry() }
     }
 
     /// New held: one template starts the entry, several are offered. Without any, a hold is a tap.
