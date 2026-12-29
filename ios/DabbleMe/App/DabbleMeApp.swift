@@ -336,7 +336,7 @@ struct MainTabs: View {
             .hidden(!showsNewTab)
         }
         .shrinksTabBar(showsNewTab, opens: model.opensTabBar && model.selectedTab == .journal)
-        .background { NewTabHold(isOn: showsNewTab) { newHeld($0) } }
+        .background { NewTabHold(isOn: showsNewTab, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
         .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
             ForEach(templates) { template in
                 Button(template.name) { write(with: template) }
