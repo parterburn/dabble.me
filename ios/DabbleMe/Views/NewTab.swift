@@ -246,7 +246,7 @@ struct NewTabHold: UIViewRepresentable {
 
         private func place() {
             guard isOn, let bar else {
-                circle?.alpha = 1
+                if let circle { show(circle, true) }
                 circle = nil
                 if let hold { bar?.addGestureRecognizer(hold) }
                 button.removeFromSuperview()
@@ -263,7 +263,7 @@ struct NewTabHold: UIViewRepresentable {
                 if circle?.window == nil { circle = nil; button.removeFromSuperview() }
                 return
             }
-            found.alpha = 0
+            show(found, false)
             // Beside the bar, not in it: iOS squeezes all of the bar a little each time it shrinks.
             let host = tabBarController?.view ?? bar
             guard found !== circle || button.superview !== host else { return }
@@ -285,6 +285,13 @@ struct NewTabHold: UIViewRepresentable {
                 button.widthAnchor.constraint(equalToConstant: NewTab.side),
                 button.heightAnchor.constraint(equalToConstant: NewTab.side),
             ])
+        }
+
+        /// What's in the circle too: as the bar shrinks, iOS changes one into the other in a view of
+        /// its own, over everything, where the circle's own alpha doesn't count and theirs does.
+        private func show(_ circle: UIView, _ shows: Bool) {
+            let alpha: CGFloat = shows ? 1 : 0
+            for view in [circle] + circle.subviews where view.alpha != alpha { view.alpha = alpha }
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {
