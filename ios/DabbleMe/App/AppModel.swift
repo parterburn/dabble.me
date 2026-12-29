@@ -90,6 +90,9 @@ final class AppModel {
     /// New Entry tapped in the tab bar with the Journal showing: it opens the composer, on a
     /// template if this is true.
     var journalComposeRequest: Bool?
+    /// Reading back up the Journal: the shrunk tab bar opens in full (`MainTabs`). iOS leaves it
+    /// shrunk there. True until the finger's next touch, so that reading down shrinks it again.
+    var opensTabBar = false
     /// Shake the phone for a random memory (a preview sheet); `openEntryRequest` opens it in Journal.
     var showsRandomEntry = false
     var openEntryRequest: Int?

@@ -335,7 +335,7 @@ struct MainTabs: View {
             }
             .hidden(!showsNewTab)
         }
-        .shrinksTabBar(showsNewTab)
+        .shrinksTabBar(showsNewTab, opens: model.opensTabBar && model.selectedTab == .journal)
         .background { NewTabHold(isOn: showsNewTab) { newHeld($0) } }
         .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
             ForEach(templates) { template in

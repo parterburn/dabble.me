@@ -86,6 +86,14 @@ final class ReviewScreensTests: XCTestCase {
         shot("02-journal-reading-down")
         let new = app.buttons["New Entry"].firstMatch
         XCTAssertTrue(new.isHittable, "New stays while reading down")
+        // A little way back up, far from the top: all the tabs are there again.
+        app.swipeUp()
+        app.swipeUp()
+        app.swipeDown(velocity: .slow)
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
+                      "Scrolling up opens the tab bar")
+        shot("02-journal-back-up")
+        app.swipeUp()
         // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
         let scrubber = app.otherElements["Timeline scrubber"]
         app.swipeUp()

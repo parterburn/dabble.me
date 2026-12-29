@@ -48,6 +48,8 @@ struct JournalView: View {
     /// doesn't shrink by itself: `newInTabBar`); `barAnchor` is where the current direction began.
     @State private var barHidden = false
     @State private var barAnchor: CGFloat = 0
+    /// The furthest down since the last turn: well above it, the shrunk tab bar opens again.
+    @State private var lowest: CGFloat = 0
     @State private var barChanged = Date.distantPast
     @State private var isDragging = false
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
@@ -110,6 +112,8 @@ struct JournalView: View {
                 // The pills hide while reading down, in every view, and come back on the way up.
                 .onScrollPhaseChange { _, phase in
                     barDragging = phase == .interacting || phase == .decelerating
+                    // Open by now: free to shrink on the next way down.
+                    if phase == .idle || phase == .interacting { model.opensTabBar = false }
                 }
                 // With the content's height, so a jump from rows loading or resizing isn't taken
                 // for scrolling.
@@ -182,8 +186,8 @@ struct JournalView: View {
                 // swapped out never reports coming to rest, and Stats scrolling itself into place
                 // as it loads would then read as reading down, hiding the pills and bringing
                 // them straight back.)
-                .onChange(of: mode) { barHidden = false; barDragging = false }
-                .onChange(of: path.count) { barHidden = false; barDragging = false }
+                .onChange(of: mode) { barHidden = false; barDragging = false; model.opensTabBar = false }
+                .onChange(of: path.count) { barHidden = false; barDragging = false; model.opensTabBar = false }
                 // Asked on opening the Journal and on each change of view, so a song added since
                 // brings in the Songs pill.
                 .task(id: mode) {
@@ -480,7 +484,12 @@ struct JournalView: View {
 
     private func updateBar(for offset: CGFloat, contentResized: Bool = false) {
         // Rows loading (placeholders turning into entries) move the offset without anyone scrolling.
-        guard !contentResized, Date.now.timeIntervalSince(barChanged) > 0.35 else { barAnchor = offset; return }
+        guard !contentResized, Date.now.timeIntervalSince(barChanged) > 0.35 else { barAnchor = offset; lowest = offset; return }
+        if !barDragging || offset > lowest {
+            lowest = offset
+        } else if newInTabBar, lowest - offset > 60 {
+            model.opensTabBar = true
+        }
         let wasHidden = barHidden
         defer { if barHidden != wasHidden { barChanged = .now } }
         if offset < 0 {
@@ -491,7 +500,7 @@ struct JournalView: View {
         } else if barHidden {
             if offset > barAnchor { barAnchor = offset } else if barAnchor - offset > 60 { barHidden = false; barAnchor = offset }
         } else {
-            if offset < barAnchor { barAnchor = offset } else if offset - barAnchor > 40 { barHidden = true; barAnchor = offset }
+            if offset < barAnchor { barAnchor = offset } else if offset - barAnchor > 40 { barHidden = true; barAnchor = offset; model.opensTabBar = false }
         }
     }
 

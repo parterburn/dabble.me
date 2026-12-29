@@ -130,11 +130,12 @@ struct NewTabHold: UIViewRepresentable {
 }
 
 extension View {
-    /// iPhone's tab bar shrinks to the current tab's button while reading down (where New is in the bar).
+    /// iPhone's tab bar shrinks to the current tab's button while reading down (where New is in the
+    /// bar). `opens` brings a shrunk one back: with shrinking not allowed, iOS shows it in full.
     @ViewBuilder
-    func shrinksTabBar(_ shrinks: Bool) -> some View {
+    func shrinksTabBar(_ shrinks: Bool, opens: Bool) -> some View {
         if #available(iOS 26.0, *) {
-            tabBarMinimizeBehavior(shrinks ? .onScrollDown : .automatic)
+            tabBarMinimizeBehavior(!shrinks ? .automatic : opens ? .never : .onScrollDown)
         } else {
             self
         }
