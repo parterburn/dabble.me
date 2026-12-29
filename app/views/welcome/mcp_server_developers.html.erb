@@ -177,7 +177,7 @@ structured_data = [
 </section>
 
 <% content_for :scripts do %>
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     document.querySelectorAll('[data-copy-prompt]').forEach(function(button) {
       var status = button.querySelector('[data-copy-prompt-status]');
       var originalStatus = status.textContent;

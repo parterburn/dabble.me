@@ -12,7 +12,7 @@
   <%= submit_tag "Save template", class: "button-primary w-full" %>
 <% end %>
 
-<script>
+<script nonce="<%= content_security_policy_nonce %>">
   var templateEditor = $('#body');
   templateEditor.summernote({
     height: 260,

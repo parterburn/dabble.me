@@ -28,7 +28,7 @@
   <% end %>
   <%= javascript_include_tag 'application' %>
 
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     window.action = '<%= @js_action %>';
   </script>
 </head>

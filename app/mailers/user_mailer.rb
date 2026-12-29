@@ -140,8 +140,8 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = { tag: "EntryFailed" }
   end
 
-  # The inbound email was dropped before it was associated to an account.
-  # This goes to the sender. Like failed_entry, the internal notice when
+  # An email from this account's address went to an old or mistyped posting
+  # address, so it wasn't saved. This goes to the account's own address. Like failed_entry, the internal notice when
   # a known user's save fails, it does not include the journal text.
   def entry_not_saved(user)
     @user = user
@@ -167,8 +167,10 @@ class UserMailer < ActionMailer::Base
 
   # Sent after the user resets their posting address. It comes from the new
   # address, so they can save it to their contacts straight from this email.
-  def posting_address_changed(user)
+  # requested: false when their first emailed-code sign-in reset it (EmailSignIn).
+  def posting_address_changed(user, requested: true)
     @user = user
+    @requested = requested
     @user.increment!(:emails_sent)
     email = mail(from: "Dabble me. <#{user.user_key}@#{ENV['SMTP_DOMAIN']}>", to: user.cleaned_to_address, subject: "Your new Dabble Me posting address")
     email.mailgun_options = { tag: "Security" }
