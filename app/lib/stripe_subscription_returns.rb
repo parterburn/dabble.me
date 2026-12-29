@@ -111,9 +111,11 @@ module StripeSubscriptionReturns
 
   def unlabeled_payment(invoice)
     customer_id = StripeLifetime.stripe_id(invoice.customer)
-    user = User.find_by(stripe_id: customer_id) if customer_id.present?
+    return if customer_id.blank?
+
     paid_on = Time.at(invoice.status_transitions&.paid_at || invoice.created).utc.to_date
-    user&.payments&.where(stripe_invoice_id: nil, apple_transaction_id: nil, date: paid_on..(paid_on + 1.day))&.order(:date)&.first
+    Payment.where(user: User.where(stripe_id: customer_id), stripe_invoice_id: nil, apple_transaction_id: nil)
+           .order(:date).find_by(date: paid_on..(paid_on + 1.day))
   end
 
   def report_missing(invoice)
