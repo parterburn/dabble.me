@@ -35,6 +35,8 @@ struct SearchView: View {
     /// For the timeline scrubber over the results (as on the Journal).
     @State private var scrollProgress: CGFloat = 0
     @State private var isScrolling = false
+    /// Where the filter bar ends, down from the top of the screen: the results start there at rest.
+    @State private var barBottom: CGFloat = 0
 
     /// Results open beside the list: a wide screen, once there's something to open (not over
     /// the hashtags and tips before a search).
@@ -42,10 +44,10 @@ struct SearchView: View {
         sizeClass == .regular && model.me?.canSearch != false && (!submitted.isEmpty || routing.paneEntry != nil)
     }
 
-    /// Paper behind the cards before a search, as on the web (black in the dark, where the cards are
-    /// the lighter of the two); the results sit on the Journal's own page.
+    /// Paper, before a search and during one (black in the dark, where the cards are the lighter of
+    /// the two). Only the results' own rows are white, under each month's band of paper.
     private var pageColor: Color {
-        submitted.isEmpty && !isReading && colorScheme != .dark ? Color("Paper") : Color(.systemBackground)
+        colorScheme == .dark ? Color(.systemBackground) : Color("Paper")
     }
 
     var body: some View {
@@ -153,6 +155,7 @@ struct SearchView: View {
         }
         .frame(maxWidth: .infinity)
         .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
         .animation(.snappy(duration: 0.2), value: submitted)
         .animation(.snappy(duration: 0.2), value: isReading)
     }
@@ -303,13 +306,7 @@ struct SearchView: View {
                             }
                         }
                     } header: {
-                        // Solid, like the bar over it: through the system's blur, a photo passing
-                        // under is a smear cut off at the bar. As tall as `timelinePinsDates` expects.
-                        MonthHeader(title: month.title)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 7)
-                            .background(Color(.systemBackground))
-                            .listRowInsets(EdgeInsets())
+                        MonthHeader(title: month.title, isBand: true)
                     }
                 }
                 if nextPage != nil {
@@ -319,8 +316,10 @@ struct SearchView: View {
             }
             .contentMargins(.top, 0, for: .scrollContent)
             .listStyle(.plain)
-            .timelinePinsDates()
+            .listSectionSpacing(0) // a month's band starts right under the last one's entries
+            .timelinePinsDates(headerHeight: MonthHeader.bandHeight)
             .environment(\.defaultMinListHeaderHeight, 0) // no taller than its background
+            .modifier(PulledGap(color: pageColor, restTop: barBottom))
             // Pull to reset: collapses expanded results and runs the search again.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
@@ -505,6 +504,28 @@ struct SearchView: View {
             guard current == generation else { return }
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// The gap a pull to refresh opens between the filter bar and the first month, in the bar's color
+/// rather than the list's white. (On its own, as the gap changes on every frame of a pull.)
+private struct PulledGap: ViewModifier {
+    let color: Color
+    /// Where the list's content starts at rest, down from the top of the screen.
+    let restTop: CGFloat
+    /// Where it starts now.
+    @State private var top: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            // Not from the insets, which iOS grows while it refreshes.
+            .onScrollGeometryChange(for: CGFloat.self) { max(0, -$0.contentOffset.y) } action: { _, new in top = new }
+            .overlay(alignment: .top) {
+                color
+                    .frame(height: restTop > 0 ? max(0, top - restTop) : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
