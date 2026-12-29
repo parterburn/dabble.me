@@ -7,7 +7,7 @@
 <% picker = "field-input min-h-11 w-auto min-w-0 cursor-pointer py-1 pr-2 pl-3" %>
 
 <div class="tw mx-auto max-w-5xl max-md:first:-mt-4" id="calendar" data-last="<%= @last_month.strftime("%Y-%m") %>">
-  <div class="-mx-[15px] border-b border-default bg-surface px-[15px] py-4 md:mx-0 md:border-b-0 md:bg-transparent md:p-0">
+  <div class="-mx-[15px] border-b border-default bg-reading px-[15px] py-4 md:mx-0 md:border-b-0 md:bg-transparent md:p-0">
     <div class="flex items-center justify-between gap-4">
       <h1 class="font-reading text-2xl/snug font-semibold max-md:sr-only">Calendar</h1>
 
@@ -65,7 +65,7 @@
                   <span class="<%= class_names("flex aspect-square w-full max-w-10 items-center justify-center rounded-full text-[17px]/none tabular-nums md:size-7 md:text-sm/none md:font-semibold",
                         "max-md:bg-accent max-md:font-semibold max-md:text-on-brand": entry,
                         "max-md:font-semibold max-md:ring-2 max-md:ring-accent md:bg-accent md:text-on-brand": today,
-                        "max-md:ring-offset-2 max-md:ring-offset-surface": today && entry,
+                        "max-md:ring-offset-2 max-md:ring-offset-reading": today && entry,
                         "text-subtle": !entry && day > @user_today,
                         "max-md:relative max-md:overflow-hidden": pictured) %>">
                     <% if pictured %>

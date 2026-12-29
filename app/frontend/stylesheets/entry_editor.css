@@ -5,7 +5,7 @@
  */
 /* What shows past its edges, such as behind Safari's bar over the keyboard. */
 body:has(.entry-page) {
-  background-color: var(--color-surface);
+  background-color: var(--color-reading);
 }
 .entry-page {
   position: fixed;
@@ -14,13 +14,13 @@ body:has(.entry-page) {
   left: 0;
   height: var(--view-height, 100dvh);
   container: entry-page / size;
-  background-color: var(--color-surface);
+  background-color: var(--color-reading);
 
   .entry-editor {
     --edge-left: calc(1rem + env(safe-area-inset-left, 0px));
     --edge-right: calc(1rem + env(safe-area-inset-right, 0px));
     --side: max(var(--edge-left), var(--edge-right));
-    --paper: var(--color-cream-100);
+    --paper: var(--color-inset);
     --photo: 2.75rem;
     --photo-padding: 0.625rem;
     --photos-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
@@ -356,7 +356,7 @@ body:has(.entry-page) {
     padding: 0 1rem;
     border: 1px solid var(--color-cream-500);
     border-radius: 999px;
-    background-color: var(--color-surface);
+    background-color: var(--color-reading);
     font-size: 0.9375rem;
     font-weight: 500;
     cursor: pointer;
@@ -491,7 +491,7 @@ body:has(.entry-page) {
     padding: 0 1rem;
     border: 1px dashed var(--color-olive-500);
     border-radius: 0.625rem;
-    background-color: var(--color-surface);
+    background-color: var(--color-reading);
     font-size: 1.25rem;
     cursor: pointer;
   }
@@ -671,7 +671,7 @@ body:has(.entry-page) {
     .photo-picker.is-dragging .photo-picker__drop {
       border-style: solid;
       border-color: var(--color-accent);
-      background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+      background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-reading));
     }
     .entry-editor__status {
       grid-area: bar;

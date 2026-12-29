@@ -6,6 +6,8 @@
 
   --page: #F9F7F3;
   --surface: #fff; // cards, bars and whatever sits on the page
+  --reading: #fff; // behind entries, where they're read and written: the darkest in the dark
+  --inset: #F9F7F3; // what's set into or beside that: side menus, On This Day, date badges
   --raised: #EFEDE6; // hovered, or the track under a set of tabs
   --lifted: #fff; // the chosen one on that track
   --panel: #1D1D16; // dark in both, with white on it
@@ -46,6 +48,8 @@
   :root {
     --page: #161714;
     --surface: #1F201C;
+    --reading: #161714;
+    --inset: #1F201C;
     --raised: #2B2C27;
     --lifted: #3B3D36;
     --panel: #2C3128;

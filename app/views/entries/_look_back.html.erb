@@ -5,7 +5,7 @@
     is up here, so the words have the whole width. %>
 <section class="s-look-back s-journal-months">
   <div class="s-look-back-line sticky z-1 border-t border-subtle" aria-hidden="true"></div>
-  <div class="s-journal-month sticky z-2 flex items-center gap-3 bg-surface px-[15px] has-aria-expanded:z-3 md:px-5">
+  <div class="s-journal-month sticky z-2 flex items-center gap-3 bg-reading px-[15px] has-aria-expanded:z-3 md:px-5">
     <h3 class="min-w-0 flex-1 truncate py-3 font-sans text-[15px]/6 font-semibold text-accent"><%= look_back_line(entry, @user_today) %></h3>
     <%= render "entries/entry_menu", entry: entry, in_heading: true %>
   </div>
