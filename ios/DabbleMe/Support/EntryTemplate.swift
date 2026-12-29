@@ -51,8 +51,10 @@ enum EntryTemplate {
     static var templates: [SavedTemplate] {
         get {
             #if DEBUG
-            // UI tests: `-DabbleDebugTemplate "words"` is the template for that launch.
+            // UI tests: `-DabbleDebugTemplate "words"` is the template for that launch ("One|Two": several, named so).
             if let words = UserDefaults.standard.string(forKey: "DabbleDebugTemplate"), !words.isEmpty {
+                let several = words.split(separator: "|").map(String.init)
+                if several.count > 1 { return several.map { SavedTemplate(id: $0, name: $0, runs: [DocumentRun($0, bold: true)]) } }
                 return [SavedTemplate(id: legacyID, name: defaultName, runs: [DocumentRun(words, bold: true)])]
             }
             #endif

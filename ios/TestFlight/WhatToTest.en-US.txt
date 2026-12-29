@@ -28,3 +28,7 @@ Today:
 - With entries from this year only, the new card isn't there.
 - iPad: the new card sits under the year, beside the month.
 - Journal > Stats: the overview sits as close to the four counts as they do to each other.
+
+New Entry:
+
+- With two or more entry templates (Settings > Entry Templates), touch and hold + in the tab bar, on any tab, with the bar full or shrunk. The list opens right above the +, its arrow pointing at it. Pick one and the entry starts from it.
