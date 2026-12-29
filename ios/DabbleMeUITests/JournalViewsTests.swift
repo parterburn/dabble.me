@@ -760,6 +760,13 @@ final class JournalViewsTests: XCTestCase {
 
         app.swipeUp(); app.swipeUp(); app.swipeUp()
         XCTAssertFalse(newest.isHittable)
+        // Reading down shrinks the tab bar to the tab's own button at the left (from iOS 27, and not in
+        // the elements XCTest sees). A tap on that opens the bar, and the next goes to the top.
+        if #available(iOS 27.0, *), !app.tabBars.buttons["Journal"].exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 52, dy: -52)).tap()
+            XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 5), "The first tap opens the tab bar")
+            XCTAssertFalse(newest.isHittable, "And the list stays where it was")
+        }
         tab(app, "Journal").tap()
         sleep(1)
         XCTAssertTrue(newest.isHittable, "Back at the top")
