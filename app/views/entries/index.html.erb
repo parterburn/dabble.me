@@ -19,7 +19,7 @@
         <div class="sticky top-(--top-bar) z-5 h-0 panes:hidden">
           <% showing = [Date::ABBR_MONTHNAMES[params[:subgroup].to_i], params[:group]].compact.join(" ") %>
           <%= link_to entries_path, class: "group absolute top-0.5 -right-1 md:right-1 flex min-h-11 items-center px-1", "aria-label": "#{showing}, show all entries" do %>
-            <span class="flex h-7 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-[13px] font-semibold text-accent tabular-nums group-hover:bg-accent/25">
+            <span class="flex h-7 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-[13px] font-semibold text-accent group-hover:bg-accent/25">
               <%= showing %> <svg class="size-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2 10 10M10 2 2 10"/></svg>
             </span>
           <% end %>
@@ -29,9 +29,9 @@
     </div>
 
     <%# Every year, and the months of the one that's open. A month's name opens it there (pages/entries/index.js). %>
-    <nav class="absolute top-full left-0 mt-1 w-72 max-md:inset-x-[15px] max-md:w-auto overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-1 panes:hidden" id="month-menu" aria-label="Filter by year or month" hidden>
+    <nav class="absolute top-full left-0 mt-1 md:mt-0 w-72 max-md:inset-x-[15px] max-md:w-auto overflow-y-auto overscroll-contain rounded-xl border border-default bg-surface p-1.5 shadow-lg outline-none data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-1 panes:hidden" id="month-menu" tabindex="-1" aria-label="Filter by year or month" hidden>
       <% link = "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-base font-medium text-primary hover:bg-surface-elevated aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent" %>
-      <%= link_to entries_path, class: link, "aria-current": ("page" unless params[:group]) do %>
+      <%= link_to entries_path, class: "#{link} mb-0.5", "aria-current": ("page" unless params[:group]) do %>
         All Entries <span class="font-normal text-subtle tabular-nums"><%= format_number(@total_entries_count) %></span>
       <% end %>
       <%= render "entries/years", years: @entries_by_year, link: link %>

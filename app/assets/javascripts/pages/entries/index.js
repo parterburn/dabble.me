@@ -53,11 +53,14 @@
       var below = (tabsBelow ? tabs.top : window.innerHeight) - band.bottom;
       var up = below < Math.min(menu.scrollHeight, 300) && above > below;
       menu.toggleAttribute("data-up", up);
-      menu.style.maxHeight = Math.min((up ? above : below) - 12, window.innerHeight * 0.6) + "px";
+      // Ending halfway down a row says there's more.
+      var room = Math.min((up ? above : below) - 12, window.innerHeight * 0.6);
+      var row = menu.querySelector("a").offsetHeight + 2;
+      menu.style.maxHeight = (menu.scrollHeight + 2 > room ? (Math.floor((room - 7) / row - 0.5) + 0.5) * row + 7 : room) + "px";
 
       var chosen = menu.querySelector("[aria-current]");
       menu.scrollTop = 0;
-      menu.scrollTop = chosen.getBoundingClientRect().top - menu.getBoundingClientRect().top - (menu.clientHeight - chosen.offsetHeight) / 2;
+      if (chosen) { menu.scrollTop = chosen.getBoundingClientRect().top - menu.getBoundingClientRect().top - (menu.clientHeight - chosen.offsetHeight) / 2; }
     }
 
     page.addEventListener("click", function(event) {

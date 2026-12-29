@@ -216,6 +216,22 @@ RSpec.describe "The Journal with its days beside it", :js, type: :feature do
       expect(page).to have_current_path(entries_path)
     end
 
+    it "stays open for a press on its own edge, as on its scrollbar" do
+      visit entries_path
+      month.click
+      menu = find_by_id("month-menu")
+      menu.click(x: 3 - (menu.rect.width / 2).to_i, y: 0) # from its middle
+      expect(page).to have_link("2026 12")
+      expect(page.evaluate_script("document.activeElement.id")).to eq "month-menu"
+    end
+
+    it "opens where no year or month is marked" do
+      visit "/entries/2026/3"
+      month.click
+      expect(page).to have_link("March 12")
+      expect(page.driver.browser.logs.get(:browser).map(&:message).grep(/TypeError/)).to be_empty
+    end
+
     it "opens it from a month further down, over the name when there's more room there" do
       (1..12).each { |day| write(Date.new(2026, 2, day), "<p>February</p>") }
       visit group_entries_path("2026")
