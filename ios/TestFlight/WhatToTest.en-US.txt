@@ -1,15 +1,17 @@
-Touch and hold the + in the tab bar and your templates now open right above it, with the arrow pointing at the +. Before, the list floated over the middle of the tab bar and its arrow pointed at nothing.
+The small calendar on Today now looks like the Journal's: your photos in the days that have one, solid olive for the other days you wrote. The month's name opens the Journal's Calendar instead of Jump to a Day.
 
-You need two or more templates to see the list: add some in Settings > Entry Templates.
+- Today: tap the five dots at the top, then the month's name. The Journal opens on Calendar, at this month.
+- The small calendar's photos match the ones in Calendar. Add, change or remove a photo on one of this month's entries, and look again.
+- Look at it in Dark Mode and with larger text: each number should be easy to read, over a photo too.
+- In Calendar, turn to an earlier month, go back to Today and tap the month's name again: it's this month again.
+- Leave the Journal on Stats, or with an entry open, and do the same: Calendar shows, with nothing left open over it.
+- In the small calendar, a written day still opens its entry, and an empty one still opens a new entry for that day.
+- Tapping today's date still opens Jump to a Day.
+- Try it with VoiceOver (the month says it opens the Journal's Calendar) and on iPad.
 
-- Hold the + on Today, Journal, Search and Settings. The list opens above the + each time, with its arrow on it.
-- Scroll down until the tab bar shrinks, then hold the + again. Same place, same arrow.
-- Pick a template: a new entry opens, starting from it.
-- Tap outside the list: it closes, and no entry opens.
-- With many templates, the list scrolls to the last one.
-- With one template, there's no list: a hold starts the entry from it.
-- With no templates, a hold opens a blank entry, like a tap.
-- Tap the +: a blank entry opens, as before.
-- Try it with larger text, in Dark Mode, and with VoiceOver, which should read the list's title and each template's name.
+Still new since the last build, if you haven't tried them:
 
-Nearby, and unchanged: holding Write Today's Entry on Today, the row that offers a template on a new entry's empty page, and the Journal's floating + on iPad and on iOS 18 and 26.
+- Touch and hold the + in the tab bar with two or more templates: the list opens right above it, its arrow at the +.
+- Journal's top row is plain words: Entries, Calendar, Photos, Songs and Stats.
+- In Entries, tap the month's row to see only one year or month. The x beside it brings back every entry.
+- Pull down to refresh in Entries, Photos, Songs and Stats: the space that opens is cream (near black in Dark Mode), above the top row.

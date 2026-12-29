@@ -170,11 +170,7 @@ struct JournalCalendarView: View {
     private func entries(in key: String) -> [String: EntrySummary]? {
         guard model.hasLoaded else { return nil }
         guard model.months.contains(where: { $0.key == key }) else { return [:] }
-        guard var entries = model.monthEntries[key] else { return nil }
-        #if DEBUG
-        // -DabbleDebugGridPhotos YES: on stand-in photos, as in Photos.
-        if UserDefaults.standard.bool(forKey: "DabbleDebugGridPhotos") { entries = entries.map(\.withStandInPhoto) }
-        #endif
+        guard let entries = model.calendarEntries(in: key) else { return nil }
         return Dictionary(entries.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -271,7 +267,18 @@ struct JournalCalendarView: View {
     }
 }
 
-private extension EntrySummary {
+extension AppModel {
+    /// A month's entries for a calendar's days; nil while they aren't loaded.
+    func calendarEntries(in key: String) -> [EntrySummary]? {
+        #if DEBUG
+        // -DabbleDebugGridPhotos YES: on stand-in photos, as in Photos.
+        if UserDefaults.standard.bool(forKey: "DabbleDebugGridPhotos") { return monthEntries[key]?.map(\.withStandInPhoto) }
+        #endif
+        return monthEntries[key]
+    }
+}
+
+extension EntrySummary {
     /// The day's photo for its circle, at a size the lists already ask for (each new size of a
     /// photo is another one for the server to make).
     var calendarPhoto: URL? { imageProcessing ? nil : thumbnailURL(width: 300, height: 300) }
@@ -314,7 +321,7 @@ private struct CalendarMonthGrid: View {
         return Button {
             if let entry { open(EntryRoute(id: entry.id)) } else { write?(day) }
         } label: {
-            CalendarDay(day: day, entry: entry, isToday: day == today, isAhead: isAhead)
+            CalendarDay(day: day, isWritten: entry != nil, photo: entry?.calendarPhoto, isToday: day == today, isAhead: isAhead)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
         }
@@ -335,20 +342,24 @@ private struct CalendarMonthGrid: View {
 }
 
 /// A day's circle: its photo, darkened under a white number; olive with an entry and no photo (or
-/// while the photo's on its way, or if it can't be had); a ring for today.
-private struct CalendarDay: View {
+/// while the photo's on its way, or if it can't be had); a ring for today. Also the days of the
+/// small calendar on Today (`MonthAndYear`).
+struct CalendarDay: View {
     let day: JournalDay
-    let entry: EntrySummary?
+    let isWritten: Bool
+    let photo: URL?
     let isToday: Bool
     let isAhead: Bool
+    var size: CGFloat = 46
+    var font = Font.body
 
     var body: some View {
         ZStack {
-            if entry != nil { filling }
+            if isWritten { filling }
             if isToday { Circle().strokeBorder(.tint, lineWidth: 2) }
-            if entry?.calendarPhoto == nil { number(entry == nil ? nil : Color("OnAccent")) }
+            if !isWritten || photo == nil { number(isWritten ? Color("OnAccent") : nil) }
         }
-        .frame(maxWidth: 46, maxHeight: 46)
+        .frame(maxWidth: size, maxHeight: size)
         .aspectRatio(1, contentMode: .fit)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // as large as two digits fit
     }
@@ -357,7 +368,7 @@ private struct CalendarDay: View {
     private var filling: some View {
         Circle().fill(.tint)
             .overlay {
-                if let photo = entry?.calendarPhoto {
+                if let photo {
                     AsyncImage(url: photo) { phase in
                         if case .success(let image) = phase {
                             image.resizable().scaledToFill()
@@ -370,17 +381,17 @@ private struct CalendarDay: View {
                 }
             }
             .clipShape(.circle)
-            .padding(isToday ? 4 : 0)
+            .padding(isToday ? (size / 12).rounded() : 0)
     }
 
     private func number(_ color: Color?) -> some View {
         Text(day.dayNumber)
-            .font(.body.weight(entry != nil ? .bold : isToday ? .semibold : .regular))
+            .font(font.weight(isWritten ? .bold : isToday ? .semibold : .regular))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .foregroundStyle(color.map { AnyShapeStyle($0) } ?? (isAhead ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary)))
-            .padding(.horizontal, 7)
+            .padding(.horizontal, (size * 0.15).rounded())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
