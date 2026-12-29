@@ -1334,7 +1334,7 @@ final class JournalViewsTests: XCTestCase {
         app.swipeDown(); app.swipeDown()
         XCTAssertEqual(app.buttons["StatsYear-\(thisYear - 1)"].firstMatch.value as? String, "1 entry")
         app.pickStatsYear(thisYear - 1)
-        XCTAssertTrue(app.staticTexts["Longest Streak"].exists || app.statTile("Longest Streak").exists, "The tiles are the year's")
+        XCTAssertTrue(app.statTile("Longest Streak").waitForExistence(timeout: 10), "The tiles are the year's")
         XCTAssertEqual(app.statTile("Entry").label, "1, Entry")
         XCTAssertFalse(app.buttons["StatsRewind"].exists, "Too few entries for a Rewind")
         sleep(1)

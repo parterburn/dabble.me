@@ -111,23 +111,31 @@ struct YearFigures: Equatable, Sendable {
 
     init(year: Int, days: [String]) {
         let written = Set(days).compactMap { JournalDay($0) }.sorted()
-        var counts = [Int](repeating: 0, count: 12)
         var weekdays: [Int: [JournalDay]] = [:]
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
         var longest = 0, run = 0
         var last: JournalDay?
         for day in written {
-            if let month = Int(day.iso.dropFirst(5).prefix(2)), (1...12).contains(month) { counts[month - 1] += 1 }
             weekdays[utc.component(.weekday, from: day.date), default: []].append(day)
             run = last?.adding(days: 1) == day ? run + 1 : 1
             longest = max(longest, run)
             last = day
         }
-        months = counts.enumerated().map { MonthCount(year: year, month: $0.offset + 1, count: $0.element) }
+        months = Self.months(year: year, days: Set(days))
         longestStreak = longest
         busiestWeekday = weekdays.max { ($0.value.count, -$0.key) < ($1.value.count, -$1.key) }?
             .value.first?.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// The months alone, without reading the days as dates: Stats draws them again at every step of
+    /// a pinch on its grid.
+    static func months(year: Int, days: Set<String>) -> [MonthCount] {
+        var counts = [Int](repeating: 0, count: 12)
+        for day in days {
+            if let month = Int(day.dropFirst(5).prefix(2)), (1...12).contains(month) { counts[month - 1] += 1 }
+        }
+        return counts.enumerated().map { MonthCount(year: year, month: $0.offset + 1, count: $0.element) }
     }
 }
 

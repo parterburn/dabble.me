@@ -722,7 +722,7 @@ private struct YearSection: View {
                 }
             }
             StatsCard(title: "Entries per Month") {
-                CountBars(bars: YearFigures(year: year, days: Array(days ?? [])).months.map { month in
+                CountBars(bars: YearFigures.months(year: year, days: days ?? []).map { month in
                     CountBar(id: month.key, initial: JournalDay(month.key + "-01")?.formatted(.dateTime.month(.narrow)) ?? "",
                              name: month.title, count: month.count)
                 }, label: "Entries per month")
