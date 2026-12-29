@@ -20,7 +20,7 @@
           <% showing = [Date::ABBR_MONTHNAMES[params[:subgroup].to_i], params[:group]].compact.join(" ") %>
           <%= link_to entries_path, class: "group absolute top-0.5 -right-1 md:right-1 flex min-h-11 items-center px-1", "aria-label": "#{showing}, show all entries" do %>
             <span class="flex h-7 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-[13px] font-semibold text-accent tabular-nums group-hover:bg-accent/25">
-              <%= showing %> <span class="slab-icon slab-icon--close text-[11px]" aria-hidden="true"></span>
+              <%= showing %> <svg class="size-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2 10 10M10 2 2 10"/></svg>
             </span>
           <% end %>
         </div>
