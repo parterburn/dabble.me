@@ -6,12 +6,14 @@
 
   var FAR_ENOUGH = 64; // how far down the ring comes before letting go loads the page
   var FARTHEST = 88;
+  var DRIFT = 6; // a tap can move this much
   var HOLD = 400; // longer than this before moving is a press, such as to select words
 
-  // Something being written here would be lost.
+  // Something being written here would be lost. Search opens with the cursor in its box, which is fine
+  // while the box is as it was.
   function unsaved(page) {
-    return Array.from(page.querySelectorAll("textarea")).some(function(field) { return field.value !== field.defaultValue; }) ||
-      Boolean(document.activeElement && document.activeElement.matches("input, textarea, select, [contenteditable]"));
+    return Array.from(page.querySelectorAll("textarea, input[type=search]")).some(function(field) { return field.value !== field.defaultValue; }) ||
+      Boolean(document.activeElement && document.activeElement.matches("input:not([type=search]), textarea, select, [contenteditable]"));
   }
 
   // A menu or list that scrolls by itself, or a slider.
@@ -48,6 +50,12 @@
       show(0);
     };
 
+    // Also for Write opening in place of this page (write_in_place.js): a slow page would land on top of it.
+    var stop = DABBLE.stopRefresh = function() {
+      if (loading) { window.stop(); }
+      putAway();
+    };
+
     var distance = function(touch) { return Math.max(0, Math.min((touch.clientY - start.y) / 2, FARTHEST)); };
 
     document.addEventListener("touchstart", function(event) {
@@ -71,8 +79,8 @@
       if (!pulling) {
         var down = touch.clientY - start.y;
         var across = Math.abs(touch.clientX - start.x);
-        if (!down && !across) { return; }
-        if (down <= across || !event.cancelable || event.timeStamp - start.at > HOLD || !window.getSelection().isCollapsed) {
+        if (Math.max(Math.abs(down), across) < DRIFT) { return; }
+        if (down <= across || event.timeStamp - start.at > HOLD || !window.getSelection().isCollapsed) {
           start = null;
           return;
         }
@@ -83,7 +91,7 @@
         }
         ring.classList.add("s-pull-ring--held");
       }
-      event.preventDefault();
+      if (event.cancelable) { event.preventDefault(); }
       show(distance(touch));
     }, { passive: false });
 
@@ -105,7 +113,7 @@
       ring.classList.add("s-pull-ring--loading");
       ring.innerHTML = "<span class=\"sr-only\">Refreshing</span>";
       show(FAR_ENOUGH);
-      timer = setTimeout(putAway, 10000); // the page never came
+      timer = setTimeout(stop, 10000); // the page never came
       window.location.reload();
     });
 

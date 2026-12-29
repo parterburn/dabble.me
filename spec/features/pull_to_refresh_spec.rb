@@ -72,6 +72,39 @@ RSpec.describe "Pulling a page down", :js, type: :feature do
     end
   end
 
+  it "loads Search again, but not with a search typed in it" do
+    as_home_screen_app do
+      open_marked search_path
+      pull(200)
+      expect(page).to have_no_css("body[data-before]")
+
+      open_marked search_path
+      fill_in "search[term]", with: "lake"
+      pull(200)
+      expect_same_page
+    end
+  end
+
+  it "lets a tap drift a little, and a pull start a little to the side" do
+    as_home_screen_app do
+      open_marked entries_path
+      page.execute_script(<<~JS)
+        window.stopped = 0;
+        window.addEventListener("touchmove", function(event) { if (event.defaultPrevented) { window.stopped++; } });
+      JS
+      touch("touchStart", [195, 300])
+      touch("touchMove", [195, 303])
+      touch("touchEnd")
+      expect(page.evaluate_script("window.stopped")).to eq(0)
+
+      touch("touchStart", [195, 300])
+      touch("touchMove", [198, 301])
+      [360, 430, 500].each { |y| touch("touchMove", [198, y]) }
+      touch("touchEnd")
+      expect(page).to have_no_css("body[data-before]")
+    end
+  end
+
   it "leaves it alone for a short pull, a swipe across, a pull back up, or a page scrolled down" do
     as_home_screen_app do
       open_marked entries_path
@@ -91,7 +124,7 @@ RSpec.describe "Pulling a page down", :js, type: :feature do
 
   it "leaves Settings, Write and Edit alone" do
     as_home_screen_app do
-      [edit_user_registration_path, new_entry_path, edit_entry_path(user.entries.first)].each do |path|
+      [edit_user_registration_path, new_entry_path, edit_entry_path(user.entries.first), random_entry_path].each do |path|
         visit path
         expect(page).to have_css("html.web-app", visible: :all).and have_no_css("[data-refreshable]")
         page.execute_script("document.body.dataset.before = 'true'")
