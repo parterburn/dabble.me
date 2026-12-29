@@ -772,6 +772,52 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(newest.isHittable, "Back at the top")
     }
 
+    /// A swipe in from an edge of the Journal. `x` is how far in from that edge it starts.
+    private func swipeIn(_ app: XCUIApplication, fromRight: Bool, startingAt x: CGFloat = 10, by distance: CGFloat = 230) {
+        let width = app.frame.width
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fromRight ? width - x : x, dy: 420))
+        start.press(forDuration: 0.03, thenDragTo: start.withOffset(CGVector(dx: fromRight ? -distance : distance, dy: 0)))
+    }
+
+    /// The Journal's edge swipe (a trial: `JournalEdgeSwipe`): in from the right edge for the next
+    /// view, in from the left for the one before.
+    func testSwipingInFromAnEdgeChangesTheView() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        XCTAssertTrue(app.pinnedMonth.waitForExistence(timeout: 15))
+        func shows(_ view: String) -> Bool {
+            app.buttons.matching(NSPredicate(format: "identifier == %@ AND selected == YES", "JournalMode-\(view)")).firstMatch.waitForExistence(timeout: 5)
+        }
+        swipeIn(app, fromRight: false)
+        XCTAssertTrue(shows("Entries"), "Nothing before the first")
+        swipeIn(app, fromRight: true)
+        XCTAssertTrue(shows("Calendar"), "In from the right: the next view")
+        swipeIn(app, fromRight: true)
+        XCTAssertTrue(shows("Photos"))
+        swipeIn(app, fromRight: false)
+        XCTAssertTrue(shows("Calendar"), "In from the left: the one before")
+        swipeIn(app, fromRight: false)
+        XCTAssertTrue(shows("Entries"))
+    }
+
+    /// Past the edge a swipe is still the entry's own, and an open entry's edge is still Back.
+    func testTheEdgeSwipeLeavesActionsAndBackAlone() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Slow Saturday")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        swipeIn(app, fromRight: true, startingAt: 30)
+        // (A long swipe opens the sheet straight away.)
+        if app.buttons["Actions"].waitForExistence(timeout: 2) { app.buttons["Actions"].tap() }
+        XCTAssertTrue(app.buttons["Open"].waitForExistence(timeout: 5), "Actions, not the next view")
+        app.buttons["Open"].tap()
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        sleep(1)
+        swipeIn(app, fromRight: false, startingAt: 1, by: 330)
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForNonExistence(timeout: 5), "Back from the entry")
+        XCTAssertTrue(app.buttons["JournalMode-Entries"].isSelected, "To the view it was opened from")
+    }
+
     /// On This Day rows show dated #tags (how old Biscuit was) above the photo, like the Journal's.
     func testOnThisDayShowsDatedTags() throws {
         let app = launch()
