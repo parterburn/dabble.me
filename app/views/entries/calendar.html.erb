@@ -55,7 +55,7 @@
             <tr>
               <% week.each do |day| %>
                 <% if day.month != @month.month %>
-                  <td class="border-subtle md:border-t md:border-l md:bg-cream-100 md:first:border-l-0"></td>
+                  <td class="border-subtle md:border-t md:border-l md:bg-no-day md:first:border-l-0"></td>
                   <% next %>
                 <% end %>
                 <% entry = @entries_by_day[day] %>

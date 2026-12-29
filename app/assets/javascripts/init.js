@@ -42,8 +42,7 @@
       UI.tooltips("[rel='tooltip']");
     }
 
-    DABBLE.shortcuts.hints(".site-header__write[data-keys]");
-    DABBLE.shortcuts.write();
+    DABBLE.shortcuts.listen();
     DABBLE.pageLoading();
     DABBLE.tabBar();
     DABBLE.pullToRefresh();
