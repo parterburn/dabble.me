@@ -188,6 +188,12 @@ struct JournalView: View {
                 // them straight back.)
                 .onChange(of: mode) { barHidden = false; barDragging = false; model.opensTabBar = false }
                 .onChange(of: path.count) { barHidden = false; barDragging = false; model.opensTabBar = false }
+                // The shrunk tab bar's Journal button: the pills come back too, and the page stays put.
+                .onChange(of: model.currentTabTaps) {
+                    guard barHidden, model.selectedTab == .journal else { return }
+                    barHidden = false
+                    barChanged = .now
+                }
                 // Asked on opening the Journal and on each change of view, so a song added since
                 // brings in the Songs pill.
                 .task(id: mode) {

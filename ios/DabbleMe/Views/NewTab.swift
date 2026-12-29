@@ -46,9 +46,12 @@ enum NewTab {
 
 /// Touch and hold on New: SwiftUI has no gesture for a tab, so this listens on the tab bar itself,
 /// at the end where New is. `changed` hears true once the hold takes and false when it lifts.
+/// `currentTapped` hears a tap at the other end, where the shrunk bar has the current tab's button:
+/// iOS opens the bar for it without telling the app.
 struct NewTabHold: UIViewRepresentable {
     let isOn: Bool
     let changed: (Bool) -> Void
+    let currentTapped: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -63,6 +66,7 @@ struct NewTabHold: UIViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.isOn = isOn
         context.coordinator.changed = changed
+        context.coordinator.currentTapped = currentTapped
         context.coordinator.attach(in: view.window)
     }
 
@@ -80,6 +84,8 @@ struct NewTabHold: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var isOn = false
         var changed: (Bool) -> Void = { _ in }
+        var currentTapped: () -> Void = {}
+        private var tap: UITapGestureRecognizer?
         private weak var bar: UITabBar?
         private var search: Task<Void, Never>?
         /// The circle's width with the bar's side margin and a little slack.
@@ -105,7 +111,16 @@ struct NewTabHold: UIViewRepresentable {
             hold.minimumPressDuration = 0.4
             hold.delegate = self
             found.addGestureRecognizer(hold)
+            // On the window: the shrunk bar's button may not be inside the bar's own view.
+            if let tap { tap.view?.removeGestureRecognizer(tap) }
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+            found.window?.addGestureRecognizer(tap)
+            self.tap = tap
         }
+
+        @objc private func tapped() { currentTapped() }
 
         private static func tabBar(in view: UIView) -> UITabBar? {
             if let bar = view as? UITabBar { return bar }
@@ -125,8 +140,12 @@ struct NewTabHold: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard isOn, let bar else { return false }
-            let x = touch.location(in: bar).x
-            return bar.effectiveUserInterfaceLayoutDirection == .rightToLeft ? x <= Self.reach : x >= bar.bounds.maxX - Self.reach
+            let point = touch.location(in: bar)
+            let isLeft = point.x <= Self.reach
+            let isRight = point.x >= bar.bounds.maxX - Self.reach
+            let isRightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            if gestureRecognizer === tap { return point.y >= 0 && (isRightToLeft ? isRight : isLeft) }
+            return isRightToLeft ? isLeft : isRight
         }
 
         // Beside the bar's own touches, which slide its selection.

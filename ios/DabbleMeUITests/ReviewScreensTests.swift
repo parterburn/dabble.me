@@ -94,6 +94,12 @@ final class ReviewScreensTests: XCTestCase {
                       "Scrolling up opens the tab bar")
         shot("02-journal-back-up")
         app.swipeUp()
+        // The shrunk bar's one button brings back the tabs and the pills.
+        app.tabBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["JournalMode-Stats"].waitForExistence(timeout: 3) && app.buttons["JournalMode-Stats"].isHittable,
+                      "The Journal button brings back the pills")
+        shot("02-journal-button-tapped")
+        app.swipeUp()
         // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
         let scrubber = app.otherElements["Timeline scrubber"]
         app.swipeUp()
