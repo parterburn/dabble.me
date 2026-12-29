@@ -44,43 +44,32 @@ describe EmailProcessor do
         expect(Sentry).not_to have_received(:capture_message).with("Inbound entry not associated to user", anything)
       end
 
-      it "still accepts a reply to the old address from the account email" do
-        expect { EmailProcessor.new(email_to(old_key, from: user.email)).process }
-          .to change { user.entries.reload.count }.by(1)
-          .and change { ActionMailer::Base.deliveries.count { |mail| mail.subject == "Your Dabble Me entry was not saved" } }.by(0)
+      %w[Pass Fail].each do |spf|
+        it "doesn't save the account email's reply to the old address, and says so (SPF #{spf})" do
+          journal = "Private journal line 9f3c that must not be mailed"
+          email = email_to(old_key, from: user.email, spf: spf, body: journal)
+
+          expect { EmailProcessor.new(email).process }.to change { ActionMailer::Base.deliveries.size }.by(1)
+          expect(user.entries.reload).to be_empty
+          expect(Sentry).to have_received(:capture_message).with("Inbound entry not associated to user", level: :warning)
+
+          notice = ActionMailer::Base.deliveries.last
+          body = notice.html_part.body.decoded + notice.text_part.body.decoded
+          expect(notice.to).to eq([user.email])
+          expect(notice.subject).to eq("Your Dabble Me entry was not saved")
+          expect(body).not_to include(journal)
+          expect(body).not_to include(old_key)
+          expect(body).not_to include(user.user_key)
+        end
       end
 
-      it "alerts when the account email's reply to the old address fails SPF" do
-        email = email_to(old_key, from: user.email, spf: "Fail")
+      it "saves an email sent to both the old address and the new one" do
+        email = email_to(old_key, from: user.email)
+        email.to += email_to(user.user_key, from: user.email).to
 
-        expect { EmailProcessor.new(email).process }.not_to change { user.entries.reload.count }
-        expect(Sentry).to have_received(:capture_message).with("Inbound entry not associated to user", hash_including(level: :warning))
-      end
-
-      it "emails a known sender when a reply to the old address is not saved" do
-        user.update!(first_name: "Ada")
-        journal = "Private journal line 9f3c that must not be mailed"
-        email = email_to(old_key, from: user.email, spf: "Fail", body: journal)
-
-        expect { EmailProcessor.new(email).process }
-          .to change { ActionMailer::Base.deliveries.size }.by(1)
-        expect(user.entries.reload).to be_empty
-
-        notice = ActionMailer::Base.deliveries.last
-        body = notice.html_part.body.decoded + notice.text_part.body.decoded
-        expect(notice.to).to eq([user.email])
-        expect(notice[:from].value).to eq("Dabble Me Support <hello@#{ENV['MAIN_DOMAIN']}>")
-        expect(notice.subject).to eq("Your Dabble Me entry was not saved")
-        expect(body).to include("Hey Ada,")
-        expect(body).to include("old posting address")
-        expect(body).to include("could not confirm it was sent from your account email")
-        expect(body).to include("the entry was not saved")
-        expect(body).to include(user.email)
-        expect(body).not_to include(journal)
-        expect(body.gsub(user.email, "")).not_to match(/spf|dkim/i)
-        expect(body).not_to include(old_key)
-        expect(body).not_to include(user.user_key)
-        expect(Sentry).to have_received(:capture_message).with("Inbound entry not associated to user", hash_including(level: :warning))
+        EmailProcessor.new(email).process
+        expect(user.entries.reload.count).to eq(1)
+        expect(ActionMailer::Base.deliveries.map(&:subject)).not_to include("Your Dabble Me entry was not saved")
       end
 
       describe "entry-not-saved notice limits" do
@@ -544,12 +533,24 @@ describe EmailProcessor do
       expect(user.entries.reload.first.body).to eq("I am great")
     end
 
-    it "creates an entry from email if the token is wrong but email matches a user" do
+    it "doesn't save an email to an unknown address, even from an account's email" do
       user.entries.destroy_all
       email = FactoryBot.build(
         :email,
-        from: ({ email: user.email }),
-        to: [{ token: "WRONG", host: ENV['SMTP_DOMAIN'], email: "WRONG@#{ENV['SMTP_DOMAIN']}"}],
+        from: { email: user.email },
+        to: [{ token: "WRONG", host: ENV["SMTP_DOMAIN"], email: "WRONG@#{ENV['SMTP_DOMAIN']}" }],
+        body: "I am great"
+      )
+
+      EmailProcessor.new(email).process
+      expect(user.entries.reload).to be_empty
+    end
+
+    it "saves an email whose posting address was typed in capitals" do
+      user.entries.destroy_all
+      email = FactoryBot.build(
+        :email,
+        to: [{ token: user.user_key.upcase, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key.upcase}@#{ENV['SMTP_DOMAIN']}" }],
         body: "I am great"
       )
 
@@ -557,21 +558,36 @@ describe EmailProcessor do
       expect(user.entries.reload.first.body).to eq("I am great")
     end
 
-    it "rejects a From-address fallback when SPF/DKIM fail or spam flag is set" do
-      user.entries.destroy_all
-      spoofed_email = FactoryBot.build(
-        :email,
-        from: { email: user.email },
-        to: [{ token: "WRONG", host: ENV['SMTP_DOMAIN'], email: "WRONG@#{ENV['SMTP_DOMAIN']}" }],
-        headers: {
-          "X-Mailgun-Spf" => "Fail",
-          "X-Mailgun-Dkim-Check-Result" => "Fail",
-          "X-Mailgun-Sflag" => "Yes"
-        },
-        body: "Spoofed entry"
-      )
+    describe "when the posting address is only where the email was delivered (Bcc or an auto-forward)" do
+      def bcc_email(from)
+        FactoryBot.build(
+          :email,
+          from: { email: from },
+          to: [{ token: "friend", host: "example.com", email: "friend@example.com" }],
+          body: "I am great",
+          vendor_specific: { envelope_recipients: ["#{user.user_key}@#{ENV['SMTP_DOMAIN']}"] }
+        )
+      end
 
-      expect { EmailProcessor.new(spoofed_email).process }.not_to change { user.entries.reload.count }
+      before { user.entries.destroy_all }
+
+      it "saves it from the account's email" do
+        EmailProcessor.new(bcc_email(user.email)).process
+        expect(user.entries.reload.first.body).to eq("I am great")
+      end
+
+      it "doesn't save it from anyone else, tell them, or log the address" do
+        other = FactoryBot.create(:user)
+        ActionMailer::Base.deliveries.clear
+        allow(Rails.logger).to receive(:info)
+        allow(Sentry).to receive(:set_user)
+        ["stranger@example.com", other.email].each { |from| EmailProcessor.new(bcc_email(from)).process }
+
+        expect(user.entries.reload).to be_empty
+        expect(ActionMailer::Base.deliveries).to be_empty
+        expect(Sentry).not_to have_received(:set_user)
+        expect(Rails.logger).not_to have_received(:info).with(a_string_including(user.user_key))
+      end
     end
 
     it "creates an more complex entry based on the email token for free user" do

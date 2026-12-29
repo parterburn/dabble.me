@@ -123,10 +123,11 @@ RSpec.describe "iOS app sessions (/api/v1/device_sessions)", type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it "doesn't track tokens of other clients" do
+  it "refuses another client's token, whatever its scopes, and doesn't track it" do
     claude = Doorkeeper::Application.create!(name: "Claude", redirect_uri: "https://claude.ai/callback",
                                              confidential: false, scopes: "mcp:access #{MobileApp::SCOPE}")
     get "/api/v1/me", headers: bearer(new_token(user, application: claude))
+    expect(response).to have_http_status(:forbidden)
     expect(user.user_sessions.count).to eq(0)
   end
 end

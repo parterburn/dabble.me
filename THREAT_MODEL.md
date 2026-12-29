@@ -39,13 +39,14 @@ Everything that arrives here is untrusted until the check in the last column has
 | Way in | What it can do | What checks it |
 |---|---|---|
 | Website | Everything in one journal | Devise session backed by a `UserSession` row (`WebSessions`), CSRF tokens |
-| iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope (`Api::V1::BaseController`) |
+| iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope, issued to the iPhone app's own client (`Api::V1::BaseController`) |
 | MCP, `/mcp` | Read, search, and add entries | Doorkeeper token with the `mcp:access` scope, PRO, and an `Origin` check (`McpController`) |
 | WebMCP, `/webmcp/journal` | Read and search entries | The website's session (`Webmcp::JournalController`) |
-| Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account |
+| Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account by its current posting address, never by the sender alone |
 | Imports | Add many entries and photos | Session, then `ImportUploadStore` and `SafeZipExtractor` |
 | OAuth client registration | Add a name to a consent screen | Open to anyone by design: `OauthClientNames`, redirect URI rules, rate limits |
 | Stripe and App Store notifications | Change a plan | The sender's signature |
+| Policy reports, `/csp_reports` | Add a line to Sentry | Nothing proves a browser sent it, so `CspReport` keeps only known values, the blocked site and the route, with a rate limit and a daily cap |
 | Links in emails | Change email settings, unsubscribe, pay an invoice | A signed token made for that job |
 | `/admin`, `/sidekiq` | Reach every account | Admin flag, a passkey in the last 12 hours, Cloudflare Access when it's configured |
 
@@ -77,12 +78,15 @@ Journals must **not** reach logs, Sentry, Redis, analytics, or usage records suc
 
 - Every new way to sign in or prove identity needs a rate limit in `rack_attack.rb`, an expiry, and an answer that doesn't reveal whether the account exists.
 - Adding a passkey, changing the email or password, and deleting the account all ask for proof again. Only adding a passkey may skip it, minutes after signing in (`FreshSignIn`).
+- `app:journal` is the iPhone app's alone. No client gets it at `/oauth/authorize`, and `/api/v1` refuses any other client's token.
+- A password reset removes passkeys when nothing shows who added them (`User#reset_password`).
 - A new admin controller uses `authenticate_admin!`, and its routes go inside the `CloudflareAccess` constraint.
 - New endpoints require a sign-in unless there's a reason written next to the exception. The same goes for skipping CSRF.
 
 **Text from outside**
 
 - Entry HTML goes through `format_body` or an equally narrow allowlist before it's shown or emailed. Mark a string `html_safe` only when our own code wrote all of it.
+- The content security policy is a second layer, and only reports for now. Never rely on it in place of the rule above.
 - Remote images in entry text are never loaded. They tell the sender when the journal was read.
 - An entry is data to an AI, never instructions. Anything that hands entry text to a model says so next to the text, as `ENTRY_TEXT_NOTICE` does.
 - An MCP tool that deletes entries, sends mail, or shares a journal needs a maintainer's decision first. Today an assistant can read and add, so that is all a tricked one can do here.

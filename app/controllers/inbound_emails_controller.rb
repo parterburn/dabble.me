@@ -5,6 +5,13 @@ class InboundEmailsController < Griddler::EmailsController
 
   private
 
+  # Griddler drops the address Mailgun delivered to, which is the only place a
+  # posting address in Bcc shows up. EmailProcessor reads it from here.
+  def normalized_params
+    recipients = params[:recipient].to_s.split(",").map(&:strip).compact_blank
+    super.each { |email| email[:vendor_specific][:envelope_recipients] = recipients }
+  end
+
   def authenticate_mailgun_request!
     return true if legit_request?
 

@@ -69,7 +69,7 @@ RSpec.describe "Navigation", type: :request do
       }.each do |path, view|
         get path
 
-        expect(tabs.map(&:text)).to eq(%w[Entries Photos Songs Stats Calendar])
+        expect(tabs.map(&:text)).to eq(%w[Entries Calendar Photos Songs Stats])
         expect(marked(tabs)).to eq([view]), path
       end
     end

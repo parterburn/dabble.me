@@ -290,8 +290,6 @@ struct MainTabs: View {
     @Environment(\.colorScheme) private var colorScheme
     /// New was held (for a template), so the tap that ends the hold does nothing more.
     @State private var heldNew = false
-    /// New held with several templates: which one?
-    @State private var picksTemplate = false
     /// New tapped by someone who can't write in the app.
     @State private var showsWritingInfo = false
     /// Counts taps on New. Read by the body, so iOS is told again which tab is selected: New isn't.
@@ -337,11 +335,6 @@ struct MainTabs: View {
         }
         .shrinksTabBar(showsNewTab)
         .background { NewTabHold(isOn: showsNewTab, opens: model.tabBarOpens, tapped: { newTapped() }, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
-        .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
-            ForEach(templates) { template in
-                Button(template.name) { write(with: template) }
-            }
-        }
         .sheet(isPresented: $showsWritingInfo) { ProInfoView(feature: .writing) }
         .sheet(isPresented: $model.showsRandomEntry) { RandomEntrySheet() }
         // Once written, the entry opens in full: on Today if that's where it was started,
@@ -433,8 +426,9 @@ struct MainTabs: View {
     }
 
     /// New held: one template starts the entry, several are offered. Without any, a hold is a tap.
-    private func newHeld(_ down: Bool) {
-        guard down else {
+    /// `new` is what was held (nil once the finger lifts): the templates open over it.
+    private func newHeld(_ new: NewTab.Place?) {
+        guard let new else {
             // The tap that ends the hold comes about now, if it comes.
             Task {
                 try? await Task.sleep(for: .milliseconds(300))
@@ -446,7 +440,11 @@ struct MainTabs: View {
         guard !templates.isEmpty else { return }
         heldNew = true
         HoldHaptic.play()
-        if templates.count == 1 { write(with: templates[0]) } else { picksTemplate = true }
+        if templates.count == 1 {
+            write(with: templates[0])
+        } else {
+            new.offer(templates.map { template in (template.name, { write(with: template) }) }, title: "Start from a Template")
+        }
     }
 
     private func write(with template: SavedTemplate) {

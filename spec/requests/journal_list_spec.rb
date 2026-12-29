@@ -75,7 +75,7 @@ RSpec.describe "The Journal's list", type: :request do
       side.all("a").map { |link| link.text.squish }
     end
 
-    let(:pages) { ["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random"] }
+    let(:pages) { ["Entries 3", "Calendar", "Photos 1", "Songs", "Stats", "Random"] }
 
     # Where each year and month goes.
     def year_links
@@ -153,12 +153,12 @@ RSpec.describe "The Journal's list", type: :request do
     it "has no years on Photos when there are no photos" do
       Entry.update_all(image: nil)
       get group_entries_path("photos")
-      expect(side_links).to eq ["Entries 3", "Photos", "Songs", "Stats", "Calendar", "Random"]
+      expect(side_links).to eq ["Entries 3", "Calendar", "Photos", "Songs", "Stats", "Random"]
     end
 
     it "has the years with photos on Photos" do
       get group_entries_path("photos")
-      expect(side_links).to eq(["Entries 3", "Photos 1", "Songs", "Stats", "Calendar", "Random", "2025 1"])
+      expect(side_links).to eq(["Entries 3", "Calendar", "Photos 1", "Songs", "Stats", "Random", "2025 1"])
       expect(side.all("a").last["href"]).to eq "/entries/photos/2025#photos-2025"
       expect(side).to have_css("a[aria-current='page']", text: "Photos", count: 1)
     end

@@ -221,8 +221,7 @@ class User < ActiveRecord::Base
   # Gives the user a new posting address. Only the user (from the settings
   # page, after confirming) or an admin acting for them calls this; nothing
   # resets addresses automatically. Mail to the old address no longer matches
-  # anyone, so EmailProcessor only accepts it from the account email with
-  # SPF/DKIM passing. Photos stay put: they live under image_key, which never
+  # anyone, so EmailProcessor never saves it. Photos stay put: they live under image_key, which never
   # changes. The image_key guard keeps that true even for a record missing one.
   def rotate_user_key!
     update!(image_key: image_key.presence || user_key, user_key: self.class.generate_unique_key)
@@ -332,7 +331,9 @@ class User < ActiveRecord::Base
   # device is signed out as by Sign out of all devices: browsers (sessions and remember cookies),
   # the iOS app and connected apps. That can't hang on the password changing, since an account
   # with no password has none to clear. The caller then signs the claimer in with the new salt.
-  def clear_credentials_for_email_claim!
+  #
+  # keep_password: for a password reset (#reset_password), whose new password the claimer just set.
+  def clear_credentials_for_email_claim!(keep_password: false)
     # EmailSignIn.unclaimed? never holds for an admin, whose passkeys only the console removes.
     raise AdminAccounts::Refused, 'Admin accounts keep their credentials' if AdminAccounts.protected?(self)
 
@@ -340,10 +341,36 @@ class User < ActiveRecord::Base
       webauthn_credentials.destroy_all
       disable_otp! if otp_enabled?
       sign_out_everywhere!
-      update_columns(encrypted_password: '', reset_password_token: nil, reset_password_sent_at: nil)
+      update_columns(encrypted_password: '', reset_password_token: nil, reset_password_sent_at: nil) unless keep_password
       # Its old posting address may be known to whoever made the account: entries mailed there
       # would still land in this journal.
       rotate_user_key!
+    end
+  end
+
+  # How many passkeys the last #reset_password removed, for the page shown after it.
+  attr_reader :passkeys_removed_by_reset
+
+  # Forgot password. The emailed link shows that whoever sets the new password reads the inbox,
+  # so sign-ins that may be someone else's go with the old password: on an unclaimed account,
+  # what a first code sign-in clears; on one from before addresses were checked, its passkeys.
+  def reset_password(new_password, new_password_confirmation)
+    @passkeys_removed_by_reset = 0
+    transaction do
+      claim = EmailSignIn.unclaimed?(self)
+      drop_passkeys = claim || EmailSignIn.passkeys_unvouched?(self)
+      next false unless super
+
+      passkeys = drop_passkeys ? webauthn_credentials.count : 0
+      if claim
+        clear_credentials_for_email_claim!(keep_password: true)
+        update_column(:email_verified_at, Time.current)
+      elsif drop_passkeys
+        webauthn_credentials.destroy_all
+        sign_out_everywhere!
+      end
+      @passkeys_removed_by_reset = passkeys
+      true
     end
   end
 

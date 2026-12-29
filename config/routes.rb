@@ -277,6 +277,8 @@ Rails.application.routes.draw do
   mount StripeEvent::Engine, at: "/stripe_events"
   # App Store Server Notifications V2 (AppStore::Notification).
   post 'app_store/notifications', to: 'app_store/notifications#create', as: 'app_store_notifications'
+  # What the content security policy would have blocked, from browsers (CspReport).
+  post 'csp_reports', to: 'csp_reports#create', format: false
   get '/health_check', to: proc { [200, {}, ['success']] }
 
   root 'welcome#index'
