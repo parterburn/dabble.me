@@ -30,7 +30,7 @@ enum NewTab {
         return UIGraphicsImageRenderer(size: bounds.size).image { context in
             olive.setFill()
             context.cgContext.fillEllipse(in: bounds)
-            let plus: CGFloat = 20
+            let plus: CGFloat = 15
             UIImage(named: "slab-plus")?.withTintColor(ink, renderingMode: .alwaysOriginal)
                 .draw(in: CGRect(x: (side - plus) / 2, y: (side - plus) / 2, width: plus, height: plus))
         }
