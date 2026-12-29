@@ -78,7 +78,7 @@ Journals must **not** reach logs, Sentry, Redis, analytics, or usage records suc
 - Every new way to sign in or prove identity needs a rate limit in `rack_attack.rb`, an expiry, and an answer that doesn't reveal whether the account exists.
 - Adding a passkey, changing the email or password, and deleting the account all ask for proof again. Only adding a passkey may skip it, minutes after signing in (`FreshSignIn`).
 - `app:journal` is the iPhone app's alone. No client gets it at `/oauth/authorize`, and `/api/v1` refuses any other client's token.
-- Whoever proves they read an account's inbox takes it over from whoever made it. Where nothing shows who added a passkey, a password reset removes it (`User#reset_password`).
+- A password reset removes passkeys when nothing shows who added them (`User#reset_password`).
 - A new admin controller uses `authenticate_admin!`, and its routes go inside the `CloudflareAccess` constraint.
 - New endpoints require a sign-in unless there's a reason written next to the exception. The same goes for skipping CSRF.
 

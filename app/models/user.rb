@@ -368,6 +368,7 @@ class User < ActiveRecord::Base
         update_column(:email_verified_at, Time.current)
       elsif drop_passkeys
         webauthn_credentials.destroy_all
+        sign_out_everywhere!
       end
       @passkeys_removed_by_reset = passkeys
       true

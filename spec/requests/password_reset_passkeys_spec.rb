@@ -31,9 +31,16 @@ RSpec.describe "Password reset and passkeys", type: :request do
       expect(flash[:notice]).to include("removed the passkeys")
     end
 
-    it "removes them when a code sign-in has proven the address since" do
+    it "removes them when its address is proven, too" do
       user.update_column(:email_verified_at, Time.current)
       reset_password(user)
+      expect(user.webauthn_credentials).to be_empty
+    end
+
+    it "removes the ones added since, on a later reset" do
+      reset_password(user)
+      add_passkey(user)
+      reset_password(user, password: "another-new-password-2")
       expect(user.webauthn_credentials).to be_empty
     end
 
