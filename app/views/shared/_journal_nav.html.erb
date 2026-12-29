@@ -1,7 +1,7 @@
 <%# The Journal's pages and years, down the left on computers with room for it (.s-side-layout,
     navbar.scss). Everywhere else it's the tabs in shared/_section_nav. The years go to that year of the
     page they're on. Calendar changes the month in place, and this along with it (pages/entries/calendar.js). %>
-<nav class="tw s-side-nav border-r border-default bg-cream-100 px-3 pt-[19px] pb-4" aria-label="Journal">
+<nav class="tw s-side-nav border-r border-default bg-inset px-3 pt-[19px] pb-4" aria-label="Journal">
   <% counts = { "Entries" => @total_entries_count, "Photos" => @only_images_count, "Songs" => @only_spotify_count } %>
   <% icons = { "Entries" => "list", "Photos" => "images", "Songs" => "music", "Stats" => "chart-bar", "Calendar" => "calendar", "Random" => "dice" } %>
   <%# Songs has only the years with some, and Photos has its own (photo_years.js). %>

@@ -1,4 +1,4 @@
-The Journal no longer jumps as the row at the top folds away, and the tab bar comes back on a short scroll up on every tab.
+The Journal no longer jumps as the row at the top folds away, the tab bar comes back on a short scroll up on every tab, and Stats has its years at the top, as buttons.
 
 - Journal: read down slowly, then with quick flicks, changing direction often. The row at the top (Entries, Photos, Songs, Stats, Calendar) slides away once you've scrolled a bit and slides back over the page on the way up. The entries should move only with your finger. Try Photos, Songs and Stats the same way.
 - Each month's band sits right under the row, or right under the clock while the row is away, with no gap and no text showing between.
@@ -13,3 +13,10 @@ The Journal no longer jumps as the row at the top folds away, and the tab bar co
 - Swipe actions on an entry in the Journal work as before.
 - Try it in Dark Mode, with larger text, and with VoiceOver.
 - iPad, and iPhones on iOS 18 or 26: New Entry is still the round + floating over the Journal, and the Journal's row should slide away and back the same way.
+
+Stats:
+
+- Journal > Stats: tap a year. The four counts, the overview, the grid, the months and the hashtags should all be about that year. All years brings back the whole journal.
+- With a year picked, its Rewind is a large card under the years (for a year with five entries or more).
+- All years: tap a year at the left of the grid, or the Streak count. Stats turns to that year, at its top.
+- A year's Entries count opens that year in your journal.

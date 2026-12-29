@@ -149,6 +149,9 @@
   --color-surface: #ffffff;
   --color-surface-elevated: var(--color-cream-200);
   --color-page: var(--color-olive-100);
+  /* Behind entries, and what's set into or beside that (colors.scss). */
+  --color-reading: var(--reading);
+  --color-inset: var(--inset);
   --color-field: var(--color-cream-300);
   --color-written: #dce3d3; /* pale olive, for days with an entry: bg-accent/20 looks gray, as if switched off */
 

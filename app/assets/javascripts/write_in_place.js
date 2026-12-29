@@ -95,6 +95,7 @@
       event.preventDefault();
       if (opening) { return; }
       opening = true;
+      if (DABBLE.stopRefresh) { DABBLE.stopRefresh(); }
       var field = standIn();
       DABBLE.showLoading(link);
       DABBLE.loadWrite(link.href)

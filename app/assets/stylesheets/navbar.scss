@@ -27,7 +27,7 @@
   gap: 24px;
   height: $header-height;
   padding: 0 calc(24px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px));
-  background-color: $surface;
+  background-color: $reading;
   border-bottom: 1px solid $line;
   font-family: $font-sans;
 }
@@ -225,7 +225,7 @@
     left: 0;
     display: block;
     padding: 0 calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
-    background-color: $surface;
+    background-color: $reading;
     border-top: 1px solid $line;
   }
 
@@ -336,6 +336,50 @@
       top: -1px;
     }
   }
+}
+
+// Comes down from the top as a page is pulled (pull_to_refresh.js). The ring closes once letting go
+// loads the page again, then turns until it's here.
+.s-pull-ring {
+  position: fixed;
+  z-index: 1031; // over the header
+  top: env(safe-area-inset-top, 0px);
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border: 1px solid $card-border;
+  border-radius: 50%;
+  background-color: $surface;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  // Out of sight above the screen, shadow and all, until it's pulled.
+  transform: translateY(calc(var(--pulled, 0px) - 56px));
+  transition: transform 0.2s ease-out;
+  pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    background: conic-gradient($olive calc(var(--ring, 0) * 100%), $line 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  }
+}
+
+.s-pull-ring--held {
+  transition: none;
+}
+
+.s-pull-ring--loading::before {
+  background: conic-gradient($olive 75%, $line 0);
+  animation: pull-ring 0.8s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: loading-line-still 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pull-ring {
+  to { transform: rotate(1turn); }
 }
 
 // The pages under Journal and Settings (shared/_section_nav).

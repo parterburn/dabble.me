@@ -768,6 +768,29 @@ enum JournalIntelligence {
         return facts
     }
 
+    /// The same for one year, from its own days. (No streaks: an overview doesn't mention them.)
+    static func yearFacts(_ loaded: YearDays, entries: Int, today: JournalDay) -> [String] {
+        let year = loaded.year, isSoFar = year == today.yearNumber
+        let figures = YearFigures(year: year, days: loaded.days)
+        let share = JournalYears.percent(loaded.days.count, of: JournalYears.daysSoFar(in: year, today: today))
+        var facts = ["\(entries == 1 ? "1 entry" : "\(entries.formatted()) entries") in \(year)\(isSoFar ? " so far" : ""), on \(share)% of its days."]
+        if let weekday = figures.busiestWeekday { facts.append("Wrote most often on \(weekday)s.") }
+        if let words = loaded.totalWords, words > 0 {
+            facts.append("\(words.formatted()) words\(bookComparison(words: words).map { ": \($0)" } ?? "").")
+        }
+        // The fullest month, and how many were quiet (of those there have been).
+        let months = figures.months.filter { $0.key <= today.monthKey }
+        func name(_ month: MonthCount) -> String { String(month.title.split(separator: " ").first ?? "") }
+        if let busiest = months.max(by: { $0.count < $1.count }), busiest.count > 0, months.filter({ $0.count > 0 }).count > 1 {
+            facts.append("Busiest month: \(name(busiest)) (\(busiest.count) \(busiest.count == 1 ? "day" : "days") written).")
+            let quiet = months.filter { $0.count == 0 }.count
+            if quiet > 0 { facts.append("No entries in \(quiet) of \(isSoFar ? "the" : "its") \(months.count) months\(isSoFar ? " so far" : "").") }
+        }
+        if let photos = loaded.photoEntries, photos > 0 { facts.append("\(photos.formatted()) \(photos == 1 ? "entry has" : "entries have") a photo.") }
+        if let tag = loaded.topHashtags?.first { facts.append("Most used hashtag: #\(tag.tag) (\(tag.count == 1 ? "1 entry" : "\(tag.count) entries")).") }
+        return facts
+    }
+
     /// "about as long as The Great Gatsby", when the words written add up to a book.
     static func bookComparison(words: Int) -> String? {
         let books: [(title: String, words: Int)] = [

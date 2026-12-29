@@ -186,6 +186,31 @@ struct StatsOverviewTests {
         #expect(JournalIntelligence.bookComparison(words: 1_200_000) == "about 2 times the length of War and Peace")
     }
 
+    /// A picked year's overview is written from that year alone.
+    @Test func aYearsFactsAreItsOwn() throws {
+        let today = try #require(JournalDay("2026-12-28"))
+        let past = YearDays(year: 2025, days: ["2025-01-06", "2025-01-13", "2025-03-03"], topHashtags: [HashtagCount(tag: "run", count: 2)],
+                            totalWords: 5_000, photoEntries: 1)
+        #expect(JournalIntelligence.yearFacts(past, entries: 4, today: today) == [
+            "4 entries in 2025, on 1% of its days.",
+            "Wrote most often on \(JournalDay("2025-01-06")!.formatted(.dateTime.weekday(.wide)))s.",
+            "5,000 words.",
+            "Busiest month: \(JournalDay("2025-01-01")!.formatted(.dateTime.month(.wide))) (2 days written).",
+            "No entries in 10 of its 12 months.",
+            "1 entry has a photo.",
+            "Most used hashtag: #run (2 entries).",
+        ])
+        let current = YearDays(year: 2026, days: ["2026-12-01"])
+        #expect(JournalIntelligence.yearFacts(current, entries: 1, today: today).first == "1 entry in 2026 so far, on 1% of its days.")
+    }
+
+    /// Each year's overview is kept beside the others, not over them.
+    @Test func overviewsAreKeptByYear() {
+        var data = StatsOverviewStore.adding(.init(key: "a", text: "All."), for: "all", to: Data())
+        data = StatsOverviewStore.adding(.init(key: "b", text: "Then."), for: "2024", to: data)
+        #expect(StatsOverviewStore.read(data) == ["all": .init(key: "a", text: "All."), "2024": .init(key: "b", text: "Then.")])
+    }
+
     /// The overview isn't given a name, so one in its reply was made up.
     @Test func anOverviewWithANameIsCaught() {
         let facts = "Writing since November 2023. 18 entries in all, 15 of them in 2026. Writes most often on Mondays. Busiest month of the last 12: October (6 entries)."

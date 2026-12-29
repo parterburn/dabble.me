@@ -1,6 +1,6 @@
 <%# On computers, a list of the page's entries beside them (entries/index): a click goes to that one,
     and pages/entries/index.js marks the one being read. %>
-<aside class="s-journal-days border-r border-default bg-surface" aria-label="Jump to an entry" data-order="<%= entries.first.date < entries.last.date ? "oldest" : "newest" %>">
+<aside class="s-journal-days border-r border-default bg-reading" aria-label="Jump to an entry" data-order="<%= entries.first.date < entries.last.date ? "oldest" : "newest" %>">
   <%# z-3: its shadow in use falls over the first month. %>
   <div class="relative z-3 px-3 pt-3 pb-1"><%= render "searches/field", search: Search.new, autofocus: false %></div>
   <a href="#entries" class="absolute z-3 m-3 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-lg not-focus:sr-only">Skip the list</a>
@@ -9,11 +9,11 @@
     <div class="px-1 pt-2"><%= link_to_previous_page entries, "Newer Entries", class: "button-quiet" %></div>
   <% end %>
   <% entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, in_month| %>
-    <h2 class="sticky top-0 z-2 bg-surface px-4 pt-3 pb-1.5 font-sans text-sm font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
+    <h2 class="sticky top-0 z-2 bg-reading px-4 pt-3 pb-1.5 font-sans text-sm font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
     <ul>
       <% in_month.each do |entry| %>
         <li class="border-b border-subtle">
-          <a href="#entry-<%= entry.id %>" class="flex gap-3.5 px-3.5 py-3.5 text-[15px]/[1.5] text-primary hover:bg-cream-100 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=true]:bg-accent/10">
+          <a href="#entry-<%= entry.id %>" class="flex gap-3.5 px-3.5 py-3.5 text-[15px]/[1.5] text-primary hover:bg-inset hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=true]:bg-accent/10">
             <%= render "entries/day_row", entry: entry %>
           </a>
         </li>

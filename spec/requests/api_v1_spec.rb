@@ -1008,9 +1008,18 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       get "/api/v1/stats/days", params: { year: 2024 }, headers: auth(pro_user)
       expect(json).to eq("year" => 2024, "days" => %w[2024-03-02 2024-11-30],
                          "top_hashtags" => [{ "tag" => "trail", "count" => 2 }, { "tag" => "home", "count" => 1 }],
-                         "photos" => {})
+                         "photos" => {}, "total_words" => 5, "photo_entries" => 0)
       get "/api/v1/stats/days", headers: auth(free_user)
       expect(response).to have_http_status(:forbidden)
+    end
+
+    it "counts a year's words and its entries with a photo, not another year's" do
+      create(:entry, user: pro_user, date: "2024-01-01", body: "<p>One two</p>").update_column(:image, "a.jpg")
+      create(:entry, user: pro_user, date: "2024-12-31", body: "<p>Three</p>")
+      create(:entry, user: pro_user, date: "2025-01-01", body: "<p>Not this one</p>").update_column(:image, "b.jpg")
+      create(:entry, user: free_user, date: "2024-06-01", body: "<p>Someone else's</p>")
+      get "/api/v1/stats/days", params: { year: 2024 }, headers: auth(pro_user)
+      expect(json).to include("total_words" => 3, "photo_entries" => 1)
     end
 
     it "counts entries, words, streaks, writing days and hashtags for PRO accounts" do

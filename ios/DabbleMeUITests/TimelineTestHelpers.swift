@@ -28,23 +28,26 @@ extension XCUIApplication {
         }
     }
 
-    /// Stats, moved up a little: its year grid starts under the tiles, partly behind the tab bar.
+    /// Stats, moved up a little: its grid starts under the years and the tiles, partly behind the
+    /// tab bar.
     func raiseStats() {
         coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
             .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
         sleep(1)
     }
 
-    /// Stats opens on all the years: turns it to one, from their menu.
+    /// The button for a year at the top of Stats (nil: All years), only while it's the one picked.
+    func statsYearPicked(_ year: Int?) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier == %@ AND selected == true", "StatsYear-\(year.map(String.init) ?? "All")")).firstMatch
+    }
+
+    /// Stats opens on all the years: turns it to one, with its button at the top.
     func pickStatsYear(_ year: Int) {
-        let menu = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Year, '")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 15), "The years' menu")
-        guard menu.label != "Year, \(year)" else { return }
-        menu.tap()
-        let row = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(year) • ")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(year) is in the menu")
-        row.tap()
-        XCTAssertTrue(buttons["Year, \(year)"].waitForExistence(timeout: 5), "Stats turns to \(year)")
+        let button = buttons["StatsYear-\(year)"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "\(year) is among the years")
+        guard !button.isSelected else { return }
+        button.tap()
+        XCTAssertTrue(statsYearPicked(year).waitForExistence(timeout: 5), "Stats turns to \(year)")
     }
 
     /// One of Stats' tiles, by what it counts ("Words", "Photos"…): a button, or plain text when
