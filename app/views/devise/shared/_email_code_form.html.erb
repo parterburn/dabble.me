@@ -42,7 +42,7 @@
       <p id="captcha-error" class="hidden mb-4 text-center text-sm text-red-600" role="alert">
         Captcha failed to load. Please disable any ad/privacy blockers for this site and reload the page.
       </p>
-      <script>
+      <script nonce="<%= content_security_policy_nonce %>">
         (function () {
           // The button stays enabled while the invisible check runs. A submit before the token
           // arrives is held (button shows "Checking…") and goes through once Turnstile returns one.
@@ -121,7 +121,7 @@
 <% content_for :scripts do %>
   <%= javascript_include_tag "webauthn" %>
   <%= javascript_include_tag "email_typo" %>
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     DABBLE.emailTypo.watch(document.getElementById("user_email"), document.getElementById("email-typo-hint"));
     DABBLE.webauthn.setupSignIn({
       buttonId: "login-passkey",

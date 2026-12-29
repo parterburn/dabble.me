@@ -99,7 +99,7 @@ describe 'Pages' do
   it 'forwards old technical deep links on the AI Connector guide to the developer page' do
     visit mcp_server_docs_path
 
-    forwarder = page.html[/<script>[^<]*location\.replace[^<]*<\/script>/m]
+    forwarder = page.html[/<script[^>]*>[^<]*location\.replace[^<]*<\/script>/m]
     expect(forwarder).to include(mcp_server_developer_docs_path, 'tool-', 'agent-instructions')
   end
 

@@ -152,6 +152,37 @@ RSpec.describe "OAuth authorization screen", type: :request do
     end
   end
 
+  describe "a client made by hand with no scopes of its own" do
+    let(:client) do
+      Doorkeeper::Application.create!(name: "Inspector", redirect_uri: "https://example.com/callback",
+                                      confidential: false, scopes: "")
+    end
+
+    def authorize(scope)
+      { response_type: "code", client_id: client.uid, redirect_uri: "https://example.com/callback", scope: scope,
+        code_challenge: code_challenge, code_challenge_method: "S256" }.compact
+    end
+
+    it "can't be given the iOS app's scope, alone or with another" do
+      [MobileApp::SCOPE, "mcp:access #{MobileApp::SCOPE}"].each do |scope|
+        get oauth_authorization_path(authorize(scope))
+        expect(response).to redirect_to(a_string_including("error=invalid_scope"))
+
+        post oauth_authorization_path, params: authorize(scope)
+        expect(response).to redirect_to(a_string_including("error=invalid_scope"))
+      end
+      expect(Doorkeeper::AccessGrant.count).to eq(0)
+    end
+
+    it "still connects to the journal over MCP" do
+      [nil, "mcp:access"].each do |scope|
+        post oauth_authorization_path, params: authorize(scope)
+        expect(response).to redirect_to(a_string_starting_with("https://example.com/callback?code="))
+      end
+      expect(Doorkeeper::AccessGrant.pluck(:scopes).uniq).to eq(["mcp:access"])
+    end
+  end
+
   describe "apps that copy a known name" do
     it "warns on the consent screen when an app calls itself Claude but signs in elsewhere" do
       get_consent_screen(create_application("Claude", redirect_uri: "https://attacker.example/callback"))

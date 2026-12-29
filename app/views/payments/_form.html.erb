@@ -65,7 +65,7 @@
   <% end %>
 </div>
 
-<script>
+<script nonce="<%= content_security_policy_nonce %>">
   var tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   $.extend($.fn.pickadate.defaults, {
