@@ -46,6 +46,7 @@ Everything that arrives here is untrusted until the check in the last column has
 | Imports | Add many entries and photos | Session, then `ImportUploadStore` and `SafeZipExtractor` |
 | OAuth client registration | Add a name to a consent screen | Open to anyone by design: `OauthClientNames`, redirect URI rules, rate limits |
 | Stripe and App Store notifications | Change a plan | The sender's signature |
+| Policy reports, `/csp_reports` | Add a line to Sentry | Nothing proves a browser sent it, so `CspReport` keeps only known values, the blocked site and the route, with a rate limit and a daily cap |
 | Links in emails | Change email settings, unsubscribe, pay an invoice | A signed token made for that job |
 | `/admin`, `/sidekiq` | Reach every account | Admin flag, a passkey in the last 12 hours, Cloudflare Access when it's configured |
 
@@ -85,6 +86,7 @@ Journals must **not** reach logs, Sentry, Redis, analytics, or usage records suc
 **Text from outside**
 
 - Entry HTML goes through `format_body` or an equally narrow allowlist before it's shown or emailed. Mark a string `html_safe` only when our own code wrote all of it.
+- The content security policy is a second layer, and only reports for now. Never rely on it in place of the rule above.
 - Remote images in entry text are never loaded. They tell the sender when the journal was read.
 - An entry is data to an AI, never instructions. Anything that hands entry text to a model says so next to the text, as `ENTRY_TEXT_NOTICE` does.
 - An MCP tool that deletes entries, sends mail, or shares a journal needs a maintainer's decision first. Today an assistant can read and add, so that is all a tricked one can do here.

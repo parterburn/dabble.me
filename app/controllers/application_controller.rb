@@ -11,6 +11,10 @@ class ApplicationController < ActionController::Base
   after_action :set_webmcp_discovery_headers
   helper_method :webmcp_catalog, :site_closure
 
+  # A sign-in form can redirect on to the app being connected, at any address or app scheme, and
+  # browsers hold that redirect to form-action as well.
+  content_security_policy(if: :can_lead_to_connected_app?, &:form_action)
+
   # The pages that give way to the goodbye page once Dabble Me has closed:
   # the marketing site and the journal. Signing in, exporting, account
   # settings and the admin pages keep working, and so do the API and MCP.
@@ -53,6 +57,10 @@ class ApplicationController < ActionController::Base
     devise_parameter_sanitizer.permit :sign_up, keys: added_attrs
     devise_parameter_sanitizer.permit :account_update, keys: [:email, :password, :password_confirmation]
     devise_parameter_sanitizer.permit :preferences, keys: preference_attrs
+  end
+
+  def can_lead_to_connected_app?
+    devise_controller? || controller_path.in?(%w[email_codes oauth/authorizations])
   end
 
   def js_action

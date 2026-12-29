@@ -4,6 +4,12 @@ class AdminController < ApplicationController
   before_action :authenticate_user!
   before_action :authenticate_admin!
 
+  # Google's charts, through Chartkick.
+  content_security_policy(only: :stats) do |policy|
+    policy.script_src(*policy.script_src, "https://www.gstatic.com")
+    policy.style_src(*policy.style_src, "https://www.gstatic.com")
+  end
+
   DELETE_USER_CHALLENGE_KEY = :admin_delete_user_challenge
   DELETE_USER_CHALLENGE_TTL = 5.minutes
 

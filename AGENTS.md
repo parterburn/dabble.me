@@ -150,6 +150,15 @@ Build every link to an entry's photo with `Entry#image_url_cdn` or `display_imag
 | `PHOTO_LINK_KEY_ID` | ID of the CloudFront public key (`K…`) |
 | `PHOTO_LINK_PRIVATE_KEY` | Its RSA private key: a PEM, or that PEM as one line of Base64 |
 
+### Content security policy
+
+`config/initializers/content_security_policy.rb` says what a page may load. It is **report-only**: browsers block nothing and post what they would have blocked to `/csp_reports`, which passes it to Sentry as "Content security policy: …" (`CspReport`).
+
+- An inline `<script>` needs `nonce="<%= content_security_policy_nonce %>"`. Don't use `onclick=""` or other `on…` attributes; add the listener from a script. `spec/requests/content_security_policy_spec.rb` checks the views.
+- A page that loads from a new site needs that site in the policy: for every page in the initializer, or for one with `content_security_policy(only: …)` in its controller (`AdminController`).
+- `CspReport` keeps only the route, the blocked site, and the script's name and line, because the report itself holds full addresses. It sends each problem 3 times a day at most, and 50 in all, since anyone can post one.
+- To start blocking, set `content_security_policy_report_only` to false once Sentry has had none of ours for a couple of weeks. A day tagged `csp_daily_limit_reached` proves nothing, because later reports were dropped.
+
 ### Exports
 
 The Export page is `/entries/export` (`ExportsController#new`, linked under Settings); with `.md` it streams the journal as Markdown on the spot (`ExportMarkdown`). Its form posts back to the same path (`#create`): `download=markdown` streams the Markdown, anything else starts an `Export`, for everything or for one year or search. `ExportEntriesJob` builds a ZIP with `ExportArchive` (`journal.html` from `ExportHtml`, `journal.md`, `entries.json`, `images/`), `ExportStore` uploads it privately, and `UserMailer.export_ready` emails a link. Asking for the same thing again within `Export::LIMIT_PERIOD` (12 hours) downloads the last export; `exports.scope` says what an export holds (`all`, `year:2021`, or `search:` with a keyed digest). The search words are kept in `exports.search_term`, encrypted, only to name the file and title its documents. A person can start `Export::HOURLY_LIMIT` (10) exports an hour.

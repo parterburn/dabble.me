@@ -67,7 +67,7 @@
 </section>
 
 <% content_for :scripts do %>
-  <script>
+  <script nonce="<%= content_security_policy_nonce %>">
     // Submit as soon as six digits are in (typed, pasted or autofilled).
     (function () {
       var field = document.getElementById("code");
