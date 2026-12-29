@@ -49,10 +49,10 @@ class CspReport
 
   def deliver
     # Asked first, so that made-up reports don't go on filling the cache with counts of their own.
-    return if Rails.cache.read(count_key("all"), raw: true).to_i >= PER_DAY
-    return unless count("problem:#{Digest::SHA256.hexdigest(details.to_json)}").between?(1, PER_PROBLEM)
+    return if Rails.cache.read(tally_key("all"), raw: true).to_i >= PER_DAY
+    return unless tally("problem:#{Digest::SHA256.hexdigest(details.to_json)}").between?(1, PER_PROBLEM)
 
-    today = count("all")
+    today = tally("all")
     return unless today.between?(1, PER_DAY)
 
     Sentry.with_scope do |scope|
@@ -109,11 +109,11 @@ class CspReport
   end
 
   # Today's count in the cache, with this one; 0 when the cache is down, and then nothing is sent.
-  def count(name)
-    Rails.cache.increment(count_key(name), 1, expires_in: 1.day).to_i
+  def tally(name)
+    Rails.cache.increment(tally_key(name), 1, expires_in: 1.day).to_i
   end
 
-  def count_key(name)
+  def tally_key(name)
     "csp-reports:#{Date.current}:#{name}"
   end
 
