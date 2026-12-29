@@ -13,11 +13,11 @@
 
       <div class="flex min-w-0 items-center justify-between gap-2 max-md:w-full">
         <% if @previous_month %>
-          <%= link_to entries_calendar_path(day: @previous_month.strftime("%Y-%m")), id: "calendar-previous", class: step, "aria-label": "Previous month, #{@previous_month.strftime("%B %Y")}" do %>
+          <%= link_to entries_calendar_path(day: @previous_month.strftime("%Y-%m")), id: "calendar-previous", class: step, data: { part: true }, "aria-label": "Previous month, #{@previous_month.strftime("%B %Y")}" do %>
             <span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span>
           <% end %>
         <% else %>
-          <button type="button" class="<%= step %>" disabled aria-label="Previous month"><span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span></button>
+          <button type="button" class="<%= step %>" data-part disabled aria-label="Previous month"><span class="slab-icon slab-icon--angle-left" aria-hidden="true"></span></button>
         <% end %>
         <div class="flex min-w-0 gap-2 max-[359px]:mx-auto">
           <select id="calendar-month" class="<%= picker %>" aria-label="Month" autocomplete="off">
@@ -28,16 +28,17 @@
           </select>
         </div>
         <% if @next_month %>
-          <%= link_to entries_calendar_path(day: @next_month.strftime("%Y-%m")), id: "calendar-next", class: step, "aria-label": "Next month, #{@next_month.strftime("%B %Y")}" do %>
+          <%= link_to entries_calendar_path(day: @next_month.strftime("%Y-%m")), id: "calendar-next", class: step, data: { part: true }, "aria-label": "Next month, #{@next_month.strftime("%B %Y")}" do %>
             <span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span>
           <% end %>
         <% else %>
-          <button type="button" class="<%= step %>" disabled aria-label="Next month"><span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span></button>
+          <button type="button" class="<%= step %>" data-part disabled aria-label="Next month"><span class="slab-icon slab-icon--angle-right" aria-hidden="true"></span></button>
         <% end %>
       </div>
     </div>
 
-    <div class="mt-3 transition-opacity in-aria-busy:opacity-50 md:mt-4 md:overflow-hidden md:rounded-xl md:border md:border-default md:bg-surface">
+    <%# calendar.js replaces each data-part, and leaves the menus. %>
+    <div data-part class="mt-3 transition-opacity in-aria-busy:opacity-50 md:mt-4 md:overflow-hidden md:rounded-xl md:border md:border-default md:bg-surface">
       <table class="w-full table-fixed border-separate border-spacing-0">
         <caption class="sr-only"><%= @month.strftime("%B %Y") %></caption>
         <thead>
@@ -108,7 +109,7 @@
       </table>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-subtle">
+    <div data-part class="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-subtle">
       <p class="text-pretty">
         <% if current_user.is_pro? %>
           <span class="md:hidden">Filled days have an entry. Tap an empty day to write one.</span>
