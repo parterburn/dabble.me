@@ -86,6 +86,7 @@ extension AppModel {
             // the Journal also acts on when it first appears: its tab may not exist yet.)
             selectedTab = .journal
             journalModeRequest = .list
+            filterJournal(nil)
         case .today:
             selectedTab = .today
             todayRootRequest += 1

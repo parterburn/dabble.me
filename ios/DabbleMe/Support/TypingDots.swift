@@ -72,16 +72,20 @@ struct RefreshDots: ViewModifier {
     static let threshold: CGFloat = 70
     /// Where the gap opens above something else (the Journal's pills): the dots show there instead.
     @Environment(\.refreshShelf) private var shelf
+    @State private var finger = PullingFinger()
 
     func body(content: Content) -> some View {
         content
             .refreshable { @MainActor in
                 isRefreshing = true
                 shelf?.isRefreshing = true
+                await finger.lifted()
                 await action()
                 isRefreshing = false
                 shelf?.isRefreshing = false
             }
+            .onScrollPhaseChange { _, phase in finger.isDown = phase == .tracking || phase == .interacting }
+            .onDisappear { finger.isDown = false }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 -(geometry.contentOffset.y + geometry.contentInsets.top)
             } action: { _, overscroll in
@@ -105,6 +109,26 @@ struct RefreshDots: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: isRefreshing)
+    }
+}
+
+/// The finger pulling a page down. iOS starts a refresh while it's still pulling, and a refresh
+/// that also ends by then, having added or removed a row, leaves the page hanging where it was
+/// held: iOS drops the bounce back. So the refresh waits for the finger.
+@MainActor
+private final class PullingFinger {
+    var isDown = false {
+        didSet {
+            guard !isDown else { return }
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
+    }
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func lifted() async {
+        guard isDown else { return }
+        await withCheckedContinuation { waiting.append($0) }
     }
 }
 

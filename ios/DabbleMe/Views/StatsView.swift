@@ -1310,5 +1310,7 @@ struct StatsDay: Identifiable {
     let day: JournalDay
     /// The entry starts from the writer's template (a held Write button on Today).
     var withTemplate = false
+    /// The Journal view it was picked in, where Back from the written entry lands (else the list).
+    var over: JournalMode? = nil
     var id: String { day.iso }
 }

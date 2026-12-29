@@ -116,7 +116,7 @@ final class ReviewScreensTests: XCTestCase {
                       "The Journal button brings back the pills")
         shot("02-journal-button-tapped")
         let pills = app.buttons["JournalMode-Stats"].frame
-        let months = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]+ 20[0-9][0-9]")).allElementsBoundByIndex
+        let months = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]+ 20[0-9][0-9]")).allElementsBoundByIndex
         XCTAssertTrue(months.contains { $0.frame.minY > pills.maxY - 4 && $0.frame.minY < pills.maxY + 24 },
                       "The month is right under the pills: \(months.map { $0.frame }), \(pills)")
         app.swipeUp()
@@ -139,6 +139,28 @@ final class ReviewScreensTests: XCTestCase {
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
         shot("02-journal-after-new")
+        // The month's band opens the filter, with the pills away too. (By its place: the test tools
+        // don't count what's under the pills' room as in reach.)
+        app.swipeUp()
+        app.swipeUp()
+        let band = app.pinnedMonth
+        XCTAssertTrue(band.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: band.frame.midY)).tap()
+        let years = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "JournalFilter-20[0-9][0-9]"))
+        XCTAssertTrue(years.firstMatch.waitForExistence(timeout: 5), "The month opens the years")
+        shot("02-journal-filter")
+        let last = years.allElementsBoundByIndex.last!
+        let picked = last.identifier.suffix(4)
+        last.tap()
+        let chip = app.buttons["JournalFilterChip"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "The chip names the year")
+        XCTAssertEqual(chip.label, "Showing \(picked), clear filter")
+        XCTAssertTrue(app.pinnedMonth.label.hasSuffix(picked), "Only that year's months: \(app.pinnedMonth.label)")
+        XCTAssertTrue(isShowing(app.buttons["JournalMode-Stats"]), "At its top, with the pills")
+        shot("02-journal-filtered")
+        chip.tap()
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "The chip brings back all the entries")
+        XCTAssertTrue(newest.waitForExistence(timeout: 5), "From the newest")
         journal("Calendar")
         XCTAssertTrue(app.journalShowing("Calendar").waitForExistence(timeout: 5), "Still the Journal, on its Calendar")
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
@@ -277,6 +299,14 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo from'")).firstMatch.waitForExistence(timeout: 20))
         sleep(4) // the pictures come in
         shot("08-photos")
+        // The Calendar's days, on the same stand-ins, and last month's.
+        journal("Calendar")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entry with photo'")).firstMatch.waitForExistence(timeout: 20))
+        sleep(3)
+        shot("08-calendar")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Previous month'")).firstMatch.tap()
+        sleep(2)
+        shot("08-calendar-last-month")
         journal("Entries")
 
         // Today with an unpaid renewal: the US App Store's card has a link, the others' doesn't.

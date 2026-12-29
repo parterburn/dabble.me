@@ -1571,15 +1571,58 @@ final class JournalViewsTests: XCTestCase {
         snap("calendar-empty-day")
     }
 
-    /// The Journal's views are pills at the top, all in view: Entries, Photos, Songs (the journal
-    /// has songs), Stats and Calendar, the one showing selected. New Entry is at the bottom right.
+    /// The Journal's Calendar: the arrows turn the month, a filled day opens its entry with Back to
+    /// the same month, an empty one opens the composer, and the month can be read in Entries.
+    func testJournalCalendar() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        let pill = app.buttons["JournalMode-Calendar"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 20))
+        pill.tap()
+        let title = app.buttons["CalendarMonth"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let thisMonth = title.label
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Previous month'")).firstMatch.tap()
+        sleep(1)
+        XCTAssertNotEqual(title.label, thisMonth, "The month turns")
+        let month = title.label
+        sleep(1)
+        snap("journal-calendar")
+        /// The days in view (the months either side are there too, off screen).
+        func day(written: Bool) -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'CalendarDay-'")).allElementsBoundByIndex.first {
+                $0.label.contains("entry") == written && $0.isEnabled && $0.frame.minX >= 0 && $0.frame.maxX <= app.frame.width
+            }
+        }
+        try XCTUnwrap(day(written: true), "The demo journal has entries last month").tap()
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "A filled day opens its entry")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, month, "Back to the same month")
+        if let empty = day(written: false) {
+            empty.tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "An empty day opens the composer")
+            let tip = app.buttons["Continue"]
+            if tip.waitForExistence(timeout: 2) { tip.tap() }
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
+        }
+        pill.tap()
+        sleep(1)
+        XCTAssertEqual(title.label, thisMonth, "Its word goes back to this month")
+        app.buttons["Read \(thisMonth)"].tap()
+        XCTAssertTrue(app.buttons["Showing \(thisMonth), clear filter"].waitForExistence(timeout: 5), "In Entries, on that month")
+    }
+
+    /// The Journal's views are words at the top, all in view: Entries, Calendar, Photos, Songs (the
+    /// journal has songs) and Stats, the one showing selected. New Entry is at the bottom right.
     /// No title bar.
     func testJournalViewPills() throws {
         let app = launch()
         tab(app, "Journal").tap()
         let list = app.buttons["JournalMode-Entries"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
-        for pill in ["Photos", "Songs", "Stats", "Calendar"] {
+        for pill in ["Calendar", "Photos", "Songs", "Stats"] {
             XCTAssertTrue(app.buttons["JournalMode-\(pill)"].waitForExistence(timeout: 10), "\(pill) is in view without opening anything")
             XCTAssertTrue(app.buttons["JournalMode-\(pill)"].isHittable)
         }
@@ -1588,7 +1631,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(list.isSelected, "The view that's showing is marked")
         sleep(1)
         snap("journal-pills")
-        for pill in ["Photos", "Songs", "Stats", "Calendar"] {
+        for pill in ["Calendar", "Photos", "Songs", "Stats"] {
             app.buttons["JournalMode-\(pill)"].tap()
             XCTAssertTrue(app.journalShowing(pill).waitForExistence(timeout: 10))
             snap("journal-\(pill.lowercased())")
@@ -1598,11 +1641,96 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         app.swipeUp()
         sleep(1)
-        XCTAssertFalse(list.isHittable, "Hidden while reading down")
+        XCTAssertFalse(list.exists && list.frame.minY > 40, "Hidden while reading down")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6)))
         sleep(1)
-        XCTAssertTrue(list.isHittable, "Back on the way up")
+        // (By a tap where it shows: `isHittable` is false for what's over a scrolled list.)
+        let calendar = app.buttons["JournalMode-Calendar"]
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5), "Back on the way up")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: calendar.frame.midX, dy: calendar.frame.midY)).tap()
+        XCTAssertTrue(app.buttons["CalendarMonth"].waitForExistence(timeout: 5), "And takes a tap")
+    }
+
+    /// The month's name filters the list by year or month; Back from an entry keeps the filter, the
+    /// chip and the Journal tab take it off, and a tap elsewhere closes the list without a change.
+    func testMonthFiltersTheJournal() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        XCTAssertTrue(app.pinnedMonth.waitForExistence(timeout: 15))
+        let all = app.buttons["JournalFilter-All"], chip = app.buttons["JournalFilterChip"]
+        app.pinnedMonth.tap()
+        XCTAssertTrue(all.waitForExistence(timeout: 5))
+        XCTAssertTrue(all.isSelected, "All Entries, to begin with")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        XCTAssertTrue(all.waitForNonExistence(timeout: 5), "A tap outside closes it")
+        XCTAssertFalse(chip.exists)
+
+        app.pinnedMonth.tap()
+        let month = app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "JournalFilter-[A-Z][a-z]+ [0-9]{4}")).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 5), "This year's months")
+        let name = String(month.identifier.dropFirst("JournalFilter-".count))
+        month.tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        XCTAssertEqual(chip.label, "Showing \(name), clear filter")
+        XCTAssertEqual(app.pinnedMonth.label, name)
+        app.openTimelineEntry(app.collectionViews.firstMatch.cells.element(boundBy: 1))
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "Back keeps the filter")
+        chip.tap()
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 5))
+
+        app.pinnedMonth.tap()
+        app.buttons.matching(NSPredicate(format: "identifier MATCHES %@", "JournalFilter-[0-9]{4}")).firstMatch.tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        tab(app, "Journal").tap()
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "The Journal tab brings back every entry")
+    }
+
+    /// However a pull to refresh goes, the page comes back to rest: the tabs where they were and
+    /// the first month right under them.
+    func testRefreshLeavesNoGap() {
+        let app = launch(["-DabbleDebugPulls", "fail,ok,fail,ok,slow,slow,slow"])
+        tab(app, "Journal").tap()
+        let entries = app.buttons["JournalMode-Entries"], error = app.buttons["Try Again"]
+        XCTAssertTrue(entries.waitForExistence(timeout: 20))
+        let month = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]+ 20[0-9]{2}")).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 20))
+        sleep(2)
+        let tabsTop = entries.frame.minY, monthTop = month.frame.minY
+        func pull() {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)), withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        func atRest(_ after: String) {
+            sleep(1)
+            XCTAssertEqual(entries.frame.minY, tabsTop, accuracy: 1, "The tabs after \(after)")
+            XCTAssertEqual(month.frame.minY, monthTop, accuracy: 1, "The month after \(after)")
+        }
+        // (A refresh ending in the very moment the finger lifts, which `PullingFinger` is for,
+        // comes down to a few hundredths of a second: this doesn't catch it.)
+        for _ in 0..<2 {
+            pull()
+            XCTAssertTrue(error.waitForExistence(timeout: 5))
+            XCTAssertEqual(entries.frame.minY, tabsTop, accuracy: 1, "The tabs after a failed refresh")
+            pull()
+            XCTAssertTrue(error.waitForNonExistence(timeout: 10))
+            atRest("a refresh that works after one that failed")
+        }
+        pull()
+        sleep(6)
+        atRest("a slow refresh")
+        pull()
+        app.buttons["JournalMode-Photos"].tap()
+        entries.tap()
+        sleep(6)
+        atRest("another view while it loads")
+        pull()
+        tab(app, "Settings").tap()
+        sleep(6)
+        tab(app, "Journal").tap()
+        atRest("another tab while it loads")
     }
 
     /// A long journal (1,500 entries, most of its months not loaded): the scrubber dragged to

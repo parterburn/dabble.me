@@ -346,12 +346,13 @@ struct MainTabs: View {
         .sheet(isPresented: $model.showsRandomEntry) { RandomEntrySheet() }
         // Once written, the entry opens in full: on Today if that's where it was started,
         // otherwise in the Journal.
-        .sheet(item: $model.composingDay) {
-            NewEntryComposer(model: model, day: $0.day, withTemplate: $0.withTemplate) { entry in
+        .sheet(item: $model.composingDay) { picked in
+            NewEntryComposer(model: model, day: picked.day, withTemplate: picked.withTemplate) { entry in
                 if model.selectedTab == .today {
                     model.todayEntryRequest = entry.id
                 } else {
                     model.selectedTab = .journal
+                    model.openEntryOver = picked.over
                     model.openEntryRequest = entry.id
                 }
             }

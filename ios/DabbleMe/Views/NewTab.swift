@@ -103,6 +103,8 @@ struct NewTabHold: UIViewRepresentable {
         var isOn = false
         var changed: (Bool) -> Void = { _ in }
         var currentTapped: () -> Void = {}
+        private var hiding: NSKeyValueObservation?
+        private var hold: UILongPressGestureRecognizer?
         private var tap: UITapGestureRecognizer?
         private var pan: UIPanGestureRecognizer?
         var opens = 0
@@ -144,11 +146,13 @@ struct NewTabHold: UIViewRepresentable {
         private func listen(on found: UITabBar) {
             guard found !== bar else { return }
             bar = found
+            if let hold { hold.view?.removeGestureRecognizer(hold) }
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
             hold.minimumPressDuration = 0.4
             hold.cancelsTouchesInView = false // with no templates, a hold ends as a tap on `button`
             hold.delegate = self
             found.addGestureRecognizer(hold)
+            self.hold = hold
             // On the window: the shrunk bar's button may not be inside the bar's own view.
             if let tap { tap.view?.removeGestureRecognizer(tap) }
             let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -244,6 +248,7 @@ struct NewTabHold: UIViewRepresentable {
             guard isOn, let bar else {
                 circle?.alpha = 1
                 circle = nil
+                if let hold { bar?.addGestureRecognizer(hold) }
                 button.removeFromSuperview()
                 return
             }
@@ -253,12 +258,27 @@ struct NewTabHold: UIViewRepresentable {
                     && $0.bounds.width > NewTab.side - 1 && $0.bounds.width < Self.reach
                     && ($0.center.x > bar.bounds.midX) != isRightToLeft
             }
-            guard let found else { return }
+            guard let found else {
+                // Its place has gone with a bar iOS has rebuilt.
+                if circle?.window == nil { circle = nil; button.removeFromSuperview() }
+                return
+            }
             found.alpha = 0
-            guard found !== circle || button.superview !== bar else { return }
+            // Beside the bar, not in it: iOS squeezes all of the bar a little each time it shrinks.
+            let host = tabBarController?.view ?? bar
+            guard found !== circle || button.superview !== host else { return }
             circle = found
             button.removeFromSuperview()
-            bar.addSubview(button)
+            host.addSubview(button)
+            button.alpha = bar.isHidden ? 0 : 1
+            // An open entry puts the bar away while it's read: New goes with it.
+            hiding = bar.observe(\.isHidden) { [weak self] bar, _ in
+                MainActor.assumeIsolated {
+                    let alpha: CGFloat = bar.isHidden ? 0 : 1
+                    UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self?.button.alpha = alpha }
+                }
+            }
+            if let hold { button.addGestureRecognizer(hold) } // it hears only touches in its own view
             NSLayoutConstraint.activate([
                 button.centerXAnchor.constraint(equalTo: found.centerXAnchor),
                 button.centerYAnchor.constraint(equalTo: found.centerYAnchor),

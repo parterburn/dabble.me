@@ -7,16 +7,16 @@ struct EntryRoute: Hashable {
     var day: String? = nil
 }
 
-/// The Journal tab's views, as pills at the top, in the web's order: Entries, Photos, Songs (once
-/// there's a song in the journal), Stats and Calendar.
+/// The Journal tab's views, as a row of words at the top: Entries, Calendar, Photos, Songs (once
+/// there's a song in the journal) and Stats. (The code calls them pills.)
 enum JournalMode: String, CaseIterable, Identifiable {
     // The raw values name the navigation bar (and are kept in scene storage); the list's pill
     // says "Entries" (`pillLabel`), since the tab is already the Journal.
     case list = "Journal"
+    case calendar = "Calendar"
     case photos = "Photos"
     case playlist = "Songs"
     case stats = "Stats"
-    case calendar = "Calendar"
 
     var id: Self { self }
 
@@ -25,10 +25,10 @@ enum JournalMode: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .list: "slab-list"
+        case .calendar: "slab-calendar"
         case .stats: "slab-chart-bar"
         case .photos: "slab-images"
         case .playlist: "slab-music"
-        case .calendar: "slab-calendar"
         }
     }
 }
@@ -57,8 +57,6 @@ struct JournalView: View {
     @State private var handledStatsRequest = 0
     /// Taps on the Calendar pill: each turns the calendar to this month.
     @State private var calendarTaps = 0
-    /// The thumb slides between the pills.
-    @Namespace private var modeThumb
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
     /// Bumped to scroll the view that's showing to its top (`TopScroller`).
@@ -76,6 +74,9 @@ struct JournalView: View {
     /// The entries on screen now (their days), for Jump to a Day from the scrubber to open on
     /// the day being read. A plain box, not observed: rows coming and going don't redraw the list.
     @State private var onScreen = OnScreenRows()
+    /// Where the month whose name was tapped is on screen: the filter's list hangs from there. (Not
+    /// from the name itself, which is made again as its entries load and as the list changes.)
+    @State private var filterAnchor: CGRect?
 
     /// Entries open beside the list: a wide screen, and a view that opens entries (Stats doesn't).
     private var showsPane: Bool { sizeClass == .regular && mode != .stats }
@@ -148,6 +149,7 @@ struct JournalView: View {
                     model.openEntryRequest = nil
                     mode = model.openEntryOver ?? .list
                     model.openEntryOver = nil
+                    if mode == .list { model.showOpened(id: id) }
                     open(EntryRoute(id: id))
                 }
                 // Also on first appearing: the Journal tab may not exist yet when Today asks.
@@ -190,6 +192,25 @@ struct JournalView: View {
                 // them straight back.)
                 .onChange(of: mode) { bars.hide(false); shelf.close(); model.tabBarOpens += 1; barDragging = false }
                 .onChange(of: path.count) { bars.hide(false); barDragging = false }
+                // A year or month picked, or all of them again: a new list, at its top.
+                // (A jump isn't stopped here: one to a month from Stats starts along with this.)
+                .onChange(of: model.journalFilter) {
+                    bars.hide(false)
+                    shelf.close()
+                    model.tabBarOpens += 1
+                    barDragging = false
+                    scrollProgress.value = 0
+                }
+                .overlay(alignment: .topLeading) { filterList }
+                .overlay(alignment: .topTrailing) {
+                    if mode == .list, let filter = model.journalFilter {
+                        JournalFilterChip(filter: filter, bars: bars, shelf: shelf) {
+                            jump?.cancel()
+                            model.filterJournal(nil)
+                        }
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // as the month beside it
+                    }
+                }
                 // The shrunk tab bar's Journal button: the pills come back too, and the page stays put.
                 .onChange(of: model.currentTabTaps) {
                     guard bars.isHidden, model.selectedTab == .journal else { return }
@@ -211,17 +232,14 @@ struct JournalView: View {
         JournalMode.allCases.filter { $0 != .playlist || hasSongs || mode == .playlist }
     }
 
-    /// The Journal's views as pills at the top, as on the web, on paper that runs up behind the
+    /// The Journal's views at the top, on paper that runs up behind the
     /// clock. They float over the view, in room it always keeps for them: reading down they slide
     /// up behind the clock, and back down over the entries on the way up. The paper behind the
     /// clock stays, joined to the month's band.
     private var pillsRow: some View {
-        JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
-            if picked == .calendar {
-                // This month, from another view or tapped again. (Back from an entry keeps its place.)
-                model.dayPickerOpensOn = nil
-                calendarTaps += 1
-            }
+        JournalPills(items: pillModes, selected: mode) { picked in
+            // This month, tapped again. (Back from an entry keeps its place.)
+            if picked == .calendar { calendarTaps += 1 }
             if picked != mode {
                 mode = picked
             } else if picked != .calendar {
@@ -231,11 +249,10 @@ struct JournalView: View {
                 scrollToTop += 1
             }
         }
+        // Any larger and they'd only be made smaller again, to fit.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: 480)
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        // Over a month's band, the band's own padding is room enough; the photos have some too.
-        .padding(.bottom, mode == .list || mode == .playlist ? 2 : mode == .photos ? 6 : 10)
+        .padding(.horizontal, 12) // in line with the month's name, and the rows
         .frame(maxWidth: .infinity)
         .modifier(FloatingPills(bars: bars, shelf: shelf))
     }
@@ -284,10 +301,18 @@ struct JournalView: View {
                             rewindYear: RewindSeason.year(on: model.today?.day ?? JournalDay(localDate: .now)))
             } else {
                 // Its Entries and Photos tiles go to those views.
-                StatsView { mode = $0 }
+                StatsView {
+                    // (All the entries it counts, not just the ones last picked out.)
+                    if $0 == .list { model.filterJournal(nil) }
+                    mode = $0
+                }
             }
         case .photos, .playlist: mediaPage
-        case .calendar: JournalCalendarView(showsToday: calendarTaps)
+        case .calendar:
+            JournalCalendarView(showsToday: calendarTaps) { open($0) } read: {
+                model.filterJournal($0)
+                mode = .list
+            }
         }
     }
 
@@ -326,7 +351,37 @@ struct JournalView: View {
             }
         } else {
             timeline
+                // Another filter is another list, so it starts at its top: nothing scrolls there.
+                .id(model.journalFilter)
         }
+    }
+
+    /// The years and months to choose from, hung from the month's name that was tapped.
+    private var filterList: some View {
+        GeometryReader { page in
+            let place = page.frame(in: .global)
+            let screen = CGSize(width: place.width + page.safeAreaInsets.leading + page.safeAreaInsets.trailing,
+                                height: place.height + page.safeAreaInsets.top + page.safeAreaInsets.bottom)
+            let anchor = filterAnchor ?? .zero
+            Color.clear
+                .frame(width: anchor.width, height: anchor.height)
+                .popover(isPresented: Binding(get: { filterAnchor != nil }, set: { if !$0 { filterAnchor = nil } }),
+                         attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+                    JournalFilterList(choices: JournalFilter.choices(months: model.months, chosen: model.journalFilter,
+                                                                     thisYear: (model.today?.day ?? JournalDay(localDate: .now)).yearNumber),
+                                      chosen: model.journalFilter,
+                                      width: min(screen.width - 56, 380), maxHeight: screen.height * 0.6) { picked in
+                        filterAnchor = nil
+                        jump?.cancel()
+                        model.filterJournal(picked)
+                    }
+                    .presentationCompactAdaptation(.popover)
+                    .presentationBackground(Color(.systemBackground)) // solid: the page showing through smudges the words
+                }
+                .offset(x: anchor.minX - place.minX, y: anchor.minY - place.minY)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var timeline: some View {
@@ -340,8 +395,9 @@ struct JournalView: View {
                             .buttonStyle(.borderless)
                     }
                     .font(.footnote)
+                    .listRowBackground(Color("Paper")) // between the tabs and the first month's band
                 }
-                ForEach(model.months) { month in
+                ForEach(model.shownMonths) { month in
                     monthSections(month)
                 }
             }
@@ -353,7 +409,7 @@ struct JournalView: View {
             // Pull to reset: collapses expanded entries and picks up new ones.
             .refreshDots {
                 withAnimation(.snappy(duration: 0.25)) { expanded = [] }
-                await model.refresh()
+                await model.refreshPulled()
             }
             .onChange(of: scrollToTop) { jump?.cancel() }
             // A month picked in Stats. (Also on first appearing: the list has only just come back.)
@@ -377,11 +433,11 @@ struct JournalView: View {
                 isDragging = phase == .interacting || phase == .decelerating
             }
             .overlay(alignment: .trailing) {
-                if model.months.count >= 3 {
+                if model.shownMonths.count >= 3 {
                     // Beside the entry pane, held in from the list's edge: on iPhone Duo that
                     // edge is the fold, where a thumb is hard to grab.
                     ProgressReader(progress: scrollProgress) { progress in
-                        TimelineScrubber(months: model.months, progress: progress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
+                        TimelineScrubber(months: model.shownMonths, progress: progress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
                             jump?.cancel()
                             // Jump to the month's first row: its first entry if loaded, else its first placeholder.
                             if let first = model.monthEntries[month.key]?.first {
@@ -396,10 +452,12 @@ struct JournalView: View {
                             jump = Task { await settle(proxy, on: month) }
                         }, onTap: {
                             // On the month of the entry at the top of the screen (the newest showing).
-                            if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
+                            if let day = onScreen.newest(in: model.journalFilter).flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
                             model.showsDayPicker = true
                         })
                     }
+                    // Clear of the filter's chip.
+                    .padding(.top, model.journalFilter == nil ? 0 : MonthHeader.bandHeight)
                 }
             }
         }
@@ -438,6 +496,7 @@ struct JournalView: View {
     /// its left side, so the header stays the month).
     @ViewBuilder
     private func monthSections(_ month: MonthCount) -> some View {
+        let filter = model.journalFilter
         if let entries = model.monthEntries[month.key] {
             Section {
                 ForEach(entries) { entry in
@@ -446,13 +505,15 @@ struct JournalView: View {
                         .entryRowMenu(entry, actions: actions) { open(EntryRoute(id: entry.id)) }
                         .timelineRowLayout()
                         .listRowBackground(openRowBackground(entry.id))
-                        .onAppear { onScreen.days[entry.id] = entry.date }
-                        .onDisappear { onScreen.days[entry.id] = nil }
+                        .onAppear { onScreen.days[OnScreenRows.Row(id: entry.id, filter: filter)] = entry.date }
+                        .onDisappear { onScreen.days[OnScreenRows.Row(id: entry.id, filter: filter)] = nil }
                 }
             } header: {
-                MonthHeader(title: month.title, isBand: true)
-                    .onAppear { model.monthAppeared(month.key) }
-                    .onDisappear { model.monthDisappeared(month.key) }
+                MonthHeader(title: month.title, isBand: true) { filterAnchor = $0 }
+                    // Room for the chip beside it.
+                    .dynamicTypeSize(...(filter == nil ? DynamicTypeSize.accessibility5 : .xxxLarge))
+                    .onAppear { model.monthAppeared(month.key, in: filter) }
+                    .onDisappear { model.monthDisappeared(month.key, in: filter) }
             }
             .task {
                 // Reload a month a refresh marked stale once it's back on screen.
@@ -477,9 +538,11 @@ struct JournalView: View {
                     await model.loadMonth(month.key)
                 }
             } header: {
-                MonthHeader(title: month.title, isBand: true)
-                    .onAppear { model.monthAppeared(month.key) }
-                    .onDisappear { model.monthDisappeared(month.key) }
+                MonthHeader(title: month.title, isBand: true) { filterAnchor = $0 }
+                    // Room for the chip beside it.
+                    .dynamicTypeSize(...(filter == nil ? DynamicTypeSize.accessibility5 : .xxxLarge))
+                    .onAppear { model.monthAppeared(month.key, in: filter) }
+                    .onDisappear { model.monthDisappeared(month.key, in: filter) }
             }
         }
     }
@@ -607,22 +670,53 @@ struct MonthHeader: View {
     var isDay = false
     /// On a band of paper from edge to edge, as on the web (the Journal's list and Songs).
     var isBand = false
+    /// The band is a button (with a small chevron by the month) that opens the filter's list, given
+    /// where the month's name is on screen.
+    var openFilter: ((CGRect) -> Void)?
+
+    @State private var place = PlaceOnScreen.Place()
 
     /// About how tall the band is, for the dates that float under it (`timelinePinsDates`).
     static let bandHeight: CGFloat = 41
 
     var body: some View {
         if isBand {
-            text
-                .padding(.horizontal, 12) // the rows' own (`timelineRowLayout`)
-                .padding(.vertical, 10)
-                .background(Color("Paper"))
-                // In a stack of its own: a list's header is a row to a bare Divider, which then stands up.
-                .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
-                .listRowInsets(EdgeInsets())
+            Group {
+                if let openFilter {
+                    button(openFilter)
+                } else {
+                    text.padding(.horizontal, 12).padding(.vertical, 10)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color("Paper"))
+            // In a stack of its own: a list's header is a row to a bare Divider, which then stands up.
+            .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
+            .listRowInsets(EdgeInsets())
         } else {
             text
         }
+    }
+
+    /// The whole band takes the tap (a scroll that starts on it still scrolls); the list hangs from
+    /// the name.
+    private func button(_ open: @escaping (CGRect) -> Void) -> some View {
+        Button { open(place.frame()) } label: {
+            HStack(spacing: 5) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+            }
+            .foregroundStyle(.tint)
+            .background { PlaceOnScreen(place: place) }
+            .padding(.horizontal, 12) // the rows' own (`timelineRowLayout`)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint("Filters by year or month")
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var text: some View {
@@ -632,6 +726,25 @@ struct MonthHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
+}
+
+/// Where a view is on screen, asked for when it's needed (a sticky band's place changes with every
+/// frame of a scroll, and SwiftUI doesn't know of the list's own lift).
+private struct PlaceOnScreen: UIViewRepresentable {
+    @MainActor
+    final class Place {
+        weak var view: UIView?
+        func frame() -> CGRect { view.map { $0.convert($0.bounds, to: nil) } ?? .zero }
+    }
+    let place: Place
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { place.view = view }
 }
 
 /// How far down the list is, 0 to 1. It changes on every frame of a scroll, so only the scrubber
@@ -674,66 +787,47 @@ extension Binding where Value == Bool {
     }
 }
 
-/// The Journal's rows on screen, by entry id: each one's day ("2025-11-07").
+/// The Journal's rows on screen, by entry id: each one's day ("2025-11-07"). (And by the filter
+/// they're in: a list that's been replaced says its rows have gone after the new one's have come.)
 private final class OnScreenRows {
-    var days: [Int: String] = [:]
+    struct Row: Hashable {
+        let id: Int
+        let filter: JournalFilter?
+    }
+    var days: [Row: String] = [:]
+
+    func newest(in filter: JournalFilter?) -> String? {
+        days.filter { $0.key.filter == filter }.values.max()
+    }
 }
 
-/// The Journal's views as pills in a soft grey track, as on the web, the one showing in olive on a
-/// white thumb that slides between them. Always the names (Paul: never icons); where they're tight
-/// (a narrow phone at a large text size, the list's column beside an entry pane) they shrink to fit. Like the tab bar, a finger can slide along them: the thumb follows it, and
-/// the view under it opens when it lifts (a tap is the same slide, without the sliding).
+/// The Journal's views as plain words with even gaps, the one showing in bold and the rest grey.
+/// Always the names (Paul: never icons); where they're tight (a narrow phone at a large text size,
+/// the list's column beside an entry pane) they all shrink alike to fit. Like the tab bar, a finger
+/// can slide along them: the bold follows it, and the view under it opens when it lifts (a tap is
+/// the same slide, without the sliding).
 private struct JournalPills: View {
     let items: [JournalMode]
     let selected: JournalMode
-    let namespace: Namespace.ID
     let pick: (JournalMode) -> Void
 
-    /// The pill under a finger that's down on them, shown as chosen until it lifts (and cleared
+    /// The word under a finger that's down on them, shown as chosen until it lifts (and cleared
     /// on its own should the touch be cancelled).
     @GestureState private var pressed: JournalMode?
-    /// Each pill's place in the row, to find the one under the finger.
+    /// Each word's place in the row, to find the one under the finger.
     @State private var frames: [JournalMode: CGRect] = [:]
+    @ScaledMetric(relativeTo: .callout) private var textSize: CGFloat = 16
     /// (nonisolated: `onGeometryChange` reads it off the main actor.)
     private nonisolated static let space = "JournalPills"
-    @Environment(\.colorScheme) private var colorScheme
 
     private var shown: JournalMode { pressed ?? selected }
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(items) { option in
-                let isOn = option == shown
-                Text(option.pillLabel)
-                    .font(.subheadline.weight(isOn ? .semibold : .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background {
-                        if isOn {
-                            Capsule().fill(colorScheme == .dark ? Color(white: 0.27) : .white)
-                                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                                .matchedGeometryEffect(id: "thumb", in: namespace)
-                        }
-                    }
-                    .contentShape(.capsule)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
-                        frames[option] = $0
-                    }
-                    // Still a button to VoiceOver and UI tests (a test's tap is a real touch, so
-                    // the slide below picks it).
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(option.pillLabel)
-                    .accessibilityIdentifier("JournalMode-\(option.pillLabel)")
-                    .accessibilityAddTraits(option == selected ? [.isButton, .isSelected] : .isButton)
-                    .accessibilityAction { pick(option) }
-            }
+        ViewThatFits(in: .horizontal) {
+            ForEach([1, 0.92, 0.84, 0.76, 0.68, 0.6], id: \.self) { words(size: textSize * $0) }
         }
-        .padding(4)
         .coordinateSpace(.named(Self.space))
-        .contentShape(.capsule)
+        .contentShape(.rect)
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
                 .updating($pressed) { drag, pressed, _ in pressed = pill(at: drag.location.x) }
@@ -741,22 +835,50 @@ private struct JournalPills: View {
                     if let chosen = pill(at: drag.location.x) { pick(chosen) }
                 }
         )
-        .background(Color.primary.opacity(0.05), in: .capsule)
-        .animation(.snappy(duration: 0.25), value: shown)
         .animation(.snappy(duration: 0.25), value: items)
-        // Five names in a phone's width: any larger and they'd be cut off.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        // A tick for each pill the finger crosses, as on the tab bar.
+        // A tick for each word the finger crosses, as on the tab bar.
         .sensoryFeedback(.selection, trigger: shown)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Journal views")
     }
 
-    /// The pill under `x`, or past either end the nearest one.
+    private func words(size: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            ForEach(items) { option in
+                if option != items.first { Spacer(minLength: 10) }
+                let isOn = option == shown
+                // Always as wide as it is in bold, so a word turning bold moves no other.
+                Text(option.pillLabel)
+                    .font(.system(size: size, weight: .bold))
+                    .hidden()
+                    .overlay {
+                        Text(option.pillLabel)
+                            .font(.system(size: size, weight: isOn ? .bold : .medium))
+                            .foregroundStyle(isOn ? .primary : .secondary)
+                            .fixedSize()
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+                        frames[option] = $0
+                    }
+                    // Still a button to VoiceOver and UI tests (a test's tap is a real touch, so
+                    // the slide above picks it).
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(option.pillLabel)
+                    .accessibilityIdentifier("JournalMode-\(option.pillLabel)")
+                    .accessibilityAddTraits(option == selected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { pick(option) }
+            }
+        }
+    }
+
+    /// The word nearest `x`: each takes the taps halfway into the gaps beside it.
     private func pill(at x: CGFloat) -> JournalMode? {
-        let placed = items.compactMap { item in frames[item].map { (item, $0) } }
-        if let hit = placed.first(where: { $0.1.minX - 1 <= x && x <= $0.1.maxX + 1 }) { return hit.0 }
-        return placed.min { abs($0.1.midX - x) < abs($1.1.midX - x) }?.0
+        func distance(_ frame: CGRect) -> CGFloat { max(frame.minX - x, x - frame.maxX, 0) }
+        return items.compactMap { item in frames[item].map { (item, distance($0)) } }.min { $0.1 < $1.1 }?.0
     }
 }
 
@@ -806,6 +928,7 @@ private struct FloatingPills: ViewModifier {
             }
             .allowsHitTesting(!bars.isHidden)
             .accessibilityHidden(true, isEnabled: bars.isHidden)
+            .overlay { ListTouches(isOn: bars.isHidden).accessibilityHidden(true) }
             // (Out here, where it's the place kept for them, wherever they've slid to.)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
                 bars.pillsBottom = $0
@@ -900,6 +1023,27 @@ private struct StickyLift: UIViewRepresentable {
             list.contentInset.top = -lift
             let layout = list.collectionViewLayout
             layout.invalidateLayout(with: layout.invalidationContext(forBoundsChange: list.bounds))
+        }
+    }
+}
+
+/// With the pills away, a month's band rests in the room kept for them, where SwiftUI gives the list
+/// no touches: this hands them on, so a tap there opens the band's list and a scroll can start there.
+private struct ListTouches: UIViewRepresentable {
+    let isOn: Bool
+
+    func makeUIView(context: Context) -> Relay { Relay() }
+    func updateUIView(_ view: Relay, context: Context) { view.isOn = isOn }
+
+    final class Relay: UIView {
+        var isOn = false
+        private weak var list: UICollectionView?
+
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            guard isOn, bounds.contains(point) else { return nil }
+            if list?.window == nil { list = nearest(UICollectionView.self) }
+            guard let list, list.window != nil else { return nil }
+            return list.hitTest(convert(point, to: list), with: event)
         }
     }
 }
