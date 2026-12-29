@@ -524,6 +524,11 @@ struct JournalStats: Decodable, Sendable, Equatable {
     let topHashtags: [HashtagCount]
 
     var firstEntryDay: JournalDay? { firstEntryDate.flatMap(JournalDay.init) }
+
+    /// A year's entries (nil from an older server).
+    func entries(in year: Int) -> Int? {
+        entriesByYear.map { years in years.first { $0.year == year }?.count ?? 0 }
+    }
 }
 
 /// GET /api/v1/stats/days?year=: one calendar year, for Stats' year picker.
@@ -535,6 +540,9 @@ struct YearDays: Decodable, Sendable {
     var topHashtags: [HashtagCount]? = nil
     /// The days with a photo and its address (nil from an older server).
     var photos: [String: String]? = nil
+    /// The year's words, and its entries with a photo (nil from an older server).
+    var totalWords: Int? = nil
+    var photoEntries: Int? = nil
 }
 
 struct HashtagCount: Decodable, Sendable, Hashable, Identifiable {

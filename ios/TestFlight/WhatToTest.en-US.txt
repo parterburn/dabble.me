@@ -1,4 +1,11 @@
-Scrolling up in the Journal brings back all the tabs.
+Stats has its years at the top, as buttons.
+
+- Journal > Stats: tap a year. The four counts, the overview, the grid, the months and the hashtags should all be about that year. All years brings back the whole journal.
+- With a year picked, its Rewind is a large card under the years (for a year with five entries or more).
+- All years: tap a year at the left of the grid, or the Streak count. Stats turns to that year, at its top.
+- A year's Entries count opens that year in your journal.
+
+Still new in the last builds:
 
 - Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar.
 - Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.

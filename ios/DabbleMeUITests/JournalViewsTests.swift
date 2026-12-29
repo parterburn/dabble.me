@@ -1295,23 +1295,23 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "Open goes to the entry in the Journal")
     }
 
-    /// Under the tiles, Stats opens on all the years, a row of months for each. Picking one from the
-    /// menu turns the grid, the months and the hashtags to it. A month held in the bars is named in full.
+    /// Stats opens on all the years, a row of months for each. Picking one at the top turns the
+    /// tiles, the grid, the months and the hashtags to it. A month held in the bars is named in full.
     func testStatsFollowTheYearPicked() throws {
         let app = launch(["-stats.heatmapZoom", "13"])
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         let thisYear = Calendar.current.component(.year, from: .now)
-        XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "All the years to begin with")
+        XCTAssertTrue(app.statsYearPicked(nil).waitForExistence(timeout: 10), "All the years to begin with")
         XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
         // Its row in the grid reads as the year's entries, and a tap turns Stats to it.
-        let row = app.buttons[String(thisYear)].firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == '' AND value CONTAINS ' entries. '", String(thisYear))).firstMatch
         XCTAssertTrue((row.value as? String)?.contains(" entries. ") == true, "\(row.value ?? "")")
         app.raiseStats()
         snap("stats-all-years")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
-        let menu = app.buttons["Year, \(thisYear)"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        let picked = app.statsYearPicked(thisYear)
+        XCTAssertTrue(picked.waitForExistence(timeout: 10))
         func bringUp(_ element: XCUIElement) {
             for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.minY < 520) { app.swipeUp(velocity: .slow) }
         }
@@ -1332,14 +1332,13 @@ final class JournalViewsTests: XCTestCase {
 
         // Last year: the demo wrote once, about Bruges (#travel).
         app.swipeDown(); app.swipeDown()
-        menu.tap()
-        // The menu gives each year its entries; the pill, once picked, only the year.
-        let lastYear = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(thisYear - 1) • 1 entry")).firstMatch
-        XCTAssertTrue(lastYear.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["StatsYear-\(thisYear - 1)"].firstMatch.value as? String, "1 entry")
+        app.pickStatsYear(thisYear - 1)
+        XCTAssertTrue(app.staticTexts["Longest Streak"].exists || app.statTile("Longest Streak").exists, "The tiles are the year's")
+        XCTAssertEqual(app.statTile("Entry").label, "1, Entry")
+        XCTAssertFalse(app.buttons["StatsRewind"].exists, "Too few entries for a Rewind")
         sleep(1)
-        snap("stats-year-menu")
-        lastYear.tap()
-        XCTAssertTrue(app.buttons["Year, \(thisYear - 1)"].waitForExistence(timeout: 5))
+        snap("stats-last-year-top")
         let summary = app.staticTexts.matching(identifier: "StatsYearSummary").firstMatch
         XCTAssertTrue(app.staticTexts.matching(identifier: "StatsYearSummary").matching(NSPredicate(format: "label BEGINSWITH %@", "1 entry")).firstMatch.waitForExistence(timeout: 10),
                       "The year's own count: \(summary.label)")
@@ -1751,12 +1750,11 @@ final class JournalViewsTests: XCTestCase {
         let streak = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Streak'")).firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 5))
         streak.tap()
-        let summary = app.staticTexts.matching(identifier: "StatsYearSummary").firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let picked = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'StatsYear-2' AND selected == true")).firstMatch
+        XCTAssertTrue(picked.waitForExistence(timeout: 5), "The streak turns Stats to its year")
         sleep(1)
-        XCTAssertLessThan(summary.frame.minY, 320, "The streak scrolls to its year")
+        XCTAssertTrue(picked.isHittable, "In sight")
         snap("stats-streak-to-year")
-        app.swipeDown(); app.swipeDown()
 
         app.statTile("Entries").tap()
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10), "Entries opens the Journal's list")
@@ -2561,7 +2559,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(card.exists, "And doesn't slip away a moment later")
     }
 
-    /// Stats' year row offers the year's Rewind: it opens full screen and is tapped through like a
+    /// Stats offers the picked year's Rewind, under the years: it opens full screen and is tapped through like a
     /// story, back a card and on to the end, where one more tap closes it.
     func testRewindOpensFromStatsAndPagesThrough() throws {
         let year = Calendar.current.component(.year, from: .now)
@@ -2650,7 +2648,7 @@ final class JournalViewsTests: XCTestCase {
         link.tap()
         XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")
         XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Year, All Years"].waitForExistence(timeout: 10), "On all the years")
+        XCTAssertTrue(app.statsYearPicked(nil).waitForExistence(timeout: 10), "On all the years")
         XCTAssertTrue(app.statTile("Photos").isHittable, "At its top")
         snap("stats-from-today")
 
@@ -2659,7 +2657,7 @@ final class JournalViewsTests: XCTestCase {
         let grid = app.buttons["Writing days in \(thisYear)"].firstMatch
         for _ in 0..<3 where !grid.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         grid.tap()
-        let picked = app.buttons["Year, \(thisYear)"]
+        let picked = app.statsYearPicked(thisYear)
         XCTAssertTrue(picked.waitForExistence(timeout: 10), "On this year")
         sleep(1)
         XCTAssertTrue(picked.isHittable, "In sight")

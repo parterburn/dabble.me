@@ -447,7 +447,7 @@ final class AppModel {
         ReminderScheduler.shared.removeAll()
         WidgetSync.clear()
         // (And that this account opened its Rewind from Today, and what its push reminder shows.)
-        for key in ["ai.prompt.day", "ai.prompt.text", "ai.stats.key", "ai.stats.text", "today.rewindTapped", "today.rewindOpened",
+        for key in ["ai.prompt.day", "ai.prompt.text", "ai.stats.key", "ai.stats.text", StatsOverviewStore.storageKey, "today.rewindTapped", "today.rewindOpened",
                     ReminderSettings.includesPastEntryKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }

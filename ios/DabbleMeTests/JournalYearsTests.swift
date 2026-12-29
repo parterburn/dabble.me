@@ -71,6 +71,23 @@ struct JournalYearsTests {
         #expect(JournalYears.years(stats(first: "2027-01-01"), today: today) == [2026])
     }
 
+    /// Stats' buttons: the years with an entry, and this one even before its first.
+    @Test func offersTheYearsWithEntriesAndThisOne() {
+        #expect(JournalYears.choices(stats(first: "2019-05-02", years: [2023, 2019]), today: today) == [2026, 2023, 2019])
+        #expect(JournalYears.choices(stats(first: "2026-05-02", years: [2026]), today: today) == [2026])
+        #expect(JournalYears.choices(stats(first: nil), today: today) == [2026])
+    }
+
+    @Test func aYearsDaysAddUp() {
+        // Across the end of a month; a Saturday, a Sunday, a Monday, then a Monday on its own.
+        let figures = YearFigures(year: 2026, days: ["2026-03-01", "2026-02-28", "2026-03-02", "2026-06-15"])
+        #expect(figures.longestStreak == 3)
+        #expect(figures.months.map(\.count) == [0, 1, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+        #expect(figures.busiestWeekday == JournalDay("2026-06-15")!.formatted(.dateTime.weekday(.wide)))
+        #expect(YearFigures(year: 2026, days: []).longestStreak == 0)
+        #expect(YearFigures(year: 2026, days: []).busiestWeekday == nil)
+    }
+
     @Test func countsMonthsWeekdaysAndHashtags() {
         let counts = AllYearsCounts(StatsHistory(today: "2026-12-27", days: [
             .init(date: "2025-12-28", words: 10, tags: ["run", "Leo"]), // a Sunday
