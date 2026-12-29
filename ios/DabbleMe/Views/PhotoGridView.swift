@@ -14,6 +14,9 @@ struct PhotoGridView: View {
     private var nextPage: Int? { pages.nextPage }
     private var isLoading: Bool { pages.isLoading }
     private var error: String? { pages.error }
+    /// Within a screen of the end of what's loaded.
+    @State private var nearEnd = false
+    @State private var photoHeight: CGFloat = 0
 
     var body: some View {
         Group {
@@ -50,8 +53,16 @@ struct PhotoGridView: View {
                         }
                     }
                 }
+                // The next page, by where the scroll is. Not as the last photo appears: after a reload
+                // from the top that photo may be there already, and nothing would ask for more.
+                .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY > $0.contentSize.height - $0.containerSize.height } action: { _, near in
+                    nearEnd = near
+                }
+                .onChange(of: nearEnd && nextPage != nil && !isLoading && error == nil, initial: true) { _, wanted in
+                    if wanted { Task { await load(reset: false) } }
+                }
                 // The Journal's scrubber: drag to a month, tap for the calendar.
-                .entriesScrubber(entries, proxy: proxy, headerHeight: MonthHeader.bandHeight)
+                .entriesScrubber(entries, proxy: proxy, headerHeight: MonthHeader.bandHeight, rowHeight: photoHeight)
                 }
             }
         }
@@ -72,11 +83,9 @@ struct PhotoGridView: View {
                 Button { open(EntryRoute(id: entry.id)) } label: {
                     PhotoCell(entry: entry)
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { photoHeight = $0 }
                 .buttonStyle(.plain)
                 .entryPreview(entry) { open(EntryRoute(id: entry.id)) }
-                .task {
-                    if entry.id == self.entries.last?.id { await load(reset: false) }
-                }
             }
         }
         .padding(.horizontal, 12)
@@ -198,7 +207,9 @@ private struct PhotoYearSection<Photos: View>: View {
         .padding(.horizontal, 12) // in line with the photos, and the Journal's views over them
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color("Paper"))
+        // A little of it up under the Journal's views: as they slide, the two can land a fraction of a
+        // point apart, and the photos showed through as a hairline.
+        .background { Color("Paper").padding(.top, -2) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("PhotoYear-\(String(year))")
