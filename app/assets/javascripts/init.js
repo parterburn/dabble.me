@@ -46,6 +46,7 @@
     DABBLE.shortcuts.write();
     DABBLE.pageLoading();
     DABBLE.tabBar();
+    DABBLE.pullToRefresh();
     DABBLE.writeInPlace();
     DABBLE.entryPreviews();
     DABBLE.uploadingPhotos();

@@ -290,6 +290,8 @@ struct MainTabs: View {
     @Environment(\.colorScheme) private var colorScheme
     /// New was held (for a template), so the tap that ends the hold does nothing more.
     @State private var heldNew = false
+    /// New's plus is on the tab bar by itself, so its icon goes without.
+    @State private var plusIsPlaced = false
     /// New held with several templates: which one?
     @State private var picksTemplate = false
     /// New tapped by someone who can't write in the app.
@@ -331,12 +333,13 @@ struct MainTabs: View {
                 TabLabel(name: "Settings", image: tabIcon("slab-gear", .settings), iconOnly: iconOnlyTabs)
             }
             Tab(value: AppModel.Tab.new, role: NewTab.role) { Color.clear } label: {
-                Image(uiImage: NewTab.icon(dark: colorScheme == .dark)).accessibilityLabel("New Entry")
+                Image(uiImage: NewTab.icon(dark: colorScheme == .dark, hasPlus: !plusIsPlaced)).accessibilityLabel("New Entry")
             }
             .hidden(!showsNewTab)
         }
         .shrinksTabBar(showsNewTab, opens: model.opensTabBar && model.selectedTab == .journal)
-        .background { NewTabHold(isOn: showsNewTab, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
+        .background { NewTabHold(isOn: showsNewTab, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 },
+                                 plusPlaced: { plusIsPlaced = $0 }) }
         .confirmationDialog("Start from a Template", isPresented: $picksTemplate, titleVisibility: .visible) {
             ForEach(templates) { template in
                 Button(template.name) { write(with: template) }
