@@ -303,7 +303,7 @@ describe EmailProcessor do
         user.entries.destroy_all
         email = FactoryBot.build(
           :email,
-          to: [{ token: user.user_key, host: ENV["SMTP_DOMAIN"], email: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}" }],
+          to: [{ token: user.user_key, host: "test", email: "#{user.user_key}@test" }],
           subject: subject,
           body: "A week away"
         )
@@ -313,7 +313,7 @@ describe EmailProcessor do
 
       [
         "Dec 17-23 2026", "Dec 17-23", "Re: December 17th - 23rd, 2026", "Dec. 17 – 23 2026", "Dec 17 to 23",
-        "Dec 17 & 18", "17-23 Dec 2026", "17 to 23 December", "Dec 17-Dec 23 2026", "Dec 17 - Jan 3"
+        "Dec 17 & 18", "Dec 17-23 marathon", "17-23 Dec 2026", "17 to 23 December", "Dec 17-Dec 23 2026", "Dec 17 - Jan 3"
       ].each do |subject|
         it "saves #{subject.inspect} under its first day" do
           expect(day_saved_for(subject)).to eq(Date.new(2026, 12, 17))
@@ -326,6 +326,13 @@ describe EmailProcessor do
         expect(day_saved_for("Dec 17 - 8pm dinner")).to eq(Date.new(2026, 12, 17))
         expect(day_saved_for("Jan 5-7")).to eq(Date.new(2026, 1, 5))
         expect(day_saved_for("Hello")).to eq(Date.new(2026, 12, 29))
+      end
+
+      it "doesn't take another number near the date for a day" do
+        expect(day_saved_for("Day 3 - 17 Dec 2026")).to eq(Date.new(2026, 12, 17))
+        ["Dec 5 - 10.5 miles", "Dec 5 - 10,000 steps", "Dec 5 - 10.30 dentist", "Dec 5 - 10  pm dentist"].each do |subject|
+          expect(day_saved_for(subject)).to eq(Date.new(2026, 12, 5)), subject
+        end
       end
     end
 

@@ -18,10 +18,15 @@ class EmailProcessor
   # How long EmailReplyTrimmer may spend on one body. See #trim_reply.
   TRIM_BUDGET = 2.seconds
   # Two days of one month in a subject line. See #first_day_of_range.
-  MONTH_NAME = /\b(?<month>(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?)/i
+  # Whole names only: "marathon" isn't March.
+  MONTH = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])\.?/i
+  MONTH_NAME = /(?<month>#{MONTH})/i
   DAY_RANGE = /(?<first>\d{1,2})(?:st|nd|rd|th)?\s{0,3}(?:[-–—&]|to|thru|through|and)\s{0,3}(?<last>\d{1,2})(?:st|nd|rd|th)?\b/i
-  MONTH_THEN_DAYS = /#{MONTH_NAME}\s{0,3}#{DAY_RANGE}(?!:\d|\s?[ap]\.?m\b)/i
-  DAYS_THEN_MONTH = /(?<![\d:\/-])#{DAY_RANGE}\s{1,3}(?:of\s)?#{MONTH_NAME}/i
+  # The second number can be something else: "Dec 5 - 8pm", "Dec 5 - 10.5 miles", "Nov 3 - 17 Dec".
+  NOT_A_DAY = %r{:\d|[./-]\d|,\d{3}\b|\s{0,3}[ap]\.?m\b|\s{1,3}(?:of\s)?#{MONTH}}i
+  MONTH_THEN_DAYS = /#{MONTH_NAME}\s{0,3}#{DAY_RANGE}(?!#{NOT_A_DAY})/i
+  # Only at the start, or "Day 3 - 17 Dec" would lose its 17.
+  DAYS_THEN_MONTH = /\A(?<lead>\s*(?:(?:re|fwd?):\s*){0,5})#{DAY_RANGE}\s{1,3}(?:of\s)?#{MONTH_NAME}/i
 
   def initialize(email)
     @token = pick_meaningful_recipient(email.to, email.cc)
@@ -399,9 +404,14 @@ class EmailProcessor
   # "Dec 17 – 23 2026" as 2023. Drop a range's last day, so it saves under its first:
   # "Dec 17 2026". Only when the days count up and the second isn't a time ("Dec 17 - 8pm").
   def first_day_of_range(subject)
-    subject.to_s
-           .sub(MONTH_THEN_DAYS) { |match| $~[:last].to_i > $~[:first].to_i ? "#{$~[:month]} #{$~[:first]}" : match }
-           .sub(DAYS_THEN_MONTH) { |match| $~[:last].to_i > $~[:first].to_i ? "#{$~[:first]} #{$~[:month]}" : match }
+    subject = subject.to_s
+    range = MONTH_THEN_DAYS.match(subject)
+    first_day = "#{range[:month]} #{range[:first]}" if range
+    range ||= DAYS_THEN_MONTH.match(subject)
+    return subject unless range && range[:last].to_i > range[:first].to_i
+
+    first_day ||= "#{range[:lead]}#{range[:first]} #{range[:month]}"
+    "#{range.pre_match}#{first_day}#{range.post_match}"
   end
 
   def unfold_paragraphs(body)
