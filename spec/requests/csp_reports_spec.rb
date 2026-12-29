@@ -56,6 +56,15 @@ RSpec.describe "Reports of what the content security policy would block", type: 
     expect(events.first.extra).to include(source: "/assets/application-abc123.js:12", blocked: "eval")
   end
 
+  it "ignores an inline script that names no file, and keeps one from our page" do
+    report({ "blocked-uri" => "inline", "source-file" => nil })
+    report({ "blocked-uri" => "inline", "source-file" => "" })
+    expect(events).to be_empty
+
+    report({ "blocked-uri" => "inline" })
+    expect(events.first.extra).to include(source: "the page:12", blocked: "inline")
+  end
+
   it "ignores browser extensions, other sites' pages, unknown directives and anything that isn't a report" do
     report({ "blocked-uri" => "chrome-extension://abcdef/x.js" })
     report({ "source-file" => "moz-extension://abcdef/x.js", "blocked-uri" => "inline" })
