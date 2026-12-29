@@ -17,6 +17,7 @@ The Journal no longer jumps as the row at the top folds away, the tab bar comes 
 Stats:
 
 - Journal > Stats: tap a year. The four counts, the overview, the grid, the months and the hashtags should all be about that year. All years brings back the whole journal.
+- Stats: the overview sits as close to the four counts as they do to each other.
 - With a year picked, its Rewind is a large card under the years (for a year with five entries or more).
 - All years: tap a year at the left of the grid, or the Streak count. Stats turns to that year, at its top.
 - A year's Entries count opens that year in your journal.
