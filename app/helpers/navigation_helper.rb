@@ -54,10 +54,10 @@ module NavigationHelper
     photos = params[:group] == "photos"
     [
       ["Entries", entries_path, action_name == "index" && !photos],
+      ["Calendar", entries_calendar_path, action_name == "calendar"],
       ["Photos", group_entries_path("photos"), action_name == "index" && photos],
       ["Songs", spotify_path, action_name == "spotify"],
-      ["Stats", stats_path, action_name == "review"],
-      ["Calendar", entries_calendar_path, action_name == "calendar"]
+      ["Stats", stats_path, action_name == "review"]
     ]
   end
 
