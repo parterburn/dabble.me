@@ -1,11 +1,49 @@
-Journal > Photos looks like the website: cream behind the photos (black in Dark Mode), and each year's photos under its name and count ("2026  45 photos").
+Four things are new: Photos by year on cream, like the website, a trial of changing the Journal's views with a swipe from the edge of the screen, a small calendar on Today that looks like the Journal's, and a Search that stays cream while you search.
+
+THE EDGE SWIPE (a trial, iPhone)
+
+In the Journal, swipe in from the right edge for the next view (Entries, Calendar, Photos, Songs, Stats), or from the left edge to go back one, without reaching for the words at the top. Start right at the edge, about a fingertip in at most. If it gets in your way more than it helps, say so and it goes.
+
+- Swipe through every view and back, slowly and with quick flicks. The page follows your finger and the bold word changes.
+- Swipe a little way and let go: the page springs back. So does a swipe left of Entries or right of Stats, where there's nothing more.
+- Do it from the middle of a long list, with the top row slid away. The row and the full tab bar come back.
+- Pick a year in Entries, swipe to Calendar and back: the year is kept.
+
+Tell us if any of these got harder or went wrong:
+
+- Actions: swipe left on an entry, starting where you usually do. Did the view ever change instead? This is what we most want to know.
+- Calendar: a swipe in the middle still turns the month.
+- The scroller at the right edge of Entries (it shows from three months): drag it and tap it. The view should never change.
+- Scrolling with your thumb near an edge.
+- An open entry: a swipe from the left edge still goes Back, to the same place in the list.
+
+Also worth a try: a phone in a case, your left hand, and Reduce Motion in iOS Settings (the view changes with no slide). An iPad has the swipe only in a window as narrow as a phone.
+
+THE SMALL CALENDAR ON TODAY
+
+Tap the five dots at the top of Today. Days with a photo show it, and the other days you wrote are solid olive, as in the Journal's Calendar.
+
+- Tap the month's name: the Journal opens on Calendar, at this month. It used to open Jump to a Day, which today's date still does.
+- Turn Calendar to an earlier month, or leave the Journal on Stats or with an entry open. Then tap the month's name on Today again: it's this month, with nothing left open over it.
+- Add, change or remove a photo on one of this month's entries, and look again: both calendars match.
+- A written day still opens its entry, and an empty one still opens a new entry for that day.
+- Each number should be easy to read, over a photo too, in Dark Mode and with larger text.
+- Try it with VoiceOver (the month says it opens the Journal's Calendar) and on iPad.
+
+SEARCH STAYS CREAM
+
+- Search for a word or tap a tag. The search box, Any Date, the count and each month's row stay cream; only the entries are white.
+- Scroll the results: the month stays put under Any Date, with no white line or gap between them.
+- Pull down to refresh: the space that opens is cream. So is the page when nothing's found.
+- Clear the search: the top shouldn't change color. In Dark Mode it stays black.
+
+PHOTOS BY YEAR
+
+Journal > Photos is cream (black in Dark Mode), with each year's photos under its name and count ("2026  45 photos").
 
 - Read down: the year stays under the top row, moves up under the clock as that row slides away, and gives way to the next year.
-- Drag the scroller to a month: its photos land under the year, not behind it.
-- Pull down to refresh: no gap stays between the top row and the year.
-- Open a photo and go Back: your place is kept. Hold a photo for its preview.
-- Do the same with larger text, and with VoiceOver, which should read the year and its count.
+- Drag the scroller to a month: its photos land right under the year. Try it with larger text too.
+- Pull down to refresh, then keep reading: more photos load, and no gap stays at the top.
+- Open a photo and go Back: your place is kept.
 
-Still on trial, on iPhone: in the Journal, swipe in from the right edge for the next view, or from the left edge to go back one. Go in and out of Photos this way too: the year and your place should look right as the page slides. Tell us if the swipe gets in the way of an entry's Actions, the scroller or Back.
-
-If you haven't yet: tap the five dots on Today, then the month's name. The Journal opens on this month's Calendar.
+If you haven't yet: with two or more templates, touch and hold the + in the tab bar. The list opens right above it, its arrow at the +.
