@@ -12,7 +12,7 @@
         <% elsif settings_page? %>
           <%= render "shared/settings_nav" %>
         <% end %>
-        <main class="s-page">
+        <main class="s-page"<%= " data-refreshable" if refreshable_page? %>>
           <%= render 'shared/section_nav' %>
           <%= render 'shared/closing_banner' %>
           <%= render 'shared/failed_payment_banner' %>
