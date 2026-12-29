@@ -610,7 +610,8 @@ struct MonthHeader: View {
                 .padding(.horizontal, 12) // the rows' own (`timelineRowLayout`)
                 .padding(.vertical, 10)
                 .background(Color("Paper"))
-                .overlay(alignment: .bottom) { Divider() }
+                // In a stack of its own: a list's header is a row to a bare Divider, which then stands up.
+                .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
                 .listRowInsets(EdgeInsets())
         } else {
             text
