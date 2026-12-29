@@ -340,6 +340,10 @@ RSpec.describe "Email-code sign-in and sign-up", type: :request do
       send_app_code(user.email)
       verify_app_code(user.email, last_code)
       expect(user.reload.user_key).not_to eq(old_key)
+
+      notice = ActionMailer::Base.deliveries.find { |mail| mail.subject == "Your new Dabble Me posting address" }
+      expect(notice.to).to eq([user.email])
+      expect(notice.text_part.body.decoded).to include("You signed in with an emailed code", "#{user.user_key}@")
     end
 
     it "treats an older account moved onto a new address as unclaimed until that address is proven" do

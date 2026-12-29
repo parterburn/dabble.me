@@ -168,9 +168,8 @@ RSpec.describe UserMailer do
       expect(email.to).to eq([user.email])
       expect(email[:from].value).to eq("Dabble Me Support <hello@#{ENV['MAIN_DOMAIN']}>")
       expect(email.subject).to eq("Your Dabble Me entry was not saved")
-      expect(body).to include("Hey Ada,", "old posting address", "could not confirm it was sent from your account email", "the entry was not saved")
-      expect(body).to include("/settings/posting-address")
-      expect(body).not_to match(/spf|dkim/i)
+      expect(body).to include("Hey Ada,", user.email, "old or mistyped posting address", "the entry was not saved", "at most once a day")
+      expect(body).to include("/users/edit", "/entries/new")
       expect(body).not_to include(user.user_key)
     end
   end

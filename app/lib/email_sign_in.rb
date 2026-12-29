@@ -102,7 +102,11 @@ module EmailSignIn
 
       created = true
     end
-    user.clear_credentials_for_email_claim! if !created && unclaimed?(user)
+    if !created && unclaimed?(user)
+      user.clear_credentials_for_email_claim!
+      # That reset the posting address too, and mail to the old one isn't saved.
+      UserMailer.posting_address_changed(user, requested: false).deliver_later
+    end
     # On the web the 2FA code comes after this, so an unproven account with 2FA on isn't marked
     # proven by the emailed code alone.
     user.update_column(:email_verified_at, Time.current) unless unproven?(user) && user.otp_enabled?

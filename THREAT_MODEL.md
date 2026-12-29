@@ -42,7 +42,7 @@ Everything that arrives here is untrusted until the check in the last column has
 | iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope (`Api::V1::BaseController`) |
 | MCP, `/mcp` | Read, search, and add entries | Doorkeeper token with the `mcp:access` scope, PRO, and an `Origin` check (`McpController`) |
 | WebMCP, `/webmcp/journal` | Read and search entries | The website's session (`Webmcp::JournalController`) |
-| Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account |
+| Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account by its current posting address, never by the sender alone |
 | Imports | Add many entries and photos | Session, then `ImportUploadStore` and `SafeZipExtractor` |
 | OAuth client registration | Add a name to a consent screen | Open to anyone by design: `OauthClientNames`, redirect URI rules, rate limits |
 | Stripe and App Store notifications | Change a plan | The sender's signature |
