@@ -5,3 +5,7 @@ Journal > Photos looks like the website: cream behind the photos (black in Dark 
 - Pull down to refresh: no gap stays between the top row and the year.
 - Open a photo and go Back: your place is kept. Hold a photo for its preview.
 - Do the same with larger text, and with VoiceOver, which should read the year and its count.
+
+Still on trial, on iPhone: in the Journal, swipe in from the right edge for the next view, or from the left edge to go back one. Go in and out of Photos this way too: the year and your place should look right as the page slides. Tell us if the swipe gets in the way of an entry's Actions, the scroller or Back.
+
+If you haven't yet: tap the five dots on Today, then the month's name. The Journal opens on this month's Calendar.

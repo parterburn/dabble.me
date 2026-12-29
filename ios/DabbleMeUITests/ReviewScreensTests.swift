@@ -294,6 +294,13 @@ final class ReviewScreensTests: XCTestCase {
         app.launchArguments = arguments + ["-DabbleDebugGridPhotos", "YES"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 30))
+        // This month on Today has them in its days too.
+        if dots.waitForExistence(timeout: 30) {
+            dots.tap()
+            XCTAssertTrue(app.staticTexts["YearSoFar"].waitForExistence(timeout: 5))
+            sleep(4)
+            shot("08-today-month-photos")
+        }
         app.tabBars.buttons["Journal"].tap()
         journal("Photos")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo from'")).firstMatch.waitForExistence(timeout: 20))

@@ -4,7 +4,17 @@
 <% panes = local_assigns[:panes] %>
 <% entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, in_month| %>
   <section class="s-journal-months<%= " panes:border-t panes:border-subtle panes:first-of-type:border-t-0" if panes %>">
-    <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-inset md:bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent<%= " panes:sr-only" if panes %>"><%= month.strftime("%B %Y") %></h2>
+    <% if panes %>
+      <%# The whole band opens the years there (entries/index). %>
+      <div class="s-journal-month sticky z-2 -mx-[15px] bg-inset md:bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent flex items-center gap-1.5 has-aria-expanded:z-4 has-[button:hover]:text-primary panes:sr-only">
+        <h2 class="font-sans text-base font-semibold text-inherit"><%= month.strftime("%B %Y") %></h2>
+        <button type="button" class="group flex cursor-pointer items-center before:absolute before:inset-0 panes:hidden" aria-expanded="false" aria-controls="month-menu" aria-label="<%= month.strftime("%B %Y") %>, filter by year or month">
+          <svg class="size-3 group-aria-expanded:rotate-180" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.25 6 8.25 10 4.25"/></svg>
+        </button>
+      </div>
+    <% else %>
+      <h2 class="s-journal-month sticky z-2 -mx-[15px] bg-inset md:bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
+    <% end %>
     <div class="-mx-[15px] border-b border-default bg-reading md:mx-0 md:rounded-xl md:border<%= " panes:rounded-none panes:border-0" if panes %>">
       <% in_month.each do |entry| %>
         <%= render "entries/journal_row", entry: entry, search: local_assigns[:search], panes: panes, top: entry == entries.first, content: local_assigns.fetch(:content, "entries/entry_content") %>
