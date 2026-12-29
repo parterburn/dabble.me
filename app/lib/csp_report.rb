@@ -44,7 +44,8 @@ class CspReport
 
   def useful?
     directive.present? && uri("document-uri")&.host == @host &&
-      [value("blocked-uri"), value("source-file")].none? { |address| address.match?(EXTENSION) }
+      [value("blocked-uri"), value("source-file")].none? { |address| address.match?(EXTENSION) } &&
+      !added_by_browser?
   end
 
   def deliver
@@ -71,6 +72,12 @@ class CspReport
   end
 
   private
+
+  # An inline script with no file to its name was put there by an extension, a link scanner or some
+  # other tool. For one of ours, the browser names the page or the script that added it.
+  def added_by_browser?
+    value("blocked-uri") == "inline" && value("source-file").blank?
+  end
 
   def directive
     name = value("effective-directive").presence || value("violated-directive")

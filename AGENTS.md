@@ -156,7 +156,7 @@ Build every link to an entry's photo with `Entry#image_url_cdn` or `display_imag
 
 - An inline `<script>` needs `nonce="<%= content_security_policy_nonce %>"`. Don't use `onclick=""` or other `on…` attributes; add the listener from a script. `spec/requests/content_security_policy_spec.rb` checks the views.
 - A page that loads from a new site needs that site in the policy: for every page in the initializer, or for one with `content_security_policy(only: …)` in its controller (`AdminController`).
-- `CspReport` keeps only the route, the blocked site, and the script's name and line, because the report itself holds full addresses. It sends each problem 3 times a day at most, and 50 in all, since anyone can post one.
+- `CspReport` keeps only the route, the blocked site, and the script's name and line, because the report itself holds full addresses. It sends each problem 3 times a day at most, and 50 in all, since anyone can post one. It drops inline scripts that name no file: extensions and link scanners add those, and browsers name the page for ours.
 - To start blocking, set `content_security_policy_report_only` to false once Sentry has had none of ours for a couple of weeks. A day tagged `csp_daily_limit_reached` proves nothing, because later reports were dropped.
 
 ### Exports
