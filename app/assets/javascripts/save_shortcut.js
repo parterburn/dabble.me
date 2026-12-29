@@ -7,7 +7,7 @@
     DABBLE.shortcuts.hints("#" + form.id + " [type=submit]");
     document.addEventListener("keydown", function(event) {
       if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) { return; }
-      if (event.defaultPrevented || !form.isConnected || event.target.closest("a[href]")) { return; }
+      if (event.defaultPrevented || !form.isConnected || document.querySelector("dialog[open]") || event.target.closest("a[href]")) { return; }
 
       event.preventDefault();
       if (!event.repeat) { form.querySelector("[type=submit]").click(); }
