@@ -2773,7 +2773,7 @@ final class JournalViewsTests: XCTestCase {
             XCTAssertTrue(month.waitForExistence(timeout: 5), "Back is back to Today, still open")
         }
 
-        let link = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "See stats for all [0-9,]+ entries")).firstMatch
+        let link = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Stats for [0-9,]+ entries since [0-9]{4}")).firstMatch
         for _ in 0..<3 where !link.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         link.tap()
         XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 10), "It opens Stats")

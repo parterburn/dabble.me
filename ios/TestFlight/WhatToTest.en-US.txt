@@ -1,4 +1,6 @@
-The Journal's top row is now plain words instead of buttons on a track, and a tap on the month filters your entries by year or month. Calendar shows your photos, like the website.
+The Journal's top row is now plain words instead of buttons on a track, and a tap on the month filters your entries by year or month. Calendar shows your photos, like the website. On Today, the stats for your whole journal have a card of their own.
+
+Journal:
 
 - Journal's top row: Entries, Calendar, Photos, Songs (once an entry has a song) and Stats, the current one in bold. Tap each, and slide a finger along them: the bold follows and the view opens when you let go. No word should move as another turns bold.
 - Tap the word you're on: Entries, Photos, Songs and Stats go back to their top, and Calendar goes to this month.
@@ -18,3 +20,10 @@ The Journal's top row is now plain words instead of buttons on a track, and a ta
 - Read down slowly, then with quick flicks. The top row slides away and back, and the entries should move only with your finger.
 - Try it in Dark Mode, with larger text, and with VoiceOver (the month says it filters by year or month, and the x says what's showing).
 - iPad, and iPhones on iOS 18 or 26: the same top row and the same list.
+
+Today:
+
+- Today: tap the five dots at the top. Under the month and this year is a card that says "Stats for 1,367 entries since 2011", with your own numbers. Tap it: Stats opens on All years.
+- The year's card above it ends at its dots, with the same space under them as at its sides. Tapping the dots still opens Stats on this year.
+- With entries from this year only, the new card isn't there.
+- iPad: the new card sits under the year, beside the month.

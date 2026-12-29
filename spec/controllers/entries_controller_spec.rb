@@ -706,7 +706,15 @@ RSpec.describe EntriesController, type: :controller do
       expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
       expect(page).to have_css('#year-so-far p', text: '2 entries so far, on 1% of days')
       expect(page).to have_css("#year-so-far h2 a[href='#{rewind_path(2026)}']", text: '2026 Rewind')
-      expect(page).to have_css("#year-so-far a[href='#{rewind_path('all')}']", text: 'See stats for all 3 entries')
+      expect(page).to have_css("#all-stats[href='#{rewind_path('all')}']", text: 'Stats for 3 entries since 2025')
+    end
+
+    it "leaves out the stats for all years while there's only this one" do
+      sign_in pro
+      ["2026-11-30", "2026-12-10"].each { |day| write(pro, "A day", Date.parse(day)) }
+      travel_to(Time.zone.local(2026, 12, 20, 18)) { get :today }
+
+      expect(response.body).to have_css("#year-so-far h2 a[href='#{rewind_path(2026)}']").and have_no_css("#all-stats")
     end
 
     it 'tells a free account how many entries it has from this day, without showing them' do
@@ -767,7 +775,7 @@ RSpec.describe EntriesController, type: :controller do
         page = Capybara.string(response.body)
         expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
         expect(page).to have_css('#year-so-far h2', text: '2027').and have_css('#year-so-far p', text: '0 entries so far')
-        expect(page).to have_css("#year-so-far a[href='#{rewind_path(2026)}']", text: 'See your stats')
+        expect(page).to have_css("#all-stats[href='#{rewind_path(2026)}']", text: 'Stats for 1 entry since 2026')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
       end
     end
