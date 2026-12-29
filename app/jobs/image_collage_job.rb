@@ -213,9 +213,9 @@ class ImageCollageJob < ActiveJob::Base
   # accept the posting address the email was accepted on (recipient_key) and
   # the current one, so a reset between ingestion and this job doesn't drop it.
   def message_from_user?(message)
-    recipients = message["recipients"].to_s
+    recipients = message["recipients"].to_s.downcase
     keys = [@recipient_key, @user.user_key].compact_blank
-    keys.any? { |key| recipients.include?(key) } || message["from"].to_s.include?(@user.email)
+    keys.any? { |key| recipients.include?(key.downcase) } || message["from"].to_s.include?(@user.email)
   end
 
   def collage_from_mailgun_attachments

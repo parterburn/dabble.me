@@ -119,4 +119,21 @@ RSpec.describe InboundEmailsController, type: :controller do
     expect(response).to have_http_status(:ok)
     expect(processor).to have_received(:process)
   end
+
+  it "saves an email that has the posting address only in Bcc" do
+    post :create, params: {
+      timestamp: timestamp,
+      token: token,
+      signature: signature,
+      From: "Ada <#{user.email}>",
+      To: "friend@example.com",
+      recipient: "#{user.user_key}@#{ENV['SMTP_DOMAIN']}",
+      subject: "Dinner",
+      "body-plain": "See you at eight",
+      "message-headers": [["Message-Id", "<one@example.com>"]].to_json
+    }
+
+    expect(response).to have_http_status(:ok)
+    expect(user.entries.sole.body).to include("See you at eight")
+  end
 end

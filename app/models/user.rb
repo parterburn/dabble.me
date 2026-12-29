@@ -221,8 +221,7 @@ class User < ActiveRecord::Base
   # Gives the user a new posting address. Only the user (from the settings
   # page, after confirming) or an admin acting for them calls this; nothing
   # resets addresses automatically. Mail to the old address no longer matches
-  # anyone, so EmailProcessor only accepts it from the account email with
-  # SPF/DKIM passing. Photos stay put: they live under image_key, which never
+  # anyone, so EmailProcessor never saves it. Photos stay put: they live under image_key, which never
   # changes. The image_key guard keeps that true even for a record missing one.
   def rotate_user_key!
     update!(image_key: image_key.presence || user_key, user_key: self.class.generate_unique_key)

@@ -140,8 +140,8 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = { tag: "EntryFailed" }
   end
 
-  # The inbound email was dropped before it was associated to an account.
-  # This goes to the sender. Like failed_entry, the internal notice when
+  # An email from this account's address went to an old or mistyped posting
+  # address, so it wasn't saved. This goes to the account's own address. Like failed_entry, the internal notice when
   # a known user's save fails, it does not include the journal text.
   def entry_not_saved(user)
     @user = user

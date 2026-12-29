@@ -29,11 +29,12 @@ class EmailProcessor
   DAYS_THEN_MONTH = /\A(?<lead>\s*(?:(?:re|fwd?):\s*){0,5})#{DAY_RANGE}\s{1,3}(?:of\s)?#{MONTH_NAME}/i
 
   def initialize(email)
-    @token = pick_meaningful_recipient(email.to, email.cc)
     @from = email.from[:email].downcase
     @to = email.to
     @cc = email.cc
     @bcc = email.bcc
+    @envelope_recipients = Array(email.vendor_specific.try(:[], :envelope_recipients))
+    @token = posting_tokens.first
     @subject = to_utf8(email.subject)
     @stripped_html = email.vendor_specific.try(:[], :stripped_html)
     @griddler_body = to_utf8(email.body&.dup)
@@ -47,7 +48,7 @@ class EmailProcessor
 
     @raw_body = to_utf8(email.raw_body)
     @attachments = email.attachments
-    @user = find_user_from_user_key(@token, @from)
+    @user = find_user_by_posting_address
 
     @inbound_email_params = {
       subject:     to_utf8(email.subject),
@@ -235,10 +236,9 @@ class EmailProcessor
         Sentry.capture_message("Error sending email", level: :error, extra: { email_type: "Second Welcome Email" })
       end
     else # no user found
-      # Mail to a reset (retired) posting address lands here, spam included,
-      # so only alert when the sender is one of our users: that's someone
-      # whose entry was dropped, e.g. a reply to an old address that failed
-      # SPF/DKIM. Everyone else stays silent.
+      # Mail to a reset (retired) or mistyped posting address lands here, spam
+      # included, so only alert when the sender is one of our users: that's
+      # someone whose entry was dropped. Everyone else stays silent.
       sender = User.find_by(email: @from) if @from.present?
       if sender
         Sentry.set_user(id: @token, email: @from)
@@ -261,8 +261,8 @@ class EmailProcessor
 
   attr_reader :to, :cc, :bcc
 
-  # This branch runs when From failed SPF/DKIM, so anyone can forge an
-  # account's address and make us mail it. One notice per account per day,
+  # The notice goes only to the account's own address, never back to whoever
+  # sent the email (From isn't proof). One per account per day,
   # and none to an address that bounces or an account being deleted.
   # unless_exist makes the write the lock: only the first writer gets true.
   # If the cache is down the write returns false and the notice is skipped.
@@ -321,9 +321,8 @@ class EmailProcessor
     end
   end
 
-  # Only when the email matched the user's posting address. A user found by
-  # their verified From address may have sent to any token, and the collage
-  # job's recipient check is a substring match.
+  # The posting address the email was accepted on. The collage job checks it
+  # against the stored email's recipients.
   def collage_recipient_key
     @token if @token.present? && @token == @user&.user_key
   end
@@ -333,8 +332,7 @@ class EmailProcessor
   end
 
   # Mail to <user_key>@ai.<domain> used to get a reply from the AI assistant.
-  # That address is retired: drop the email rather than fall back to finding
-  # the user by sender and saving it as a normal entry.
+  # That address is retired: drop the email without an entry-not-saved notice.
   def sent_to_retired_ai_address?
     return false if @token.present?
 
@@ -342,46 +340,44 @@ class EmailProcessor
     all_recipients.any? { |recipient| recipient[:host].to_s.casecmp?(ai_host) }
   end
 
-  def pick_meaningful_recipient(to_recipients, cc_recipients)
-    escaped_domain = Regexp.escape(ENV['MAIN_DOMAIN'].to_s)
-    host_to = to_recipients.select {|k| k[:host] =~ /^(email|post)?\.?#{escaped_domain}$/i }.first
-    if host_to.present?
-      host_to[:token]
-    elsif cc_recipients.present?
-      # try CC's
-      host_cc = cc_recipients.select {|k| k[:host] =~ /^(email|post)?\.?#{escaped_domain}$/i }.first
-      host_cc[:token] if host_cc.present?
-    end
+  # The part before the @ of every address at our posting domain, To before Cc.
+  def posting_tokens
+    @posting_tokens ||= (to.to_a + cc.to_a).select { |recipient| posting_host?(recipient[:host]) }.pluck(:token).compact_blank
   end
 
-  def find_user_from_user_key(to_token, from_email)
-    user = User.find_by(user_key: to_token) if to_token.present?
-    return user if user.present?
-    return nil unless from_email.present? && authenticated_from_sender?
+  def posting_host?(host)
+    host.to_s.match?(/\A(email|post)?\.?#{Regexp.escape(ENV['MAIN_DOMAIN'].to_s)}\z/i)
+  end
 
-    User.find_by(email: from_email)
-  rescue JSON::ParserError => _e
+  # The posting address says whose journal this is. Never match by sender alone.
+  def find_user_by_posting_address
+    posting_tokens.each do |token|
+      user = user_for_token(token)
+      return user if user
+    end
+
+    find_user_by_envelope
+  end
+
+  # A Bcc or an auto-forward leaves the posting address out of To and Cc, so read
+  # it from where Mailgun delivered the email. These count only from the account's
+  # own email, or spam that hides its recipients would be saved.
+  def find_user_by_envelope
+    @envelope_recipients.each do |address|
+      token, host = address.split("@", 2)
+      next unless posting_host?(host)
+
+      user = user_for_token(token)
+      return user if user && user.email == @from
+    end
     nil
   end
 
-  def authenticated_from_sender?
-    return false unless @headers.is_a?(Hash)
-
-    sflag = header_value('X-Mailgun-Sflag')
-    return false if sflag&.casecmp?('yes')
-
-    spf = header_value('X-Mailgun-Spf')
-    dkim = header_value('X-Mailgun-Dkim-Check-Result')
-    return false if spf&.casecmp?('fail') || spf&.casecmp?('softfail') || dkim&.casecmp?('fail')
-
-    spf&.casecmp?('pass') || dkim&.casecmp?('pass')
-  end
-
-  def header_value(name)
-    return nil unless @headers.is_a?(Hash)
-
-    pair = @headers.find { |k, _v| k.to_s.casecmp?(name) }
-    pair&.last.to_s.strip.presence
+  # Mail apps may change the case of an address, and the key is matched exactly.
+  def user_for_token(token)
+    user = [token, token.downcase].uniq.lazy.filter_map { |key| User.find_by(user_key: key) }.first
+    @token = user.user_key if user
+    user
   end
 
   def parse_subject_for_date(subject)
