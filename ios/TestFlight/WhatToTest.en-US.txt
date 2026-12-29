@@ -27,3 +27,4 @@ Today:
 - The year's card above it ends at its dots, with the same space under them as at its sides. Tapping the dots still opens Stats on this year.
 - With entries from this year only, the new card isn't there.
 - iPad: the new card sits under the year, beside the month.
+- Journal > Stats: the overview sits as close to the four counts as they do to each other.

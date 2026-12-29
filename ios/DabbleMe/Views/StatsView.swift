@@ -89,7 +89,8 @@ struct StatsView: View {
             withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(Anchor.top, anchor: .top) }
         }
         return VStack(alignment: .leading, spacing: 28) {
-            VStack(alignment: .leading, spacing: 14) {
+            // The cards, all as far apart as the tiles are from each other.
+            VStack(alignment: .leading, spacing: statsCardGap) {
                 StatsYears(years: JournalYears.choices(stats, today: today, showing: span), counts: stats.entriesByYear, span: span) { picked = $0 }
                 if case .year(let year) = span, showsRewind(year, stats) {
                     StatsRewindCard(year: year, isSoFar: year == today.yearNumber)
@@ -104,10 +105,10 @@ struct StatsView: View {
                         withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(Anchor.hashtags, anchor: .top) }
                     }
                 }
-            }
-            if showsOverview(span, stats) {
-                StatsOverview(source: overviewSource(span, stats), today: today)
-                    .id(span) // each year's is its own
+                if showsOverview(span, stats) {
+                    StatsOverview(source: overviewSource(span, stats), today: today)
+                        .id(span) // each year's is its own
+                }
             }
             // (In a stack of its own, so the scroll to it holds as one turns to the other.)
             VStack(alignment: .leading, spacing: 0) {
@@ -844,12 +845,15 @@ private struct StatsCard<Content: View>: View {
     }
 }
 
+/// Between Stats' cards: the tiles, the Rewind above them and the overview below.
+private let statsCardGap: CGFloat = 12
+
 /// The four tiles, two by two.
 private struct StatTiles<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) { content }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: statsCardGap), GridItem(.flexible(), spacing: statsCardGap)], spacing: statsCardGap) { content }
     }
 }
 
