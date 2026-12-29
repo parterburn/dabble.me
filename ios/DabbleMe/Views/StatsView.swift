@@ -90,7 +90,7 @@ struct StatsView: View {
         }
         return VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 14) {
-                StatsYears(years: JournalYears.choices(stats, today: today), counts: stats.entriesByYear, span: span) { picked = $0 }
+                StatsYears(years: JournalYears.choices(stats, today: today, showing: span), counts: stats.entriesByYear, span: span) { picked = $0 }
                 if case .year(let year) = span, showsRewind(year, stats) {
                     StatsRewindCard(year: year, isSoFar: year == today.yearNumber)
                 }

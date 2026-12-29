@@ -74,6 +74,7 @@ struct JournalYearsTests {
     /// Stats' buttons: the years with an entry, and this one even before its first.
     @Test func offersTheYearsWithEntriesAndThisOne() {
         #expect(JournalYears.choices(stats(first: "2019-05-02", years: [2023, 2019]), today: today) == [2026, 2023, 2019])
+        #expect(JournalYears.choices(stats(first: "2019-05-02", years: [2023, 2019]), today: today, showing: .year(2021)) == [2026, 2023, 2021, 2019])
         #expect(JournalYears.choices(stats(first: "2026-05-02", years: [2026]), today: today) == [2026])
         #expect(JournalYears.choices(stats(first: nil), today: today) == [2026])
     }

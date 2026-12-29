@@ -76,10 +76,13 @@ enum JournalYears {
     }
 
     /// The years to pick from in Stats, newest first: those with an entry, as on the web, and this
-    /// one even before its first.
-    static func choices(_ stats: JournalStats, today: JournalDay) -> [Int] {
+    /// one even before its first. `showing`: a year without entries that was picked in the grid is
+    /// among them while it shows.
+    static func choices(_ stats: JournalStats, today: JournalDay, showing: StatsSpan = .all) -> [Int] {
         guard let written = stats.entriesByYear else { return years(stats, today: today) }
-        return Set(written.map(\.year)).union([today.yearNumber]).sorted(by: >)
+        var years = Set(written.map(\.year)).union([today.yearNumber])
+        if case .year(let year) = showing { years.insert(year) }
+        return years.sorted(by: >)
     }
 
     /// The years All Years draws a row for: every one, with or without entries, unless a very old
