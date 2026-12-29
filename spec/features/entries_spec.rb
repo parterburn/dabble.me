@@ -161,6 +161,8 @@ describe 'Day Entries' do
       FactoryBot.create(:entry, user: paid_user, date: Date.new(2016, 3, 11), body: "<p>Old calendar entry</p>")
       sign_in paid_user
       visit entries_calendar_path
+      # An iPhone's menu is still closing when the month comes: a new one in its place opened again.
+      page.execute_script("window.menus = Array.from(document.querySelectorAll('#calendar select'))")
 
       select "2016", from: "calendar-year"
       expect(page).to have_current_path(/day=2016-\d{2}\z/)
@@ -168,6 +170,7 @@ describe 'Day Entries' do
       expect(page).to have_current_path(entries_calendar_path(day: "2016-03"))
       expect(page).to have_link("Old calendar entry")
       expect(page.evaluate_script("document.activeElement.id")).to eq "calendar-month"
+      expect(page.evaluate_script("window.menus.map(function(menu) { return menu.isConnected; })")).to eq [true, true]
 
       find_by_id("calendar-next").click
       expect(page).to have_current_path(entries_calendar_path(day: "2016-04"))

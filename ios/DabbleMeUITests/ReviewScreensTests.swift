@@ -82,10 +82,10 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         shot("02-journal")
         // Reading down: the current tab at the left, New at the right, and the month's band on top.
+        // (A shrunk bar's buttons aren't in what a test can look up, so New is tapped by its place.)
+        let new = app.buttons["New Entry"].firstMatch.frame
         app.swipeUp()
         shot("02-journal-reading-down")
-        let new = app.buttons["New Entry"].firstMatch
-        XCTAssertTrue(new.isHittable, "New stays while reading down")
         // A little way back up, far from the top: all the tabs are there again.
         app.swipeUp()
         app.swipeUp()
@@ -93,6 +93,12 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 3) && app.tabBars.buttons["Today"].isHittable,
                       "Scrolling up opens the tab bar")
         shot("02-journal-back-up")
+        app.swipeUp()
+        // The shrunk bar's one button brings back the tabs and the pills.
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width - new.midX, dy: new.midY)).tap()
+        XCTAssertTrue(app.buttons["JournalMode-Stats"].waitForExistence(timeout: 3) && app.buttons["JournalMode-Stats"].isHittable,
+                      "The Journal button brings back the pills")
+        shot("02-journal-button-tapped")
         app.swipeUp()
         // The scroller dragged to its foot stops above New. (Shot at once: it fades when let go.)
         let scrubber = app.otherElements["Timeline scrubber"]
@@ -104,17 +110,15 @@ final class ReviewScreensTests: XCTestCase {
                        withVelocity: .fast, thenHoldForDuration: 0.1)
             try? XCUIScreen.main.screenshot().pngRepresentation
                 .write(to: URL(fileURLWithPath: "\(dir)/\(prefix)-02-journal-scrubbed.png"))
-            XCTAssertLessThanOrEqual(scrubber.frame.maxY, new.frame.minY, "The scroller's foot is above New")
+            XCTAssertLessThanOrEqual(scrubber.frame.maxY, new.minY, "The scroller's foot is above New")
         }
-        if new.isHittable {
-            new.tap()
-            XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "New opens the composer")
-            let tip = app.buttons["Continue"]
-            if tip.waitForExistence(timeout: 2) { tip.tap() }
-            app.buttons["Cancel"].tap()
-            XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
-            shot("02-journal-after-new")
-        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: new.midX, dy: new.midY)).tap()
+        XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "New opens the composer")
+        let newTip = app.buttons["Continue"]
+        if newTip.waitForExistence(timeout: 2) { newTip.tap() }
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.textViews["Entry"].waitForNonExistence(timeout: 5))
+        shot("02-journal-after-new")
         journal("Calendar")
         XCTAssertTrue(app.journalShowing("Calendar").waitForExistence(timeout: 5), "Still the Journal, on its Calendar")
         shot("02-journal-calendar")

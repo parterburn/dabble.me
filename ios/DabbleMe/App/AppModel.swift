@@ -93,6 +93,9 @@ final class AppModel {
     /// Reading back up the Journal: the shrunk tab bar opens in full (`MainTabs`). iOS leaves it
     /// shrunk there. True until the finger's next touch, so that reading down shrinks it again.
     var opensTabBar = false
+    /// Counts taps on the current tab's button in the tab bar: with the bar shrunk, the Journal's
+    /// pills come back along with the tabs.
+    var currentTabTaps = 0
     /// Shake the phone for a random memory (a preview sheet); `openEntryRequest` opens it in Journal.
     var showsRandomEntry = false
     var openEntryRequest: Int?

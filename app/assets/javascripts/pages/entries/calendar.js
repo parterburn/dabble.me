@@ -22,11 +22,11 @@
         var month = sent.getElementById("calendar");
         if (!month) { return load(); } // signed out since
         var focused = page.contains(document.activeElement) && document.activeElement.id;
-        page.innerHTML = month.innerHTML;
+        showMonth(month);
         showYears(sent.querySelector(".s-side-nav"));
         if (page.isConnected) { history.replaceState(null, "", url); }
         // The arrow that was pressed is gone at the last month.
-        if (focused) { (document.getElementById(focused) || document.getElementById("calendar-month")).focus(); }
+        if (focused && !page.contains(document.activeElement)) { (document.getElementById(focused) || document.getElementById("calendar-month")).focus(); }
         page.removeAttribute("aria-busy");
       }).fail(function(answer) {
         if (request !== latest || leaving) { return; }
@@ -35,6 +35,21 @@
         timer = setTimeout(function() { open(url); }, (Number(answer.getResponseHeader("Retry-After")) || 20) * 1000);
       }).always(function() {
         window.removeEventListener("beforeunload", leave);
+      });
+    };
+
+    // Everything but the menus, which stay: an iPhone's is still closing when the month arrives, and
+    // a new one in its place, given the focus, opens again.
+    var showMonth = function(sent) {
+      var parts = sent.querySelectorAll("[data-part]");
+      page.querySelectorAll("[data-part]").forEach(function(part, index) { part.replaceWith(parts[index]); });
+      ["calendar-year", "calendar-month"].forEach(function(id) {
+        var menu = page.querySelector("#" + id); // Write can be in the page's place
+        var sentMenu = sent.querySelector("#" + id);
+        var value = sentMenu.value;
+        var listed = function(options) { return Array.from(options, function(option) { return option.value; }).join(); };
+        if (listed(menu.options) !== listed(sentMenu.options)) { menu.innerHTML = sentMenu.innerHTML; }
+        menu.value = value;
       });
     };
 

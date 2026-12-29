@@ -7,12 +7,15 @@ Stats has its years at the top, as buttons.
 
 Still new in the last builds:
 
-- Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar.
+- Journal and Songs: each month's cream band starts right under the entry above it, with no gap, and has a thin line along its bottom edge, none down its middle. Check it in Dark Mode too.
+- Journal: scroll through a few months, slowly and with quick flicks, changing direction. It should feel smooth, also as the row at the top folds away and comes back.
+- New Entry: the plus is smaller, in the same olive circle.
+- Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar. Tapping the Journal button in the shrunk tab bar brings back the tabs and the row at the top, and keeps your place.
 - Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.
 - Each month's name sits on a cream band that stays at the top while you're in that month.
 - New Entry is a round button at the bottom right, beside the tabs, on Today, Journal, Search and Settings. Touch and hold it to start from one of your templates (Settings > Entry Templates).
 - Read down on any tab: the tab bar shrinks to the current tab's button at the left, and New Entry stays at the right.
-- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it.
+- Calendar: a day with a dot opens its entry, and Back returns to the calendar. A day without one starts an entry for it. Tapping Calendar in the row at the top, also when it's already showing, takes you to this month.
 - Drag the scroller at the right edge to your oldest month: it should stay clear of New Entry.
 - Try it in Dark Mode, and with larger text.
 - iPad, and iPhones on iOS 18 or 26: the row at the top is new there too, but the round + still floats over the Journal only.

@@ -55,6 +55,8 @@ struct JournalView: View {
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
     @State private var barDragging = false
     @State private var handledStatsRequest = 0
+    /// Taps on the Calendar pill: each turns the calendar to this month.
+    @State private var calendarTaps = 0
     /// The thumb slides between the pills.
     @Namespace private var modeThumb
     /// A jump to a far month that's still being brought home (`settle`).
@@ -67,7 +69,7 @@ struct JournalView: View {
     /// The composer opens on this template (picked by holding +).
     @State private var composingTemplate = false
     @State private var showingProInfo = false
-    @State private var scrollProgress: CGFloat = 0
+    @State private var scrollProgress = ScrollProgress()
     /// How tall the + row is: its room stays kept at the bottom while it's hidden.
     @State private var bottomRowHeight: CGFloat = 0
     @State private var isScrolling = false
@@ -188,6 +190,12 @@ struct JournalView: View {
                 // them straight back.)
                 .onChange(of: mode) { barHidden = false; barDragging = false; model.opensTabBar = false }
                 .onChange(of: path.count) { barHidden = false; barDragging = false; model.opensTabBar = false }
+                // The shrunk tab bar's Journal button: the pills come back too, and the page stays put.
+                .onChange(of: model.currentTabTaps) {
+                    guard barHidden, model.selectedTab == .journal else { return }
+                    barHidden = false
+                    barChanged = .now
+                }
                 // Asked on opening the Journal and on each change of view, so a song added since
                 // brings in the Songs pill.
                 .task(id: mode) {
@@ -208,6 +216,11 @@ struct JournalView: View {
     /// month's band.
     private var pillsRow: some View {
         JournalPills(items: pillModes, selected: mode, namespace: modeThumb) { picked in
+            if picked == .calendar {
+                // This month, from another view or tapped again. (Back from an entry keeps its place.)
+                model.dayPickerOpensOn = nil
+                calendarTaps += 1
+            }
             if picked != mode { mode = picked }
         }
         .frame(maxWidth: 480)
@@ -271,7 +284,7 @@ struct JournalView: View {
                 StatsView { mode = $0 }
             }
         case .photos, .playlist: mediaPage
-        case .calendar: JournalCalendarView()
+        case .calendar: JournalCalendarView(showsToday: calendarTaps)
         }
     }
 
@@ -330,6 +343,7 @@ struct JournalView: View {
                 }
             }
             .listStyle(.plain)
+            .listSectionSpacing(0) // a month's band starts right under the last one's entries
             .scrollIndicators(.hidden) // the timeline scrubber replaces the standard indicator
             .timelinePinsDates(headerHeight: MonthHeader.bandHeight)
             .environment(\.defaultMinListHeaderHeight, 0) // no taller than its band
@@ -363,7 +377,7 @@ struct JournalView: View {
                 let scrollable = geometry.contentSize.height - geometry.containerSize.height
                 return scrollable > 0 ? min(max((geometry.contentOffset.y + geometry.contentInsets.top) / scrollable, 0), 1) : 0
             } action: { _, progress in
-                scrollProgress = progress
+                scrollProgress.value = progress
             }
             .onScrollPhaseChange { _, phase in
                 isScrolling = phase.isScrolling
@@ -373,24 +387,26 @@ struct JournalView: View {
                 if model.months.count >= 3 {
                     // Beside the entry pane, held in from the list's edge: on iPhone Duo that
                     // edge is the fold, where a thumb is hard to grab.
-                    TimelineScrubber(months: model.months, progress: scrollProgress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
-                        jump?.cancel()
-                        // Jump to the month's first row: its first entry if loaded, else its first placeholder.
-                        if let first = model.monthEntries[month.key]?.first {
-                            proxy.scrollTo(first.id, anchor: .top)
-                        } else {
-                            proxy.scrollTo(PlaceholderID(month: month.key, index: 0), anchor: .top)
-                        }
-                    }, onRelease: { month in
-                        // Load where the scrubber landed now, and make sure the list really is
-                        // there: a far jump lands short (below).
-                        jump?.cancel()
-                        jump = Task { await settle(proxy, on: month) }
-                    }, onTap: {
-                        // On the month of the entry at the top of the screen (the newest showing).
-                        if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
-                        model.showsDayPicker = true
-                    })
+                    ProgressReader(progress: scrollProgress) { progress in
+                        TimelineScrubber(months: model.months, progress: progress, isScrolling: isScrolling, inset: showsPane ? TimelineScrubber.foldInset : 0, onSelect: { month in
+                            jump?.cancel()
+                            // Jump to the month's first row: its first entry if loaded, else its first placeholder.
+                            if let first = model.monthEntries[month.key]?.first {
+                                proxy.scrollTo(first.id, anchor: .top)
+                            } else {
+                                proxy.scrollTo(PlaceholderID(month: month.key, index: 0), anchor: .top)
+                            }
+                        }, onRelease: { month in
+                            // Load where the scrubber landed now, and make sure the list really is
+                            // there: a far jump lands short (below).
+                            jump?.cancel()
+                            jump = Task { await settle(proxy, on: month) }
+                        }, onTap: {
+                            // On the month of the entry at the top of the screen (the newest showing).
+                            if let day = onScreen.days.values.max().flatMap({ JournalDay($0) }) { model.dayPickerOpensOn = day }
+                            model.showsDayPicker = true
+                        })
+                    }
                 }
             }
         }
@@ -610,7 +626,8 @@ struct MonthHeader: View {
                 .padding(.horizontal, 12) // the rows' own (`timelineRowLayout`)
                 .padding(.vertical, 10)
                 .background(Color("Paper"))
-                .overlay(alignment: .bottom) { Divider() }
+                // In a stack of its own: a list's header is a row to a bare Divider, which then stands up.
+                .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
                 .listRowInsets(EdgeInsets())
         } else {
             text
@@ -624,6 +641,21 @@ struct MonthHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
+}
+
+/// How far down the list is, 0 to 1. It changes on every frame of a scroll, so only the scrubber
+/// reads it (`ProgressReader`): as the Journal's own state, each frame would redo the whole page.
+@MainActor
+@Observable
+private final class ScrollProgress {
+    var value: CGFloat = 0
+}
+
+private struct ProgressReader<Content: View>: View {
+    let progress: ScrollProgress
+    @ViewBuilder let content: (CGFloat) -> Content
+
+    var body: some View { content(progress.value) }
 }
 
 private struct EntryRowPlaceholder: View {
