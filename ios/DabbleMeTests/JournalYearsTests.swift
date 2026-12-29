@@ -63,6 +63,18 @@ struct JournalYearsTests {
         #expect(last([], []) == nil)
     }
 
+    @Test func namesTheFirstYearOnlyWhenItsAnEarlierOne() {
+        func first(_ years: Int...) -> Int? {
+            JournalYears.firstEarlierYear(years.map { MonthCount(year: $0, month: 5, count: 2) }, today: today)
+        }
+        #expect(first(2026, 2025, 2011) == 2011)
+        #expect(first(2025) == 2025)
+        #expect(first(2026) == nil)
+        #expect(first() == nil)
+        // A month whose entries were all deleted doesn't count.
+        #expect(JournalYears.firstEarlierYear([MonthCount(year: 2026, month: 5, count: 2), MonthCount(year: 2020, month: 5, count: 0)], today: today) == nil)
+    }
+
     @Test func listsEveryYearUnlessThatWouldBeDecadesOfNothing() {
         #expect(JournalYears.rows(stats(first: "2023-05-02", years: [2026, 2023]), today: today) == [2026, 2025, 2024, 2023])
         #expect(JournalYears.rows(stats(first: "1970-01-01", years: [2026, 2025, 1970]), today: today) == [2026, 2025, 1970])

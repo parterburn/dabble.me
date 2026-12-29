@@ -31,7 +31,12 @@ struct MonthAndYear: View {
                     model.dayPickerOpensOn = nil
                     model.showsDayPicker = true
                 }
-                YearCard(today: today, written: written, onPaper: !sideBySide)
+                VStack(spacing: 16) {
+                    YearCard(today: today, written: written, onPaper: !sideBySide)
+                    if let first = JournalYears.firstEarlierYear(model.months, today: today), let count = model.me?.entryCount, count > 0 {
+                        AllStatsCard(count: count, since: first, onPaper: !sideBySide)
+                    }
+                }
             }
         }
         // The days couldn't be had earlier (offline, say): asked for again.
@@ -117,8 +122,7 @@ private struct MonthCard: View {
 }
 
 /// The year so far: its days as Stats' dots, the whole year across, which open Stats on this year.
-/// Its name opens the year's Rewind once there's enough for one, and under it is the way to Stats
-/// for all the years.
+/// Its name opens the year's Rewind once there's enough for one.
 private struct YearCard: View {
     let today: JournalDay
     let written: Set<String>
@@ -144,7 +148,7 @@ private struct YearCard: View {
                 .padding(.bottom, 12)
                 .accessibilityIdentifier("YearSoFar")
             // (The dots are too small here to tap one: all of them are one button.)
-            Button { openStats(year) } label: {
+            Button { model.openStats(year) } label: {
                 WritingHeatmap(year: year, days: days, today: today, zooms: false, onSelect: { _ in })
                     .allowsHitTesting(false)
                     .overlay(Color.clear.contentShape(.rect)) // the button's own tap, gaps included
@@ -155,35 +159,14 @@ private struct YearCard: View {
             .accessibilityLabel("Writing days in \(String(year))")
             .accessibilityValue("\(days.count) days with an entry")
             .accessibilityHint("Shows this year's stats")
-            .accessibilityAction { openStats(year) }
-            Button { openStats(nil) } label: {
-                HStack(spacing: 8) {
-                    Text(statsLink)
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                    Spacer(minLength: 0)
-                    CardArrow()
-                }
-                .foregroundStyle(.tint)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
+            .accessibilityAction { model.openStats(year) }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 4)
+        .padding(.bottom, 16)
         .modifier(WellCard(onPaper: onPaper))
         .fullScreenCover(isPresented: $showingRewind) {
             if model.me?.isPro == true { RewindView(year: year) } else { RewindTeaser(year: year) }
         }
-    }
-
-    /// Stats on a year, or on all of them.
-    private func openStats(_ year: Int?) {
-        model.statsYearRequest = year
-        model.selectedTab = .journal
-        model.statsRequest += 1
     }
 
     /// "159 entries so far, on 44% of days".
@@ -192,10 +175,43 @@ private struct YearCard: View {
         let entries = days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries"
         return share > 0 ? "\(entries) so far, on \(share)% of days" : "\(entries) so far"
     }
+}
 
-    private var statsLink: String {
-        let count = model.me?.entryCount ?? 0
-        return count > 1 ? "See stats for all \(count.formatted()) entries" : "See your stats"
+/// How many entries there are in all and since when: the way to Stats for all the years. Only with an
+/// entry from an earlier year (`JournalYears.firstEarlierYear`), or it would be this year's again.
+private struct AllStatsCard: View {
+    let count: Int
+    let since: Int
+    let onPaper: Bool
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.openStats(nil) } label: {
+            HStack(spacing: 8) {
+                Text("Stats for \(count == 1 ? "1 entry" : "\(count.formatted()) entries") since \(String(since))")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                CardArrow()
+            }
+            .foregroundStyle(.tint)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(minHeight: 50)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .modifier(WellCard(onPaper: onPaper))
+    }
+}
+
+private extension AppModel {
+    /// Stats on a year, or on all of them.
+    func openStats(_ year: Int?) {
+        statsYearRequest = year
+        selectedTab = .journal
+        statsRequest += 1
     }
 }
 

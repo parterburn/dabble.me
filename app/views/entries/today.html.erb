@@ -104,7 +104,7 @@
           <p class="text-center text-sm font-medium text-muted md:hidden"><%= last_five_days_in_words(@last_days_written) %></p>
         <% end %>
         <%= render "entries/month_card", month: @user_today.beginning_of_month %>
-        <%= render "entries/year_card", year: @user_today.year %>
+        <div class="grid grid-cols-1 gap-4 md:gap-6"><%= render "entries/year_card", year: @user_today.year %></div>
         <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
         <ul class="-mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1 max-md:hidden md:max-lg:col-span-2" id="site-links">
           <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>

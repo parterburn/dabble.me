@@ -1,23 +1,8 @@
-The Journal no longer jumps as the row at the top folds away, the tab bar comes back on a short scroll up on every tab, and Stats has its years at the top, as buttons.
+On Today, the link to the stats for your whole journal is now a card of its own.
 
-- Journal: read down slowly, then with quick flicks, changing direction often. The row at the top (Entries, Photos, Songs, Stats, Calendar) slides away once you've scrolled a bit and slides back over the page on the way up. The entries should move only with your finger. Try Photos, Songs and Stats the same way.
-- Each month's band sits right under the row, or right under the clock while the row is away, with no gap and no text showing between.
-- The empty strip above the first month is gone.
-- Pull down to refresh, in Entries, Photos and Songs: the dots show above the row.
-- Tap the row's current view while you're in it (Entries, Photos, Songs or Stats): it scrolls to its top, from any distance, with the row and all the tabs showing. Calendar goes to this month, as before.
-- Every tab: read down until the tab bar shrinks, then scroll up a little, anywhere on the page. All the tabs should come back. Try Today, Search results, Settings, an open entry and the pages inside Settings. Reading down again shrinks it.
-- Tap the button at the left of the shrunk tab bar in the Journal: the tabs and the row come back, and you keep your place.
-- New Entry is a smaller olive circle, always the same size, with no pale ring around it and in line with the tab bar. Tap it, and touch and hold it to start from a template (Settings > Entry Templates), with the tab bar both full and shrunk.
-- Show More on a long entry, then read through it: its date stays under the month's band.
-- Drag the scroller at the right edge to your oldest month and back, then scroll up: the row and the tabs come back.
-- Swipe actions on an entry in the Journal work as before.
+- Today: tap the five dots at the top. Under the month and this year is a card that says "Stats for 1,367 entries since 2011", with your own numbers. Tap it: Stats opens on All years.
+- The year's card above it ends at its dots, with the same space under them as at its sides. Tapping the dots still opens Stats on this year.
+- With entries from this year only, the new card isn't there.
 - Try it in Dark Mode, with larger text, and with VoiceOver.
-- iPad, and iPhones on iOS 18 or 26: New Entry is still the round + floating over the Journal, and the Journal's row should slide away and back the same way.
-
-Stats:
-
-- Journal > Stats: tap a year. The four counts, the overview, the grid, the months and the hashtags should all be about that year. All years brings back the whole journal.
-- Stats: the overview sits as close to the four counts as they do to each other.
-- With a year picked, its Rewind is a large card under the years (for a year with five entries or more).
-- All years: tap a year at the left of the grid, or the Streak count. Stats turns to that year, at its top.
-- A year's Entries count opens that year in your journal.
+- iPad: the new card sits under the year, beside the month.
+- Journal > Stats: the overview sits as close to the four counts as they do to each other.
