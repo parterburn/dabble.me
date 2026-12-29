@@ -1,6 +1,6 @@
 On Today, the link to the stats for your whole journal is now a card of its own.
 
-- Today: tap the five dots at the top. Under the month and this year is a card that says "Stats for 1,367 entries since 2011", with your own numbers. Tap it: Stats opens on All years.
+- Today: tap the five dots at the top. Under the month and this year is a card that says "Stats for 1,367 entries since 2011", with your own numbers, in black like the titles of the cards above it, with an olive arrow. Tap it: Stats opens on All years.
 - The year's card above it ends at its dots, with the same space under them as at its sides. Tapping the dots still opens Stats on this year.
 - With entries from this year only, the new card isn't there.
 - Try it in Dark Mode, with larger text, and with VoiceOver.
