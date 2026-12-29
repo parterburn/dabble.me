@@ -55,7 +55,7 @@ struct JournalView: View {
     /// A finger is on (or a flick is carrying) whichever view is showing: only that moves the bars.
     @State private var barDragging = false
     @State private var handledStatsRequest = 0
-    /// Taps on the Calendar pill: each turns the calendar to this month.
+    /// Taps on the Calendar pill, and on the month's name on Today: each turns the calendar to this month.
     @State private var calendarTaps = 0
     /// A jump to a far month that's still being brought home (`settle`).
     @State private var jump: Task<Void, Never>?
@@ -163,6 +163,7 @@ struct JournalView: View {
                     guard let request else { return }
                     model.journalModeRequest = nil
                     path = NavigationPath()
+                    if request == .calendar { calendarTaps += 1 } // this month, wherever it was left
                     mode = request
                 }
                 .onChange(of: model.journalComposeRequest, initial: true) { _, withTemplate in

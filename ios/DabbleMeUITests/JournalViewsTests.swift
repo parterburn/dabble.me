@@ -2742,7 +2742,8 @@ final class JournalViewsTests: XCTestCase {
     }
 
     /// Today's corner has the last five days as dots, which open this month and the year above the
-    /// day and put them away again. A written day opens its entry over Today; the link under the
+    /// day and put them away again. A written day opens its entry over Today; the month's name opens
+    /// the Journal's Calendar, on this month however it was left; the link under the
     /// year opens Stats, on all the years, where the year's own page says how many entries it has
     /// and the share of its days with one, and can go back to an earlier year.
     func testTheLastFiveDaysOpenTheMonthAndTheYear() throws {
@@ -2772,6 +2773,24 @@ final class JournalViewsTests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(month.waitForExistence(timeout: 5), "Back is back to Today, still open")
         }
+
+        // The month's name opens the Journal's Calendar on this month, also when it was left on another.
+        let shown = app.buttons["CalendarMonth"]
+        let thisMonth = Date.now.formatted(.dateTime.month(.wide).year())
+        month.tap()
+        XCTAssertTrue(shown.waitForExistence(timeout: 10), "It opens the Journal's Calendar")
+        XCTAssertEqual(shown.label, thisMonth)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Previous month'")).firstMatch.tap()
+        sleep(1)
+        XCTAssertNotEqual(shown.label, thisMonth, "Turned to the month before")
+        tab(app, "Today").tap()
+        XCTAssertTrue(month.waitForExistence(timeout: 5), "Still open on Today")
+        month.tap()
+        XCTAssertTrue(shown.waitForExistence(timeout: 10))
+        sleep(1)
+        XCTAssertEqual(shown.label, thisMonth, "Back on this month")
+        snap("calendar-from-today")
+        tab(app, "Today").tap()
 
         let link = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Stats for [0-9,]+ entries since [0-9]{4}")).firstMatch
         for _ in 0..<3 where !link.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }

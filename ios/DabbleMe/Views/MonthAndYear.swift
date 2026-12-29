@@ -28,8 +28,8 @@ struct MonthAndYear: View {
             }
             layout {
                 MonthCard(today: today, written: written, open: open, write: write, onPaper: !sideBySide) {
-                    model.dayPickerOpensOn = nil
-                    model.showsDayPicker = true
+                    model.selectedTab = .journal
+                    model.journalModeRequest = .calendar
                 }
                 VStack(spacing: 16) {
                     YearCard(today: today, written: written, onPaper: !sideBySide)
@@ -45,7 +45,7 @@ struct MonthAndYear: View {
 }
 
 /// This month: the days with an entry on pale olive (so Write Today's Entry stays the loudest
-/// thing on Today), today ringed, days still to come faint. Its name opens Jump to a Day.
+/// thing on Today), today ringed, days still to come faint. Its name opens it in the Journal's Calendar.
 private struct MonthCard: View {
     let today: JournalDay
     let written: Set<String>
@@ -64,7 +64,7 @@ private struct MonthCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardLink(title: today.formatted(.dateTime.month(.wide)), hint: "Opens Jump to a Day", action: openCalendar)
+            CardLink(title: today.formatted(.dateTime.month(.wide)), hint: "Opens the Journal's Calendar", action: openCalendar)
             HStack(spacing: 0) {
                 ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
                     Text(letter)

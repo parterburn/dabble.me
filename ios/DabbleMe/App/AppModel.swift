@@ -89,7 +89,7 @@ final class AppModel {
     /// A month for the Journal's list to go to (`MonthCount.key`): a square of Stats' All Years.
     var journalMonthRequest: String? { didSet { if journalMonthRequest != nil { journalFilter = nil } } }
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
-    /// the Playlist from an entry's song player.
+    /// the Playlist from an entry's song player, the Calendar (on this month) from Today's.
     var journalModeRequest: JournalMode?
     /// New Entry tapped in the tab bar with the Journal showing: it opens the composer, on a
     /// template if this is true.
