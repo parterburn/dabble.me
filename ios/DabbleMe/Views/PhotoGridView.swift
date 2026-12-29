@@ -17,6 +17,8 @@ struct PhotoGridView: View {
     /// Within a screen of the end of what's loaded.
     @State private var nearEnd = false
     @State private var photoHeight: CGFloat = 0
+    /// A year's heading: taller at larger text sizes.
+    @State private var headerHeight = MonthHeader.bandHeight
 
     var body: some View {
         Group {
@@ -45,7 +47,7 @@ struct PhotoGridView: View {
                     // while its photos go by. The photos themselves are lazy.
                     VStack(spacing: 0) {
                         ForEach(PhotoYear.group(entries)) { year in
-                            PhotoYearSection(year: year.year, count: pages.yearCounts[year.year]) { grid(year.entries) }
+                            PhotoYearSection(year: year.year, count: pages.yearCounts[year.year], headerHeight: $headerHeight) { grid(year.entries) }
                         }
                         if nextPage != nil {
                             NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
@@ -62,7 +64,7 @@ struct PhotoGridView: View {
                     if wanted { Task { await load(reset: false) } }
                 }
                 // The Journal's scrubber: drag to a month, tap for the calendar.
-                .entriesScrubber(entries, proxy: proxy, headerHeight: MonthHeader.bandHeight, rowHeight: photoHeight)
+                .entriesScrubber(entries, proxy: proxy, headerHeight: headerHeight, rowHeight: photoHeight)
                 }
             }
         }
@@ -170,8 +172,9 @@ struct PhotoYear: Identifiable, Equatable {
 private struct PhotoYearSection<Photos: View>: View {
     let year: Int
     let count: Int?
+    /// Measured here, and the same for every year.
+    @Binding var headerHeight: CGFloat
     @ViewBuilder let photos: Photos
-    @State private var headerHeight = MonthHeader.bandHeight
     @Environment(\.journalBars) private var bars
 
     var body: some View {
