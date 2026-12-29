@@ -1,8 +1,8 @@
-No more vertical line on the Journal's month headers, and scrolling up brings back all the tabs.
+New Entry's plus keeps its size as the tab bar shrinks, and the Journal scrolls more smoothly.
 
 - Journal and Songs: each month's cream band starts right under the entry above it, with no gap, and has a thin line along its bottom edge, none down its middle. Check it in Dark Mode too.
 - Journal: scroll through a few months, slowly and with quick flicks, changing direction. It should feel smooth, also as the row at the top folds away and comes back.
-- New Entry: the plus is smaller, in the same olive circle.
+- New Entry: the plus is smaller, and stays the same size and in the middle of its olive circle as the tab bar shrinks and comes back. Try quick flicks, all four tabs, and Dark Mode.
 - Journal: read down until the tab bar shrinks, then scroll up a little, anywhere in the list. All the tabs should come back, along with the row at the top. Reading down again shrinks it. The same goes for Photos, Songs, Stats and Calendar. Tapping the Journal button in the shrunk tab bar brings back the tabs and the row at the top, and keeps your place.
 - Journal: Entries, Photos, Songs, Stats and the new Calendar are in a row at the top, as on dabble.me. They fold away as you read down, and a short scroll up brings them back.
 - Each month's name sits on a cream band that stays at the top while you're in that month.
