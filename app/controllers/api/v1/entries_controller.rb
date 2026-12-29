@@ -68,11 +68,14 @@ module Api
       end
 
       # GET /api/v1/entries/months: every month with entries, newest first, for the
-      # Journal tab's month sections and year/month scrubber.
+      # Journal tab's month sections and year/month scrubber. `photos=1` counts only entries
+      # with a photo (the headings of Journal > Photos).
       def months
-        counts = current_user.entries.unscope(:order)
-                             .group(Arel.sql("DATE_PART('year', date)"), Arel.sql("DATE_PART('month', date)"))
-                             .count
+        entries = current_user.entries
+        entries = entries.only_images if params[:photos] == "1"
+        counts = entries.unscope(:order)
+                        .group(Arel.sql("DATE_PART('year', date)"), Arel.sql("DATE_PART('month', date)"))
+                        .count
         months = counts.map { |(year, month), count| { year: year.to_i, month: month.to_i, count: count } }
                        .sort_by { |m| [-m[:year], -m[:month]] }
         render json: { months: months }

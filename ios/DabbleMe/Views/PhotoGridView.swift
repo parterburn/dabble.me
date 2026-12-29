@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Journal > Photos: every entry with a photo, newest first. Tap one to open that day; the
-/// Journal's scrubber on the right edge goes to a month.
+/// Journal > Photos: every entry with a photo, newest first, by year, on paper as on the web. Tap
+/// one to open that day; the Journal's scrubber on the right edge goes to a month.
 struct PhotoGridView: View {
     /// Opens an entry (a tap, or long-press → Open).
     var open: (EntryRoute) -> Void = { _ in }
@@ -24,7 +24,7 @@ struct PhotoGridView: View {
                     } description: {
                         Text(error)
                     } actions: {
-                        Button("Try Again") { Task { await load(reset: true) } }
+                        Button("Try Again") { Task { await reload() } }
                     }
                 } else if isLoading || nextPage != nil {
                     ProgressView()
@@ -38,37 +38,61 @@ struct PhotoGridView: View {
             } else {
                 ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 210 : 110), spacing: 8)], spacing: 8) {
-                        ForEach(entries) { entry in
-                            // Through `open`, so on a wide screen the day opens beside the grid.
-                            Button { open(EntryRoute(id: entry.id)) } label: {
-                                PhotoCell(entry: entry)
-                            }
-                            .buttonStyle(.plain)
-                            .entryPreview(entry) { open(EntryRoute(id: entry.id)) }
-                            .task {
-                                if entry.id == entries.last?.id { await load(reset: false) }
-                            }
+                    // Not a lazy stack: each year's heading has to be there to stay at the top
+                    // while its photos go by. The photos themselves are lazy.
+                    VStack(spacing: 0) {
+                        ForEach(PhotoYear.group(entries)) { year in
+                            PhotoYearSection(year: year.year, count: pages.yearCounts[year.year]) { grid(year.entries) }
                         }
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 4)
-                    if nextPage != nil {
-                        NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
-                            .padding()
+                        if nextPage != nil {
+                            NextPageRow(failed: error != nil && !isLoading) { Task { await load(reset: false) } }
+                                .padding()
+                        }
                     }
                 }
                 // The Journal's scrubber: drag to a month, tap for the calendar.
-                .entriesScrubber(entries, proxy: proxy)
+                .entriesScrubber(entries, proxy: proxy, headerHeight: MonthHeader.bandHeight)
                 }
             }
         }
-        .refreshDots { await load(reset: true) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperPage()
+        .refreshDots { await reload() }
         // The first time, a spinner until the first page is in; after that, what's loaded shows
         // at once, and loads again from the top only if entries changed since (shown meanwhile).
-        .task { if entries.isEmpty || pages.stale { await load(reset: true) } }
+        .task { if entries.isEmpty || pages.stale { await reload() } }
         // A photo that was still processing is ready: its square shows it.
         .onChange(of: model.photosFinished) { Task { await refreshNewest() } }
+    }
+
+    private func grid(_ entries: [EntrySummary]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 210 : 110), spacing: 8)], spacing: 8) {
+            ForEach(entries) { entry in
+                // Through `open`, so on a wide screen the day opens beside the grid.
+                Button { open(EntryRoute(id: entry.id)) } label: {
+                    PhotoCell(entry: entry)
+                }
+                .buttonStyle(.plain)
+                .entryPreview(entry) { open(EntryRoute(id: entry.id)) }
+                .task {
+                    if entry.id == self.entries.last?.id { await load(reset: false) }
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+    }
+
+    /// From the top, with the years' counts. The photos don't wait for those: a year shows without
+    /// its count until it's known.
+    private func reload() async {
+        let counts = Task { await loadCounts() }
+        await load(reset: true)
+        await counts.value
+    }
+
+    private func loadCounts() async {
+        let pages = self.pages // this account's, held through the request (see `load`)
+        if let counts = try? await model.photoYearCounts() { pages.yearCounts = counts }
     }
 
     /// The newest page again, laid over what's loaded (a photo just finished is among the
@@ -79,6 +103,7 @@ struct PhotoGridView: View {
         let fresh = Dictionary(result.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let known = Set(pages.entries.map(\.id))
         pages.entries = result.entries.filter { !known.contains($0.id) } + pages.entries.map { fresh[$0.id] ?? $0 }
+        await loadCounts()
     }
 
     private func load(reset: Bool) async {
@@ -107,6 +132,76 @@ struct PhotoGridView: View {
                 if pages.entries.isEmpty { pages.nextPage = nil }
             }
         }
+    }
+}
+
+/// A year's run of photos, newest first.
+struct PhotoYear: Identifiable, Equatable {
+    let year: Int
+    var entries: [EntrySummary]
+    var id: Int { year }
+
+    /// The entries by year, in the order they come (newest first, as they load).
+    static func group(_ entries: [EntrySummary]) -> [PhotoYear] {
+        var years: [PhotoYear] = []
+        for entry in entries {
+            if let place = years.firstIndex(where: { $0.year == entry.year }) {
+                years[place].entries.append(entry)
+            } else {
+                years.append(PhotoYear(year: entry.year, entries: [entry]))
+            }
+        }
+        return years
+    }
+}
+
+/// A year's photos under its heading, which stays right under the Journal's views (or the clock,
+/// while they're away) as the photos go by, then leaves with the last of them. By hand: a scroll
+/// view's own pinned headers stop where the views end, showing or not.
+private struct PhotoYearSection<Photos: View>: View {
+    let year: Int
+    let count: Int?
+    @ViewBuilder let photos: Photos
+    @State private var headerHeight = MonthHeader.bandHeight
+    @Environment(\.journalBars) private var bars
+
+    var body: some View {
+        let pin = bars.map { $0.pillsBottom - $0.lift } ?? 0
+        let headerHeight = self.headerHeight
+        VStack(spacing: 0) {
+            header.hidden() // its room
+            photos.padding(.bottom, 14)
+        }
+        .overlay(alignment: .top) {
+            header
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.headerHeight = $0 }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .visualEffect { content, proxy in
+                    let section = proxy.frame(in: .global)
+                    return content.offset(y: min(max(pin - section.minY, 0), max(section.height - headerHeight, 0)))
+                }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(String(year))
+                .font(.headline)
+                .foregroundStyle(.tint)
+            if let count {
+                Text(count == 1 ? "1 photo" : "\(count.formatted()) photos")
+                    .font(.subheadline)
+                    .foregroundStyle(.listNote)
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 12) // in line with the photos, and the Journal's views over them
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color("Paper"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("PhotoYear-\(String(year))")
     }
 }
 
@@ -160,6 +255,8 @@ private struct PhotoCell: View {
 }
 
 extension EntrySummary {
+    var year: Int { Int(date.prefix(4)) ?? 0 }
+
     /// A smaller copy of the photo through Cloudflare image resizing when the URL supports it
     /// (production photos are served via /cdn-cgi/image/), else the original.
     func thumbnailURL(width: Int, height: Int? = nil) -> URL? {

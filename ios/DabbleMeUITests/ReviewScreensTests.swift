@@ -299,6 +299,15 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo from'")).firstMatch.waitForExistence(timeout: 20))
         sleep(4) // the pictures come in
         shot("08-photos")
+        // Down among them, the year stays at the top, first under the Journal's views, then without them.
+        let year = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'PhotoYear-'")).firstMatch
+        XCTAssertTrue(year.exists, "Photos are under their year")
+        app.swipeUp(velocity: .slow)
+        sleep(1)
+        shot("08-photos-down")
+        app.swipeDown(velocity: .slow)
+        sleep(1)
+        shot("08-photos-back-up")
         // The Calendar's days, on the same stand-ins, and last month's.
         journal("Calendar")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'entry with photo'")).firstMatch.waitForExistence(timeout: 20))

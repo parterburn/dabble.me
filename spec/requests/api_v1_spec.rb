@@ -241,6 +241,13 @@ RSpec.describe "iOS app API (/api/v1)", type: :request do
       ])
     end
 
+    it "counts only entries with a photo when asked" do
+      older.update_column(:image, "beach.jpg")
+      newer.update_column(:image, "")
+      get "/api/v1/entries/months", params: { photos: 1 }, headers: auth(pro_user)
+      expect(json["months"]).to eq([{ "year" => 2024, "month" => 6, "count" => 1 }])
+    end
+
     it "lists every day with an entry, newest first" do
       get "/api/v1/entries/days", headers: auth(pro_user)
       expect(json["days"]).to eq(%w[2025-01-02 2024-06-20 2024-06-03])

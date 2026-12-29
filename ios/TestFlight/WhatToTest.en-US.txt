@@ -16,6 +16,7 @@ Journal:
 - Write, edit or delete an entry, add or remove its photo, and look at its day in Calendar again.
 - Pull down to refresh in Entries, Photos, Songs and Stats: the space that opens is cream (near black in Dark Mode), above the top row. Try it offline, then online again, and keep your finger down a moment before letting go. No gap should stay between the top row and the month.
 - Read up and down on every tab: the New button at the bottom right keeps its size and its place while the bar beside it shrinks and opens. In a long entry it goes away with the bar.
+- Photos: cream behind them, each year's under its name and count ("2026  45 photos"). Read down: the year stays under the top row, moves up under the clock as that row slides away, and gives way to the next. Drag the scroller to a month: its photos land under the year, not behind it.
 - Songs still has plain month names, with no list.
 - Read down slowly, then with quick flicks. The top row slides away and back, and the entries should move only with your finger.
 - Try it in Dark Mode, with larger text, and with VoiceOver (the month says it filters by year or month, and the x says what's showing).
