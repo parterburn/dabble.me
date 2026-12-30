@@ -10,6 +10,8 @@ class Entry
   class Matcher
     BATCH_SIZE = 1000
     WORD_CHAR = "[[:alnum:]_]".freeze
+    # Phones type curly quotes for straight ones, and other languages have their own.
+    QUOTES = /["“”„‟«»]/
 
     # Returns nil when the term has nothing to search for.
     def self.parse(term)
@@ -18,8 +20,8 @@ class Entry
 
       if term.include?(" OR ")
         any(term.split(" OR "))
-      elsif term.include?('"')
-        phrase(term.delete('"'))
+      elsif term.match?(QUOTES)
+        phrase(term.gsub(QUOTES, ""))
       else
         any([term])
       end

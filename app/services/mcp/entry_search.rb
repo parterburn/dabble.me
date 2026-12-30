@@ -85,7 +85,7 @@ module Mcp
       # Same query styles as the search page, matched in Ruby (Entry::Matcher).
       matcher = Entry::Matcher.parse(query.to_s.strip)
       # Only quote marks: nothing to narrow by.
-      return relation if matcher.nil? && query.to_s.include?('"')
+      return relation if matcher.nil? && query.to_s.match?(Entry::Matcher::QUOTES)
       return relation.none if matcher.nil?
 
       matcher.filter(relation)
