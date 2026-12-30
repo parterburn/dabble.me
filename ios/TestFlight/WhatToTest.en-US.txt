@@ -1,9 +1,14 @@
-Reflection is there for entries of any length now, and holding the pencil on Today opens the entry's Actions.
+Entries have more room between their lines and paragraphs.
+
+- Read a long entry in the Journal, opened, and in the editor, in light and dark. The lines should sit the same distance apart in all three.
+- Try each size in Settings, Theme: the spacing grows and shrinks with the words.
+
+Also new today: Reflection is there for entries of any length now, and holding the pencil on Today opens the entry's Actions.
 
 - Write a few words, like "Today's entry!", and open its three dots or pull it down: Reflection is there now, and asks one question about what you wrote.
 - On Today, touch and hold the pencil beside the date: the entry's Actions open. A tap still goes straight to editing.
 
-Also new today: Stats opens your entries for just the month or year you tap.
+And Stats opens your entries for just the month or year you tap.
 
 - In Stats, tap a square under Every Month. Entries opens with only that month, and the X beside its name brings the rest back. Pick a year and tap its Entries tile: only that year shows.
 
@@ -16,11 +21,6 @@ And moving an entry onto a day that already has one, or adding a reflection to i
 - Search for a phrase in quotes, typed on the iPhone keyboard.
 - Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
 - Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
-
-Entries have more room between their lines and paragraphs.
-
-- Read a long entry in the Journal, opened, and in the editor, in light and dark. The lines should sit the same distance apart in all three.
-- Try each size in Settings, Theme: the spacing grows and shrinks with the words.
 
 Entry templates come with PRO now, on the website and here.
 
