@@ -244,6 +244,29 @@ RSpec.describe "The entry editor", :js, type: :feature do
     expect(page).to have_css("#entry-editor[data-date='#{day.iso8601}']")
   end
 
+  it "opens the template library from the light bulb in a new tab, and offers what was added there" do
+    Inspiration.create!(category: "Question", body: "What surprised you today?")
+    visit new_entry_path(day: (today - 3).iso8601)
+    click_button "Writing prompt"
+    library = window_opened_by { click_link "View Template Library" }
+    within_window(library) do
+      within("li", text: "One-One-One") { click_button "Add" }
+      expect(page).to have_content("One-One-One added.")
+    end
+    library.close
+    # A headless browser's tabs are all visible, so it's told.
+    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page).to have_button("Use this template")
+    expect(page).to have_css("#entry-editor[data-date='#{(today - 3).iso8601}']")
+
+    click_button "Writing prompt"
+    window_opened_by { click_link "View Template Library" }.close
+    editor.click
+    type "Pancakes"
+    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(editor.text).to eq("Pancakes")
+  end
+
   it "puts the hint about templates away for good, and leaves the cursor in the words" do
     visit new_entry_path(day: today.iso8601)
     editor.click

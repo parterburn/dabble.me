@@ -29,6 +29,13 @@
     var closePrompts = DABBLE.prompts(insert, function(open) {
       prompting = open;
       offerTemplates();
+    }, function() {
+      // With nothing here to lose, the page opens again, to offer a template they added.
+      if (body.value.trim()) { return; }
+      var address = new URL(location.href);
+      address.searchParams.delete("answer");
+      history.replaceState(history.state, "", address);
+      location.reload();
     });
 
     // Templates are offered while there's nothing written.

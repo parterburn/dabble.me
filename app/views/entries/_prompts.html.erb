@@ -8,4 +8,8 @@
       <svg class="size-5 flex-none text-primary" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
     </button>
   <% end %>
+  <%# In a new tab, so what's being written stays here. %>
+  <%= link_to entry_templates_path(anchor: "library"), target: "_blank", rel: "noopener", class: "-mx-3 flex min-h-11 w-fit items-center gap-2 rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface-elevated hover:text-primary" do %>
+    View Template Library <span class="slab-icon slab-icon--arrow-up-right-from-square size-3.5" aria-hidden="true"></span><span class="sr-only">(opens in a new tab)</span>
+  <% end %>
 </div>

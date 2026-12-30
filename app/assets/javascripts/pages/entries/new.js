@@ -405,6 +405,14 @@
       prompting = open;
       if (open && tools.open()) { close(); }
       rowsChanged();
+    }, function() {
+      // With nothing here to lose, the page opens again, on the same day, to offer a template they added.
+      if (!isNew || !untouched() || photos.changed()) { return; }
+      var address = new URL(location.href);
+      address.searchParams.set("day", date.value());
+      address.searchParams.delete("answer");
+      history.replaceState(history.state, "", address);
+      location.reload();
     });
 
     var save = saving(form, words, photos, function() { return writing && date.value() !== date.opened; });
