@@ -301,7 +301,7 @@ final class ReviewScreensTests: XCTestCase {
             _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.waitForExistence(timeout: 25)
             shot("08-search-none")
             // The field's own X brings back the page before a search.
-            let clear = field.buttons.firstMatch
+            let clear = app.buttons["Clear text"].firstMatch
             if clear.waitForExistence(timeout: 5) {
                 clear.tap()
                 app.swipeDown()

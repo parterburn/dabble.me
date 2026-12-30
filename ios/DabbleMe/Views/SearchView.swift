@@ -37,6 +37,8 @@ struct SearchView: View {
     @State private var isScrolling = false
     /// Where the filter bar ends, down from the top of the screen: the results start there at rest.
     @State private var barBottom: CGFloat = 0
+    /// What iOS keeps clear above the page (the clock, on most iPhones).
+    @State private var topInset: CGFloat?
 
     /// Results open beside the list: a wide screen, once there's something to open (not over
     /// the hashtags and tips before a search).
@@ -55,6 +57,7 @@ struct SearchView: View {
             // Beside the pane, rows are shorter with a small photo: the entry is open on the right.
             stack.environment(\.compactTimelineRows, showsPane)
         }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
             .animation(.snappy(duration: 0.25), value: showsPane)
             .onChange(of: path.count) { _, count in routing.pathChanged(count: count) }
             .onChange(of: model.deletedEntryID) { _, id in routing.entryDeleted(id) }
@@ -68,35 +71,47 @@ struct SearchView: View {
         routing.open(route, wide: showsPane, path: &path)
     }
 
+    /// On iPhone the search field is the app's own (`SearchField`), at the top of the page: the
+    /// system's hangs under a navigation bar, which has nothing in it here and is only an empty
+    /// band over the field until a search is typed. On iPad that bar holds the tabs (or a window's
+    /// controls), so there it's the system's.
+    private var hasOwnField: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
     private var stack: some View {
         NavigationStack(path: $path) {
             Group {
                 if model.me?.canSearch == false {
                     ProInfoView(feature: .search, showsDoneButton: false)
                 } else {
-                    resultsList
+                    // In a stack, so the field over it is one field throughout: hung on the pages
+                    // themselves, it's made anew (and loses the keyboard) as one gives way to another.
+                    ZStack { resultsList }
                         // The whole page, even around just a spinner, so the bar stays at the top.
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         // Swiping down (or scrolling the results) hides the keyboard, even on the
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
-                        .safeAreaInset(edge: .top, spacing: 0) { filterBar }
+                        .safeAreaInset(edge: .top, spacing: 0) { topBar }
                         .background(pageColor.ignoresSafeArea())
                         .contentShape(.rect)
                         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
                             if value.translation.height > 40 { isSearchFocused = false }
                         })
-                        // Always visible at the top, not tucked away when the results scroll.
-                        .searchable(text: $query, isPresented: $isSearchActive,
-                                    placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your journal")
-                        .searchFocused($isSearchFocused)
+                        .modifier(SystemSearchField(isOn: !hasOwnField, text: $query, isPresented: $isSearchActive, isFocused: $isSearchFocused))
+                        // Like Today, the Journal and Settings: no empty bar above the page.
+                        .toolbarVisibility(hasOwnField ? .hidden : .automatic, for: .navigationBar)
                         // With results showing, search is already "active", so focus the field itself.
                         // Also on first appearing: a quick action can ask before Search exists.
                         .onChange(of: model.searchFocusRequest, initial: true) { _, request in
                             guard request > handledFocusRequest else { return }
                             handledFocusRequest = request
-                            isSearchActive = true
-                            isSearchFocused = true
+                            if hasOwnField {
+                                // Tapped with a result open, the tab goes back to the results, no more.
+                                if path.isEmpty { isSearchFocused = true }
+                            } else {
+                                isSearchActive = true
+                                isSearchFocused = true
+                            }
                         }
                         // The keyboard put away with nothing typed: search is over, and the bar
                         // goes back to how it rests (not left open with its X beside it).
@@ -135,6 +150,24 @@ struct SearchView: View {
         }
     }
 
+    /// What stays at the top while the results scroll.
+    private var topBar: some View {
+        VStack(spacing: 0) {
+            if hasOwnField {
+                SearchField(text: $query, isFocused: $isSearchFocused) { Task { await search(reset: true) } }
+                    // Any larger, and its buttons leave no room for the words.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .padding(.horizontal, 16)
+                    // On iPhone Duo the clock is at the side: with nothing over the page, the field
+                    // takes a margin of its own.
+                    .padding(topInset == 0 ? .top : [])
+                    .padding(.bottom, 10)
+            }
+            filterBar
+        }
+        .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
+    }
+
     /// Under the search field: the Date chip, and the words a question was read as (each one
     /// removable), so a wrong reading is plain to see and quick to fix. How many entries matched
     /// sits at the right of the Date chip, or on its own line under word chips, or where the dates
@@ -156,7 +189,6 @@ struct SearchView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(pageColor, ignoresSafeAreaEdges: [.top, .horizontal])
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
         .animation(.snappy(duration: 0.2), value: submitted)
         .animation(.snappy(duration: 0.2), value: isReading)
@@ -505,6 +537,105 @@ struct SearchView: View {
         } catch {
             guard current == generation else { return }
             self.error = error.localizedDescription
+        }
+    }
+}
+
+/// iOS's own search field, in the navigation bar: always visible at the top, not tucked away when
+/// the results scroll.
+private struct SystemSearchField: ViewModifier {
+    let isOn: Bool
+    @Binding var text: String
+    @Binding var isPresented: Bool
+    let isFocused: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .searchable(text: $text, isPresented: $isPresented,
+                            placement: .navigationBarDrawer(displayMode: .always), prompt: SearchField.prompt)
+                .searchFocused(isFocused)
+        } else {
+            content
+        }
+    }
+}
+
+/// The iPhone's search field, which looks and works like the system's: an X in it that empties it,
+/// and, with a search open, a round X beside it that closes the search.
+private struct SearchField: View {
+    static let prompt = "Search your journal"
+
+    @Binding var text: String
+    let isFocused: FocusState<Bool>.Binding
+    let onSubmit: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric private var height: CGFloat = 44
+    @ScaledMetric private var closeSize: CGFloat = 22
+
+    private var isOpen: Bool { isFocused.wrappedValue || !text.isEmpty }
+
+    var body: some View {
+        HStack(spacing: 11) {
+            field
+            if isOpen {
+                Button {
+                    text = ""
+                    isFocused.wrappedValue = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: closeSize))
+                        .foregroundStyle(.primary)
+                        .frame(width: height, height: height)
+                        .contentShape(.circle)
+                        .modifier(GlassCapsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: isOpen)
+    }
+
+    private var field: some View {
+        HStack(spacing: 7) {
+            // Gives its room to the words when the text is very large.
+            if !(isOpen && typeSize.isAccessibilitySize) {
+                Image(systemName: "magnifyingglass")
+                    .accessibilityHidden(true)
+            }
+            TextField(Self.prompt, text: $text, prompt: Text(Self.prompt).foregroundStyle(Color(.secondaryLabel)))
+                .focused(isFocused)
+                .submitLabel(.search)
+                .onSubmit(onSubmit)
+                .accessibilityAddTraits(.isSearchField)
+        }
+        .fontWeight(.medium)
+        .padding(.leading, 12)
+        .padding(.trailing, text.isEmpty ? 12 : height)
+        .frame(minHeight: height)
+        .contentShape(.capsule)
+        .onTapGesture { isFocused.wrappedValue = true }
+        .modifier(GlassCapsule())
+        // Over the field rather than in it, so the field is all one thing to VoiceOver.
+        .overlay(alignment: .trailing) {
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                    isFocused.wrappedValue = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.primary)
+                        .frame(width: height)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 3)
+                .accessibilityLabel("Clear text")
+            }
         }
     }
 }

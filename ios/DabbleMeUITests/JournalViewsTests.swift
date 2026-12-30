@@ -2118,6 +2118,48 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertEqual(app.buttons.count, atRest)
     }
 
+    /// On iPhone the search field is in one place, under the clock, however a search starts: at
+    /// rest, typed, or from a tag, which doesn't bring up the keyboard. (With a bar above it, the
+    /// field sat lower until a search was typed.)
+    func testSearchFieldStaysPut() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPad's field is in its bar") }
+        let app = launch()
+        tab(app, "Search").tap()
+        let field = app.searchFields["Search your journal"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'matching entries' OR label ENDSWITH 'matching entry'")).firstMatch
+        let close = app.buttons["Close"], dates = app.buttons["Any Date"].firstMatch
+        XCTAssertTrue(app.buttons["#hiking"].waitForExistence(timeout: 10))
+        let top = field.frame.minY, datesTop = dates.frame.minY
+        XCTAssertFalse(close.exists, "Nothing to close at rest")
+
+        app.buttons["#hiking"].tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.frame.minY, top, "After a tag")
+        XCTAssertEqual(dates.frame.minY, datesTop, "After a tag")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "A tag doesn't bring up the keyboard")
+        close.tap()
+        XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 5), "The round X closes the search")
+
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.frame.minY, top, "While typing")
+        field.typeText("trail\n")
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(field.frame.minY, top, "After a typed search")
+        XCTAssertEqual(dates.frame.minY, datesTop, "After a typed search")
+
+        // The X in the field empties it to type again; the round one puts the keyboard away.
+        app.buttons["Clear text"].tap()
+        XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(field.frame.minY, top, "Back at rest")
+    }
+
     /// Tapping a hashtag in the row tags the word where it's already written (keeping its
     /// capitalization) rather than adding it at the end.
     func testHashtagTagsTheWordInTheText() throws {
