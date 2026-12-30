@@ -1,10 +1,11 @@
 // The light bulb on Write (entries/_prompts) shows a writing prompt, and another one each time it's
-// opened. A tap on the prompt calls add(question). opened(open) hears about each change. Returns a
-// function that closes it.
+// opened. A tap on the prompt calls add(question). opened(open) hears about each change, and
+// returned() about the writer coming back from the template library, which opens in another tab. Returns
+// a function that closes it.
 (function() {
   window.DABBLE = window.DABBLE || {};
 
-  DABBLE.prompts = function(add, opened) {
+  DABBLE.prompts = function(add, opened, returned) {
     var bulb = document.getElementById("entry-bulb");
     if (!bulb) { return function() {}; }
 
@@ -27,6 +28,14 @@
         show(false);
         add(prompt.querySelector(".j-question").textContent);
       });
+    });
+
+    var visiting = false;
+    panel.querySelector("a").addEventListener("click", function() { visiting = true; });
+    document.addEventListener("visibilitychange", function() {
+      if (!visiting || document.visibilityState !== "visible" || !panel.isConnected) { return; }
+      visiting = false;
+      if (returned) { returned(); }
     });
 
     return function() { show(false); };

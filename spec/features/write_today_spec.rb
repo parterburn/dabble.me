@@ -38,6 +38,21 @@ RSpec.describe "Write on a Free account", :js, type: :feature do
     expect(entry.inspiration_id).to be_nil
   end
 
+  it "says there are templates to someone with none, until it's put away" do
+    user.update!(app_settings_hash: {})
+    visit new_entry_path
+    expect(page).to have_link("Start from a template")
+    body.send_keys("A fox")
+    expect(page).to have_no_link("Start from a template")
+    body.send_keys([:control, "a"], :backspace)
+    click_button "Writing prompt"
+    expect(page).to have_no_link("Start from a template")
+    click_button "Writing prompt"
+    click_button "Don't show this tip again"
+    expect(page).to have_no_link("Start from a template")
+    Timeout.timeout(5) { sleep 0.1 until user.reload.app_settings_hash["template_hint_dismissed"] }
+  end
+
   it "saves on Cmd+Enter or Ctrl+Enter" do
     body.send_keys("A fox on the porch.", [:control, :enter])
     expect(page).to have_content("A fox on the porch.")

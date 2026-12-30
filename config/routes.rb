@@ -183,6 +183,7 @@ Rails.application.routes.draw do
       collection do
         post "library/:key", action: :add, as: :add
         patch :reminder
+        delete :hint, action: :dismiss_hint
       end
     end
   end

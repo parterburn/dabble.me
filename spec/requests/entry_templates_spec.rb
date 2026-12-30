@@ -92,6 +92,57 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(response.body).to include("entry-template-picker", "One-One-One")
   end
 
+  describe "the hint on Write" do
+    def store(*list) = user.update!(app_settings_hash: EntryTemplates.store(user.reload.app_settings_hash, list))
+
+    def hint
+      get new_entry_path(day: "2026-03-04", prompt: "7")
+      Nokogiri::HTML(response.body).at_css("#template-hint a")
+    end
+
+    { "PRO Monthly PayHere" => "or write your own", "Free" => "come with PRO" }.each do |plan, words|
+      it "is there until a template is added or it's put away (#{plan})" do
+        user.update!(plan: plan)
+        sign_in user
+        expect(hint["href"]).to match(/\?prompt=7&write_day=\d{4}-\d\d-\d\d\z/)
+        expect(hint.text).to include(words)
+
+        store({ "id" => "a", "name" => "One", "runs" => [{ "text" => "One" }], "library" => nil })
+        # A Free account's are kept, but it can't use them.
+        plan == "Free" ? expect(hint).to(be_present) : expect(hint).to(be_nil)
+        store
+        expect(hint).to be_present
+
+        delete hint_entry_templates_path
+        expect(response).to have_http_status(:no_content)
+        expect(hint).to be_nil
+      end
+    end
+
+    it "keeps the account's other settings when it's put away" do
+      user.update!(app_settings_hash: { "widget_content" => "prompt" })
+      sign_in user
+      delete hint_entry_templates_path
+      expect(user.reload.app_settings_hash).to eq("widget_content" => "prompt", "template_hint_dismissed" => true)
+    end
+
+    it "leads back to the same Write once there's a template" do
+      sign_in user
+      from = { write_day: "2026-03-04", prompt: "7" }
+      write = new_entry_path(day: "2026-03-04", prompt: "7")
+      get entry_templates_path(from)
+      expect(Nokogiri::HTML(response.body).at_css("a[href='#{write}']").text).to include("Back to your entry")
+
+      post add_entry_templates_path(key: "one-one-one", **from)
+      expect(response).to redirect_to(write)
+
+      get new_entry_template_path(from)
+      expect(Nokogiri::HTML(response.body).at_css("#entry-template-form [name=write_day]")["value"]).to eq("2026-03-04")
+      post entry_templates_path, params: { template_name: "Evening", body: "<p>Best part</p>", **from }
+      expect(response).to redirect_to(write)
+    end
+  end
+
   describe "on a Free account" do
     let(:kept) { [{ "id" => "a", "name" => "Morning pages", "runs" => [{ "text" => "One" }], "library" => nil }] }
 

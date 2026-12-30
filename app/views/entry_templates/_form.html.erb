@@ -1,4 +1,5 @@
 <%= form_with url: (template["id"] ? entry_template_path(template["id"]) : entry_templates_path), method: (template["id"] ? :patch : :post), class: "template-editor space-y-5", id: "entry-template-form" do %>
+  <% write_params.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
   <div>
     <%# template_name, not name: filtered from logs and Sentry like the template itself. %>
     <%= label_tag :template_name, "Name", class: "field-label trim-top" %>
