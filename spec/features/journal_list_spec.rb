@@ -15,6 +15,24 @@ RSpec.describe "The Journal", :js, type: :feature do
     page.evaluate_script("(function(text) { return text.scrollHeight > text.clientHeight; })(document.querySelector('.s-journal-text'))")
   end
 
+  # Phones, tablets, and computers without room for the list of days.
+  [390, 820, 1000].each do |width|
+    it "keeps the day in view while a long entry scrolls by, #{width}px wide" do
+      page.current_window.resize_to(width, 844)
+      entry.update!(body: "<p>A line.</p>" * 100)
+      visit entries_path
+      click_button "Show more" if width < 768
+      expect(page).to have_no_button("Show more")
+      page.execute_script("window.scrollTo(0, 1200)")
+      month = find("h2", text: "March 2026").evaluate_script("this.closest('.s-journal-month').getBoundingClientRect().bottom")
+      day = find("#entry-#{entry.id} h3").evaluate_script("this.getBoundingClientRect().top")
+      expect(page.evaluate_script("window.scrollY")).to eq(1200)
+      expect(day).to be_within(1).of(month + 8)
+    ensure
+      page.current_window.resize_to(1400, 1400)
+    end
+  end
+
   describe "on a phone" do
     before { page.current_window.resize_to(390, 844) }
     after { page.current_window.resize_to(1400, 1400) }
