@@ -161,11 +161,14 @@ struct SearchFilters: Hashable, Sendable {
 /// `SearchFilters` with Apple Intelligence, on the device. The model only picks the words to look
 /// for and the dates; the server does the search, and the chips show what it picked.
 enum SearchQuestion {
+    /// Straight, and as the keyboard types them: curly by default, others by language.
+    static let quoteMarks: Set<Character> = ["\"", "“", "”", "„", "‟", "«", "»"]
+
     /// Worth reading as a question: not the search syntax (quotes, OR, a lone #tag), and either a
     /// question mark, three or more words, or a word about when.
     static func looksLikeQuestion(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !text.contains("\""), !text.contains(" OR ") else { return false }
+        guard !text.isEmpty, !text.contains(where: quoteMarks.contains), !text.contains(" OR ") else { return false }
         let words = text.split(whereSeparator: \.isWhitespace)
         if words.count == 1 { return false }
         if text.contains("?") || words.count >= 3 { return true }
@@ -195,7 +198,7 @@ enum SearchQuestion {
             guard word.count >= 2, asked.contains(stem), !skipWords.contains(lowered), !timeWords.contains(lowered),
                   Int(word) == nil, !terms.contains(where: { $0.id == lowered }) else { continue }
             let extras = alternatives
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\"", with: "") }
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).filter { !quoteMarks.contains($0) } }
                 .filter { $0.count >= 2 && $0.count <= 30 && $0.lowercased() != lowered && !$0.contains(" OR ") }
             var seen: Set<String> = [lowered]
             // A search for "hike" finds hikes and hiked, but not hiking. (Not for a name: Jane.)
