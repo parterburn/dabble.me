@@ -4,9 +4,9 @@
 // so later ones start right away. The reflection itself isn't saved.
 // Plain JS on purpose: no new code on jQuery.
 (function() {
-  var dialog, body, dateLine, note, pending, url;
+  var dialog, body, support, dateLine, note, pending, url;
   var agreed = false; // on this page; the button's data-agreed is the account's answer
-  var written = {}; // reflections by url, so reopening one doesn't ask for another; gone with the page
+  var written = {}; // reflections (and any crisis line) by url, so reopening one doesn't ask for another; gone with the page
 
   function build() {
     dialog = document.createElement('dialog');
@@ -19,12 +19,14 @@
       '</div>' +
       '<div class="s-reflection-content">' +
         '<p class="s-reflection-date"></p>' +
+        '<div class="s-reflection-support" aria-live="polite"></div>' +
         '<div class="s-reflection-body" aria-live="polite"></div>' +
         '<p class="s-reflection-note"><span class="slab-icon slab-icon--lock" aria-hidden="true"></span> Written by AI from this entry. It isn\'t saved, and your entries aren\'t used to train AI models.</p>' +
       '</div>';
     document.body.appendChild(dialog);
 
     body = dialog.querySelector('.s-reflection-body');
+    support = dialog.querySelector('.s-reflection-support');
     dateLine = dialog.querySelector('.s-reflection-date');
     note = dialog.querySelector('.s-reflection-note');
     dialog.querySelector('.close').addEventListener('click', function() { dialog.close(); });
@@ -42,6 +44,7 @@
   // What the feature does and where the entry goes, before anything is sent.
   // Matches the AI section of the privacy policy.
   function showIntro() {
+    support.innerHTML = '';
     note.hidden = true;
     body.innerHTML =
       '<div class="s-reflection-intro">' +
@@ -61,10 +64,17 @@
     body.replaceChildren(p);
   }
 
+  // Where the writer is now, for the right country's crisis line if the entry suggests one.
+  function timeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+  }
+
   function generate() {
     note.hidden = false;
+    support.innerHTML = '';
     if (written[url]) {
-      body.innerHTML = written[url];
+      body.innerHTML = written[url].html;
+      support.innerHTML = written[url].support || '';
       return;
     }
 
@@ -76,14 +86,18 @@
     fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
-      body: new URLSearchParams({ agreed: 'true' }),
+      body: new URLSearchParams({ agreed: 'true', time_zone: timeZone() }),
       headers: { 'Accept': 'application/json', 'X-CSRF-Token': token ? token.content : '' },
       signal: request.signal
     }).then(function(response) {
       return response.json().catch(function() { return {}; }).then(function(data) {
         // The server sanitizes this HTML (EntriesController#reflection).
-        if (response.ok && data.html) body.innerHTML = written[asked] = data.html;
-        else showError(data.error);
+        // A crisis line, when the entry suggests one: with a reflection or without.
+        support.innerHTML = data.support || '';
+        if (response.ok && data.html) {
+          written[asked] = data;
+          body.innerHTML = data.html;
+        } else showError(data.error);
       });
     }).catch(function(error) {
       if (error.name !== 'AbortError') showError();

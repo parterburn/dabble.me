@@ -156,6 +156,69 @@ RSpec.describe EntriesController, type: :controller do
       end
     end
 
+    context "with a crisis line" do
+      let(:dark_entry) { FactoryBot.create(:entry, user: paid_user_ai, body: "<p>I just want to die.</p>", date: 2.days.ago) }
+
+      def support = JSON.parse(response.body)["support"]
+
+      before do
+        sign_in paid_user_ai
+        paid_user_ai.agree_to_reflections!
+      end
+
+      it "comes with the reflection when the entry has one of the phrases" do
+        stub_claude("I'm glad you wrote this down.")
+        post :reflection, params: { id: dark_entry.id, time_zone: "America/New_York" }
+        expect(support).to include("tel:988", "sms:988", "call 911")
+        expect(JSON.parse(response.body)["html"]).to include("glad you wrote this down")
+      end
+
+      it "comes when only Claude noticed, without Claude's mark" do
+        stub_claude("[support]\n\nThat sounds heavy.")
+        post :reflection, params: { id: ai_entry.id, time_zone: "Europe/London" }
+        expect(support).to include("Samaritans", "tel:116123")
+        expect(JSON.parse(response.body)["html"]).to eq("<p>That sounds heavy.</p>\n")
+      end
+
+      it "comes when Claude fails or the month's reflections are used up" do
+        allow(Sentry).to receive(:capture_exception)
+        stub_claude("", status: 529)
+        post :reflection, params: { id: dark_entry.id }
+        expect(response).to have_http_status(:bad_gateway)
+        expect(support).to be_present
+
+        allow(AiUsage).to receive(:monthly_limit_reached?).and_return(true)
+        post :reflection, params: { id: dark_entry.id }
+        expect(response).to have_http_status(:too_many_requests)
+        expect(support).to be_present
+      end
+
+      it "links to every country's helplines where we don't know one" do
+        stub_claude("Hello.")
+        post :reflection, params: { id: dark_entry.id, time_zone: "Asia/Tokyo" }
+        expect(support).to include(CrisisSupport::DIRECTORY, "your local emergency number")
+        expect(support).not_to include("988")
+      end
+
+      it "stays away on an ordinary entry" do
+        stub_claude("Nice.")
+        post :reflection, params: { id: ai_entry.id }
+        expect(JSON.parse(response.body)).not_to have_key("support")
+      end
+
+      it "leaves nothing in the log that says it was shown" do
+        log = StringIO.new
+        logger = ActiveSupport::Logger.new(log)
+        Rails.logger.broadcast_to(logger)
+        stub_claude("[support]\n\nHello.")
+        post :reflection, params: { id: dark_entry.id }
+        expect(support).to be_present
+        expect(log.string).not_to match(/crisis|\[support\]|suicid|want to die/i)
+      ensure
+        Rails.logger.stop_broadcasting_to(logger)
+      end
+    end
+
     it 'says so when Claude fails, without retrying' do
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)

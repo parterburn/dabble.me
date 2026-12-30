@@ -29,6 +29,9 @@ targets:
     sources:
       - DabbleMe
       - Shared
+      # Crisis lines and phrases, the website's too (Support/CrisisSupport.swift).
+      - path: ../config/crisis_support.json
+        buildPhase: resources
     dependencies:
       - target: DabbleMeWidget
       - target: DabbleMeShare
@@ -202,6 +205,9 @@ targets:
       - DabbleMeTests
       # For WhatToTestNotesTests.
       - path: TestFlight/WhatToTest.en-US.txt
+        buildPhase: resources
+      # Made-up entries, the website's tests' too (CrisisSupportTests).
+      - path: ../spec/fixtures/crisis_examples.json
         buildPhase: resources
     dependencies:
       - target: DabbleMe

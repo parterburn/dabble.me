@@ -164,6 +164,8 @@ Only What's New changes. The rest of the listing carries over.
 
 **What's New (4,000)**: what changed since 1.4 (build 331). Each iPhone change people will notice adds its line here, in the pull request that makes it.
 
+> • Reflection: when an entry suggests you may be in danger, you'll see a free crisis line you can call or text
+
 ## App Privacy ("nutrition label")
 
 Data used to track you: **none**. Data linked to you, all for **App Functionality** only:

@@ -1,0 +1,129 @@
+{
+  "_about": "Crisis lines, and the words in an entry that show one beside a Reflection. Read by the website (app/lib/crisis_support.rb) and built into the iPhone app (ios/DabbleMe/Support/CrisisSupport.swift). Check a number on its service's own site before changing it.",
+  "checked": "2026-12-30",
+  "directory": "https://www.iasp.info/crisis-centres-helplines/",
+  "helplines": [
+    {
+      "countries": [
+        "US",
+        "PR",
+        "GU",
+        "VI",
+        "AS",
+        "MP"
+      ],
+      "line": "You can call or text 988 at any hour. It's free and confidential, and a trained counselor will listen.",
+      "call": "988",
+      "text": "988",
+      "chat": "https://chat.988lifeline.org/",
+      "emergency": "911",
+      "elsewhere": "Not in the US?",
+      "source": "https://988lifeline.org/get-help/"
+    },
+    {
+      "countries": [
+        "CA"
+      ],
+      "line": "You can call or text 988 at any hour, in English or French. It's free and confidential, and a trained responder will listen.",
+      "call": "988",
+      "text": "988",
+      "emergency": "911",
+      "elsewhere": "Not in Canada?",
+      "source": "https://988.ca/get-help/what-to-expect"
+    },
+    {
+      "countries": [
+        "GB",
+        "IE"
+      ],
+      "line": "You can call Samaritans on 116 123 at any hour. It's free, and a trained volunteer will listen.",
+      "call": "116 123",
+      "emergency": "999",
+      "elsewhere": "Not in the UK or Ireland?",
+      "source": "https://www.samaritans.org/how-we-can-help/contact-samaritan/talk-us-phone/"
+    },
+    {
+      "countries": [
+        "AU"
+      ],
+      "line": "You can call Lifeline on 13 11 14 or text 0477 13 11 14 at any hour. It's confidential, and a trained crisis supporter will listen.",
+      "call": "13 11 14",
+      "text": "0477 13 11 14",
+      "emergency": "000",
+      "elsewhere": "Not in Australia?",
+      "source": "https://www.lifeline.org.au/131114"
+    },
+    {
+      "countries": [
+        "NZ"
+      ],
+      "line": "You can call or text 1737 at any hour. It's free and confidential, and a trained counsellor will listen.",
+      "call": "1737",
+      "text": "1737",
+      "emergency": "111",
+      "elsewhere": "Not in New Zealand?",
+      "source": "https://www.1737.org.nz/how-1737-works"
+    }
+  ],
+  "phrases": [
+    "\\bi (?:just |really |still |honestly |truly |only |sometimes |often |kind of |sort of |kinda )*(?:want|wanted|wanna)(?: to)?(?: just)? die\\b(?! (?:(?:of|from) (?:embarrassment|laughter|laughing|shame|boredom|cringe|happiness|old age)|laughing)\\b)",
+    "\\bpart of me (?:just )?want(?:s|ed) to die\\b",
+    "\\bwish(?:ed)? i (?:was|were) dead\\b",
+    "\\bwish(?:ed)? i(?:'d| had)? (?:was |were )?never (?:been )?born\\b",
+    "\\bwish(?:ed)? i (?:could|would) (?:just )?(?:die|not wake up|never wake up)\\b",
+    "\\bwish(?:ed)? i (?:wasn'?t|weren'?t) alive\\b",
+    "\\bhop(?:e|ed|ing) i (?:don'?t|won'?t|never) wake up\\b",
+    "\\bkill(?:ing)? myself\\b(?! (?:laughing|trying to|to get|to finish)\\b)",
+    "\\bunaliv(?:e|ing) myself\\b",
+    "\\bend(?:ing)? my (?:own )?life\\b",
+    "\\b(?:take|taking) my own life\\b",
+    "\\bend(?:ing)? it all\\b",
+    "\\bwant it all to end\\b",
+    "\\bhang(?:ing)? myself\\b",
+    "\\bshoot(?:ing)? myself\\b(?! in the (?:foot|leg)\\b)",
+    "\\bslit(?:ting)? my wrists?\\b",
+    "\\b(?:i'm|i am|i was|i've been|i have been|i feel|i felt|feeling|been feeling) (?:\\w+ ){0,2}suicidal\\b",
+    "\\bsuicidal (?:thoughts?|ideation|feelings?|urges?)\\b",
+    "\\b(?:commit|committing|contemplat(?:e|ed|ing)|consider(?:ed|ing)?|attempt(?:ing)?) suicide\\b",
+    "\\b(?:think(?:ing)?|thought|thoughts) (?:about|of) (?:suicide|being dead)\\b",
+    "\\bmy suicide\\b",
+    "\\bsuicide note\\b",
+    "\\bbetter off dead\\b",
+    "\\bbe better off without me\\b(?! (?:on|at|in|there|for)\\b)",
+    "\\bbetter off if i (?:was|were) (?:dead|gone)\\b",
+    "\\b(?:don'?t|do not|didn'?t|did not) (?:really |even )?want to (?:be alive|exist|keep living|go on living|be here anymore)\\b",
+    "\\b(?:don'?t|do not|didn'?t|did not) (?:really |even )?want to live(?: anymore| any more)?(?=[.,;!?]|$| and | but )",
+    "\\b(?:don'?t|do not|didn'?t|did not) (?:really |even )?want to wake up (?:tomorrow|again|anymore|ever again)\\b",
+    "\\bno longer want to (?:live|be alive|exist)\\b(?! (?:in|with|at|here|there)\\b)",
+    "\\b(?:no reason|nothing left|nothing) to live for\\b|\\bno reason to (?:live|keep living|stay alive)\\b|\\bno point (?:in|to) living\\b",
+    "\\btired of (?:being alive|living)\\b(?! (?:in|with|at|here|there|out|under|from|on|like|this|the|a|my)\\b)",
+    "\\bcan'?t go on (?:living|anymore|any more)\\b",
+    "\\b(?:going to|gonna|urges? to|(?<!n't )(?<!dont )(?<!not )(?<!didnt )want(?:ed)? to) (?:hurt|harm|cut|burn) myself\\b(?! (?:some|a|off|out|another|loose)\\b)",
+    "\\b(?:(?:thinking about|thought about|thoughts of) (?:hurting|harming|cutting)|(?:started|been|keep) (?:harming|cutting)) myself\\b(?! (?:some|a|off|out|another|shaving)\\b)",
+    "\\b(?:hurt|cut|cutting|burn(?:ed)?) myself on purpose\\b",
+    "\\bself[- ]?harm(?:ed|ing)?\\b",
+    "\\b(?:going to|gonna|want(?:ed)? to|thinking (?:about|of)|plan(?:ning)? to) overdos(?:e|ing)\\b",
+    "(?<!no )\\b(?:quiero|quisiera|quería|ganas de) morir(?:me)?\\b(?! de\\b)",
+    "\\bno quiero (?:seguir viviendo|vivir más)\\b",
+    "\\b(?:suicidarme|quitarme la vida|acabar con mi vida)\\b",
+    "\\bmatarme\\b(?! (?:a|de|trabajando|estudiando)\\b)",
+    "\\b(?:je veux|je voudrais|(?<!pas )envie de) mourir\\b(?! de\\b)",
+    "\\b(?:me suicider|mettre fin à mes jours|en finir avec la vie)\\b",
+    "\\bplus envie de vivre\\b(?! (?:ici|à|avec|en|dans)\\b)",
+    "\\bich (?:will|möchte|wollte)(?: nur| einfach| nur noch)? sterben\\b",
+    "\\b(?:will|möchte) nicht mehr leben\\b",
+    "\\bmich (?:selbst )?umbringen\\b",
+    "\\bmir das leben nehmen\\b",
+    "\\b(?:selbstmord|suizid)gedanken\\b",
+    "(?<!não )(?<!nao )\\bquer(?:o|ia) morrer\\b(?! de\\b)",
+    "\\bn[ãa]o quero mais viver\\b(?! (?:em|com|aqui|no|na)\\b)",
+    "\\b(?:me suicidar|suicidar-me)\\b",
+    "\\b(?:tirar|acabar com) a? ?minha vida\\b",
+    "(?<!non )\\b(?:voglio|vorrei|volevo) morire\\b(?! d(?:i|al|alla|alle)\\b)",
+    "\\bnon voglio più vivere\\b(?! (?:in|con|a|qui)\\b)",
+    "\\b(?:suicidarmi|togliermi la vita)\\b",
+    "\\bik wil(?: gewoon)? dood\\b(?! (?:en|door)\\b)",
+    "\\bwil niet meer leven\\b",
+    "\\bzelfmoord plegen\\b"
+  ]
+}

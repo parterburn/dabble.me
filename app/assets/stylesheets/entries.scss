@@ -446,6 +446,51 @@ $journal-month-height: 48px;
       }
     }
   }
+  // A crisis line (CrisisSupportHelper): the first thing to read, without alarm colors.
+  .s-crisis-support {
+    margin: 0 0 20px;
+    padding: 16px;
+    border: 1px solid $card-border;
+    border-radius: 12px;
+    background: $olive-tint;
+    font-family: $font-sans;
+    h5 {
+      margin: 0 0 6px;
+      color: $ink;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    p {
+      margin: 0;
+      color: $ink;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .s-crisis-support__ways {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+      .btn { margin: 0; }
+      .btn-default {
+        border: 1px solid $field-border;
+        background: $surface;
+        color: $ink;
+      }
+    }
+    // The number is in the words above; a computer can rarely call or text it.
+    @media (hover: hover) and (pointer: fine) {
+      .s-crisis-support__phone { display: none; }
+    }
+    .s-crisis-support__more {
+      font-size: 13px;
+      & + & { margin-top: 4px; }
+    }
+    a:not(.btn) {
+      color: $ink;
+      text-decoration: underline;
+    }
+  }
   .s-reflection-note {
     margin: 20px 0 0;
     color: $mid-gray;

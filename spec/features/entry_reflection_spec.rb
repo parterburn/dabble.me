@@ -92,4 +92,18 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     open_reflection
     expect(page).to have_button("Agree & Generate Reflection")
   end
+
+  it "puts a crisis line over the reflection when the entry suggests one, and again when it's reopened" do
+    ai_entry.update!(body: "<p>I don't want to be here anymore.</p>")
+    open_reflection
+    expect(page).to have_no_css(".s-crisis-support")
+    click_button "Agree & Generate Reflection"
+    expect(page).to have_css(".s-crisis-support", text: "You can talk to someone right now")
+    find("dialog.s-reflection-dialog .close").click
+
+    find("button[aria-label='Actions for June 10, 2026']").click
+    click_button "Reflect on Entry"
+    expect(page).to have_css(".s-crisis-support")
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+  end
 end

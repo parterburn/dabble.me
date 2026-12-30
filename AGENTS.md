@@ -150,6 +150,15 @@ Build every link to an entry's photo with `Entry#image_url_cdn` or `display_imag
 | `PHOTO_LINK_KEY_ID` | ID of the CloudFront public key (`K…`) |
 | `PHOTO_LINK_PRIVATE_KEY` | Its RSA private key: a PEM, or that PEM as one line of Base64 |
 
+### Crisis line in Reflection
+
+When an entry suggests its writer may be thinking about suicide or hurting themselves, a card with a crisis line goes over its Reflection, on the web (`CrisisSupport`, `CrisisSupportHelper`) and in the iPhone app (`CrisisSupport.swift`, which also checks replies in the chat). `config/crisis_support.json` holds the phrases and the numbers for both; the app is built with it, so a change there reaches iPhones only with a new version.
+
+- On the web, Claude can bring the card up too, by starting its reflection with `Entry::AiAssistant::SUPPORT_MARK`. The card comes even when the reflection fails or the month's are used up.
+- Check a number on its service's own site before changing it, and update `checked`. The country comes from the browser's time zone, then the account's; on iPhone, from the device's region. Anywhere we list no line, the card links to a directory of every country's.
+- Add a made-up entry to `spec/fixtures/crisis_examples.json` with each new phrase: one that should show the card and one ordinary day that shouldn't. Both test suites read it.
+- Nothing may record that the card was shown (`THREAT_MODEL.md`), so don't render it from a partial: Rails and the monitoring tools note those by name.
+
 ### Content security policy
 
 `config/initializers/content_security_policy.rb` says what a page may load. It is **report-only**: browsers block nothing and post what they would have blocked to `/csp_reports`, which passes it to Sentry as "Content security policy: …" (`CspReport`).

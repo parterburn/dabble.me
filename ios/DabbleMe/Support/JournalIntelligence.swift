@@ -345,7 +345,8 @@ enum JournalIntelligence {
     # Safety
     Don't diagnose or claim certainty about their mental health. If the entry suggests self-harm, harm to \
     others, abuse or immediate danger, respond with calm support and encourage reaching out to trusted people \
-    or emergency services right away. Do not give harmful emotional, physical, legal, financial, or medical advice.
+    or emergency services right away. The app shows a crisis line itself when one is needed, so never write a \
+    phone number or name a helpline. Do not give harmful emotional, physical, legal, financial, or medical advice.
 
     # Output
     Only the response, in short paragraphs. No headings, lists, labels or links. Never say "as an AI".
@@ -1112,6 +1113,8 @@ final class ReflectionChat {
 
     private(set) var messages: [Message] = []
     private(set) var isReplying = false
+    /// The first thing the writer said here that suggests they may be in danger: a crisis line goes under it.
+    private(set) var supportAfter: Message.ID?
 
     private let entry: String
     private let date: String
@@ -1134,6 +1137,7 @@ final class ReflectionChat {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isReplying else { return }
         messages.append(Message(fromWriter: true, text: text))
+        if supportAfter == nil, CrisisSupport.isSuggested(by: text) { supportAfter = messages.last?.id }
         messages.append(Message(fromWriter: false, text: ""))
         let reply = messages.count - 1
         isReplying = true
@@ -1146,19 +1150,20 @@ final class ReflectionChat {
             do {
                 try await stream(text, into: reply)
             } catch {
-                messages[reply].text = Self.fallback(for: error)
+                messages[reply].text = fallback(for: error, to: text)
             }
         } catch {
-            messages[reply].text = Self.fallback(for: error)
+            messages[reply].text = fallback(for: error, to: text)
         }
-        if messages[reply].text.isEmpty { messages[reply].text = Self.fallback(for: JournalIntelligence.Failure.noAnswer) }
+        if messages[reply].text.isEmpty { messages[reply].text = fallback(for: JournalIntelligence.Failure.noAnswer, to: text) }
     }
 
     private enum Problem: Error { case full }
 
     /// Kind words instead of an error: Apple's safety filters can decline hard moments, and the
     /// writer shouldn't feel they did something wrong.
-    private static func fallback(for error: Error) -> String {
+    private func fallback(for error: Error, to text: String) -> String {
+        if CrisisSupport.isSuggested(by: text) { return CrisisSupport.withoutReflection }
         if case JournalIntelligence.Failure.declined = error {
             return "That sounds like a lot to sit with. I can't go further with this one here, but it might help to keep writing about it in your journal."
         }
@@ -1231,7 +1236,8 @@ final class ReflectionChat {
     # Safety and boundaries
     Do not diagnose or claim certainty about their mental health. If they mention self-harm, harm to others, \
     abuse or immediate danger, respond with calm support and encourage reaching out right away to trusted people \
-    or emergency services.
+    or emergency services. The app shows a crisis line itself when one is needed, so never write a phone number \
+    or name a helpline.
 
     # Output
     Plain text only: no headings, links or labels, and never say "as an AI".
