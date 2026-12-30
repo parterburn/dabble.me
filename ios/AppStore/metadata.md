@@ -151,7 +151,7 @@ What's New changes, and the description above: it adds writing offline and the C
 > • Tap a month's name in Entries to see just that month or year
 > • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry. The previous and next day buttons stay within reach
 > • Photos: grouped by year, with rounded corners and dates that are easier to read
-> • Stats: pick a year at the top, and everything below is about that year
+> • Stats: pick a year at the top, and everything below is about that year. In All years, tap a month to read just its entries
 > • Today: tap the prompt to open today's entry with the prompt already in it
 > • Search: the search box stays at the top, the hashtags you used last come first, and you can see how many entries matched. Put words in quotes to find that exact phrase
 > • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
