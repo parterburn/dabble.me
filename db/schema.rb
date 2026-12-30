@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_213000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -403,6 +403,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
     t.datetime "last_sent_at", precision: nil
     t.boolean "admin", default: false
     t.boolean "ai_opt_in", default: false
+    t.boolean "ai_opt_out", default: false, null: false
     t.boolean "send_as_ai", default: false
     t.string "otp_auth_secret"
     t.string "otp_recovery_secret"

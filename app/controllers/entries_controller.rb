@@ -403,6 +403,10 @@ class EntriesController < ApplicationController
     # Before Claude is asked, so the yes is kept even when Claude doesn't answer.
     current_user.agree_to_reflections! if params[:agreed] == "true"
     return render(json: { error: "Reload this page, then agree to Reflections to get one." }, status: :forbidden) unless current_user.agreed_to_reflections?
+    if AiUsage.monthly_limit_reached?(current_user)
+      next_month = Time.current.in_time_zone(current_user.send_timezone).next_month.beginning_of_month
+      return render(json: { error: "You've used all your reflections for this month. You can ask for more on #{next_month.strftime('%B %-d')}." }, status: :too_many_requests)
+    end
 
     html = @entry.ai_reflection
     if html.present?

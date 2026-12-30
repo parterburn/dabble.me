@@ -80,7 +80,14 @@ class AdminController < ApplicationController
 
   def update_user
     @user = User.find(params[:id])
+    had_ai = @user.can_ai?
     @user.assign_attributes(admin_user_params)
+    # Only a box the admin changed sets an exception. Left alone, the account follows its plan,
+    # even when this same save changes the plan.
+    if params[:user].key?(:can_ai)
+      @ai_checked = params[:user][:can_ai] == "1"
+      @user.assign_ai_access(@ai_checked) if @ai_checked != had_ai
+    end
     # Every day box shares the name frequency[]; a hidden blank keeps the key
     # present when all are unticked, which turns the emails off.
     @user.frequency = Date::ABBR_DAYNAMES & Array(params[:frequency]) if params.key?(:frequency)

@@ -116,6 +116,46 @@ RSpec.describe EntriesController, type: :controller do
       expect(paid_user_ai.app_settings_hash["widget_content"]).to eq("prompt")
     end
 
+    context "with a monthly limit" do
+      let(:pro_entry) { FactoryBot.create(:entry, user: paid_user, body: "<p>Ran my first mile today.</p>", date: 2.days.ago) }
+
+      def log_cost(cost, at: 1.day.ago)
+        AiUsage.create!(user: paid_user, model: "claude-opus-5-5", cost_usd: cost, created_at: at)
+      end
+
+      before do
+        travel_to Time.utc(2026, 6, 10, 18)
+        paid_user.update!(send_timezone: "Pacific Time (US & Canada)")
+        paid_user.agree_to_reflections!
+        sign_in paid_user
+        stub_claude("Nice.") # costs $0.0008
+      end
+
+      it "stops a PRO account once its month's reflections cost the limit, without asking Claude" do
+        log_cost(AiUsage::MONTHLY_LIMIT_USD - 0.0005)
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:ok)
+
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:too_many_requests)
+        expect(JSON.parse(response.body)["error"]).to end_with("You can ask for more on July 1.")
+        expect(WebMock).to have_requested(:post, claude_url).once
+      end
+
+      it "starts again on the first of the month where the writer is" do
+        log_cost(5, at: Time.utc(2026, 6, 1, 6, 59)) # 11:59 PM on May 31
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "counts a reflection with no recorded cost" do
+        log_cost(AiUsage::MONTHLY_LIMIT_USD - 0.01)
+        log_cost(nil)
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:too_many_requests)
+      end
+    end
+
     it 'says so when Claude fails, without retrying' do
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)
