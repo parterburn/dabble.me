@@ -129,6 +129,12 @@ struct NewTabHold: UIViewRepresentable {
         private var tap: UITapGestureRecognizer?
         private var pan: UIPanGestureRecognizer?
         var opens = 0
+        /// On iPhone Duo closed the tabs stand at the side, and New under them: drawn outside the
+        /// bar, at `side` already, so it's left to iOS. (What the bar itself has there is a spare
+        /// circle, never shown, a little to the right of it.)
+        private var isAtTheSide: Bool { bar.map { $0.bounds.height > $0.bounds.width } ?? false }
+        /// iOS's New there, last touched.
+        private weak var sideNew: UIView?
         /// iOS's own circle for New, kept clear under `button`.
         private weak var circle: UIView?
         lazy var button: UIButton = {
@@ -194,7 +200,7 @@ struct NewTabHold: UIViewRepresentable {
         /// Signed out: the window outlives the tab bar.
         func stopListening() {
             search?.cancel()
-            for recognizer in [tap, pan] { recognizer.map { $0.view?.removeGestureRecognizer($0) } }
+            for recognizer in [tap, pan, hold] { recognizer.map { $0.view?.removeGestureRecognizer($0) } }
         }
 
         /// Follows the finger rather than the page, which also moves as its rows load. A flick
@@ -266,10 +272,11 @@ struct NewTabHold: UIViewRepresentable {
         }
 
         private func place() {
-            guard isOn, let bar else {
+            guard isOn, let bar, !isAtTheSide else {
                 if let circle { show(circle, true) }
                 circle = nil
-                if let hold { bar?.addGestureRecognizer(hold) }
+                // At the side, New isn't in the bar: heard from the window.
+                if let hold, let host = isAtTheSide ? bar?.window : bar, hold.view !== host { host.addGestureRecognizer(hold) }
                 button.removeFromSuperview()
                 return
             }
@@ -333,6 +340,7 @@ struct NewTabHold: UIViewRepresentable {
 
         /// New's place on the screen: the app's own button, or, should iOS be showing its own, the finger's.
         private func place(of hold: UIGestureRecognizer) -> NewTab.Place? {
+            if isAtTheSide { return sideNew.map { NewTab.Place(view: $0, rect: $0.bounds) } }
             if button.window != nil { return NewTab.Place(view: button, rect: button.bounds) }
             guard let bar else { return nil }
             let finger = hold.location(in: bar)
@@ -342,12 +350,25 @@ struct NewTabHold: UIViewRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard isOn, let bar else { return false }
             if gestureRecognizer === pan { return isPage(touch.view) }
+            if isAtTheSide {
+                guard gestureRecognizer === hold, let new = touch.view, isNewAtTheSide(new, bar) else { return false }
+                sideNew = new
+                return true
+            }
             let point = touch.location(in: bar)
             let isLeft = point.x <= Self.reach
             let isRight = point.x >= bar.bounds.maxX - Self.reach
             let isRightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
-            if gestureRecognizer === tap { return point.y >= 0 && (isRightToLeft ? isRight : isLeft) }
+            guard point.y >= 0 else { return false }
+            if gestureRecognizer === tap { return isRightToLeft ? isRight : isLeft }
             return isRightToLeft ? isLeft : isRight
+        }
+
+        /// The round one of the views over the bar's place (the tabs are taller than they're wide).
+        private func isNewAtTheSide(_ touched: UIView, _ bar: UITabBar) -> Bool {
+            let size = touched.bounds.size
+            return abs(size.width - size.height) < 1 && abs(size.width - NewTab.side) < 2
+                && bar.bounds.intersects(bar.convert(touched.bounds, from: touched))
         }
 
         /// Whether a touch there scrolls a page up and down: not a sheet's, and not a row of pictures.
