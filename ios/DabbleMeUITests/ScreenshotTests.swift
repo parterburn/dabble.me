@@ -104,6 +104,10 @@ final class ScreenshotTests: XCTestCase {
             low.press(forDuration: 0.01, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -360)))
         } else {
             middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -110)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            // That shrinks a phone's tab bar to one button at the left (which XCTest can't see): a tap opens it.
+            if !wide, !app.tabBars.buttons["Journal"].waitForExistence(timeout: 2) {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 52, dy: -52)).tap()
+            }
         }
         shot("04-on-this-day")
         // (Scrolled that far, the bar's hidden: back up to it. Beside Today, there's nothing to go back from.)
@@ -122,7 +126,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(item.waitForExistence(timeout: 10))
             item.tap()
         }
-        // 2. Journal timeline.
+        // 2. Journal timeline. (Shrunk by reading down, the tab bar is one button: scrolling up opens it.)
+        for _ in 0..<3 where !tab("Journal").exists { app.swipeDown() }
         tab("Journal").tap()
         // In the timeline, whichever view the app was left in (the Journal keeps it).
         for mode in ["Photos", "Songs", "Stats"] where app.journalShowing(mode).waitForExistence(timeout: 1) {
