@@ -26,19 +26,23 @@ struct NewEntryComposer: View {
         self.withTemplate = withTemplate
         self.onSaved = onSaved
         // A new entry's draft comes back here. One for another day isn't where today's prompt goes.
-        let draftDay = DraftStore.load(DraftStore.key(forEntry: nil))?.date
+        let draftDay = Self.newDraft?.date
         self.prompt = draftDay == nil || draftDay == (day?.iso ?? model.today?.date) ? prompt : nil
         _page = State(initialValue: Self.opening(model: model, day: day))
+    }
+
+    private static var newDraft: DraftStore.Draft? {
+        DraftStore.load(DraftStore.key(forEntry: nil, account: UnsentEntries.shared.accountID))
     }
 
     /// Today's entry, if that's the day and the app can edit it; otherwise a new entry. An
     /// unsaved new-entry draft comes first, as ever (whatever its day): the new composer puts it
     /// back, and saving it adds to the day's entry.
     private static func opening(model: AppModel, day: JournalDay?) -> Page {
-        if DraftStore.load(DraftStore.key(forEntry: nil)) == nil,
+        if newDraft == nil,
            let item = UnsentEntries.shared.newEntry(on: day?.iso ?? model.today?.date ?? JournalDay(localDate: .now).iso),
            item.canEdit, UnsentEntries.shared.sendingID != item.id { return .unsent(item) }
-        guard DraftStore.load(DraftStore.key(forEntry: nil)) == nil, model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
+        guard newDraft == nil, model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
               (day ?? JournalDay(localDate: .now)).iso == today.date else { return .new(day) }
         return .edit(entry)
     }

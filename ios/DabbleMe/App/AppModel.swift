@@ -281,6 +281,7 @@ final class AppModel {
         signInError = nil
         signInNotice = nil
         authForm = nil
+        DraftStore.settleUnowned(account: AccountSettings.owner)
         isSignedIn = true
         await refresh()
     }
@@ -441,12 +442,13 @@ final class AppModel {
 
     func signOut() async {
         // First: nothing that happens on the way out should leave them behind.
+        let account = UnsentEntries.shared.accountID
         UnsentEntries.shared.removeAll()
         if let token = await tokens.clear() {
             Task.detached { await OAuthEndpoints.revoke(token) }
         }
         await WebLinks.clearWebsiteData()
-        DraftStore.clearAll()
+        DraftStore.clearAll(account: account)
         // (Kept on the account: they come back at the next sign-in.)
         EntryTemplate.clear()
         AccountSettings.clear()
@@ -459,9 +461,10 @@ final class AppModel {
     /// dabble.me): back to the sign-in page, with nothing of the journal left to show up later.
     private func didLoseSession() {
         guard isSignedIn else { return }
-        // (What's still to be sent stays, for this account's return.)
+        // (What's still to be sent stays, for this account's return, and so do its drafts.)
         UnsentEntries.shared.leave()
         clearJournalCopies()
+        Task { await WebLinks.clearWebsiteData() }
         resetSession()
         signInError = APIError.signedOut.errorDescription
     }
@@ -546,6 +549,9 @@ final class AppModel {
         unsent.start()
         let account = UserDefaults.standard.integer(forKey: Self.accountKey)
         if isSignedIn, account > 0 { unsent.use(accountID: account) }
+        // Drafts from before each account had its own are the last account's here. (That not
+        // known, they wait for the account to load, or go when someone signs in.)
+        if let last = AccountSettings.owner { DraftStore.settleUnowned(account: last) }
     }
 
     /// Loaded from dabble.me: whose the unsent entries are is certain now, and they can go.
@@ -553,6 +559,8 @@ final class AppModel {
         showsOfflineCopy = false
         UserDefaults.standard.set(me.id, forKey: Self.accountKey)
         UnsentEntries.shared.use(accountID: me.id)
+        DraftStore.settleUnowned(account: me.id)
+        AccountSettings.dropAnotherAccounts(than: me.id)
         showUnsentEdits()
         UnsentEntries.shared.sendSoon()
     }
@@ -606,7 +614,7 @@ final class AppModel {
             let photos = copy.entries.filter { !$0.imageProcessing }.compactMap { $0.summary.thumbnailURL(width: 1000) }
             await Task.detached(priority: .utility) { kept.save() }.value
             // Signed out while it was being written: gone again.
-            guard isSignedIn else { return OfflineJournal.clear() }
+            guard isSignedIn, self.me?.id == me.id else { return OfflineJournal.clear() }
             guard !Task.isCancelled else { return }
             await OfflineJournal.keepPhotos(photos)
         }
@@ -628,7 +636,7 @@ final class AppModel {
         Task {
             await Task.detached(priority: .utility) { kept.save() }.value
             // Signed out while it was being written: gone again.
-            if !isSignedIn { OfflineJournal.clear() }
+            if !isSignedIn || me?.id != kept.me.id { OfflineJournal.clear() }
         }
     }
 

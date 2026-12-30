@@ -284,6 +284,8 @@ final class UnsentEntries {
         }
         // Twice more at most: the entry changing under each try would be a strange day.
         for _ in 0..<3 {
+            // Another account's turn since: it waits for its own.
+            guard self.files?.directory == files.directory else { return .waiting }
             let mayAlreadyHave = item.mayHaveArrived
             do {
                 let photos = try files.photos(of: item).map(\.photo)

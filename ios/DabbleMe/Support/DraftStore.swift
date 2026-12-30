@@ -2,7 +2,8 @@ import Foundation
 
 /// Unsaved entries, so writing survives the app closing or crashing. Kept on this device only,
 /// with complete file protection (unreadable while the phone is locked), and cleared on save,
-/// discard, or sign out. A draft keeps its photos too: the prepared JPEGs (already downscaled,
+/// discard, or sign out. Each belongs to the account that wrote it, in a folder of its own: a
+/// session the server ends leaves it there for that account's return, and nobody else's. A draft keeps its photos too: the prepared JPEGs (already downscaled,
 /// with no location) in a folder beside it, and whether the entry's own photo was removed.
 enum DraftStore {
     struct Draft: Codable, Equatable {
@@ -20,22 +21,26 @@ enum DraftStore {
         var removesPhoto: Bool? = nil
     }
 
-    static func key(forEntry id: Int?) -> String {
-        id.map { "entry-\($0)" } ?? "new"
+    /// Nil before it's known whose it would be (just signed in, the account still loading): no
+    /// draft is found or kept without that.
+    static func key(forEntry id: Int?, account: Int?) -> String? {
+        account.map { "\($0)/" + (id.map { "entry-\($0)" } ?? "new") }
     }
 
-    static func load(_ key: String) -> Draft? {
-        guard let data = try? Data(contentsOf: url(for: key)) else { return nil }
+    static func load(_ key: String?) -> Draft? {
+        guard let key, let data = try? Data(contentsOf: url(for: key)) else { return nil }
         return try? JSONDecoder().decode(Draft.self, from: data)
     }
 
     static func save(_ draft: Draft, key: String) {
         guard let data = try? JSONEncoder().encode(draft) else { return }
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? data.write(to: url(for: key), options: [.atomic, .completeFileProtection])
+        let file = url(for: key)
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: [.atomic, .completeFileProtection])
     }
 
-    static func clear(_ key: String) {
+    static func clear(_ key: String?) {
+        guard let key else { return }
         try? FileManager.default.removeItem(at: url(for: key))
         try? FileManager.default.removeItem(at: photoDirectory(for: key))
     }
@@ -69,12 +74,38 @@ enum DraftStore {
         }
     }
 
-    static func clearAll() {
-        try? FileManager.default.removeItem(at: directory)
+    /// Signing out: this account's go, and any that aren't known to be anyone's.
+    static func clearAll(account: Int?) {
+        if let account { try? FileManager.default.removeItem(at: folder(of: account)) }
+        for file in unowned() { try? FileManager.default.removeItem(at: file) }
     }
 
-    private static var directory: URL {
+    /// Drafts kept before they had an account's folder go into `account`'s. (Not over one that's
+    /// there already, which is newer.) With no account to give them to, they're deleted.
+    static func settleUnowned(account: Int?) {
+        let files = unowned()
+        guard !files.isEmpty else { return }
+        guard let account else { return files.forEach { try? FileManager.default.removeItem(at: $0) } }
+        let folder = folder(of: account)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The photos before the words that name them.
+        for file in files.sorted(by: { $0.pathExtension < $1.pathExtension }) {
+            try? FileManager.default.moveItem(at: file, to: folder.appending(path: file.lastPathComponent))
+        }
+    }
+
+    /// Drafts beside the accounts' folders, not in one: "new.json", "entry-12-photos".
+    private static func unowned() -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
+            .filter { Int($0.lastPathComponent) == nil }
+    }
+
+    static var directory: URL {
         URL.applicationSupportDirectory.appending(path: "Drafts", directoryHint: .isDirectory)
+    }
+
+    private static func folder(of account: Int) -> URL {
+        directory.appending(path: String(account), directoryHint: .isDirectory)
     }
 
     private static func url(for key: String) -> URL {
