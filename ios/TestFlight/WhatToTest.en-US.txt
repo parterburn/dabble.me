@@ -1,4 +1,4 @@
-This is the start of 1.4.1. The app is the same as the 1.4 that went to App Store review; only the version number changed.
+This is the start of 1.4.1. The app is the same as the 1.4 that went to App Store review; only the version number changed, and how we take the App Store screenshots.
 
 - Install it over 1.4. You should still be signed in, with your drafts and settings where you left them.
 - In Settings, the version at the bottom says 1.4.1.
