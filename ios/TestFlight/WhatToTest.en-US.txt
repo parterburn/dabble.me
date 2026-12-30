@@ -1,3 +1,9 @@
+Search has a new search box. It stays at the top before a search, after you tap a tag and after you type one, with no gap above it.
+
+- In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it so you can type again.
+- Tap a tag inside an entry, tap the Search tab twice, and try Search Journal from a hold on the app's icon.
+- Search for a phrase in quotes, typed on the iPhone keyboard.
+
 Entry templates come with PRO now, on the website and here.
 
 - On PRO, nothing should change: an empty entry still offers the template you used last, and touching and holding New or Write still starts from one.
@@ -5,6 +11,11 @@ Entry templates come with PRO now, on the website and here.
 - If you have a Free account to try, go PRO with it in the TestFlight sandbox: its templates should come back by themselves.
 - Sign out and in again: your templates should still be there.
 
-Worth another try from the last build: the three dots on an open entry should always open its actions, including on an entry you wrote offline. Edit for today's open entry is under them.
+The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
+
+- In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
+- If anything that should open doesn't, note what you did just before, and whether New still opens.
+- Today's open entry has no pencil any more: Edit is under the three dots. The pencil beside the date on Today is still there.
+- After your first new entry in this build, a short message at the top may say this is where iOS would ask for a rating. It used to be a box with an OK button. It goes away by itself, and the App Store version doesn't show it.
 
 The rest of 1.4, if you skipped the last builds: writing offline, your last month of entries to read offline, and drafts that stay with their own account.

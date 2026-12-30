@@ -158,8 +158,8 @@ RSpec.describe RegistrationsController, type: :controller do
       get :edit
       page = Capybara.string(response.body)
 
-      expect(page.all(".tw h2").map(&:text)).to eq ["Your posting address", "Email schedule", "Past entries", "Entry templates",
-                                                    "Dates for your tags", "Profile", "Updates"]
+      expect(page.all(".tw h2").map(&:text)).to eq ["Your posting address", "Email schedule", "Entry templates",
+                                                    "Dates for your tags", "Profile"]
       expect(page.all(".tw section").first(2).pluck(:id)).to eq %w[plan posting-address]
       expect(page.find("#posting-address")).to have_content("#{paid_user.user_key}@#{ENV.fetch('SMTP_DOMAIN')}").and have_button("Copy")
       expect(page.find("#posting-address p")).to have_link("Get a new address", href: posting_address_path)
@@ -169,7 +169,9 @@ RSpec.describe RegistrationsController, type: :controller do
       sign_in paid_user
       get :edit
       page = Nokogiri::HTML(response.body)
-      # A new journal: nothing to leave out yet, and nothing over a year old.
+      # A new journal: nothing to leave out yet, and nothing over a year old, so no card for them.
+      expect(page.at_css("#past-entry-filters")).to be_nil
+      expect(page.at_css("#email-schedule #user_send_past_entry")).to be_present
       expect(page.at_css('#user_past_filter')).to be_nil
       expect(page.at_css('input[type=checkbox]#user_way_back_past_entries')).to be_nil
     end
@@ -189,22 +191,22 @@ RSpec.describe RegistrationsController, type: :controller do
       expect(page.text).to include('Limit entries to the past year')
     end
 
-    it 'puts the choices away with the email box unticked, but not for someone on the iOS app' do
-      6.times { |n| FactoryBot.create(:entry, user: paid_user, body: 'text', date: 2.years.ago + n.days) }
+    it "keeps the filters in view with the email box unticked, as Rewind and the app go by them too" do
+      6.times { |n| FactoryBot.create(:entry, user: paid_user, body: "text", date: 2.years.ago + n.days) }
+      paid_user.update!(send_past_entry: false)
       sign_in paid_user
       get :edit
-      hidden_with_emails = 'group-has-[[data-past-entries]:not(:checked)]:hidden'
-      expect(Nokogiri::HTML(response.body).at_css('#user_past_filter').parent['class']).to eq(hidden_with_emails)
-      expect(response.body).not_to include("iOS app's reminders and widget")
+      filters = Capybara.string(response.body).find("#past-entry-filters")
+      expect(filters).to have_field("Leave out past entries that mention").and have_field("Limit entries to the past year")
     end
 
-    it 'keeps the choices in view for someone signed in to the iOS app, whose reminders use them' do
-      6.times { |n| FactoryBot.create(:entry, user: paid_user, body: 'text', date: 2.years.ago + n.days) }
-      Doorkeeper::AccessToken.create!(resource_owner_id: paid_user.id, application: MobileApp.ensure_application!, scopes: MobileApp::SCOPE)
-      sign_in paid_user
+    it "shows a Free account only the words to leave out, which come with PRO" do
+      6.times { |n| FactoryBot.create(:entry, user: user, body: "text", date: 2.years.ago + n.days) }
+      sign_in user
       get :edit
-      expect(Nokogiri::HTML(response.body).at_css('#user_past_filter').parent['class'].to_s).to eq('')
-      expect(response.body).to include("These also choose the past entries in the iOS app's reminders and widget.")
+      filters = Capybara.string(response.body).find("#past-entry-filters")
+      expect(filters).to have_field("Leave out past entries that mention", readonly: true)
+      expect(filters).to have_no_field("Limit entries to the past year")
     end
 
     it 'leaves "only the past year" unticked while older entries are on' do

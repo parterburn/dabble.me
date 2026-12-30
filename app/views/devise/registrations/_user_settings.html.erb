@@ -3,6 +3,13 @@
 <% from_email_link = form_path.include?('unsubscribe') %>
 
 <%= form_for(resource, as: resource_name, url: form_path, html: { method: :put, class: "space-y-6" }) do |f| %>
+  <% updates = capture do %>
+    <%= f.label :send_updates, class: "flex cursor-pointer items-start gap-3" do %>
+      <%= f.check_box :send_updates, class: "checkbox mt-1" %>
+      <span class="text-primary">Email me occasional updates about Dabble Me</span>
+    <% end %>
+  <% end %>
+
   <% if from_email_link %>
     <section class="card p-6 sm:p-8">
       <h2 class="font-serif text-2xl text-primary">Your account</h2>
@@ -11,6 +18,7 @@
         <%= f.email_field :email, value: user.masked_email, class: "field-input", disabled: 'disabled' %>
         <p class="field-help"><%= link_to "Log in to change your email and other settings", edit_user_registration_path, class: "text-link" %></p>
       </div>
+      <div class="mt-5"><%= updates %></div>
     </section>
   <% end %>
 
@@ -26,7 +34,7 @@
           <%# Free accounts get Sundays only; other days stay as they are. %>
           <% locked = user.is_free? && !checked && day != "Sun" %>
           <%= hidden_field_tag "frequency[#{day}]", "0", id: "frequency_#{day}_hidden" %>
-          <%= tag.label for: "frequency_#{day}", title: (locked ? "Comes with PRO" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-brand has-checked:bg-brand has-checked:text-on-brand has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
+          <%= tag.label for: "frequency_#{day}", title: (locked ? "Comes with PRO" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-primary has-checked:bg-primary has-checked:text-surface has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
             <%= check_box_tag "frequency[#{day}]", (locked ? "0" : "1"), checked, disabled: locked, title: (locked ? "Comes with PRO" : nil), class: "sr-only" %>
             <%= day %>
           <% end %>
@@ -51,64 +59,57 @@
         <%= f.time_zone_select :send_timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "field-input" } %>
       </div>
     </div>
+
+    <% unless from_email_link %>
+      <%= f.label :send_past_entry, class: "mt-5 flex cursor-pointer items-start gap-3" do %>
+        <%= f.check_box :send_past_entry, class: "checkbox mt-1" %>
+        <span class="text-primary">Include past entries in emails</span>
+      <% end %>
+    <% end %>
   </section>
 
   <% unless from_email_link %>
-    <section class="card p-6 sm:p-8" id="past-entries" tabindex="-1">
-      <h2 class="font-serif text-2xl text-primary">Past entries</h2>
-
-      <%# Which past entries only matters with them on: unticked, the two choices under it are
-          put away (by CSS alone, so they're still sent with the form and keep their values;
-          a browser without :has() just shows them all). Not for someone on the iOS app: its
-          push reminder and widget go by the same two choices whatever the email does. %>
-      <% uses_app = user.uses_mobile_app? %>
-      <% with_emails = uses_app ? "" : "group-has-[[data-past-entries]:not(:checked)]:hidden" %>
-      <div class="group mt-5 space-y-5">
-        <%= f.label :send_past_entry, class: "flex cursor-pointer items-start gap-3" do %>
-          <%= f.check_box :send_past_entry, class: "checkbox mt-1", data: { past_entries: true } %>
-          <span class="text-primary">Include past entries in emails</span>
-        <% end %>
-
-        <%# Words to leave out: once there are a few entries for a past one to be picked from. %>
-        <% if user.entries.count > 5 %>
-          <div class="<%= with_emails %>">
-            <%= f.label :past_filter, "Leave out past entries that mention", class: "field-label" %>
-            <% if user.is_pro? %>
-              <%= f.text_field :past_filter, class: "field-input", placeholder: "Comma-separated words" %>
-              <% if user.past_filter.present? %>
-                <p class="field-help">
-                  <%= link_to pluralize(user.past_filter_entry_ids.length, "entry"), search_path(search: { term: user.past_filter.split(',').map(&:strip).join(" OR ") }), class: "text-link" %>
-                  being filtered out of past entries.
-                </p>
+    <%# Not only the emails': Rewind on Today (Api::Throwback) and the app's reminders and widget
+        (Api::V1::RemindersController) go by these too, so they stay whatever the box above says. %>
+    <% if past_entry_filters? %>
+      <section class="card p-6 sm:p-8" id="past-entry-filters" tabindex="-1">
+        <h2 class="font-serif text-2xl text-primary">Past entry filters</h2>
+        <div class="mt-5 space-y-5">
+          <% if past_words_filter? %>
+            <div>
+              <%= f.label :past_filter, "Leave out past entries that mention", class: "field-label" %>
+              <% if user.is_pro? %>
+                <%= f.text_field :past_filter, class: "field-input", placeholder: "Comma-separated words" %>
+                <% if user.past_filter.present? %>
+                  <p class="field-help">
+                    <%= link_to pluralize(user.past_filter_entry_ids.length, "entry"), search_path(search: { term: user.past_filter.split(',').map(&:strip).join(" OR ") }), class: "text-link" %>
+                    being filtered out of past entries.
+                  </p>
+                <% end %>
+              <% else %>
+                <%= f.text_field :past_filter, class: "field-input cursor-not-allowed bg-surface-elevated text-muted", placeholder: "Comma-separated words", readonly: "readonly", value: "", rel: "tooltip", title: "Comes with PRO" %>
               <% end %>
-            <% else %>
-              <%= f.text_field :past_filter, class: "field-input cursor-not-allowed bg-surface-elevated text-muted", placeholder: "Comma-separated words", readonly: "readonly", value: "", rel: "tooltip", title: "Comes with PRO" %>
-            <% end %>
-          </div>
-        <% end %>
+            </div>
+          <% end %>
 
-        <%# Only for a journal that goes back over a year. The box is the setting turned round
-            (ticked: way_back_past_entries is off): the past entry is then last year's from
-            this day, or else one from the past 12 months, never one from further back. %>
-        <% if user.is_pro? && user.entries.where("date < (?)", 1.year.ago).any? %>
-          <div class="<%= with_emails %>">
+          <%# The box is the setting turned round: ticked, way_back_past_entries is off. %>
+          <% if past_year_filter? %>
             <%= f.label :way_back_past_entries, class: "flex cursor-pointer items-start gap-3" do %>
               <%= f.check_box :way_back_past_entries, { class: "checkbox mt-1", checked: user.way_back_past_entries == false }, "0", "1" %>
-              <span class="text-primary">Limit entries to the past year</span>
+              <span>
+                <span class="block text-primary">Limit entries to the past year</span>
+                <span class="block text-sm text-muted">With this on, a past entry is last year's from this day, or else one from the past 12 months.</span>
+              </span>
             <% end %>
-          </div>
-        <% end %>
-        <% if uses_app && user.entries.count > 5 %>
-          <p class="field-help">These also choose the past entries in the iOS app's reminders and widget.</p>
-        <% end %>
-      </div>
-    </section>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
 
     <section class="card p-6 sm:p-8">
       <h2 class="font-serif text-2xl text-primary">Entry templates</h2>
-      <% template_count = EntryTemplates.usable(user).size %>
       <p class="mt-1 text-sm text-muted">
-        Headings or questions an entry can start from, in the app and on the web<%= template_count.positive? ? " (you have #{template_count})" : "" %>. <%= user.is_pro? ? "Browse the library for ideas, or put one in your reminder emails." : "They come with PRO." %>
+        Headings or questions an entry can start from, in the app and on the web. <%= user.is_pro? ? "Browse the library for ideas, or put one in your reminder emails." : "They come with PRO." %>
       </p>
       <%= link_to (user.is_pro? ? "Manage templates" : "Browse the library"), entry_templates_path, class: "button-secondary mt-5" %>
     </section>
@@ -156,21 +157,10 @@
             <%= link_to "delete account", delete_account_path, class: "text-link" %>.
           </p>
         </div>
+        <%= updates %>
       </div>
     </section>
   <% end %>
-
-  <section class="card p-6 sm:p-8" id="updates" tabindex="-1">
-    <h2 class="font-serif text-2xl text-primary">Updates</h2>
-    <p class="mt-1 text-sm text-muted">The occasional letter about what's new in Dabble Me. Separate from your journal emails.</p>
-
-    <div class="mt-5">
-      <%= f.label :send_updates, class: "flex cursor-pointer items-start gap-3" do %>
-        <%= f.check_box :send_updates, class: "checkbox mt-1" %>
-        <span class="text-primary">Send me updates about Dabble Me</span>
-      <% end %>
-    </div>
-  </section>
 
   <%# Stays at the bottom of the window while the form is on screen, so saving
       is always in reach. The submit button comes first so pressing Enter in a

@@ -8,6 +8,8 @@
   <% unless entries.first_page? %>
     <div class="px-1 pt-2"><%= link_to_previous_page entries, "Newer Entries", class: "button-quiet" %></div>
   <% end %>
+  <%# Under whichever month is stuck, behind the first until then. 38px is a month's height. %>
+  <div class="sticky top-[38px] z-1 -mb-px border-t border-default" aria-hidden="true"></div>
   <% entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, in_month| %>
     <h2 class="sticky top-0 z-2 bg-reading px-4 pt-3 pb-1.5 font-sans text-sm font-semibold text-accent"><%= month.strftime("%B %Y") %></h2>
     <ul>
