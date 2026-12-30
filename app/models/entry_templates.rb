@@ -3,6 +3,10 @@
 # An account's entry templates: headings or questions an entry can start from, kept in the
 # account's app settings (User#app_settings_hash) so the app and the web share them.
 #
+# They come with PRO. A Free account's are kept but not offered (usable), so they're back if it goes
+# PRO. The API still reads and saves them on Free: apps already out offer them there, and would lose
+# what's written on the phone if the account refused or hid it.
+#
 # - "entry_templates": the list, in the writer's order, each { id, name, runs, library }. runs
 #   are formatted text as the app's editor types it ({ text, bold, italic, underline }); library
 #   is the key of the EntryTemplateLibrary item it was added from, if any. nil: never set.
@@ -37,6 +41,11 @@ class EntryTemplates
     [{ "id" => LEGACY_ID, "name" => DEFAULT_NAME, "runs" => runs, "library" => nil }]
   end
 
+  # The ones the writer can use: none on a Free account.
+  def self.usable(user)
+    user.is_pro? ? list(user.app_settings_hash) || [] : []
+  end
+
   # Saves the list and keeps the single-template copy for older builds in step.
   def self.store(settings, templates)
     settings["entry_templates"] = templates
@@ -65,9 +74,8 @@ class EntryTemplates
   end
 
   def self.reminder_template(user)
-    settings = user.app_settings_hash
-    id = settings["reminder_template_id"]
-    id && list(settings)&.find { |template| template["id"] == id }
+    id = user.app_settings_hash["reminder_template_id"]
+    id && usable(user).find { |template| template["id"] == id }
   end
 
   # The templates sent by the app or the web form, cleaned; nil when they aren't templates.

@@ -106,11 +106,11 @@
 
     <section class="card p-6 sm:p-8">
       <h2 class="font-serif text-2xl text-primary">Entry templates</h2>
-      <% template_count = (EntryTemplates.list(user.app_settings_hash) || []).size %>
+      <% template_count = EntryTemplates.usable(user).size %>
       <p class="mt-1 text-sm text-muted">
-        Headings or questions an entry can start from, in the app and on the web<%= template_count.positive? ? " (you have #{template_count})" : "" %>. Browse the library for ideas, or put one in your reminder emails.
+        Headings or questions an entry can start from, in the app and on the web<%= template_count.positive? ? " (you have #{template_count})" : "" %>. <%= user.is_pro? ? "Browse the library for ideas, or put one in your reminder emails." : "They come with PRO." %>
       </p>
-      <%= link_to "Manage templates", entry_templates_path, class: "button-secondary mt-5" %>
+      <%= link_to (user.is_pro? ? "Manage templates" : "Browse the library"), entry_templates_path, class: "button-secondary mt-5" %>
     </section>
 
     <% if user.is_pro? %>

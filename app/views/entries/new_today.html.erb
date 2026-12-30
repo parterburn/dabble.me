@@ -3,7 +3,6 @@
 <% title "Write — Dabble me." %>
 <% content_for :tailwind, true %>
 <% prompts = editor_prompts %>
-<% templates = editor_templates %>
 <% posting_address = "#{current_user.user_key}@#{ENV['SMTP_DOMAIN']}" %>
 
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8" id="today-entry">
@@ -25,18 +24,6 @@
         <button type="button" class="button-quiet min-w-11 text-primary aria-expanded:bg-accent/20 aria-expanded:text-accent" id="entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" hidden>
           <span class="slab-icon slab-icon--lightbulb" aria-hidden="true"></span> <span class="sr-only">Writing prompt</span>
         </button>
-      <% end %>
-      <% if templates.any? %>
-        <%# Only while there's nothing written: a template never replaces words. %>
-        <div class="min-w-32 flex-1 sm:flex-none" id="today-entry-templates" hidden>
-          <label for="today-entry-template" class="sr-only">Start from a template</label>
-          <select id="today-entry-template" class="field-input">
-            <option value="">Templates</option>
-            <% templates.each do |template| %>
-              <option value="<%= template["runs"].map { |run| run["text"] }.join %>"><%= template["name"] %></option>
-            <% end %>
-          </select>
-        </div>
       <% end %>
       <%= render "entries/draft_status" %>
       <button type="submit" class="button-primary ml-auto min-h-11 px-6 text-base" title="Save entry" data-keys="Mod+Enter">Save</button>

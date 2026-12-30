@@ -260,7 +260,7 @@ module ApplicationHelper
       },
       {
         q: "Is this really free?",
-        a: "Yes, forever. Free accounts can read and write entries, get a daily reminder in the iPhone app, on-device Apple Intelligence reflections and prompts, an email prompt every other Sunday, and full data export. <a href='#{routes.subscribe_path}' class='#{link}'>Upgrade to PRO</a> (#{pro_prices}) for custom email schedules, photos, editing, search, stats, On This Day, Year in Review, and AI connectors."
+        a: "Yes, forever. Free accounts can read and write entries, get a daily reminder in the iPhone app, on-device Apple Intelligence reflections and prompts, an email prompt every other Sunday, and full data export. <a href='#{routes.subscribe_path}' class='#{link}'>Upgrade to PRO</a> (#{pro_prices}) for custom email schedules, photos, editing, templates, search, stats, On This Day, Year in Review, and AI connectors."
       },
       {
         q: "What should I write about?",
@@ -320,11 +320,11 @@ module ApplicationHelper
         questions: [
           {
             q: "Is this really free?",
-            a: "<span class='font-semibold'>Yes. The core experience is free, forever.</span> Free accounts can read, write and delete entries, set a daily reminder in the iPhone app (skipped once you've written), get on-device Apple Intelligence reflections, prompts and hashtag suggestions, receive an email prompt every other Sunday, and export their data anytime. When you want custom email schedules, photos, links, editing, search, stats, On This Day, Year in Review, imports, or Claude and ChatGPT connections, you can <a href='#{routes.subscribe_path}' class='#{link}'>upgrade to PRO</a> for #{pro_prices}."
+            a: "<span class='font-semibold'>Yes. The core experience is free, forever.</span> Free accounts can read, write and delete entries, set a daily reminder in the iPhone app (skipped once you've written), get on-device Apple Intelligence reflections, prompts and hashtag suggestions, receive an email prompt every other Sunday, and export their data anytime. When you want custom email schedules, photos, links, editing, templates, search, stats, On This Day, Year in Review, imports, or Claude and ChatGPT connections, you can <a href='#{routes.subscribe_path}' class='#{link}'>upgrade to PRO</a> for #{pro_prices}."
           },
           {
             q: "Is there a mobile app?",
-            a: "<span class='font-semibold'>Yes, for iPhone and iPad.</span> <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>Download it free on the App Store</a>, or <a href='#{routes.journal_app_path}' class='#{link}'>see what the app does</a> first. Write with your own daily template, Home Screen and Lock Screen widgets, prompts from your calendar, and a daily nudge that skips itself once you've written. Photos, editing, search and On This Day are part of PRO.<div class='mt-2'>There's no Android app yet. On any phone you can still write by replying to the daily email from your mail app, and the website works well on a small screen. PRO members can also <a href='#{routes.mcp_server_docs_path}' class='#{link}'>connect Dabble Me to Claude or ChatGPT</a> and journal from those apps, by voice if you like. To open Dabble Me like an app on Android, go to #{main_domain} in Chrome, tap the ⋮ menu, then <span class='font-semibold'>Add to Home screen</span>.</div>"
+            a: "<span class='font-semibold'>Yes, for iPhone and iPad.</span> <a href='#{IOS_APP_STORE_URL}' class='#{link}' target='_blank' rel='noopener noreferrer'>Download it free on the App Store</a>, or <a href='#{routes.journal_app_path}' class='#{link}'>see what the app does</a> first. Write with Home Screen and Lock Screen widgets, prompts from your calendar, and a daily nudge that skips itself once you've written. Photos, editing, templates, search and On This Day are part of PRO.<div class='mt-2'>There's no Android app yet. On any phone you can still write by replying to the daily email from your mail app, and the website works well on a small screen. PRO members can also <a href='#{routes.mcp_server_docs_path}' class='#{link}'>connect Dabble Me to Claude or ChatGPT</a> and journal from those apps, by voice if you like. To open Dabble Me like an app on Android, go to #{main_domain} in Chrome, tap the ⋮ menu, then <span class='font-semibold'>Add to Home screen</span>.</div>"
           },
           {
             q: "How is Dabble Me different from Apple's Journal app?",

@@ -8,36 +8,42 @@
   </header>
 
   <div class="space-y-6">
-    <section class="card p-6 sm:p-8">
-      <div class="flex items-center justify-between gap-4">
-        <h2 class="font-serif text-2xl text-primary">Your templates</h2>
-        <% if @templates.size < EntryTemplates::MAX_ADDED %>
-          <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
-        <% end %>
-      </div>
-      <% if @templates.empty? %>
-        <p class="mt-4 text-muted">None yet. Write your own, or add one from the library below.</p>
-      <% else %>
-        <ul class="mt-4 divide-y divide-subtle">
-          <% @templates.each_with_index do |template, index| %>
-            <li class="flex items-center gap-3 py-3 last:pb-0">
-              <div class="min-w-0 flex-1">
-                <%= link_to template["name"], edit_entry_template_path(template["id"]), class: "font-medium text-primary no-underline hover:underline" %>
-                <p class="truncate text-sm text-muted"><%= EntryTemplates.plain_text(template["runs"]).squish %></p>
-              </div>
-              <% if index.positive? %>
-                <%= button_to move_entry_template_path(template["id"], direction: "up"), method: :patch, class: "button-icon", title: "Move up", "aria-label": "Move #{template['name']} up" do %>↑<% end %>
-              <% end %>
-              <%= button_to entry_template_path(template["id"]), method: :delete, class: "button-icon", title: "Delete", "aria-label": "Delete #{template['name']}", data: { confirm: "Delete #{template['name']}?" } do %>
-                <span class="slab-icon slab-icon--trash" aria-hidden="true"></span>
-              <% end %>
-            </li>
+    <% if current_user.is_free? %>
+      <%= render "shared/pro_card",
+                 title: @templates.any? ? "Your #{@templates.one? ? 'template is' : "#{@templates.size} templates are"} saved" : "Never start from a blank page",
+                 body: @templates.any? ? "They come with PRO. Upgrade and you'll find them here, ready for your next entry." : "With PRO, every entry can start from your own questions, or from any of the sets below." %>
+    <% else %>
+      <section class="card p-6 sm:p-8">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="font-serif text-2xl text-primary">Your templates</h2>
+          <% if @templates.size < EntryTemplates::MAX_ADDED %>
+            <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
           <% end %>
-        </ul>
-      <% end %>
-    </section>
+        </div>
+        <% if @templates.empty? %>
+          <p class="mt-4 text-muted">None yet. Write your own, or add one from the library below.</p>
+        <% else %>
+          <ul class="mt-4 divide-y divide-subtle">
+            <% @templates.each_with_index do |template, index| %>
+              <li class="flex items-center gap-3 py-3 last:pb-0">
+                <div class="min-w-0 flex-1">
+                  <%= link_to template["name"], edit_entry_template_path(template["id"]), class: "font-medium text-primary no-underline hover:underline" %>
+                  <p class="truncate text-sm text-muted"><%= EntryTemplates.plain_text(template["runs"]).squish %></p>
+                </div>
+                <% if index.positive? %>
+                  <%= button_to move_entry_template_path(template["id"], direction: "up"), method: :patch, class: "button-icon", title: "Move up", "aria-label": "Move #{template['name']} up" do %>↑<% end %>
+                <% end %>
+                <%= button_to entry_template_path(template["id"]), method: :delete, class: "button-icon", title: "Delete", "aria-label": "Delete #{template['name']}", data: { confirm: "Delete #{template['name']}?" } do %>
+                  <span class="slab-icon slab-icon--trash" aria-hidden="true"></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+    <% end %>
 
-    <% if @templates.any? %>
+    <% if current_user.is_pro? && @templates.any? %>
       <section class="card p-6 sm:p-8">
         <h2 class="font-serif text-2xl text-primary">Reminder emails</h2>
         <p class="mt-1 text-sm text-muted">Add a link to your reminder emails that starts a new email with a template filled in.</p>
@@ -53,7 +59,7 @@
     <%# The 2026 Rewind letter links to #library. %>
     <section class="card p-6 sm:p-8" id="library">
       <h2 class="font-serif text-2xl text-primary">Library</h2>
-      <p class="mt-1 text-sm text-muted">Add one to your templates, then change it however you like.</p>
+      <p class="mt-1 text-sm text-muted"><%= current_user.is_pro? ? "Add one to your templates, then change it however you like." : "Tap one to see what's in it." %></p>
       <ul class="mt-4 divide-y divide-subtle">
         <% @library.each do |item| %>
           <li class="flex items-start gap-4 py-4 last:pb-0">
@@ -65,7 +71,11 @@
               </summary>
               <div class="mt-3 rounded-lg border border-subtle bg-surface-elevated px-4 py-3 text-sm text-primary"><%= sanitize(EntryTemplates.to_html(item.runs), tags: %w[p br b i u]) %></div>
             </details>
-            <%= button_to "Add", add_entry_templates_path(key: item.key), method: :post, class: "button-secondary shrink-0" %>
+            <% if current_user.is_pro? %>
+              <%= button_to "Add", add_entry_templates_path(key: item.key), method: :post, class: "button-secondary shrink-0" %>
+            <% else %>
+              <%= link_to "Add with PRO", subscribe_path, class: "button-secondary shrink-0", "aria-label": "Add #{item.name} with PRO" %>
+            <% end %>
           </li>
         <% end %>
       </ul>
