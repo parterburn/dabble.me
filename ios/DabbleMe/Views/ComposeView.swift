@@ -2093,7 +2093,7 @@ struct ComposeView: View {
                 onSaved(result.entry)
             case .edit(let entry):
                 onSaved(try await model.updateEntry(id: entry.id, document: editor.blocks, day: movedTo, merging: merging,
-                                                    photos: photos, removeImage: removesExistingPhoto,
+                                                    photos: photos, removeImage: removesExistingPhoto, clientKey: saveKey,
                                                     baseVersion: unsent?.baseVersion ?? entry.bodyVersion) { uploadedCount = $0 })
             }
             isDiscarded = true

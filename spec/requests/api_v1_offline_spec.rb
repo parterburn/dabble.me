@@ -148,6 +148,32 @@ RSpec.describe "iOS app API, offline (/api/v1/entries)", type: :request do
       expect(pro_user.entries.count).to eq(2)
     end
 
+    it "answers a repeated merge with the entry that was kept" do
+      other = create(:entry, user: pro_user, date: Time.zone.local(2026, 1, 5), body: "<p>Other day</p>")
+      edit(entry, "Second", date: "2026-01-05", merge: true, client_key: key)
+      expect(response).to have_http_status(:ok)
+      expect(json["entry"]["id"]).to eq(other.id)
+
+      edit(entry, "Second", date: "2026-01-05", merge: true, client_key: key)
+      expect(response).to have_http_status(:ok)
+      expect(json["repeated"]).to be(true)
+      expect(json["entry"]["id"]).to eq(other.id)
+      expect(other.reload.body.scan("Second").size).to eq(1)
+    end
+
+    it "keeps words that land on the other day while the merge is saving" do
+      other = create(:entry, user: pro_user, date: Time.zone.local(2026, 1, 5), body: "<p>Other day</p>")
+      allow_any_instance_of(Api::V1::EntriesController).to receive(:render_changed_since_base).and_wrap_original do |original, *args|
+        original.call(*args)
+        other.update!(body: "<p>Other day</p><hr><p>By email</p>")
+      end
+
+      edit(entry, "Second", date: "2026-01-05", merge: true)
+      expect(response).to have_http_status(:ok)
+      expect(other.reload.body).to include("By email")
+      expect(other.body).to include("Second")
+    end
+
     it "works as before for builds that send neither" do
       edit(entry, "Second")
       expect(response).to have_http_status(:ok)

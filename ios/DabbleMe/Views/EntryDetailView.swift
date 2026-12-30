@@ -758,7 +758,7 @@ struct EntryDetailView: View {
     private func reflect(on entry: EntryDetail) async {
         guard reflection == nil else { return }
         let pending = EntryReflection(date: model.dateLine(for: entry.day, fallback: entry.date), entryText: entry.bodyText,
-                                      entryID: entry.id, document: entry.document)
+                                      entryID: entry.id, document: entry.document, bodyVersion: entry.bodyVersion)
         reflection = pending
         do {
             let text = try await model.reflection(on: entry).text
@@ -1183,6 +1183,8 @@ struct EntryReflection: Identifiable {
     /// The entry and its editable content, so a summary of the chat can be added to it.
     var entryID: Int?
     var document: [DocumentBlock]?
+    /// The words the reflection started from, so adding the summary can't cover newer ones.
+    var bodyVersion: String?
     var text: String?
 }
 
@@ -1413,7 +1415,7 @@ struct ReflectionSheet: View {
                 summary = .failed("This entry has changes that haven't been sent yet. Try again once they have.")
                 return
             }
-            let updated = try await model.updateEntry(id: id, document: document + added)
+            let updated = try await model.updateEntry(id: id, document: document + added, baseVersion: reflection.bodyVersion)
             onEntryUpdated(updated)
             summary = .added
         } catch {

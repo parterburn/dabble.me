@@ -1,9 +1,5 @@
-Drafts now belong to the account that wrote them.
+Saving a reflection, or moving an entry onto a day that already has one, keeps words that arrived while that was open.
 
-- Start an entry, close the app without saving, and open it again: the draft is back, with its photos. One you had before updating should be there too.
-- With a draft started, sign the phone out from Security on dabble.me, then open the app. Sign back in to the same account: the draft is still there.
-- If you have a second account, sign in to that one instead: New Entry is empty, and nothing from the first account shows, offline either.
-- Write an entry in Airplane Mode, then do the same. It waits for the account that wrote it, and is sent once you're signed in to that one again.
-- Sign out in Settings: that account's drafts and unsent entries are deleted, after a warning if any entries are unsent.
-
-If you skipped the last builds, writing and reading offline and the three dots on an open entry are new too.
+- Open an entry, start a reflection, and have a reply added by email or on the web. Add the reflection to the entry: the newer words stay, and the app says the entry changed.
+- Move an entry onto a day that already has one, and confirm the merge. If the answer never arrives, save again: the two entries stay one, and the words are not added twice.
+- If you skipped the last builds, drafts belong to the account that wrote them, and writing and reading offline are new too.
