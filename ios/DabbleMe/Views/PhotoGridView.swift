@@ -79,7 +79,7 @@ struct PhotoGridView: View {
     }
 
     private func grid(_ entries: [EntrySummary]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 210 : 110), spacing: 8)], spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 200 : 110), spacing: 8)], spacing: 8) {
             ForEach(entries) { entry in
                 // Through `open`, so on a wide screen the day opens beside the grid.
                 Button { open(EntryRoute(id: entry.id)) } label: {

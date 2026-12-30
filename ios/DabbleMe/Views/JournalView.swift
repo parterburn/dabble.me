@@ -137,6 +137,7 @@ struct JournalView: View {
                 .navigationDestination(for: EntryRoute.self) {
                     EntryDetailView(entryID: $0.id, startDay: $0.day)
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                        .reachesPane(showsPane)
                 }
                 // Once written, the new entry opens in full under the closing composer.
                 .sheet(isPresented: $composing, onDismiss: { composingTemplate = false }) {
@@ -225,6 +226,7 @@ struct JournalView: View {
                     guard let has = try? await model.hasSongs() else { return }
                     hasSongs = has
                 }
+                .reachesPane(showsPane)
         }
     }
 
