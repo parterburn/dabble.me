@@ -33,7 +33,7 @@ RSpec.describe "Cards", :js, type: :feature do
       today_path => ["#year-so-far h2 span", ".s-today-entry .s-journal-text p"],
       rewind_path(today.year) => ["#days-written", "#words-written"],
       rewind_path("all") => ["#every-month", "#words-written"],
-      edit_user_registration_path => ["#posting-address h2", "#profile h2"],
+      edit_user_registration_path => ["#email h2", "#profile h2"],
       new_entry_template_path => ["#entry-template-form label"]
     }.each do |path, lines|
       visit path

@@ -14,8 +14,8 @@
         <% if whole %>
           <% here = current && action_name.in?(%w[edit update]) %>
           <ul class="mt-0.5 space-y-0.5<%= " j-settings-parts" if here %>">
-            <% settings_parts.each do |part| %>
-              <li><%= link_to part, "#{path unless here}##{part.parameterize}", class: "side-link pl-10", "aria-current": ("page" if part.parameterize(separator: "_") == action_name) %></li>
+            <% settings_parts.each do |part, id| %>
+              <li><%= link_to part, "#{path unless here}##{id}", class: "side-link pl-10", "aria-current": ("page" if id == "email" && action_name == "posting_address") %></li>
             <% end %>
           </ul>
         <% end %>
