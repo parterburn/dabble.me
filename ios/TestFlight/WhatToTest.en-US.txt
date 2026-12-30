@@ -1,9 +1,7 @@
-Drafts now belong to the account that wrote them.
+Version 1.4 starts here: writing and reading offline, and a menu on every open entry.
 
-- Start an entry, close the app without saving, and open it again: the draft is back, with its photos. One you had before updating should be there too.
-- With a draft started, sign the phone out from Security on dabble.me, then open the app. Sign back in to the same account: the draft is still there.
-- If you have a second account, sign in to that one instead: New Entry is empty, and nothing from the first account shows, offline either.
-- Write an entry in Airplane Mode, then do the same. It waits for the account that wrote it, and is sent once you're signed in to that one again.
-- Sign out in Settings: that account's drafts and unsent entries are deleted, after a warning if any entries are unsent.
-
-If you skipped the last builds, writing and reading offline and the three dots on an open entry are new too.
+- In Airplane Mode, write an entry with a photo. It shows as waiting to be sent. Turn Airplane Mode off and open the app: it's sent, once, with its photo.
+- Still in Airplane Mode, look through Today and Journal: your last month of entries is there to read.
+- Write offline for a day that already has an entry. Once you're back online, the new words are at the end of that entry.
+- Start an entry, close the app without saving, and open it again: the draft is back. Drafts and unsent entries belong to the account that wrote them, so a second account on the same phone doesn't see them.
+- Open an entry and tap the three dots at the top: the same actions as swiping left on it in Journal. The pencil is still there on today's entry.
