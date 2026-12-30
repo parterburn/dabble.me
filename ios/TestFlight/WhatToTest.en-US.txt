@@ -1,22 +1,9 @@
-New: Dabble Me works without a connection.
+Drafts now belong to the account that wrote them.
 
-Try it in Airplane Mode:
+- Start an entry, close the app without saving, and open it again: the draft is back, with its photos. One you had before updating should be there too.
+- With a draft started, sign the phone out from Security on dabble.me, then open the app. Sign back in to the same account: the draft is still there.
+- If you have a second account, sign in to that one instead: New Entry is empty, and nothing from the first account shows, offline either.
+- Write an entry in Airplane Mode, then do the same. It waits for the account that wrote it, and is sent once you're signed in to that one again.
+- Sign out in Settings: that account's drafts and unsent entries are deleted, after a warning if any entries are unsent.
 
-- Write an entry and tap Save. It says it's saved on this iPhone and waits on Today and at the top of the Journal. Tap it there to change or delete it. Turn Airplane Mode off and it sends itself.
-- Write for a day that already has an entry. Once you're back online, yours is added to the end of it.
-- Edit an entry from the last month. If that entry was also changed somewhere else, you'll be shown both versions instead of losing one.
-- Close the app and open it again. Today and the last month of entries, photos included, are still there to read.
-- Add a photo to an entry and save it offline.
-
-Good to know: moving an entry to another day, removing its photo, and the Share sheet still need a connection. Signing out deletes anything that hasn't been sent, and warns you first.
-
-Drafts belong to the account that wrote them: start an entry, close the app, open it again, and the draft is back. One you had before updating should be there too.
-
-Also new: an open entry has three dots at the top, where the pencil was.
-
-- Open an entry from another day and tap the three dots: Reflection, Edit, Share, Delete and its tags. It's the same list a swipe left opens, and the swipe is still there.
-- Open today's entry: the pencil is still there, beside the dots, and goes straight into editing. Holding the pencil no longer does anything; the dots replace that.
-- Step from today to yesterday with the arrows: the pencil goes, the dots stay.
-- With a long date at the top (Wednesday), the date and the buttons should fit side by side.
-- On a day without an entry, the + is where the dots would be.
-- Pulling down on an entry still opens a Reflection.
+If you skipped the last builds, writing and reading offline and the three dots on an open entry are new too.
