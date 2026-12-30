@@ -1,35 +1,12 @@
-Entries have more room between their lines and paragraphs.
+The dot in "2 years ago • October 2024" is a little grayer than the words now, so how long ago and the month are easier to tell apart.
 
-- Read a long entry in the Journal, opened, and in the editor, in light and dark. The lines should sit the same distance apart in all three.
-- Try each size in Settings, Theme: the spacing grows and shrinks with the words.
+- On Today, look at the line over On This Day or Rewind, in light and dark. The words stay green and only the dot is grayer.
+- Open an entry with On This Day under it: its lines have the same dot.
 
-Also new today: Reflection is there for entries of any length now, and holding the pencil on Today opens the entry's Actions.
+This is meant to be the last build before 1.4, so a quick pass over the rest of it helps:
 
-- Write a few words, like "Today's entry!", and open its three dots or pull it down: Reflection is there now, and asks one question about what you wrote.
-- On Today, touch and hold the pencil beside the date: the entry's Actions open. A tap still goes straight to editing.
-
-And Stats opens your entries for just the month or year you tap.
-
-- In Stats, tap a square under Every Month. Entries opens with only that month, and the X beside its name brings the rest back. Pick a year and tap its Entries tile: only that year shows.
-
-And moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box, lower on the screen until you search, and New, the + beside the tabs, is plain instead of green.
-
-- Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
-- Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
-- Move an entry to another day in Airplane Mode: it stays open with a message. Add a few words, turn Airplane Mode off and save again. Everything you wrote is there.
-- On iPhone, open Search: the box sits lower, with Any Date and your tags under it. Tap the box and type: it shouldn't move until you search, then it goes to the top. The round X closes the search and brings it back down; the X in the box empties it and keeps the keyboard.
-- Tap a tag under Your tags. The box goes to the top and the keyboard shouldn't open.
-- Search for a phrase in quotes, typed on the iPhone keyboard.
-- Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
-- Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
-
-The dot in "2 years ago • October 2024" is a little grayer than the words now.
-
-- On Today, look at the line over On This Day or Rewind, in light and dark. Open an entry with On This Day under it: the same dot is there.
-
-Entry templates come with PRO now, on the website and here.
-
-- On PRO, nothing should change: an empty entry still offers the template you used last, and holding New or Write still starts from one. Sign out and in again: your templates should still be there.
-- On a Free account, Settings, Entry Templates still lets you look through the library, and adding one opens the PRO plans. Templates the account already had are counted there but not offered on an empty entry. Go PRO in the TestFlight sandbox and they should come back by themselves.
-
-If you skipped the last builds, writing offline, reading your last month offline and the three dots on an open entry are new too.
+- Write an entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
+- Read a long entry in the Journal, opened, and in the editor: the lines sit the same distance apart in all three.
+- On iPhone, open Search, tap the box and type. It shouldn't move until you search, then it goes to the top. The round X brings it back down.
+- In Stats, tap a square under Every Month: Entries opens with only that month.
+- On PRO, an empty entry still offers the template you used last. On a Free account, adding a template opens the PRO plans.
