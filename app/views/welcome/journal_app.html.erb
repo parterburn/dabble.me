@@ -16,7 +16,7 @@ screens = [
   {
     image: "ios-app/write.webp", title: "Write",
     heading: "Write a few lines, add a few photos",
-    text: "A plain page with the keyboard up. Lists, bold and links when you want them, up to eight photos from your library or camera, and #hashtags to find things by later. If yesterday is still blank, it offers to write that one too.",
+    text: "A plain page with the keyboard up. Lists, bold and links when you want them, up to eight photos from your library or camera, and #hashtags to find things by later. If yesterday is still blank, it offers to write that one too. No connection? Write anyway, and it saves when you're back online.",
     alt: "Writing an entry in the Dabble Me app, with a bulleted list, two attached photos and the keyboard open"
   },
   {
@@ -34,8 +34,8 @@ screens = [
   {
     image: "ios-app/entry.webp", title: "Read",
     heading: "Read an entry the way you wrote it",
-    text: "An entry opens full screen in a reading typeface. Pinch to change the text size, swipe the date to move to the entry before or after, and scroll on to see the same date in other years.",
-    alt: "A full journal entry in the Dabble Me app about a hike in Yosemite, with a list of things to remember and a photo"
+    text: "An entry opens full screen in a reading typeface. Pinch to change the text size, swipe the date to move to the entry before or after, and scroll on to see the same date in other years. The three dots hold the rest, from editing to sharing.",
+    alt: "A full journal entry in the Dabble Me app about a hike in Yosemite, with a list of things to remember, a photo and three dots at the top for more"
   },
   {
     image: "ios-app/photos.webp", title: "Photos",
@@ -106,6 +106,10 @@ faq_items = [
   {
     question: "How is it different from Apple's Journal app?",
     answer: "Apple's Journal reminds you to open an app. Dabble Me puts the prompt in your inbox, along with one of your past entries, and you write by hitting reply. Your journal also lives on the web and works by email, so it isn't tied to one phone or your Apple ID. You can connect it to Claude or ChatGPT to ask about your past entries, and export everything as a ZIP or Markdown. To be fair to Apple, Journal is free, built in, and end-to-end encrypted. Dabble Me encrypts your entries on our servers, but not end to end, because our servers have to read them to email you past entries, save the replies you send, show and search your journal on the web, and let an AI assistant you connect look through it."
+  },
+  {
+    question: "Does it work without a connection?",
+    answer: "Yes. Write as usual, and the entry saves to your journal when you're back online. Your last month of entries is kept on your device to read. Older entries, search and Stats need a connection."
   },
   {
     question: "Which iPhones and iPads does it work on?",
@@ -221,6 +225,15 @@ structured_data = [
           <div>
             <h3 class="font-serif text-xl text-primary">Templates, so you never start from a blank page</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted">Pick one from the library, such as Three Good Things or Evening Review, or write your own. Keep a few and switch between them. Your template waits at the bottom of every new entry, and one tap puts it in. Part of PRO.</p>
+          </div>
+        </div>
+        <div class="card p-5 sm:col-span-2 md:flex md:gap-4">
+          <span class="w-10 h-10 mb-3 md:mb-0 shrink-0 rounded-lg bg-surface-elevated flex items-center justify-center" aria-hidden="true">
+            <span class="slab-icon slab-icon--cloud h-5 w-5 text-accent"></span>
+          </span>
+          <div>
+            <h3 class="font-serif text-xl text-primary">Write anywhere, even without a connection</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">On a plane or up a mountain, write as you always do. Your entry stays on your phone and saves to your journal when you're back online. Your last month of entries is there to read, too.</p>
           </div>
         </div>
         <div class="card p-5 md:flex md:gap-4">

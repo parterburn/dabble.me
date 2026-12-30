@@ -20,7 +20,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 
 ## Version 1.3
 
-1.2 (build 175) is the first version released, in December 2026. The copy below describes 1.3, the first with PRO Lifetime, the Share Sheet and Siri.
+1.2 (build 175) is the first version released, in December 2026. 1.3 is the first with PRO Lifetime, the Share Sheet and Siri. The description below is the current one, last changed for 1.4.
 
 **Promotional text (170)**: left empty. It's optional, and shows above the description. Save it for something timely, since it can change without a new version.
 
@@ -31,14 +31,15 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > Dabble Me is a private timeline of your life. Type a few lines a day, or just say them, and add a photo. Then look back on this day in years past.
 >
 > REWIND
-> • On This Day: what you wrote on today's date in past years, waiting for you on the Today screen
+> • On This Day: what you wrote on today's date in past years, waiting on Today
 > • Nothing from this date? Another past entry comes back instead
 > • Your year in review: your biggest month, the people and places you wrote about most, your photos and songs, and how the year went
 > • Shake your phone, or keep pulling at the bottom of Today, for a random memory you'd forgotten
 >
 > WRITE
 > • Bold, italic and underline, lists that start as you type "- " or "1.", and links (paste a web address and it's a link)
-> • Add up to 8 photos. Several become a collage automatically
+> • No connection? Write anyway. It saves when you're back online, and your last month is there to read
+> • Add up to 8 photos. Several become a collage
 > • Your own templates: the headings or questions you like to answer, or one from the library
 > • Send a photo, a song or a web page to today's entry from the Share Sheet
 > • "Hey Siri, add to my Dabble Me journal"
@@ -53,13 +54,14 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > • A New Entry button for Control Center, the Lock Screen or the Action button
 >
 > YOUR WHOLE JOURNAL, ONE SCROLL AWAY
-> • Every month in one timeline, with a scrubber: drag to jump years back, or pick a day from a calendar
-> • Photos: every day you captured, in one grid
+> • Every month in one timeline: drag to jump years back
+> • Calendar: a month at a time, with your photos on their days
+> • Photos: every day you captured, by year
 > • Songs: the ones you saved with your entries, ready to play, and a player under any entry that has one
 > • Stats, a year at a time: your writing days at a glance, your entries by month, and your most-used hashtags
 > • Search every word you've ever written, by date or by #hashtag
 > • Give a #hashtag a date (a birthday, an anniversary) and see how old your kids were, or how long it had been, in every entry
-> • Share an entry's words and photo, or send it to Accessibility Reader to hear it
+> • Share an entry, or hear it in Accessibility Reader
 >
 > APPLE INTELLIGENCE, ON YOUR DEVICE
 > On supported iPhones and iPads, Dabble Me responds to an entry with a warm, thoughtful reflection and a question to keep you writing (just pull down on it), then lets you answer and talk it through; the conversation is never saved, unless you add what you said to the entry. It also suggests which of your hashtags fit as you write, writes each day's prompt from your recent days, reads a search like "camping trips in 2019", and adds a few lines of its own to your year in review. It all runs on your device; your journal isn't sent anywhere for it.
@@ -137,7 +139,7 @@ Only What's New changes. The rest of the listing carries over.
 
 ## Version 1.4
 
-Only What's New changes. The rest of the listing carries over.
+What's New changes, and the description above: it adds writing offline and the Calendar view, and Photos is by year. The rest of the listing carries over.
 
 **What's New (4,000)**: what changed since 1.3.2 (build 221). It takes in 1.3.3's, which was only up briefly before 1.4 was submitted.
 
@@ -147,13 +149,14 @@ Only What's New changes. The rest of the listing carries over.
 > • Journal: Entries, Calendar, Photos, Songs and Stats are now in a row at the top. On iPhone, swipe in from the edge of the screen to move between them
 > • Calendar: a new view of your journal, a month at a time, with your photos on their days. Tap an empty day to write about it
 > • Tap a month's name in Entries to see just that month or year
-> • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry
+> • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry. The previous and next day buttons stay within reach
 > • Photos: grouped by year, with rounded corners and dates that are easier to read
-> • Stats: pick a year at the top, and everything below is about that year
+> • Stats: pick a year at the top, and everything below is about that year. In All years, tap a month to read just its entries
 > • Today: tap the prompt to open today's entry with the prompt already in it
-> • Search: the hashtags you used last come first, and you can see how many entries matched
+> • Search: the hashtags you used last come first, the search box on iPhone moves to the top to make room for results, and you can see how many entries matched. Put words in quotes to find that exact phrase
 > • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
+> • Entry templates are now part of Dabble Me PRO
 
 ## App Privacy ("nutrition label")
 
