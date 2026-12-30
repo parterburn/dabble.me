@@ -792,7 +792,7 @@ RSpec.describe EntriesController, type: :controller do
         get :today
         page = Capybara.string(response.body)
         expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
-        expect(page).to have_css('#year-so-far h2', text: '2027').and have_css('#year-so-far p', text: '0 entries so far')
+        expect(page).to have_css("#this-month").and have_no_css("#year-so-far")
         expect(page).to have_css("#all-stats[href='#{rewind_path(2026)}']", text: 'Stats for 1 entry since 2026')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
       end
