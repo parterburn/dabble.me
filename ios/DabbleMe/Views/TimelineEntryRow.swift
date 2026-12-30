@@ -36,7 +36,7 @@ struct TimelineEntryRow: View {
 
     private var bodyFont: Font { .system(size: bodySize * textSize.scale, design: fontStyle.design) }
     /// The room between a paragraph's lines: the entry page's (and the editor's).
-    private var lineSpacing: CGFloat { 5 * textSize.scale }
+    private var lineSpacing: CGFloat { textSize.lineSpacing }
     private var previewText: String { entry.previewText ?? entry.excerpt }
 
     /// Collapsed and expanded are the same text, set the same way: expanding only lifts the line
@@ -68,7 +68,7 @@ struct TimelineEntryRow: View {
     }
 
     /// Paragraphs come with a blank line between them, a whole line tall; the entry page spaces
-    /// them with paragraph spacing instead (0.6 of the text size, `RichText.applyListIndents`).
+    /// them with paragraph spacing instead (`RichText.paragraphSpacing`).
     /// Each blank line is set in a font small enough that it, with the line spacing under it,
     /// comes to that same gap.
     private static func tighteningParagraphGaps(in text: AttributedString, fontSize: CGFloat, lineSpacing: CGFloat,
@@ -90,7 +90,7 @@ struct TimelineEntryRow: View {
     /// The size of font whose line, plus `lineSpacing`, is the entry page's paragraph spacing at
     /// `fontSize`. (At least 1pt: a gap can't be less than no line at all.)
     static func paragraphGapFontSize(fontSize: CGFloat, lineSpacing: CGFloat, design: UIFontDescriptor.SystemDesign = .serif) -> CGFloat {
-        let gap = (fontSize * 0.6).rounded() - lineSpacing
+        let gap = RichText.paragraphSpacing(fontSize: fontSize) - lineSpacing
         let base = UIFont.systemFont(ofSize: 100)
         let font = base.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: 100) } ?? base
         return max(gap / (font.lineHeight / 100), 1)

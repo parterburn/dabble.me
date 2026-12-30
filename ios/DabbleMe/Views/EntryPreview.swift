@@ -412,7 +412,7 @@ struct EntryPreview: View {
         let font = Font.system(size: bodySize * textSize.scale, design: fontStyle.design)
         return Text(RichText.readingHashtags(in: AttributedString.journal(text), font: font))
             .font(font)
-            .lineSpacing(4)
+            .lineSpacing(textSize.lineSpacing)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

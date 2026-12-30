@@ -292,7 +292,7 @@ private struct SharedEntryPage: View {
                 if !words.isEmpty {
                     Text(words)
                         .font(.system(.body, design: fontStyle.design))
-                        .lineSpacing(5)
+                        .lineSpacing(7)
                 }
                 if let photo {
                     Image(uiImage: photo)
