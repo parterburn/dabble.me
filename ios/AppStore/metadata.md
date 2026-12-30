@@ -149,13 +149,14 @@ What's New changes, and the description above: it adds writing offline and the C
 > • Journal: Entries, Calendar, Photos, Songs and Stats are now in a row at the top. On iPhone, swipe in from the edge of the screen to move between them
 > • Calendar: a new view of your journal, a month at a time, with your photos on their days. Tap an empty day to write about it
 > • Tap a month's name in Entries to see just that month or year
-> • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry
+> • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry. The previous and next day buttons stay within reach
 > • Photos: grouped by year, with rounded corners and dates that are easier to read
 > • Stats: pick a year at the top, and everything below is about that year
 > • Today: tap the prompt to open today's entry with the prompt already in it
-> • Search: the hashtags you used last come first, and you can see how many entries matched
+> • Search: the search box stays at the top, the hashtags you used last come first, and you can see how many entries matched. Put words in quotes to find that exact phrase
 > • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
+> • Entry templates are now part of Dabble Me PRO
 
 ## App Privacy ("nutrition label")
 
