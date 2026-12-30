@@ -200,6 +200,9 @@ targets:
     platform: iOS
     sources:
       - DabbleMeTests
+      # For WhatToTestNotesTests.
+      - path: TestFlight/WhatToTest.en-US.txt
+        buildPhase: resources
     dependencies:
       - target: DabbleMe
     settings:
