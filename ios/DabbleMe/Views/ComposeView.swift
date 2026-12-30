@@ -144,7 +144,7 @@ struct ComposeView: View {
     @State private var heldID: UUID?
     /// What's written here goes under a key of its own (see `UnsentEntry.key`).
     @State private var saveKey = UUID()
-    /// What was last sent under `saveKey` straight from here (`saveNow`).
+    /// What was last sent, or kept to be sent, under `saveKey`.
     @State private var lastSent: SentSave?
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
@@ -2035,6 +2035,13 @@ struct ComposeView: View {
         defer { isSaving = false }
         // What's still being said goes in first.
         await dictation.finish()
+        // The same key again only for the very same save, whichever way it goes. Under a key that did
+        // get there, its answer lost, the server adds nothing: words written since would be dropped,
+        // and the draft with them.
+        let sending = SentSave(blocks: editor.blocks, photos: namedPhotos().map(\.name), day: JournalDay(localDate: date),
+                               merging: merging, removesPhoto: removesExistingPhoto)
+        if let lastSent, lastSent != sending { saveKey = UUID() }
+        lastSent = sending
         uploadedCount = photos.isEmpty ? nil : 0
         defer { uploadedCount = nil }
         let changesMore = unsent?.isNew != true && (movedTo != nil || removesExistingPhoto || merging)
@@ -2095,12 +2102,6 @@ struct ComposeView: View {
 
     /// Straight to dabble.me, with the draft kept until it's there.
     private func saveNow(merging: Bool) async {
-        // The same key again only for the very same save. Under a key that did get there, its answer
-        // lost, the server adds nothing: words written since would be dropped, and the draft with them.
-        let sending = SentSave(blocks: editor.blocks, photos: namedPhotos().map(\.name), day: JournalDay(localDate: date),
-                               merging: merging, removesPhoto: removesExistingPhoto)
-        if let lastSent, lastSent != sending { saveKey = UUID() }
-        lastSent = sending
         do {
             switch mode {
             case .new:
