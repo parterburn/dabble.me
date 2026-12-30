@@ -132,6 +132,7 @@ Only What's New changes. The rest of the listing carries over.
 > • Today: tap the prompt to open today's entry with the prompt already in it
 > • Search: the hashtags you used last come first, and you can see how many entries matched
 > • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
+> • In an open entry, the date and the pencil stay at the top as you scroll, and the previous and next day buttons stay within reach
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 
 ## App Privacy ("nutrition label")
