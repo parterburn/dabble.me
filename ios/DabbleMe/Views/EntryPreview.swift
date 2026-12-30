@@ -94,7 +94,7 @@ private struct EntryRowMenu: ViewModifier {
                 preview: { EntryPreview(summary: summary) },
                 menu: {
                     var items: [UIMenuElement] = []
-                    if JournalIntelligence.isEnabled(for: model.me) {
+                    if JournalIntelligence.isEnabled(for: model.me), summary.canBeReflectedOn {
                         items.append(UIAction(title: "Reflection", image: UIImage(named: "slab-sparkles")) { _ in
                             Task { await actions.reflect(on: summary.id, model: model) }
                         })
