@@ -114,6 +114,7 @@ Start free. Upgrade when it feels right.
 | Export everything (TXT or JSON) | ✓ | ✓ |
 | Photos (up to 8 per entry) | | ✓ |
 | Search and #hashtags | | ✓ |
+| Entry templates, from the library or your own | | ✓ |
 | On This Day and your year in review | | ✓ |
 | Writing stats by year | | ✓ |
 | Import from Day One, Apple Journal, Diarium, 750 Words, plain text, JSON | | ✓ |
