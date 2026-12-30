@@ -158,6 +158,14 @@ What's New changes, and the description above: it adds writing offline and the C
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 > • Entry templates are now part of Dabble Me PRO
 
+## Version 1.4.1
+
+Only What's New changes. The rest of the listing carries over.
+
+**What's New (4,000)**: what changed since 1.4 (build 331). Each iPhone change people will notice adds its line here, in the pull request that makes it.
+
+> • An entry with a list is easier to read: what follows the list has more room above it
+
 ## App Privacy ("nutrition label")
 
 Data used to track you: **none**. Data linked to you, all for **App Functionality** only:
@@ -204,13 +212,14 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 - **Demo video:** made for 1.2's review; an update doesn't need a new one unless App Review asks. If it does, record it on a physical iPhone with the TestFlight build (TestFlight purchases are sandbox). A simulator recording buys against the local `.storekit` file, so the server never verifies the purchase. Show, in one take: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, then a new account (sign-up by code), Restore Purchases (before buying: the button goes once the account is PRO), buying PRO Monthly, PRO unlocking, and Settings → Account → Delete Account. One clean take only: afterwards that Apple Account's subscription belongs to the deleted account.
 - **Notes for the reviewer** (the answers App Review asked for under guideline 2.1, led by what's new in this version):
 
-> NEW IN VERSION 1.3
-> - New in-app purchase: PRO Lifetime (me.dabble.ios.pro.lifetime), a one-time non-consumable, submitted with this version. It is in Settings > Plan on a Free account, beside PRO Yearly and PRO Monthly.
-> - Share extension: adds a photo, link or song to today's entry. Open the app and sign in once first, then share from Photos or Safari and pick Dabble Me.
-> - Siri and Shortcuts: "Add to my Dabble Me journal" and "Search Dabble Me" (search needs PRO). Entries are not indexed in Spotlight.
+> NEW IN VERSION 1.4
+> - No new in-app purchases, permissions or sign-in changes.
+> - Offline: an entry written without a connection is kept on the device and saved when the connection returns. The last month of entries can be read offline. To try it: sign in, turn on Airplane Mode, tap +, write, Save, then reconnect.
+> - Entry templates (Settings > Entry Templates) are now part of PRO. A Free account can look through the library.
+> - Journal has a new layout: Entries, Calendar, Photos, Songs and Stats in a row at the top. An open entry's actions are under its three dots.
 >
 > 1. SIGN-IN
-> Sign-in and account deletion work as they did in version 1.2; the steps are under 3.
+> Sign-in and account deletion have not changed; the steps are under 3.
 >
 > 2. PURPOSE AND AUDIENCE
 > Dabble Me is a private daily journal for adults. It asks "How was your day?" once a day, by notification or email, and shows past entries back (On This Day). There is no social feed; each person sees only their own journal. The app is free to download; Dabble Me PRO is sold in the app with Apple's In-App Purchase, as an auto-renewable subscription or a one-time Lifetime purchase.
@@ -226,7 +235,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > Dabble Me PRO: PRO Monthly (me.dabble.ios.pro.monthly) and PRO Yearly (me.dabble.ios.pro.yearly), one subscription group, each with a 2-week free trial for new subscribers; and PRO Lifetime (me.dabble.ios.pro.lifetime), a one-time non-consumable purchase that never renews.
 > The demo account is on the Free plan, so you can buy PRO with it in the sandbox:
 > - Settings > Plan, or tap Search or Journal > Stats. All three plans, Restore Purchases, and the Terms of Use and Privacy Policy are on that screen.
-> - After the purchase, Settings > Plan shows PRO, and Search and Stats open.
+> - After the purchase, Settings > Plan shows PRO, and Search, Stats and Entry Templates open.
 > - Purchases are verified on our server with the App Store Server API before PRO turns on.
 > - Accounts that subscribed on our website before keep PRO in the app; purchases in the app are In-App Purchase only.
 > - If one of those website renewals can't be charged, Today shows a card saying so. On the US storefront the card links to our payment page in the browser (guideline 3.1.1(a)); on other storefronts it has no link. The demo account doesn't show it.
@@ -236,7 +245,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > - Amazon S3 and CloudFront: photo storage. Mailgun: sign-in codes and the daily email.
 > - Stripe: purchases and renewals on the website only, never inside the app.
 > - Spotify: songs on an entry play in Spotify's embedded player.
-> - Apple Intelligence: reflections, prompts and hashtag suggestions run on the device. No journal text goes to any AI service.
+> - Apple Intelligence: reflections, prompts and hashtag suggestions run on the device. The app sends no journal text to any AI service. (Our website has a separate, optional reflection feature that uses Anthropic, only after the person agrees. It is not in the app.)
 > No analytics, advertising or tracking SDKs.
 >
 > 5. REGIONAL DIFFERENCES
