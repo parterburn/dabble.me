@@ -127,3 +127,59 @@ RSpec.describe ImageUploader, '#filename' do
     expect(uploader.store_path).to end_with('/2026-07-17/IMG_0001.jpeg')
   end
 end
+
+RSpec.describe ImageUploader, "saved size and quality" do
+  include_context "has all objects"
+
+  # Keeps the file on disk instead of sending it to S3, so its pixels can be checked.
+  let(:folder) { Dir.mktmpdir }
+  let(:uploader) do
+    dir = folder
+    Class.new(described_class) do
+      cache_storage :file
+      define_method(:cache_dir) { dir }
+    end.new(paid_entry, :image)
+  end
+
+  after { FileUtils.rm_rf(folder) }
+
+  def save(bytes, name, type)
+    uploader.cache!(uploaded_image(bytes, filename: name, content_type: type))
+    Vips::Image.new_from_file(uploader.file.path)
+  end
+
+  it "keeps a tall photo 1,800 pixels wide" do
+    saved = save(jpeg_bytes(photo_like(1, width: 3024, height: 4032)), "tall.jpg", "image/jpeg")
+
+    expect([saved.width, saved.height]).to eq([1800, 2400])
+  end
+
+  it "doesn't shrink a tall collage again, or lose anything you'd notice" do
+    photos = [photo_like(1, width: 2400, height: 1800), photo_like(2, width: 2400, height: 1800)]
+    generator = CollageGenerator.new(urls: %w[one two])
+    allow(generator).to receive(:load_image).and_return(*photos)
+    file = generator.tempfile
+    collage = File.binread(file.path)
+
+    saved = save(collage, "collage.jpg", "image/jpeg")
+
+    before = Vips::Image.new_from_buffer(collage, "")
+    expect([saved.width, saved.height]).to eq([before.width, before.height])
+    expect(before.height).to be > 2700
+    expect((before - saved).abs.avg).to be < 1
+  ensure
+    file&.close!
+  end
+
+  it "leaves a small photo at its own size" do
+    saved = save(jpeg_bytes(photo_like(1)), "small.jpg", "image/jpeg")
+
+    expect([saved.width, saved.height]).to eq([640, 480])
+  end
+
+  it "limits a very long picture's height" do
+    saved = save(blank_image(width: 400, height: 9000).pngsave_buffer, "long.png", "image/png")
+
+    expect(saved.height).to eq(ImageUploader::MAX_HEIGHT)
+  end
+end

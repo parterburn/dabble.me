@@ -24,8 +24,8 @@ class CollageGenerator
   class KeptPhotoUnavailable < StandardError; end
 
   MAX_IMAGES = 8
-  DEFAULT_SIZE = 1200
-  JPEG_QUALITY = 88
+  DEFAULT_SIZE = ImageUploader::MAX_WIDTH
+  JPEG_QUALITY = ImageUploader::QUALITY
   HTTP_OPEN_TIMEOUT = 15
   HTTP_READ_TIMEOUT = 60
   MAX_REDIRECTS = 5
