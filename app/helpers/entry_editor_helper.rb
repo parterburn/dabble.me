@@ -21,6 +21,12 @@ module EntryEditorHelper
     (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
   end
 
+  # Whether to say there are templates, to someone with none who hasn't put that away.
+  def template_hint?
+    settings = current_user.app_settings_hash
+    EntryTemplates.list(settings).blank? && !settings["template_hint_dismissed"]
+  end
+
   # "What did I do well today? · Where did I fall short?", under a template's name.
   def template_preview(template)
     template["runs"].pluck("text").join.lines.map(&:strip).compact_blank.join(" · ")

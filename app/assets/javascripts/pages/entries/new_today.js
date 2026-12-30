@@ -25,11 +25,20 @@
       body.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
-    var closePrompts = DABBLE.prompts(insert);
+    var prompting = false;
+    var closePrompts = DABBLE.prompts(insert, function(open) {
+      prompting = open;
+      offerTemplates();
+    });
 
     // Templates are offered while there's nothing written.
     var templates = document.getElementById("today-entry-templates");
-    var offerTemplates = function() { if (templates) { templates.hidden = body.value.trim() !== ""; } };
+    var offerHint = DABBLE.templateHint(function(hadCursor) { if (hadCursor) { body.focus(); } });
+    var offerTemplates = function() {
+      var blank = body.value.trim() === "";
+      if (templates) { templates.hidden = !blank; }
+      offerHint(blank && !prompting);
+    };
     offerTemplates();
     if (templates) {
       var picker = document.getElementById("today-entry-template");

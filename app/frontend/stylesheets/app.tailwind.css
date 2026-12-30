@@ -68,6 +68,7 @@
 @source "../../views/entries/_rewind_card.html.erb";
 @source "../../views/entries/_stats_years.html.erb";
 @source "../../views/entries/_rewind_teaser.html.erb";
+@source "../../views/entries/_template_hint.html.erb";
 @source "../../views/entries/_top_list.html.erb";
 @source "../../views/entries/_words_card.html.erb";
 @source "../../views/entries/_year_grid.html.erb";

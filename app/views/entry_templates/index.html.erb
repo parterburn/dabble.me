@@ -12,7 +12,7 @@
       <div class="flex items-center justify-between gap-4">
         <h2 class="font-serif text-2xl text-primary">Your templates</h2>
         <% if @templates.size < EntryTemplates::MAX_ADDED %>
-          <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
+          <%= link_to "New template", new_entry_template_path(write_params), class: "button-secondary" %>
         <% end %>
       </div>
       <% if @templates.empty? %>
@@ -65,7 +65,7 @@
               </summary>
               <div class="mt-3 rounded-lg border border-subtle bg-surface-elevated px-4 py-3 text-sm text-primary"><%= sanitize(EntryTemplates.to_html(item.runs), tags: %w[p br b i u]) %></div>
             </details>
-            <%= button_to "Add", add_entry_templates_path(key: item.key), method: :post, class: "button-secondary shrink-0" %>
+            <%= button_to "Add", add_entry_templates_path(key: item.key, **write_params), method: :post, class: "button-secondary shrink-0" %>
           </li>
         <% end %>
       </ul>
@@ -73,6 +73,7 @@
   </div>
 
   <p class="mt-8">
+    <%= link_to "← Back to your entry", back_to_write, class: "mr-4 text-sm text-muted hover:text-primary" if back_to_write %>
     <%= link_to "← Settings", edit_user_registration_path, class: "text-sm text-muted hover:text-primary" %>
   </p>
 </div>

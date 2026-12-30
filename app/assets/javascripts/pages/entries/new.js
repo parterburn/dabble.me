@@ -386,7 +386,13 @@
     var closePrompts = function() {};
     var prompting = false;
     var untouched = function() { return words.blank() && !words.node.querySelector("li, hr"); };
-    var rowsChanged = function() { offerTemplate(untouched() && !tools.open() && !prompting); };
+    var offerHint = DABBLE.templateHint(function(hadCursor) { if (hadCursor) { words.focus(); } });
+    var rowsChanged = function() {
+      var offered = untouched() && !tools.open() && !prompting;
+      offerTemplate(offered);
+      // Following it leaves this page, which would lose photos.
+      offerHint(offered && !photos.picked(), date && date.value());
+    };
     tools = toolbar(words, {
       link: link,
       tags: tags,
@@ -412,6 +418,7 @@
     };
     var date = dayPicker(form, function() {
       ask();
+      rowsChanged();
       if (isNew || (writing && date.value() !== date.opened)) { openDay(date.value()); } else if (writing) { save[1](true); }
       if (drafts && !writing) { drafts.changed(); }
     });
@@ -566,7 +573,10 @@
       clearProblem();
       if (drafts) { drafts.changed(); }
     };
-    photosChanged = clearProblem;
+    photosChanged = function() {
+      clearProblem();
+      rowsChanged();
+    };
     rowsChanged();
 
     var text = document.getElementById("entry-text");

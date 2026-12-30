@@ -427,14 +427,17 @@ body:has(.entry-page) {
     min-width: 0;
     padding: 0.75rem var(--side) 0;
   }
-  .entry-editor__templates {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  .entry-editor__templates,
+  .entry-editor__hint {
     padding: 0.5rem;
     border: 1px solid var(--color-cream-400);
     border-radius: 0.875rem;
     background-color: var(--color-surface);
+  }
+  .entry-editor__templates {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
   .entry-editor__template {
     position: relative;
