@@ -563,22 +563,29 @@ struct TodayView: View {
 
     /// The pencil beside today's date, a round button like the Journal's New Entry: straight into
     /// editing today's entry, to add to the day (or to its edit page on dabble.me, for one the app
-    /// can't edit).
+    /// can't edit). Held, the entry's Actions, as its three dots open. Not a Button: one also taps
+    /// when a hold is let go, and these two gestures leave each other alone.
     private func editTodayButton(_ entry: EntryDetail) -> some View {
-        Button {
-            Task { await actions.edit(entry.id, model: model) }
-        } label: {
-            appIcon("slab-edit")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .modifier(ToolbarCircle())
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Edit Today's Entry")
+        let edit = { _ = Task { await actions.edit(entry.id, model: model) } }
+        let showActions = { _ = Task { await actions.showActions(for: entry.id, model: model) } }
+        return appIcon("slab-edit")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 20, height: 20)
+            .foregroundStyle(.primary)
+            .frame(width: 44, height: 44)
+            .modifier(ToolbarCircle())
+            .contentShape(.circle)
+            .onTapGesture { edit() }
+            .onLongPressGesture(minimumDuration: 0.45) {
+                HoldHaptic.play()
+                showActions()
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Edit Today's Entry")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { edit() }
+            .accessibilityAction(named: "More Actions") { showActions() }
     }
 
     /// Under the Rewind line, so the date is as far below it as On This Day is below today's entry

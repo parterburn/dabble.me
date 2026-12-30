@@ -954,6 +954,31 @@ struct ListIndentTests {
     }
 }
 
+struct ReflectionOfferTests {
+    private func entry(_ text: String) -> EntryDetail {
+        EntryDetail(id: 1, date: "2026-12-30", excerpt: text, imageUrl: nil, imageProcessing: false, hashtags: [],
+                    updatedAt: "2026-12-30T10:00:00Z", bodyText: text, document: nil, songs: [],
+                    webUrl: URL(string: "https://dabble.me/entries/2026/12/30")!, previousEntry: nil, nextEntry: nil)
+    }
+
+    /// Any words will do, however few, and a list's menu agrees with the entry's Actions.
+    @Test func anyWordsCanBeReflectedOn() {
+        for text in ["Today’s entry!", "Tired", "One two three four five six"] {
+            #expect(entry(text).canBeReflectedOn)
+            #expect(entry(text).summary.canBeReflectedOn)
+        }
+        for text in ["", " \n "] {
+            #expect(!entry(text).canBeReflectedOn)
+            #expect(!entry(text).summary.canBeReflectedOn)
+        }
+    }
+
+    @Test func fiveWordsOrFewerAreBrief() {
+        #expect(JournalIntelligence.isBrief("Pancakes with Leo this morning"))
+        #expect(!JournalIntelligence.isBrief("Pancakes with Leo and Sam this morning"))
+    }
+}
+
 /// Reflects on a real entry with the on-device model (simulator or device with Apple Intelligence).
 /// Opt-in: TEST_RUNNER_DABBLE_REFLECT_FILE points at a text file outside the repo, so personal
 /// entries that trip the safety guardrails can be checked without committing them.

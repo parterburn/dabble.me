@@ -175,17 +175,23 @@ enum JournalIntelligence {
                 throw Failure.declined
             } catch {
                 // The photo didn't go (too big, an unreadable image, a model without images):
-                // the words alone, as before, when there are enough of them.
-                if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw error }
+                // the words alone, when there are any.
+                if !text.contains(where: { !$0.isWhitespace }) { throw error }
             }
         }
         #endif
-        // A photo entry of five words or fewer (Reflection's floor without a photo) whose photo
-        // didn't load: too little for the words-only model, so say so rather than reflect on nothing.
-        if text.split(whereSeparator: \.isWhitespace).count <= 5 { throw Failure.noAnswer }
+        // An entry that's only a photo, and the photo didn't load: say so rather than reflect on nothing.
+        guard text.contains(where: { !$0.isWhitespace }) else { throw Failure.noAnswer }
+        // A few words: too little for a coach's take (the small model makes the rest up), so a question.
+        let wordsOnly = isBrief(text) ? reflectionBase + briefResponse : instructions
         return try await plainReply(entry: text) {
-            try await respond(instructions: instructions, journalText: true, prompt: prompt)
+            try await respond(instructions: wordsOnly, journalText: true, prompt: prompt)
         }
+    }
+
+    /// Five words or fewer.
+    nonisolated static func isBrief(_ text: String) -> Bool {
+        text.split(whereSeparator: \.isWhitespace).count <= 5
     }
 
     /// Under the entry when its photo goes with it.
@@ -359,6 +365,21 @@ enum JournalIntelligence {
     and part of you noticed that.
 
     **What could you do earlier in an afternoon like that, before your patience runs out?**"
+
+    """
+
+    /// For an entry of a few words, without a photo: one question that gets the writer to say more.
+    private static let briefResponse = """
+    # Your response
+    The entry is only a few words, so you know almost nothing about the day. Don't guess what happened or how \
+    it felt, and don't comment on how short it is. Reply with one open question in **bold**, under 20 words, \
+    that helps them say more about what they wrote. If the words don't name anything, ask about the day \
+    itself. Nothing before or after the question. (If the entry suggests danger or self-harm, follow Safety \
+    above instead.)
+
+    # Example (a different entry)
+    Entry: "Pancakes with Leo"
+    Good: "**What do you want to remember about pancakes with Leo?**"
 
     """
 

@@ -122,6 +122,12 @@ struct EntrySummary: Codable, Sendable, Identifiable, Hashable {
 
     var day: JournalDay? { JournalDay(date) }
     var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
+    /// As `EntryDetail.canBeReflectedOn`, from what a list knows of the entry.
+    var canBeReflectedOn: Bool {
+        if (previewText ?? excerpt).contains(where: { !$0.isWhitespace }) { return true }
+        guard #available(iOS 27.0, *) else { return false }
+        return imageURL != nil && !imageProcessing
+    }
 }
 
 struct EntryNeighbour: Codable, Sendable, Hashable {
@@ -232,10 +238,10 @@ struct EntryDetail: Codable, Sendable, Identifiable, Hashable {
     var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
     /// The entry's edit page on the web (`/entries/499512/edit`), for one the app can't edit.
     var webEditURL: URL { URL(string: "/entries/\(id)/edit", relativeTo: webUrl)?.absoluteURL ?? webUrl }
-    /// Enough for a Reflection to go on: more than five words, or (on iOS 27, where the on-device
-    /// model sees the entry's photo) a photo. A few words alone, or a line of hashtags, isn't.
-    var hasWordsToReflectOn: Bool {
-        if bodyText.split(whereSeparator: \.isWhitespace).count > 5 { return true }
+    /// Something for a Reflection to go on: any words at all (a few get one question), or (on
+    /// iOS 27, where the on-device model sees the entry's photo) a photo.
+    var canBeReflectedOn: Bool {
+        if bodyText.contains(where: { !$0.isWhitespace }) { return true }
         guard #available(iOS 27.0, *) else { return false }
         return imageURL != nil && !imageProcessing
     }
