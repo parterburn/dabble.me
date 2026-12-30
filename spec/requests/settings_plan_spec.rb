@@ -77,6 +77,15 @@ RSpec.describe "The Plan card in Settings", type: :request do
     expect(plan).to have_text("Renews on #{renews_on}.")
   end
 
+  it "gives the date of the App Store plan it names, when an older one is still running out" do
+    { "1" => [:MONTHLY, 1.week.from_now, false], "2" => [:YEARLY, renews, true] }.each do |id, (period, ends, renewing)|
+      AppleSubscription.create!(user: user, original_transaction_id: id, environment: AppStore::PRODUCTION, status: 1, auto_renew: renewing,
+                                product_id: AppStore.const_get("#{period}_PRODUCT_ID"), expires_at: ends, state_signed_at: Time.current)
+    end
+    user.update_columns(plan: "PRO Yearly Apple", stripe_id: nil)
+    expect(plan).to have_link("PRO Yearly").and have_text("Renews on #{renews_on}.")
+  end
+
   it "has no date for PayPal, which doesn't say" do
     user.update_columns(plan: "PRO Monthly PayPal", stripe_id: nil)
     expect(plan).to have_link("Manage your subscription at PayPal").and have_no_text("Renews").and have_no_css("[data-plan-path]")

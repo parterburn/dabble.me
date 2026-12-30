@@ -51,7 +51,7 @@ module SettingsHelper
 
   # Nothing until Apple has said whether it renews.
   def apple_renewal
-    subscription = current_user.apple_subscriptions.find { |s| s.entitles_pro? && !s.lifetime? }
+    subscription = AppStore::Entitlement.active_subscription(current_user)
     return if subscription.nil? || subscription.expires_at.nil? || subscription.auto_renew.nil?
 
     { expires_at: subscription.expires_at, will_renew: subscription.auto_renew }
