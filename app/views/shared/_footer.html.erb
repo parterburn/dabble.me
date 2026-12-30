@@ -1,5 +1,5 @@
-<%# The site's own links. Signed in, they're only at the end of the Settings page (footer?). %>
-<footer class="footer">
+<%# The site's own links. Signed in, they're only at the end of Settings and Today (footer?). %>
+<footer class="<%= class_names("footer", "footer--today" => today_footer?) %>">
   <div class="container">
     <hr>
     <div class="footer__row">

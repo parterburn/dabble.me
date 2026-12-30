@@ -36,9 +36,14 @@ module NavigationHelper
     user_signed_in? && request.get? && nav_place.in?(%i[today journal search]) && action_name != "random"
   end
 
-  # Whether a page ends with the site's own links (shared/_footer). Signed in, only Settings does.
+  # Whether a page ends with the site's own links (shared/_footer). Signed in, only Settings and Today do.
   def footer?
-    !user_signed_in? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
+    !user_signed_in? || today_footer? || (controller_path == "registrations" && !action_name.in?(%w[security delete_account]))
+  end
+
+  # Today has them from tablets up, once there's an entry: phones have them at the end of Settings.
+  def today_footer?
+    nav_place == :today && @has_entries
   end
 
   # Where a link to Stats goes: all years, or the only one there is.
