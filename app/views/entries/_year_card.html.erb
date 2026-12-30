@@ -1,24 +1,22 @@
-<%# The year so far with Today (entries/today): a dot for each day. Its name goes to the year's
-    Rewind, once it has an entry. Under it, once there's an entry from an earlier year, how many there
+<%# The year so far with Today (entries/today): a dot for each day, once the year has an entry. Its name
+    goes to the year's Rewind. Under it, once there's an entry from an earlier year, how many there
     are in all and the way to their Stats: before that they'd only be this year's again. %>
 <% in_year = current_user.entries.where(date: Date.new(year).all_year) %>
 <% count = in_year.count %>
 <% first_year = current_user.entries.unscope(:order).minimum(:date)&.year %>
-<% days_written = in_year.where(date: ..@user_today.end_of_day).distinct.count("date(date)") %>
-<% share = (days_written.fdiv(elapsed_days_in_year(year)) * 100).round %>
-<section class="rounded-xl border border-default bg-surface p-5 pb-0" id="year-so-far" aria-labelledby="year-so-far-title">
-  <h2 class="-mt-4.25 -mb-2 font-reading text-xl font-semibold" id="year-so-far-title">
-    <% if count.positive? %>
+<% if count.positive? %>
+  <% days_written = in_year.where(date: ..@user_today.end_of_day).distinct.count("date(date)") %>
+  <% share = (days_written.fdiv(elapsed_days_in_year(year)) * 100).round %>
+  <section class="rounded-xl border border-default bg-surface p-5 pb-0" id="year-so-far" aria-labelledby="year-so-far-title">
+    <h2 class="-mt-4.25 -mb-2 font-reading text-xl font-semibold" id="year-so-far-title">
       <%= link_to rewind_path(year), class: "flex min-h-11 items-center justify-between gap-2 hover:text-accent" do %>
         <span><%= year %> Rewind</span> <span class="slab-icon slab-icon--angle-right text-sm" aria-hidden="true"></span>
       <% end %>
-    <% else %>
-      <span class="flex min-h-11 items-center"><%= year %></span>
-    <% end %>
-  </h2>
-  <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
-  <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
-</section>
+    </h2>
+    <p class="text-sm text-subtle"><%= pluralize(number_with_delimiter(count), "entry") %> so far<%= ", on #{share}% of days" if share.positive? %></p>
+    <%= render "entries/contribution_graph", data: contribution_calendar_data(in_year, year), year: year, new_tab: false %>
+  </section>
+<% end %>
 <% if first_year && first_year < year %>
   <%= link_to stats_path, id: "all-stats", class: "flex min-h-12.5 items-center justify-between gap-2 rounded-xl border border-default bg-surface px-5 py-2 text-sm font-semibold text-primary hover:text-accent" do %>
     Stats for <%= pluralize(number_with_delimiter(current_user.entries.count), "entry") %> since <%= first_year %> <span class="slab-icon slab-icon--angle-right flex-none" aria-hidden="true"></span>
