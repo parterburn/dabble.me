@@ -1,10 +1,13 @@
-The five dots on Today no longer open an empty year. The year's grid of days waits for the year's first entry, as on dabble.me.
+The prompt on Today is smaller, the same size as on dabble.me, and the editor's icons are black until you use them.
 
-- In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and, if you wrote in earlier years, the card with your total entries. No grid.
-- In a journal with entries this year, nothing changes. On an iPad or an open iPhone Duo, the calendar and the cards beside it still line up.
+- On Today, before you've written, read the prompt. It should take up less of the card. A tap still opens today's entry with the prompt in it.
+- Write an entry. The icons over the keyboard are black (light in dark mode). Open Hashtags or the light bulb, turn on Bold, or start the microphone: only that icon turns olive, and it goes back to black when you close it or turn it off.
+- Select some words: Bold, Italic, Underline and Link work the same way.
+- In Settings, Entry Templates, the B, I and U buttons match.
 
 This is meant to be the last build before 1.4, so a quick pass over the rest of it helps:
 
+- In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and no empty grid for the year.
 - On Today, the dot between "2 years ago" and its month is grayer than the words, in light and dark.
 - Write an entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
 - Read a long entry in the Journal, opened, and in the editor: the lines sit the same distance apart in all three.

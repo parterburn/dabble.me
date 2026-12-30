@@ -408,7 +408,7 @@ struct TodayView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(.tint)
                     Text("What stood out to you about today, and why?")
-                        .font(.system(.title2, design: .serif))
+                        .font(.system(.title3, design: .serif))
                         .redacted(reason: .placeholder)
                         .accessibilityLabel("Writing a prompt for you")
                 } else if let prompt = personal ?? today.prompt {
@@ -441,8 +441,9 @@ struct TodayView: View {
                             .accessibilityLabel("Another Prompt")
                         }
                     }
+                    // 20 points, the size dabble.me shows it at.
                     let words = Text(prompt)
-                        .font(.system(.title2, design: .serif))
+                        .font(.system(.title3, design: .serif))
                         .contentTransition(.opacity)
                     if model.me?.canWrite == false {
                         words.accessibilityIdentifier("TodayPrompt")
@@ -460,7 +461,7 @@ struct TodayView: View {
                     }
                 } else {
                     Text("How was your day?")
-                        .font(.system(.title2, design: .serif))
+                        .font(.system(.title3, design: .serif))
                 }
                 if model.me?.canWrite == false {
                     Text("Reply to today's Dabble Me email and it'll show up here as your entry.")
