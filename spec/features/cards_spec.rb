@@ -61,14 +61,14 @@ RSpec.describe "Cards", :js, type: :feature do
     expect(space["top"]).to be_within(2.5).of(space["left"])
   end
 
-  it "leave Support, Privacy and Terms under the year beside Today, where there's room" do
+  it "have the site's footer under them on Today, except on phones" do
     FactoryBot.create(:entry, user: user)
     sign_in user
     visit today_path
-    expect(find_by_id("site-links").all("a").map { |link| URI(link["href"]).path }).to eq [support_path, privacy_path, terms_path, "/"]
+    expect(page).to have_css(".footer a", text: "Support").and have_no_css("main a", text: "Privacy")
 
     page.current_window.resize_to(390, 844)
-    expect(page).to have_no_css("#site-links")
+    expect(page).to have_no_css(".footer")
   ensure
     page.current_window.resize_to(1400, 1400)
   end

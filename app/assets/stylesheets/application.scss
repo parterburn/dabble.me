@@ -115,6 +115,12 @@ hr {
   padding-bottom:150px; /* this needs to be bigger than footer height*/
 }
 
+@media screen and (max-width: 767px) {
+  #wrap:has(+ .footer--today) #main-container {
+    padding-bottom: calc(40px + var(--tab-bar) + var(--over-tabs));
+  }
+}
+
 .footer {
   position: relative;
   margin-top: -150px; /* negative value of footer height */
@@ -156,6 +162,16 @@ hr {
 
   .footer__2fa-promo {
     margin-bottom: 10px;
+  }
+}
+
+// On Today it lines up with the page's two columns, and phones don't have it.
+.footer--today {
+  .container {
+    max-width: 1054px;
+  }
+  @media screen and (max-width: 767px) {
+    display: none;
   }
 }
 
