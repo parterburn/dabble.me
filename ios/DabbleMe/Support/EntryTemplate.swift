@@ -80,7 +80,8 @@ enum EntryTemplate {
         }
     }
 
-    /// Whether the account that's signed in is Free, as last heard: false until it's known.
+    /// Whether the account that's signed in is Free, as last heard: false until it's known,
+    /// and again on signing out.
     static var needsPro: Bool {
         get { UserDefaults.standard.bool(forKey: needsProKey) }
         set { UserDefaults.standard.set(newValue, forKey: needsProKey) }
@@ -243,8 +244,9 @@ enum EntryTemplate {
     }
 
     /// Signing out: the next account doesn't inherit them (this one's come back from the account).
+    /// (Not `needsPro`: another account's are cleared once this one, and its plan, has loaded.)
     static func clear() {
-        for key in [listKey, needsProKey, lastUsedKey, reminderKey, syncedKey, refusedKey, runsKey, blocksKey, legacyAutoKey] {
+        for key in [listKey, lastUsedKey, reminderKey, syncedKey, refusedKey, runsKey, blocksKey, legacyAutoKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

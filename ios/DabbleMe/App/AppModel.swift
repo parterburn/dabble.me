@@ -454,6 +454,7 @@ final class AppModel {
         DraftStore.clearAll(account: account)
         // (Kept on the account: they come back at the next sign-in.)
         EntryTemplate.clear()
+        EntryTemplate.needsPro = false
         AccountSettings.clear()
         clearJournalCopies()
         lock.reset()

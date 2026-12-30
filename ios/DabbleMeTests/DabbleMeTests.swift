@@ -1327,8 +1327,12 @@ struct EntryTemplateTests {
 
     /// Templates come with PRO: a Free account's are kept, and none is offered.
     @Test func aFreeAccountsTemplatesAreKeptAndNotOffered() {
-        defer { EntryTemplate.clear() }
+        defer {
+            EntryTemplate.clear()
+            EntryTemplate.needsPro = false
+        }
         EntryTemplate.clear()
+        EntryTemplate.needsPro = false
         let mine = SavedTemplate(id: "a", name: "Mine", runs: [DocumentRun("One win", bold: true)])
         EntryTemplate.templates = [mine, SavedTemplate(id: "b", name: "Empty", runs: [])]
         #expect(EntryTemplate.offered == [mine])
@@ -1339,8 +1343,9 @@ struct EntryTemplateTests {
         EntryTemplate.needsPro = false
         #expect(EntryTemplate.preferred == mine)
         EntryTemplate.needsPro = true
+        // Another account's templates are cleared after this one's plan is known: it stays known.
         EntryTemplate.clear()
-        #expect(!EntryTemplate.needsPro)
+        #expect(EntryTemplate.needsPro)
     }
 
     /// The empty page's preview of the template keeps its words and formatting, but not the blank lines
