@@ -32,9 +32,6 @@ struct EntryDetailView: View {
     /// The title says how long ago the entry was, in place of its date: while the page is
     /// scrolled down (back at the top, it's the date again), and when the date's tapped.
     @State private var showsRelativeDate = false
-    /// The bar's buttons, the tab bar and the floating ← Calendar → are out of the way: while
-    /// reading down.
-    @State private var actionsHidden = false
     /// How tall the entry's card is, to keep the swipe's bolt level with what shows of it.
     @State private var cardHeight: CGFloat = 0
     @State private var hideHUD: Task<Void, Never>?
@@ -165,9 +162,6 @@ struct EntryDetailView: View {
                 // apart; with nothing after the entry, the page's own background all the way
                 // down.
                 .background(hasOnThisDay ? Color("Paper") : Color(.systemBackground))
-                // The bar and the floating actions step aside while reading down, and come back
-                // on the way up (`HidesChromeOnScroll`).
-                .modifier(HidesChromeOnScroll(hidden: $actionsHidden))
                 // Scrolled down, the title says how long ago the entry was; back at the top, its date.
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, down in
                     if down != showsRelativeDate { showsRelativeDate = down }
@@ -236,11 +230,7 @@ struct EntryDetailView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .navigationTitle(shownDay?.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()) ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        // Reading down, nothing but the page: the bar and the tab bar go with the floating actions.
-        // (Not the tab bar from the pane beside the Journal's list on a wide screen: the list
-        // says whether it shows.)
-        .toolbarVisibility(actionsHidden ? .hidden : .visible, for: .navigationBar)
-        .toolbarVisibility(actionsHidden && entryPane == nil ? .hidden : .automatic, for: .tabBar)
+        .keepsNavigationBar()
         // The arrow held: everywhere there is to go back to, once that's more than one place.
         .slabBackButton(trail: trail.reversed(), shown: !isPaneRoot)
         .toolbar {
@@ -537,7 +527,6 @@ struct EntryDetailView: View {
         playerHidden = true
         reading.headingPassed = false
         showsRelativeDate = false
-        actionsHidden = false
         withAnimation(.easeInOut(duration: 0.2)) {
             sameDay = page.sameDay
             if let shown = chosen ?? page.entry {
@@ -565,7 +554,6 @@ struct EntryDetailView: View {
             sameDayLoadedFor = nil
             reading.headingPassed = false
             showsRelativeDate = false
-            actionsHidden = false
             withAnimation(.easeInOut(duration: 0.2)) {
                 entry = other
                 blankDay = nil
@@ -655,10 +643,9 @@ struct EntryDetailView: View {
         }
         .padding(.horizontal, 6)
         .modifier(GlassCapsule())
+        // Down in the tab bar's row while that's shrunk. (Over the player, they stay there.)
+        .dropsIntoTabBar(song == nil || playerHidden)
         .padding(.bottom, 10)
-        .opacity(actionsHidden ? 0 : 1)
-        .offset(y: actionsHidden ? 24 : 0)
-        .allowsHitTesting(!actionsHidden)
         .accessibilityElement(children: .contain)
     }
 
@@ -721,7 +708,6 @@ struct EntryDetailView: View {
             .padding(.bottom, 64)
         }
         .background(hasOnThisDay ? Color("Paper") : Color(.systemBackground))
-        .modifier(HidesChromeOnScroll(hidden: $actionsHidden))
         .navigationDestination(item: $opened) {
             EntryDetailView(entryID: $0.id)
                 .environment(\.backTrail, trail + [BackStep(title: page.day?.formatted(.dateTime.month(.abbreviated).day().year()) ?? page.date) { opened = nil }])
@@ -1070,64 +1056,6 @@ private struct MemoryRow: View {
             }
         }
         .padding(.vertical, 4)
-    }
-}
-
-/// Hides an open entry's bar and its floating ← Calendar → while reading down, and brings them
-/// back on the way up, at the top, and on coming to rest at the very end (for the arrow to the
-/// next day). As with the Journal's bars, a direction has to carry on a while (40pt down, 60pt
-/// up) before they move; only the person's own scrolling moves them (not rows loading, nor the
-/// bar's own inset changing as it goes); and not again for a moment after they have. Before,
-/// they came back whenever the entry's foot was in view, so scrolling on through a long On This
-/// Day had them pop in and out.
-private struct HidesChromeOnScroll: ViewModifier {
-    @Binding var hidden: Bool
-    @State private var anchor: CGFloat = 0
-    @State private var changed = Date.distantPast
-    @State private var dragging = false
-    @State private var atEnd = false
-
-    private struct Spot: Equatable {
-        /// The raw content offset: below zero while the page is still under the bar at its top.
-        var offset: CGFloat
-        var height: CGFloat
-        var atEnd: Bool
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .onScrollPhaseChange { _, phase in
-                dragging = phase == .interacting || phase == .decelerating
-                if phase == .idle, atEnd, hidden { set(false) }
-            }
-            .onScrollGeometryChange(for: Spot.self) { geometry in
-                let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
-                return Spot(offset: geometry.contentOffset.y, height: geometry.contentSize.height,
-                            atEnd: geometry.contentOffset.y >= end - 8)
-            } action: { old, new in
-                atEnd = new.atEnd
-                update(new, resized: abs(new.height - old.height) > 1)
-            }
-    }
-
-    private func update(_ spot: Spot, resized: Bool) {
-        guard !resized, Date.now.timeIntervalSince(changed) > 0.35 else { anchor = spot.offset; return }
-        if spot.offset < 0 {
-            set(false)
-            anchor = spot.offset
-        } else if !dragging {
-            anchor = spot.offset
-        } else if hidden {
-            if spot.offset > anchor { anchor = spot.offset } else if anchor - spot.offset > 60 { set(false); anchor = spot.offset }
-        } else {
-            if spot.offset < anchor { anchor = spot.offset } else if spot.offset - anchor > 40 { set(true); anchor = spot.offset }
-        }
-    }
-
-    private func set(_ value: Bool) {
-        guard value != hidden else { return }
-        changed = .now
-        withAnimation(.snappy(duration: 0.25)) { hidden = value }
     }
 }
 

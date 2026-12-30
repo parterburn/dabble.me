@@ -68,6 +68,35 @@ enum NewTab {
     }
 }
 
+/// The shrunk tab bar's row, for what an open entry keeps between the current tab's button and New:
+/// its arrows drop into it while the bar's shrunk (`dropsIntoTabBar`). `NewTabHold` fills this in
+/// from the bar itself, so the arrows go by what the bar is doing and not by the scrolling.
+@MainActor
+@Observable
+final class TabBarRow {
+    /// The row's middle, down the window, while the bar's shrunk and there's room in it.
+    fileprivate(set) var middle: CGFloat?
+    /// Who's on screen to use it: the bar gives them a moment to leave before it opens.
+    @ObservationIgnored fileprivate var users: Set<UUID> = []
+    fileprivate var isTaken: Bool { middle != nil && !users.isEmpty }
+}
+
+private struct DropsIntoTabBar: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let isOn: Bool
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            // Worked out as it's drawn, so a page that comes under a shrunk bar starts in the row.
+            .visualEffect { [middle = isOn ? model.tabBarRow.middle : nil] content, proxy in
+                content.offset(y: middle.map { max($0 - proxy.frame(in: .global).midY, 0) } ?? 0)
+            }
+            .onAppear { model.tabBarRow.users.insert(id) }
+            .onDisappear { model.tabBarRow.users.remove(id) }
+    }
+}
+
 /// Touch and hold on New: SwiftUI has no gesture for a tab, so this listens on the tab bar itself,
 /// at the end where New is. `changed` hears where New is once the hold takes, and nil when it lifts.
 /// `currentTapped` hears a tap at the other end, where the shrunk bar has the current tab's button:
@@ -76,6 +105,8 @@ enum NewTab {
 /// page in one: iOS by itself waits for the top of the page.
 struct NewTabHold: UIViewRepresentable {
     let isOn: Bool
+    /// Kept to what the bar is doing.
+    let row: TabBarRow
     /// Changes to open the shrunk bar right away.
     let opens: Int
     /// New tapped, where it's the app's own button. (Over iOS's, the tab's selection says so.)
@@ -95,6 +126,7 @@ struct NewTabHold: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.isOn = isOn
+        context.coordinator.row = row
         context.coordinator.changed = changed
         context.coordinator.currentTapped = currentTapped
         context.coordinator.tappedNew = tapped
@@ -117,6 +149,12 @@ struct NewTabHold: UIViewRepresentable {
             super.didMoveToWindow()
             coordinator?.attach(in: window)
         }
+
+        /// The window changed size, on iPad: the bar's row is somewhere else.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            coordinator?.follow()
+        }
     }
 
     @MainActor
@@ -124,7 +162,16 @@ struct NewTabHold: UIViewRepresentable {
         var isOn = false
         var changed: (NewTab.Place?) -> Void = { _ in }
         var currentTapped: () -> Void = {}
-        private var hiding: NSKeyValueObservation?
+        var row: TabBarRow?
+        /// Whether the bar had shrunk when it last stood still.
+        private var wasShrunk = false
+        /// The bar's two shapes, the tabs and the shrunk bar's circle, and what's heard of them.
+        private var shapes: [UIView] = []
+        private var shapeChanges: [NSKeyValueObservation] = []
+        private var following: Task<Void, Never>?
+        private var dropping: Task<Void, Never>?
+        /// The row is being cleared, for the bar to open.
+        private var isClearing = false
         private var hold: UILongPressGestureRecognizer?
         private var tap: UITapGestureRecognizer?
         private var pan: UIPanGestureRecognizer?
@@ -199,7 +246,9 @@ struct NewTabHold: UIViewRepresentable {
 
         /// Signed out: the window outlives the tab bar.
         func stopListening() {
-            search?.cancel()
+            for task in [search, closing, following, dropping] { task?.cancel() }
+            shapeChanges = []
+            row?.middle = nil
             for recognizer in [tap, pan, hold] { recognizer.map { $0.view?.removeGestureRecognizer($0) } }
         }
 
@@ -228,19 +277,101 @@ struct NewTabHold: UIViewRepresentable {
 
         /// iOS shows the bar in full while it isn't allowed to shrink, so for a moment it isn't.
         /// (On the controller itself: through SwiftUI, each change redraws every tab, mid-scroll.)
+        /// It then opens from one frame to the next, so an entry's arrows leave its row first.
         func open() {
             scrolledUp = 0
             mayBeShrunk = false
-            guard #available(iOS 26.0, *), isOn, let tabs = tabBarController else { return }
-            tabs.tabBarMinimizeBehavior = .never
+            guard #available(iOS 26.0, *), isOn, !isClearing, let tabs = tabBarController else { return }
+            let waits = row?.isTaken == true
+            if waits { clearRow() }
             closing?.cancel()
             closing = Task { [weak self] in
+                if waits { try? await Task.sleep(for: .milliseconds(150)) }
+                guard !Task.isCancelled else { return }
+                tabs.tabBarMinimizeBehavior = .never
+                self?.isClearing = false
+                self?.follow()
                 try? await Task.sleep(for: .milliseconds(700)) // it's open by then
                 if !Task.isCancelled { self?.allowShrinking() }
             }
         }
 
+        /// For a bar iOS opens by itself (the top of the page, its own button): the tabs are over
+        /// the row's middle within a few frames.
+        private static let quickly = Animation.easeOut(duration: 0.1)
+
+        private func clearRow(for animation: Animation = .easeOut(duration: 0.18)) {
+            isClearing = true
+            dropping?.cancel()
+            dropping = nil
+            withAnimation(animation) { row?.middle = nil }
+        }
+
+        /// Down the window to the row's middle, while the bar's shrunk or shrinking. The bar holds
+        /// the tabs and a round view for the current one, at the end away from New. One is hidden
+        /// while the bar stands still, and neither while it goes from one to the other: which way
+        /// is told by how it last stood. (For `open()` the round one leaves the bar at once.) No API
+        /// says any of this, and the page's safe area stays as tall. Should iOS build the bar
+        /// another way, the arrows just stay above it.
+        private var shrunkRow: CGFloat? {
+            guard isOn, !isAtTheSide, let bar, bar.window != nil,
+                  let current = round(in: bar, atNew: false), let tabs = tabs(in: bar) else { return nil }
+            if current.isHidden != tabs.isHidden { wasShrunk = tabs.isHidden }
+            guard !isClearing, !current.isHidden, tabs.isHidden || !wasShrunk else { return nil }
+            return bar.convert(current.center, to: nil).y
+        }
+
+        private func tabs(in bar: UITabBar) -> UIView? {
+            bar.subviews.first { $0 !== button && $0.bounds.width > $0.bounds.height * 2 }
+        }
+
+        /// Looks at the bar now, and on for as long as it takes to shrink or open: turned back
+        /// halfway, or put together again, it has nothing more to tell.
+        func follow() {
+            matchRow()
+            following?.cancel()
+            following = Task { [weak self] in
+                for _ in 0..<20 {
+                    try? await Task.sleep(for: .milliseconds(50))
+                    guard !Task.isCancelled, let self else { return }
+                    self.matchRow()
+                }
+            }
+        }
+
+        private func matchRow() {
+            hearShapes()
+            guard let row else { return }
+            guard let middle = shrunkRow else {
+                dropping?.cancel()
+                dropping = nil
+                if row.middle != nil { withAnimation(Self.quickly) { row.middle = nil } }
+                return
+            }
+            guard row.middle != middle, dropping == nil else { return }
+            dropping = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150)) // the tabs have cleared the middle by then
+                guard !Task.isCancelled, let self else { return }
+                self.dropping = nil
+                guard let middle = self.shrunkRow else { return }
+                withAnimation(.snappy(duration: 0.3)) { self.row?.middle = middle }
+            }
+        }
+
+        private func hearShapes() {
+            guard let bar, isOn, !isAtTheSide else { shapes = []; shapeChanges = []; return }
+            let found = [round(in: bar, atNew: false), tabs(in: bar)].compactMap { $0 }
+            guard found != shapes else { return }
+            shapes = found
+            shapeChanges = found.map { shape in
+                shape.observe(\.isHidden) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.follow() }
+                }
+            }
+        }
+
         private func allowShrinking() {
+            guard !isClearing else { return }
             closing?.cancel()
             mayBeShrunk = true
             guard #available(iOS 26.0, *), isOn, let tabs = tabBarController else { return }
@@ -256,7 +387,18 @@ struct NewTabHold: UIViewRepresentable {
             return bar?.delegate as? UITabBarController
         }
 
-        @objc private func tapped() { currentTapped() }
+        @objc private func tapped(_ tap: UITapGestureRecognizer) {
+            currentTapped()
+            // iOS is about to open the bar: the arrows leave its row now, not once it has begun.
+            guard row?.isTaken == true, let bar, let current = round(in: bar, atNew: false),
+                  current.bounds.contains(tap.location(in: current)) else { return }
+            clearRow(for: Self.quickly)
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(400))
+                self?.isClearing = false
+                self?.follow()
+            }
+        }
 
         /// New as a button of the app's own (`button`), over where iOS has it: iOS's circle is
         /// glass that grows and shrinks with the bar, and there's no setting for its size. That
@@ -267,6 +409,7 @@ struct NewTabHold: UIViewRepresentable {
                 for wait in [0, 300, 1000] { // the bar's laid out by the last
                     try? await Task.sleep(for: .milliseconds(wait))
                     self?.place()
+                    self?.follow()
                 }
             }
         }
@@ -280,13 +423,7 @@ struct NewTabHold: UIViewRepresentable {
                 button.removeFromSuperview()
                 return
             }
-            let isRightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
-            let found = bar.subviews.first {
-                $0 !== button && abs($0.bounds.width - $0.bounds.height) < 1
-                    && $0.bounds.width > NewTab.side - 1 && $0.bounds.width < Self.reach
-                    && ($0.center.x > bar.bounds.midX) != isRightToLeft
-            }
-            guard let found else {
+            guard let found = round(in: bar, atNew: true) else {
                 // Its place has gone with a bar iOS has rebuilt.
                 if circle?.window == nil { circle = nil; button.removeFromSuperview() }
                 return
@@ -298,14 +435,6 @@ struct NewTabHold: UIViewRepresentable {
             circle = found
             button.removeFromSuperview()
             host.addSubview(button)
-            button.alpha = bar.isHidden ? 0 : 1
-            // An open entry puts the bar away while it's read: New goes with it.
-            hiding = bar.observe(\.isHidden) { [weak self] bar, _ in
-                MainActor.assumeIsolated {
-                    let alpha: CGFloat = bar.isHidden ? 0 : 1
-                    UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self?.button.alpha = alpha }
-                }
-            }
             if let hold { button.addGestureRecognizer(hold) } // it hears only touches in its own view
             NSLayoutConstraint.activate([
                 button.centerXAnchor.constraint(equalTo: found.centerXAnchor),
@@ -313,6 +442,16 @@ struct NewTabHold: UIViewRepresentable {
                 button.widthAnchor.constraint(equalToConstant: NewTab.side),
                 button.heightAnchor.constraint(equalToConstant: NewTab.side),
             ])
+        }
+
+        /// The bar's round view at one of its ends: New's, or the shrunk bar's for the current tab.
+        private func round(in bar: UITabBar, atNew: Bool) -> UIView? {
+            let isRightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            return bar.subviews.first {
+                $0 !== button && abs($0.bounds.width - $0.bounds.height) < 1
+                    && $0.bounds.width > NewTab.side - 1 && $0.bounds.width < Self.reach
+                    && (($0.center.x > bar.bounds.midX) != isRightToLeft) == atNew
+            }
         }
 
         /// What's in the circle too: as the bar shrinks, iOS changes one into the other in a view of
@@ -393,12 +532,26 @@ struct NewTabHold: UIViewRepresentable {
 }
 
 extension View {
+    /// An open entry's arrows: between the current tab's button and New while the bar's shrunk, and
+    /// where they are otherwise.
+    func dropsIntoTabBar(_ drops: Bool = true) -> some View { modifier(DropsIntoTabBar(isOn: drops)) }
+
     /// iPhone's tab bar shrinks to the current tab's button while reading down (where New is in the
     /// bar). `NewTabHold` opens it again on the way up.
     @ViewBuilder
     func shrinksTabBar(_ shrinks: Bool) -> some View {
         if #available(iOS 26.0, *) {
             tabBarMinimizeBehavior(shrinks ? .onScrollDown : .automatic)
+        } else {
+            self
+        }
+    }
+
+    /// The navigation bar stays while the page is read: from iOS 27, iPhone Duo closed puts it away.
+    @ViewBuilder
+    func keepsNavigationBar() -> some View {
+        if #available(iOS 27.0, *) {
+            toolbarMinimizationBehavior(.never, for: .navigationBar)
         } else {
             self
         }
