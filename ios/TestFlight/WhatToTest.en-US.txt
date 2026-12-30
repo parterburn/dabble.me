@@ -1,29 +1,3 @@
-Two layout fixes for iPhone Duo. Nothing new on iPhone or iPad, but the same code draws them, so there's a short list for those too.
+Nothing in the app has changed since the last build.
 
-IPHONE DUO, CLOSED
-
-The + was drawn twice, one half over the other. Now there's one, under the tabs.
-
-- Look at it on Today, in every view of the Journal, in Search, in Settings and with an entry open. There should be one + everywhere, in Dark Mode too.
-- Tap it: a new entry opens.
-- With two or more templates (Settings > Entry Templates), touch and hold it. The list opens above it, its arrow at the +. With one template, the hold starts an entry from it.
-- In the Journal, scroll down so the row of views slides away, then tap an entry. The row should stay away until you scroll back up.
-
-IPHONE DUO, OPEN
-
-The list on the left stopped short of the middle line, with a blank strip beside it. Now it reaches the line.
-
-- Look at Today, and at Entries, Calendar, Photos and Songs in the Journal. Rows, photos and the cream at the top should all reach the line. Photos has two columns, where it had one.
-- Search for a word: the results reach the line too. The search box itself still ends a little short of it.
-- Open an entry on the right. It should still keep clear of the clock and the tabs.
-- Stats still fills the whole screen.
-
-OPENING AND CLOSING IT
-
-- With an entry open, close the phone and open it again, a few times. The entry stays open, there's one + when closed, and no strip when open.
-- Do it from Today, the Journal and Search, and partway down a long list.
-
-IPHONE AND IPAD
-
-- iPhone: the + is the same size as before. Scroll down and the tab bar shrinks; scroll up and it opens again. Tap the +, and hold it for your templates.
-- iPad: turn it both ways with an entry open beside the list. The list and the entry should look as they did, and Photos should have as many columns as before.
+This one follows a change to how the app is checked before it reaches TestFlight. If you see anything different from the last build, that's a bug: please send it.

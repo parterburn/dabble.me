@@ -1425,12 +1425,19 @@ struct ReadingTextSizeTests {
 }
 
 struct WhatToTestNotesTests {
+    private final class BundleToken {}
+
+    /// Copied into the tests' bundle (project.yml): Xcode Cloud runs the tests on a Mac that
+    /// doesn't have the repository.
+    private func notes() throws -> String {
+        let file = try #require(Bundle(for: BundleToken.self).url(forResource: "WhatToTest.en-US", withExtension: "txt"))
+        return try String(contentsOf: file, encoding: .utf8)
+    }
+
     /// TestFlight cuts a build's "What to Test" off at 4,000 characters (Xcode Cloud warns, and
     /// the end is lost): the notes are rewritten for each build, not added to.
     @Test func theNotesFitTestFlight() throws {
-        let notes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "TestFlight/WhatToTest.en-US.txt")
-        let text = try String(contentsOf: notes, encoding: .utf8)
+        let text = try notes()
         #expect(text.count <= 4000, "WhatToTest.en-US.txt is \(text.count) characters: rewrite it for this build")
         #expect(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
@@ -1438,9 +1445,7 @@ struct WhatToTestNotesTests {
     /// App Store Connect refuses notes with emoji ("notes contains invalid characters", Dec 2026),
     /// and the whole What to Test step fails: plain ASCII only (... not the ellipsis character).
     @Test func theNotesArePlainText() throws {
-        let notes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "TestFlight/WhatToTest.en-US.txt")
-        let text = try String(contentsOf: notes, encoding: .utf8)
+        let text = try notes()
         let odd = text.unicodeScalars.filter { !$0.isASCII }
         #expect(odd.isEmpty, "WhatToTest.en-US.txt has characters App Store Connect may refuse: \(String(String.UnicodeScalarView(odd)))")
     }

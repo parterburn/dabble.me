@@ -24,7 +24,7 @@ This repo does not run Standard, ERB lint, or ESLint. Don't add those tools.
 - Brakeman runs on the PR. Run it locally (`bundle exec brakeman -q -w2`) only when the diff touches params, SQL, redirects, or `raw` / `html_safe`.
 
 - Restyled views or `app/frontend/stylesheets/app.tailwind.css`: run `npm run build:css:app`. `public/app-tailwind.css` must match; CI job `app-css` fails when it doesn't. Marketing style changes: `npm run build:css` and commit `public/marketing.css`.
-- `ios/` changes: `ios/TestFlight/WhatToTest.en-US.txt` is rewritten for this build (replace the notes; don't append; stay under 4,000 characters; no build number in them). `CURRENT_PROJECT_VERSION` in `ios/project.yml` is NOT bumped: Xcode Cloud sets its own build number. The **iOS** workflow compiles the app on the PR; don't try to in a cloud session.
+- `ios/` changes: `ios/TestFlight/WhatToTest.en-US.txt` is rewritten for this build (replace the notes; don't append; stay under 4,000 characters; no build number in them). `CURRENT_PROJECT_VERSION` in `ios/project.yml` is NOT bumped: Xcode Cloud sets its own build number. Xcode Cloud compiles the app on the PR; don't try to in a cloud session.
 - Read `AGENTS.md` before judging a change in encryption, auth, jobs, exports, newsletters, service notices, or site closure.
 
 ## 3. Parallel review subagents
@@ -49,7 +49,7 @@ Nobody has looked at the change as a reader yet, so give this subagent the resul
 1. **Get pictures of what changed.**
    - Web page: run the dev server (`AGENTS.md`), sign in as the seeded admin, and take full-page screenshots at 390 and 1280 wide, light and dark if the page has both. Shoot a long page in sections, since very tall screenshots come out blank. Save them outside the repo. Counts and photos come from seed data, so tell the subagent to ignore them.
    - Email or newsletter: render the HTML part with made-up data and screenshot it at 390 and 640 wide. Read the text part too.
-   - iOS: open the PR as a draft, then run `bin/ios-screens <pr number>` once its `screenshots` job is done. If it doesn't show the screen you changed, add a shot of that screen to `ReviewScreensTests`.
+   - iOS: open the PR as a draft, then start the **iOS screenshots** workflow on its branch (`AGENTS.md`), then run `bin/ios-screens <pr number>` once it's done. If it doesn't show the screen you changed, add a shot of that screen to `ReviewScreensTests`.
    - Never use a real person's journal, name, or email address.
    - Couldn't render it? Say `not looked at: <screen>, <reason>` in **Flags for human review**. Reading the code is not looking.
 2. **Brief the subagent** with the pictures, the request in the user's own words, what the change is judged on, and this: "You're a picky designer and copy editor seeing this for the first time. Zoom in. List at most five problems, worst first, each with the picture, where in it, what a person would notice, and the fix. Check spacing and alignment against the elements next to it, clipped or wrapped text, contrast in both themes, stray lines, and words that are longer or vaguer than they need to be. If the request says how something should look, check that first. Say 'Nothing worth fixing' if so."

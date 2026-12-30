@@ -1,14 +1,10 @@
-name: iOS
+name: iOS screenshots
 
-# Xcode Cloud only builds after a merge to main, so a Swift error used to surface as a failed
-# TestFlight build. This compiles the app and runs its unit tests on the pull request, and takes
-# screenshots of the main screens from the made-up demo account (rails ios:demo_account).
+# Pictures of the main screens, light and dark, from the made-up demo account
+# (rails ios:demo_account). Started by hand, on a change that shows on screen: GitHub often has no
+# Mac with Xcode 27 to spare. For looking at, not a gate: a failure is often the simulator, not the
+# change. Xcode Cloud compiles pull requests and runs the unit tests (ios/README.md).
 on:
-  pull_request:
-    branches: [ "main" ]
-    paths:
-    - "ios/**"
-    - ".github/workflows/ios.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,32 +22,7 @@ env:
     -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO
 
 jobs:
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-    - name: Generate the Xcode project
-      run: ios/ci_scripts/ci_post_clone.sh
-
-    # Release for a device is what Xcode Cloud archives, and it links frameworks the simulator
-    # doesn't have.
-    - name: Build for a device, as Xcode Cloud does
-      run: |
-        set -o pipefail
-        $XCODEBUILD -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
-
-    - name: Unit tests
-      run: |
-        set -o pipefail
-        $XCODEBUILD -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest' \
-          -only-testing:DabbleMeTests CODE_SIGNING_ALLOWED=NO test | xcbeautify --renderer github-actions
-
-  # For looking at, not a gate: a failure here is often the simulator, not the change.
-  # After the build, so a pull request holds one Mac at a time: Xcode 27 runners are scarce.
   screenshots:
-    needs: build
     runs-on: xcode-27
     timeout-minutes: 45
     env:
