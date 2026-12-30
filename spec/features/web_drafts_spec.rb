@@ -124,7 +124,7 @@ RSpec.describe "Drafts on the web", :js, type: :feature do
       expect(page).to have_field("entry[date]", with: (today - 3).strftime("%B %-d, %Y"), visible: :all)
 
       click_button "Save"
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.date.to_date).to eq(today - 3)
       expect(stored_drafts).to be_empty
     end

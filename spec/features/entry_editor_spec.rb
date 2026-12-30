@@ -251,7 +251,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
     library = window_opened_by { click_link "View Template Library" }
     within_window(library) do
       within("li", text: "One-One-One") { click_button "Add" }
-      expect(page).to have_content("One-One-One added.")
+      expect(page).to have_content("One-One-One added")
     end
     library.close
     # A headless browser's tabs are all visible, so it's told.
@@ -394,7 +394,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(page).to have_css("h1", text: "New Entry", visible: :all)
       expect(editor).to have_text("and jam").and have_no_text("Pancakes")
       click_button "Save"
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.reorder(:date).map { |entry| [entry.date.to_date, ActionController::Base.helpers.strip_tags(entry.body).strip] })
         .to eq([[today - 2, "and jam"], [today - 1, "Pancakes"]])
     end
@@ -457,7 +457,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
         picker.set('select', arguments[1], { format: 'yyyy-mm-dd' });
       JS
       click_button "Save"
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(entry.reload.body).to include("Pancakes and jam")
       expect(entry.date.to_date).to eq(today - 1)
     end
@@ -468,7 +468,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       type :enter, "Snow by noon"
       entry.update!(body: "<p>Pancakes</p><hr><p>From an email</p>")
       click_button "Save"
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(entry.reload.body).to eq("<p>Pancakes</p><hr><p>From an email</p><hr><p>Snow by noon</p>")
     end
 
@@ -491,7 +491,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(entry.reload.body).not_to include("Late Pancakes")
 
       click_button "Save"
-      expect(page).to have_text("Entry successfully updated!")
+      expect(page).to have_text("Entry saved")
       expect(entry.reload.body).to include("From an email", "From the phone", "Late Pancakes")
       expect(stored_drafts).to eq(0)
     end
@@ -516,7 +516,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       pick(today - 3)
       expect(page).to have_no_content("You've already written on this day.")
       click_button "Save"
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(entry.reload.date.to_date).to eq(today - 3)
     end
   end
@@ -644,7 +644,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       expect(html).to eq("<ul><li>Milk</li><li>Eggs</li></ul><p>Done</p><ul><li>One</li><li>Two</li></ul>")
 
       type [:control, :enter]
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.body).to include("<ul><li>Milk</li><li>Eggs</li></ul>")
     end
 
@@ -744,13 +744,13 @@ RSpec.describe "The entry editor", :js, type: :feature do
     it "saves, and adds no line to the entry" do
       visit new_entry_path(day: today.iso8601)
       type "The fox came back.", [:control, :enter]
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.body).to eq("<p>The fox came back.</p>")
 
       visit edit_entry_path(user.entries.sole)
       expect(editor).to have_text("The fox came back.")
       editor.send_keys(" Twice.", [:meta, :enter])
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.body).to include("Twice.")
       expect(user.entries.sole.body).not_to include("<hr")
     end
@@ -770,7 +770,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       type [:control, :enter]
       expect(editor).to have_text("One #fox")
       type [:control, :enter]
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
     end
   end
 
@@ -814,12 +814,12 @@ RSpec.describe "The entry editor", :js, type: :feature do
       visit new_entry_path(day: 3.days.ago.to_date.iso8601)
       type "Pancakes"
       click_button "Save"
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       page.go_back
       expect(page).to have_css("h1", text: "Edit Entry", visible: :all)
       expect(html).to include("Pancakes")
       click_button "Save"
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.body.scan("Pancakes").size).to eq(1)
     end
 
@@ -830,7 +830,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
       type "Pancakes"
       expect(page).to have_no_css("[role=alert]")
       click_button "Save"
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.sole.body).to include("Pancakes")
     end
 

@@ -45,6 +45,7 @@
     DABBLE.shortcuts.listen();
     DABBLE.pageLoading();
     DABBLE.tabBar();
+    DABBLE.notices();
     DABBLE.pullToRefresh();
     DABBLE.writeInPlace();
     DABBLE.entryPreviews();

@@ -1,0 +1,106 @@
+@import 'vars';
+
+// What a page says about what was just done. A short one is a pill over the top bar, where the iOS
+// app has its own: black, as olive is for what can be pressed. It takes no room on the page.
+.s-notice-pill {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 0;
+  left: 0;
+  z-index: 1040; // over .site-header
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin: 0 auto;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background-color: $ink;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  color: $reading;
+  font: 600 15px/20px $font-sans;
+  text-align: center;
+  cursor: default;
+  animation: notice-in 0.2s ease-out, notice-out 0.3s ease-in 5s forwards;
+  @media (max-width: 767px) {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    padding: 8px 14px;
+    border-radius: 18px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: notice-out 0.01s linear 5s forwards;
+  }
+  @media print {
+    display: none;
+  }
+}
+
+@keyframes notice-in {
+  from { opacity: 0; }
+}
+
+@keyframes notice-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+// A longer one, or an error, is a card over the page.
+.s-notice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: 672px;
+  margin: 0 auto 20px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid $card-border;
+  border-radius: 12px;
+  background-color: $surface;
+  font-family: $font-sans;
+  p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 11px 0;
+    color: $ink;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 21px;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: $olive;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  // The Journal beside its list of days fills the page to its edges.
+  .s-page:has(> .s-journal-panes) > & {
+    @media (min-width: $panes) {
+      margin-top: 20px;
+    }
+  }
+}
+
+.s-notice-card__icon {
+  flex: none;
+  margin-top: 13px;
+  color: var(--danger);
+}
+
+.s-notice-card__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: $ink;
+  font-size: 15px;
+  &:hover {
+    background-color: $cream-dark;
+  }
+  @media (scripting: none) {
+    display: none;
+  }
+}

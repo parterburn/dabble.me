@@ -497,7 +497,7 @@ RSpec.describe EntriesController, type: :controller do
       return_to = entries_calendar_url
       expect { put :update, params: blank_params, session: { return_to: return_to } }.to change { Entry.count }.by(-1)
       expect(response).to redirect_to(return_to)
-      expect(flash[:notice]).to eq('Entry deleted!')
+      expect(flash[:notice]).to eq("Entry deleted")
     end
 
     it "keeps an entry that has a photo, until the photo is removed too" do

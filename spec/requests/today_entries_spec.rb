@@ -60,7 +60,7 @@ RSpec.describe "Today's entry", type: :request do
     sign_in user
     save("And on the web")
     expect(user.entries.sole.body).to include("By email", "And on the web")
-    expect(flash[:notice]).to eq "Entry saved."
+    expect(flash[:notice]).to eq "Entry saved"
   end
 
   context "with a Free account" do
@@ -84,7 +84,7 @@ RSpec.describe "Today's entry", type: :request do
       entry = user.existing_entry(today)
       expect(entry.body).to include("<p>It snowed.</p>", "&lt;b&gt;Everyone&lt;/b&gt;")
       expect(entry.hashtags).to eq ["snow"]
-      expect(flash[:notice]).to eq "Entry saved."
+      expect(flash[:notice]).to eq "Entry saved"
     end
 
     it "offers no photos, formatting or other days, and says PRO has them" do
