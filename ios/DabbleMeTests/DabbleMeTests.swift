@@ -739,6 +739,27 @@ struct RichTextTests {
         #expect((style?.paragraphSpacing ?? 0) > 0)
     }
 
+    /// Items sit close together; what follows a list is a paragraph away from it, as what's before it is.
+    @Test func aListEndsAParagraphAwayFromWhatFollows() {
+        func spacings(_ string: String) -> [CGFloat] {
+            let text = NSMutableAttributedString(string: string, attributes: [.font: Self.style.baseFont])
+            RichText.applyListIndents(to: text, font: Self.style.baseFont)
+            var found: [CGFloat] = []
+            (string as NSString).enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: [.byParagraphs, .substringNotRequired]) { _, _, enclosing, _ in
+                found.append((text.attribute(.paragraphStyle, at: enclosing.location, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacing ?? 0)
+            }
+            return found
+        }
+        let size = Self.style.baseFont.pointSize
+        let paragraph = RichText.paragraphSpacing(fontSize: size)
+        let item = RichText.paragraphSpacing(fontSize: size, inList: true)
+        #expect(item < paragraph)
+        #expect(spacings("Before\n• one\n  • inside\n1. two\nAfter") == [paragraph, item, item, paragraph, paragraph])
+        #expect(spacings("• one\n• two") == [item, item])
+        // The new line under a list, before anything's typed on it.
+        #expect(spacings("• one\n") == [paragraph])
+    }
+
     @Test func dropsEmptyItemsAndAttachments() {
         let typed = NSAttributedString(string: "• \n\u{FFFC}\nHi\u{FFFC}")
         #expect(RichText.blocks(from: typed) == [.paragraph(DocumentRun("Hi"))])
