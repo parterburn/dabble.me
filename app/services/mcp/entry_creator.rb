@@ -279,6 +279,7 @@ module Mcp
                   .source(input)
                   .resize_to_limit(BASE64_IMAGE_MAX_DIMENSION, BASE64_IMAGE_MAX_DIMENSION)
                   .convert(output_type)
+                  .saver(quality: ImageUploader::QUALITY)
                   .call
       processed.binmode
       processed.rewind

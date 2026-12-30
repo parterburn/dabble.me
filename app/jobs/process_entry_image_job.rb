@@ -111,7 +111,7 @@ class ProcessEntryImageJob < ActiveJob::Base
     temp_file.binmode
     temp_file.write(data)
     temp_file.rewind
-    converted = ImageConverter.new(tempfile: temp_file, width: 1200).call
+    converted = ImageConverter.new(tempfile: temp_file).call
     uploaded_image(converted, "#{File.basename(key, '.*')}.jpg", "image/jpeg")
   rescue StandardError => e
     Rails.logger.error "Failed to convert HEIC to JPEG: #{e.class}"
