@@ -38,10 +38,12 @@
     <%= render 'shared/footer' if footer? %>
     <%= render 'shared/shortcuts' if user_signed_in? %>
 
-    <div class="j-back-to-top s-back-to-top">
-      <%= link_to "#", "aria-label": "Back to top", title: "Back to top" do %>
-        <span class="slab-icon slab-icon--arrow-up-from-line" aria-hidden="true"></span>
-      <% end %>
-    </div>
+    <% unless settings_page? %>
+      <div class="j-back-to-top s-back-to-top">
+        <%= link_to "#", "aria-label": "Back to top", title: "Back to top" do %>
+          <span class="slab-icon slab-icon--arrow-up-from-line" aria-hidden="true"></span>
+        <% end %>
+      </div>
+    <% end %>
   </body>
 </html>
