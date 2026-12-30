@@ -31,7 +31,7 @@
           [:today, "Today", today_path, "calendar", "g t"],
           [:journal, "Journal", entries_path, "book", "g j"],
           [:search, "Search", search_path, "search", "/"],
-          [:settings, "Settings", edit_user_registration_path, "gear", "g s"]
+          [:settings, "Settings", edit_user_registration_path, "gear", "g e"]
         ].each do |key, label, path, icon, shortcut| %>
           <% current = key == place %>
           <li class="site-nav__item"<% if key == :settings && settings_popover %> rel="<%= settings_popover %>" data-content="<%= current_settings %>" data-placement="bottom"<% end %>>
@@ -49,6 +49,12 @@
     </nav>
     <%# Not on Today on phones: the last five days are there, and Write Today's Entry under them. %>
     <%= link_to "Write", new_entry_path, class: ["site-header__write", "site-header__write--computers": place.in?(%i[today write])], "aria-current": ("page" if place == :write), data: { shortcut: "n" } %>
+    <%# Pages under Journal with keys of their own. Out of sight, as only some pages list them (shared/_section_nav). %>
+    <div hidden>
+      <% { "g c" => entries_calendar_path, "g p" => group_entries_path("photos"), "g o" => spotify_path, "g s" => stats_path }.each do |shortcut, path| %>
+        <%= link_to "", path, data: { shortcut: shortcut } %>
+      <% end %>
+    </div>
   <% else %>
     <%= link_to "Log in", new_user_session_path, class: "site-header__log-in" %>
   <% end %>

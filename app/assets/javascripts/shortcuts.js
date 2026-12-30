@@ -38,8 +38,8 @@
     },
 
     // From any page with the site's navigation: "n" for a new entry, "/" for Search, and "g" then a
-    // letter for a tab (data-shortcut in shared/_navbar). "?" shows the whole list (shared/_shortcuts), and
-    // so does Cmd+/, also while writing, where "?" is typed.
+    // letter for a tab or a page under Journal (data-shortcut in shared/_navbar). "?" shows the whole
+    // list (shared/_shortcuts), and so does Cmd+/, also while writing, where "?" is typed.
     listen: function() {
       var started = null; // when "g" was pressed
 
@@ -63,6 +63,13 @@
         var field = location.pathname === link.pathname && document.querySelector("main .s-search-field");
         if (key === "/" && field) { return field.select(); } // on Search already
         link.click();
+      });
+
+      // Esc leaves a search box with nothing in it, so the keys above work again. With words in it, the
+      // browser's own Esc clears them first.
+      document.addEventListener("keydown", function(event) {
+        if (event.key !== "Escape" || event.isComposing || !event.target.matches(".s-search-field")) { return; }
+        if (!event.target.value) { event.target.blur(); }
       });
     },
 
