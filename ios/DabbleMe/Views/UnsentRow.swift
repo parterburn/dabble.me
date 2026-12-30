@@ -1,0 +1,89 @@
+import SwiftUI
+
+/// An entry written on this iPhone that dabble.me doesn't have yet: its day, a few words of it,
+/// and what it's waiting for. A tap opens it, to change it, sort it out or delete it.
+struct UnsentRow: View {
+    let item: UnsentEntry
+    /// Not on Today for today's own, under its date.
+    var showsDate = true
+    @Environment(AppModel.self) private var model
+    private var unsent: UnsentEntries { .shared }
+
+    var body: some View {
+        Button { model.openUnsent(item) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                if showsDate, let day = item.day {
+                    Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                        .font(.subheadline.weight(.semibold))
+                }
+                Text(item.excerpt)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.leading)
+                Label(status, systemImage: icon)
+                    .font(.footnote)
+                    .foregroundStyle(item.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the entry")
+        .accessibilityIdentifier("UnsentEntry")
+    }
+
+    private var status: String {
+        if let problem = item.problem { return problem }
+        if unsent.sendingID == item.id { return "Sending…" }
+        return unsent.isOnline ? "Saved on this iPhone. Waiting to be sent." : "Saved on this iPhone. It'll be sent when you're back online."
+    }
+
+    private var icon: String {
+        if item.problem != nil { return "exclamationmark.circle" }
+        return unsent.sendingID == item.id ? "arrow.up.circle" : "iphone"
+    }
+}
+
+/// An unsent entry opened to change (with the entry on dabble.me, when it's an edit of one).
+struct OpenedUnsent: Identifiable {
+    let item: UnsentEntry
+    let entry: EntryDetail?
+    var id: UUID { item.id }
+}
+
+/// The composer for an unsent entry, over whatever tab's showing, and the short notices about saving.
+struct UnsentEntrySheets: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        @Bindable var model = model
+        content
+            .sheet(item: $model.openedUnsent) { opened in
+                ComposeView(mode: opened.entry.map(ComposeView.Mode.edit) ?? .new, unsent: opened.item)
+            }
+            .overlay(alignment: .top) {
+                if let notice = model.notice {
+                    Text(notice)
+                        .font(.subheadline.weight(.medium))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                        .padding(.horizontal, 24)
+                        .padding(.top, 8)
+                        .transition(.opacity)
+                        .onTapGesture { model.notice = nil }
+                        .accessibilityIdentifier("SaveNotice")
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.notice)
+            .task(id: model.notice) {
+                guard let notice = model.notice else { return }
+                AccessibilityNotification.Announcement(notice).post()
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled { model.notice = nil }
+            }
+    }
+}

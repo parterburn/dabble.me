@@ -79,6 +79,7 @@ Rails.application.routes.draw do
           get :days
           get :memory_days
           get :day
+          get :recent
         end
         get :same_day, on: :member
       end

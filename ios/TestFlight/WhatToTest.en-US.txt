@@ -1,7 +1,11 @@
-Nothing in the app has changed since the build sent to App Review as 1.3.3. This one comes from new App Store pictures and listing text, so there's nothing new to test.
+New: Dabble Me works without a connection.
 
-If you haven't tried the last build's changes yet, they're all here:
+Try it in Airplane Mode:
 
-- Open a long entry and scroll. The back arrow, the date and the pencil stay at the top. With iOS 27, the previous day, calendar and next day buttons drop into the tab bar's row as it shrinks, and go back above it when you scroll up.
-- iPhone Duo, closed: there's one + under the tabs, not two.
-- iPhone Duo, open: the lists on the left reach the middle line, and Photos has three across.
+- Write an entry and tap Save. It says it's saved on this iPhone and waits on Today and at the top of the Journal. Tap it there to change or delete it. Turn Airplane Mode off and it sends itself.
+- Write for a day that already has an entry. Once you're back online, yours is added to the end of it.
+- Edit an entry from the last month. If that entry was also changed somewhere else, you'll be shown both versions instead of losing one.
+- Close the app and open it again. Today and the last month of entries, photos included, are still there to read.
+- Add a photo to an entry and save it offline.
+
+Good to know: moving an entry to another day, removing its photo, and the Share sheet still need a connection. Signing out deletes anything that hasn't been sent, and warns you first.

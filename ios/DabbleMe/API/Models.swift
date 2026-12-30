@@ -2,7 +2,7 @@ import Foundation
 
 // Shapes mirror Api::EntrySerializer and Api::V1::MeController. Keys are snake_case on the wire.
 
-struct Me: Decodable, Sendable, Equatable {
+struct Me: Codable, Sendable, Equatable {
     let id: Int
     let email: String
     let firstName: String?
@@ -60,7 +60,7 @@ struct Me: Decodable, Sendable, Equatable {
     /// Nil when there's none, and from an older server.
     var failedPayment: FailedPayment? = nil
 
-    struct FailedPayment: Decodable, Sendable, Equatable {
+    struct FailedPayment: Codable, Sendable, Equatable {
         /// What happened, in the server's words ("Your PRO payment didn't go through.").
         let notice: String
         /// Where to pay, with no sign-in. For the browser (see `WebLinks`).
@@ -69,7 +69,7 @@ struct Me: Decodable, Sendable, Equatable {
 
     var isLifetime: Bool { isPro && lifetime == true }
 
-    struct SubscriptionToCancel: Decodable, Sendable, Equatable {
+    struct SubscriptionToCancel: Codable, Sendable, Equatable {
         let productId: String
         let expiresAt: String?
     }
@@ -77,7 +77,7 @@ struct Me: Decodable, Sendable, Equatable {
     var isProThroughApple: Bool { isPro && proSource == "apple" }
     var isProThroughWeb: Bool { isPro && proSource != "apple" }
 
-    struct AppleSubscriptionInfo: Decodable, Sendable, Equatable {
+    struct AppleSubscriptionInfo: Codable, Sendable, Equatable {
         let productId: String
         let expiresAt: String?
         let willRenew: Bool?
@@ -90,7 +90,7 @@ struct Me: Decodable, Sendable, Equatable {
     var mayAddLinks: Bool { canAddLinks ?? isPro }
     var maySeeStats: Bool { canSeeStats ?? isPro }
 
-    struct AIConnectors: Decodable, Sendable, Equatable {
+    struct AIConnectors: Codable, Sendable, Equatable {
         let claudeUrl: URL
         let chatgptUrl: URL
         let guideUrl: URL
@@ -99,7 +99,7 @@ struct Me: Decodable, Sendable, Equatable {
     }
 }
 
-struct EntrySummary: Decodable, Sendable, Identifiable, Hashable {
+struct EntrySummary: Codable, Sendable, Identifiable, Hashable {
     let id: Int
     let date: String
     let excerpt: String
@@ -124,7 +124,7 @@ struct EntrySummary: Decodable, Sendable, Identifiable, Hashable {
     var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
 }
 
-struct EntryNeighbour: Decodable, Sendable, Hashable {
+struct EntryNeighbour: Codable, Sendable, Hashable {
     let id: Int
     let date: String
 
@@ -132,7 +132,7 @@ struct EntryNeighbour: Decodable, Sendable, Hashable {
 }
 
 /// A month that has entries, for the Journal tab's sections and scrubber.
-struct MonthCount: Decodable, Sendable, Hashable, Identifiable {
+struct MonthCount: Codable, Sendable, Hashable, Identifiable {
     let year: Int
     let month: Int
     var count: Int
@@ -159,7 +159,7 @@ struct MonthList: Decodable, Sendable {
     let months: [MonthCount]
 }
 
-struct TodaySummary: Decodable, Sendable {
+struct TodaySummary: Codable, Sendable {
     let date: String
     let entry: EntryDetail?
     let onThisDay: [EntrySummary]
@@ -170,10 +170,16 @@ struct TodaySummary: Decodable, Sendable {
     /// A past entry when On This Day is empty, like the daily email's ("Throwback").
     var throwback: EntrySummary? = nil
 
+    /// The same with today's entry as given.
+    func replacingEntry(_ entry: EntryDetail) -> TodaySummary {
+        TodaySummary(date: date, entry: entry, onThisDay: onThisDay, onThisDayAvailable: onThisDayAvailable, prompt: prompt,
+                     entriesThisYear: entriesThisYear, throwback: throwback)
+    }
+
     var day: JournalDay? { JournalDay(date) }
 }
 
-struct Song: Decodable, Sendable, Hashable {
+struct Song: Codable, Sendable, Hashable {
     let title: String?
     let artists: [String]
     let spotifyUrl: URL
@@ -190,21 +196,24 @@ struct Song: Decodable, Sendable, Hashable {
 }
 
 
-struct EntryDetail: Decodable, Sendable, Identifiable, Hashable {
+struct EntryDetail: Codable, Sendable, Identifiable, Hashable {
     let id: Int
     let date: String
-    let excerpt: String
+    var excerpt: String
     let imageUrl: String?
     let imageProcessing: Bool
     let hashtags: [String]
     let updatedAt: String
-    let bodyText: String
+    var bodyText: String
     /// Editable structured body (nil only from an older server, for an entry with formatting it
     /// kept for the web editor).
-    let document: [DocumentBlock]?
+    var document: [DocumentBlock]?
     /// The document leaves out formatting it can't hold (styles, quotes, images…): saving an edit
     /// rewrites the entry without it.
     var documentSimplified: Bool? = nil
+    /// Which words these are: sent back with an edit, so one that began from older words can't
+    /// save over newer ones. Nil from an older server.
+    var bodyVersion: String? = nil
     let songs: [Song]
     /// Hashtags in this entry that have a date on dabble.me (a birthday, an anniversary), with
     /// how long it had been on this entry's day. Optional for older servers.
@@ -254,7 +263,7 @@ struct DayPage: Decodable, Sendable {
     var day: JournalDay? { JournalDay(date) }
 }
 
-struct DatedHashtag: Decodable, Sendable, Hashable, Identifiable {
+struct DatedHashtag: Codable, Sendable, Hashable, Identifiable {
     let tag: String
     let date: String
     /// e.g. "1 year and 4 months since entry".
@@ -274,6 +283,13 @@ struct EntryPage: Decodable, Sendable {
 struct EntryEnvelope: Decodable, Sendable {
     let entry: EntryDetail
     let merged: Bool?
+}
+
+/// GET /api/v1/entries/recent: the last month's entries in full, kept for reading offline.
+struct RecentEntries: Decodable, Sendable {
+    /// The first day it covers (YYYY-MM-DD).
+    let since: String
+    let entries: [EntryDetail]
 }
 
 struct EntryList: Decodable, Sendable {
@@ -383,6 +399,8 @@ struct NewEntryRequest: Encodable, Sendable {
     let document: [DocumentBlock]
     /// One photo is stored as-is; several (or adding to a day that has a photo) become a collage.
     let uploadedImageKeys: [String]
+    /// Names this save (a UUID): the server adds it once, however often it's sent.
+    var clientKey: String? = nil
 }
 
 struct UpdateEntryRequest: Encodable, Sendable {
@@ -394,6 +412,9 @@ struct UpdateEntryRequest: Encodable, Sendable {
     /// New photos: they join the entry's photo in a collage, or replace it with `removeImage`.
     var uploadedImageKeys: [String]? = nil
     var removeImage: Bool? = nil
+    /// As for a new entry, and the words the edit began from (`EntryDetail.bodyVersion`).
+    var clientKey: String? = nil
+    var baseVersion: String? = nil
 }
 
 struct ImageUploadRequest: Encodable, Sendable {

@@ -19,7 +19,7 @@ enum WidgetSync {
         let saved = WidgetSnapshot.load()
         var snapshot = WidgetSnapshot(
             day: today.date,
-            wroteToday: today.entry != nil,
+            wroteToday: model.wroteToday,
             yearCount: model.entriesThisYear ?? 0,
             memories: memories.count,
             memoriesFirstYear: memories.compactMap { $0.day.flatMap { Int($0.year) } }.min(),

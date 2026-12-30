@@ -10,6 +10,8 @@ struct NewEntryComposer: View {
     enum Page {
         case edit(EntryDetail)
         case new(JournalDay?)
+        /// One written here for the day that's still to be sent: more goes in it.
+        case unsent(UnsentEntry)
     }
 
     let withTemplate: Bool
@@ -33,6 +35,9 @@ struct NewEntryComposer: View {
     /// unsaved new-entry draft comes first, as ever (whatever its day): the new composer puts it
     /// back, and saving it adds to the day's entry.
     private static func opening(model: AppModel, day: JournalDay?) -> Page {
+        if DraftStore.load(DraftStore.key(forEntry: nil)) == nil,
+           let item = UnsentEntries.shared.newEntry(on: day?.iso ?? model.today?.date ?? JournalDay(localDate: .now).iso),
+           item.canEdit, UnsentEntries.shared.sendingID != item.id { return .unsent(item) }
         guard DraftStore.load(DraftStore.key(forEntry: nil)) == nil, model.me?.canEdit == true, let today = model.today, let entry = today.entry, entry.document != nil,
               (day ?? JournalDay(localDate: .now)).iso == today.date else { return .new(day) }
         return .edit(entry)
@@ -47,6 +52,8 @@ struct NewEntryComposer: View {
             ComposeView(mode: .new, day: day, withTemplate: isFirstPage && withTemplate, prompt: prompt, onSaved: onSaved, dayChanged: switchTo,
                         opensSettled: !isFirstPage)
                 .id("new|\(day?.iso ?? "")")
+        case .unsent(let item):
+            ComposeView(mode: .new, prompt: prompt, unsent: item, onSaved: onSaved)
         }
     }
 

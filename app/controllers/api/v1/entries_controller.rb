@@ -3,11 +3,16 @@
 module Api
   module V1
     class EntriesController < BaseController
+      # How far back the app keeps entries for reading offline.
+      RECENT_DAYS = 31
+
       # Free accounts can write text entries (like free email replies); photos, editing,
       # deleting and On This Day are PRO.
       # Free accounts can write and delete; editing, photos and links are PRO.
       before_action :require_pro!, only: %i[update on_this_day memory_days]
       before_action :require_pro_for_photos!, only: :create
+      # Before the entry is looked for: one saved and since deleted has no entry to find.
+      before_action :answer_repeated_save, only: %i[create update]
       before_action :set_entry, only: %i[show same_day update destroy]
 
       # GET /api/v1/entries?page=&per=&year=&month=&photos=1&songs=1 (photos: only entries with
@@ -65,6 +70,15 @@ module Api
           next_entry: following && { id: following.id, date: following.date.to_date.iso8601 },
           same_day: same_day_json(OnThisDay.other_years_on(current_user, date))
         }
+      end
+
+      # GET /api/v1/entries/recent: the last month's entries in full (RECENT_DAYS, newest first), for
+      # the app to keep on the phone and show when it's offline.
+      def recent
+        since = OnThisDay.today_for(current_user) - RECENT_DAYS
+        entries = current_user.entries.where(date: since.beginning_of_day..).to_a
+        before = current_user.entries.where(date: ...since.beginning_of_day).first
+        render json: { since: since.iso8601, entries: EntrySerializer.full_list(entries, around: [before]) }
       end
 
       # GET /api/v1/entries/months: every month with entries, newest first, for the
@@ -128,21 +142,29 @@ module Api
 
       # POST /api/v1/entries { date: "YYYY-MM-DD", document: [...] | body: "plain text", uploaded_image_keys: [...] }
       # Appends to that day's entry if one exists, matching the web compose flow.
+      #
+      # `client_key` (a UUID, here and on update) names this save: sent again with the same one,
+      # because the app never got its answer, it adds nothing and answers with the entry
+      # (`repeated: true`), or `already_saved` when that entry has since gone.
       def create
         body_html = document_html if params.key?(:document)
         return if performed?
 
-        result = Mcp::EntryCreator.new(user: current_user).create(
-          date_string: params[:date].presence || Mcp::Tools::Helpers.default_entry_date_iso8601(current_user),
-          body_text: params[:body],
-          body_html: body_html,
-          merge_with_existing: true,
-          uploaded_image_keys: Array(params[:uploaded_image_keys]).map(&:to_s)
-        )
-        return render_error(:unprocessable_content, 'invalid', 'Could not save the entry.', details: result[:errors]) unless result[:success]
+        result = nil
+        saved = save_once do
+          result = Mcp::EntryCreator.new(user: current_user).create(
+            date_string: params[:date].presence || Mcp::Tools::Helpers.default_entry_date_iso8601(current_user),
+            body_text: params[:body],
+            body_html: body_html,
+            merge_with_existing: true,
+            uploaded_image_keys: Array(params[:uploaded_image_keys]).map(&:to_s)
+          )
+          current_user.entries.find(result[:entry][:id]) if result[:success]
+        end
+        return if performed?
+        return render_error(:unprocessable_content, 'invalid', 'Could not save the entry.', details: result[:errors]) unless saved
 
-        entry = current_user.entries.find(result[:entry][:id])
-        render json: { entry: EntrySerializer.full(entry), merged: result[:merged] },
+        render json: { entry: EntrySerializer.full(saved), merged: result[:merged] },
                status: result[:merged] ? :ok : :created
       end
 
@@ -153,6 +175,10 @@ module Api
       # entry's photo in a collage (like adding to a day on create), or replace it with remove_image.
       # `date` moves the entry to another day, and its photo with it. A day that has an entry
       # already answers `date_taken`, unless `merge: true` comes too (see merge_into).
+      #
+      # `base_version` is the `body_version` the edit started from. If the entry's words have
+      # changed since (an email added to it, say), nothing is saved and the answer is `changed`.
+      # `client_key` as on create, for an edit that isn't merged into another day.
       def update
         if params[:date].present?
           date = Date.iso8601(params[:date].to_s) rescue nil
@@ -204,7 +230,13 @@ module Api
 
         collage = photo_keys.size > 1 || (photo_keys.any? && keeps_photo)
         @entry.uploading_image = true if photo_keys.any?
-        if @entry.save
+        saved = save_once do
+          render_changed_since_base
+          @entry if !performed? && @entry.save
+        end
+        return if performed?
+
+        if saved
           if collage
             ImageCollageJob.perform_later(@entry.id, urls: photo_keys.map { |key| Mcp::PresignedImageUpload.public_url(key) })
           elsif photo_keys.any?
@@ -263,6 +295,52 @@ module Api
       end
 
       private
+
+      def client_key
+        params[:client_key].to_s.downcase.presence
+      end
+
+      # A save the app has sent before (see create): answered without doing any of it again.
+      def answer_repeated_save
+        return unless client_key
+        return render_error(:unprocessable_content, "invalid", "client_key must be a UUID.") unless client_key.match?(EntrySubmission::KEY_FORMAT)
+
+        submission = EntrySubmission.find_by(user: current_user, client_key: client_key)
+        render_repeated_save(submission) if submission
+      end
+
+      def render_repeated_save(submission)
+        entry = submission.entry
+        return render_error(:gone, "already_saved", "This was already saved, and its entry has since been deleted.") unless entry
+
+        render json: { entry: EntrySerializer.full(entry), merged: false, repeated: true }
+      end
+
+      # Saves (the block returns the saved entry, or nil) once for this client_key. Without one, an
+      # older build, simply saves. Renders the answer itself when there was nothing to do.
+      def save_once(&save)
+        return save.call unless client_key
+
+        submission, repeated = EntrySubmission.once(current_user, client_key, &save)
+        return submission&.entry unless repeated
+
+        render_repeated_save(submission)
+        nil
+      rescue EntrySubmission::DayTaken
+        render_error(:conflict, "try_again", "That day's entry was being saved at the same moment. Please try again.")
+        nil
+      end
+
+      # Says so, and saves nothing, when the entry's words aren't the ones this edit started from.
+      # Looked at again here, holding the entry, so an email can't be added to it in between.
+      def render_changed_since_base
+        base = params[:base_version].to_s
+        return if base.blank? || !params.key?(:document)
+        return if base == EntrySerializer.body_version(current_user.entries.lock.find(@entry.id))
+
+        render_error(:conflict, "changed", "This entry changed somewhere else while you were editing it.")
+        nil
+      end
 
       # On This Day for a day: PRO gets the entries; a free account only how many there are.
       def same_day_json(others)

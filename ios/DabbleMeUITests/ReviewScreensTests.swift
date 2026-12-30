@@ -363,4 +363,51 @@ final class ReviewScreensTests: XCTestCase {
             XCTAssertTrue(app.tabBars.buttons[tab].isSelected, "\(tab) is still the tab showing")
         }
     }
+
+    /// No connection: the last month's still there to read, and what's written waits on the phone,
+    /// then goes by itself, once, when the app's next open with one.
+    func testOffline() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["DABBLE_REVIEW_DIR"], let token = env["DABBLE_TOKEN"] else {
+            throw XCTSkip("Set TEST_RUNNER_DABBLE_REVIEW_DIR and TEST_RUNNER_DABBLE_TOKEN")
+        }
+        let app = XCUIApplication()
+        let arguments = ["-DabbleDebugAccessToken", token, "-DabbleServerOverride", testServer, "-appTheme", "day"]
+        func shot(_ name: String) {
+            sleep(2)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/light-11-offline-\(name).png"))
+        }
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 60), "Today loads")
+        sleep(8) // the last month is kept
+        app.terminate()
+
+        app.launchArguments = arguments + ["-DabbleDebugOffline", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 30), "Today opens offline")
+        shot("today")
+        app.tabBars.buttons["Journal"].tap()
+        shot("journal")
+        app.tabBars.buttons["Today"].tap()
+        app.buttons["New Entry"].firstMatch.tap()
+        let editor = app.textViews["Entry"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 2) { tip.tap() }
+        editor.typeText("Written in a tunnel. ")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["SaveNotice"].waitForExistence(timeout: 10), "It says it's kept on the phone")
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        shot("saved")
+        app.terminate()
+
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["UnsentEntry"].waitForNonExistence(timeout: 20), "It's been sent")
+        let written = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Written in a tunnel")).firstMatch
+        XCTAssertTrue(written.waitForExistence(timeout: 20), "And is in today's entry")
+        shot("sent")
+    }
 }

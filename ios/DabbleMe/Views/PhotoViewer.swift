@@ -33,7 +33,15 @@ final class RemotePhoto {
         } catch let error as URLError where error.code == .cancelled {
             // Scrolled away before it loaded, not a failure: it loads when it's back on screen.
         } catch {
-            failed = true
+            // The last month's are kept on the phone, for when there's no connection.
+            let url = self.url
+            let kept = await Task.detached { OfflineJournal.photo(for: url).flatMap { data in UIImage(data: data)?.preparingForDisplay().map { (data, $0) } } }.value
+            if let kept {
+                data = kept.0
+                image = kept.1
+            } else {
+                failed = true
+            }
         }
     }
 }

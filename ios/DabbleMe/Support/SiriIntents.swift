@@ -109,12 +109,24 @@ struct AddToJournalIntent: AppIntent {
         let today = JournalDay(localDate: .now)
         // Today's entry open in Edit would save over what's added: finish that first.
         if model.editingEntryDay == today.iso { return .result(dialog: SiriError.editing.dialog) }
-        do {
-            let envelope = try await model.createEntry(day: today, document: document, photos: [])
-            let dialog: IntentDialog = envelope.merged == true ? "Added to today's entry." : "Saved as today's entry."
-            return .result(dialog: dialog)
-        } catch {
-            return .result(dialog: IntentDialog("Couldn't save that: \(error.localizedDescription)"))
+        // Kept on the phone first, as the composer does: said once is enough, connection or not.
+        let item = UnsentEntry(id: UUID(), date: today.iso, blocks: document, savedAt: .now)
+        guard UnsentEntries.shared.keep(item) else {
+            do {
+                let envelope = try await model.createEntry(day: today, document: document, photos: [])
+                return .result(dialog: envelope.merged == true ? "Added to today's entry." : "Saved as today's entry.")
+            } catch {
+                return .result(dialog: IntentDialog("Couldn't save that: \(error.localizedDescription)"))
+            }
+        }
+        switch await UnsentEntries.shared.send(item.id) {
+        case .sent(let envelope):
+            return .result(dialog: envelope?.merged == true ? "Added to today's entry." : "Saved as today's entry.")
+        case .waiting, .needsLook:
+            return .result(dialog: "Saved on this iPhone. It'll be sent when you're back online.")
+        case .refused(let message):
+            UnsentEntries.shared.remove(item.id)
+            return .result(dialog: IntentDialog("Couldn't save that: \(message)"))
         }
     }
 }
