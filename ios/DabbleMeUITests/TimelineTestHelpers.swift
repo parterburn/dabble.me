@@ -93,12 +93,21 @@ extension XCUIApplication {
         }
     }
 
+    /// Edits the entry that's open: the pencil on today's, Edit under the three dots on any other.
+    func editOpenEntry() {
+        _ = buttons["Entry Actions"].waitForExistence(timeout: 10)
+        if buttons["Edit Entry"].exists { buttons["Edit Entry"].tap(); return }
+        buttons["Entry Actions"].tap()
+        _ = buttons["Edit"].waitForExistence(timeout: 5)
+        buttons["Edit"].tap()
+    }
+
     /// Opens a timeline entry: scrolls to it, then taps its text (a long one expands first).
     func openTimelineEntry(_ row: XCUIElement) {
         scrollTo(row)
         row.tapRowText()
         // A long entry expands on the first tap and moves; find it again before tapping to open.
-        for _ in 0..<2 where !buttons["Edit Entry"].waitForExistence(timeout: 3) {
+        for _ in 0..<2 where !buttons["Entry Actions"].waitForExistence(timeout: 3) {
             scrollTo(row)
             row.tapRowText()
         }

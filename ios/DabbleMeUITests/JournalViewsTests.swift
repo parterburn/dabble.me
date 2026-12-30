@@ -52,7 +52,7 @@ final class JournalViewsTests: XCTestCase {
         sleep(1)
         snap("photo-held")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() // on the preview
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The entry opens")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The entry opens")
         snap("photo-preview-tapped")
     }
 
@@ -120,7 +120,7 @@ final class JournalViewsTests: XCTestCase {
         // A written day opens its entry in full, and Back returns to Stats.
         for attempt in 1...3 {
             heatmap.coordinate(withNormalizedOffset: .zero).withOffset(yesterday).tap()
-            XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The day's entry opens (try \(attempt))")
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The day's entry opens (try \(attempt))")
             if attempt == 1 {
                 sleep(1)
                 snap("stats-day-entry")
@@ -525,7 +525,7 @@ final class JournalViewsTests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         XCTAssertTrue(firstEntry.waitForExistence(timeout: 10))
         app.openTimelineEntry(firstEntry)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         sleep(1)
         snap("entry-lists")
         // The title is the date; tapping it shows how long ago it was, and back.
@@ -579,7 +579,7 @@ final class JournalViewsTests: XCTestCase {
         let yosemite = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         XCTAssertTrue(yosemite.waitForExistence(timeout: 10))
         app.openTimelineEntry(yosemite)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let tag = app.links["#hiking"].firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 5))
         tag.tap()
@@ -587,7 +587,7 @@ final class JournalViewsTests: XCTestCase {
         // Results sit under sticky month headers, like the Journal.
         let month = Calendar.current.date(byAdding: .day, value: -1, to: .now)!.formatted(.dateTime.month(.wide).year())
         XCTAssertTrue(app.staticTexts[month].exists, "A month header over the results")
-        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The entry should close to show the results")
+        XCTAssertFalse(app.buttons["Entry Actions"].exists, "The entry should close to show the results")
     }
 
     /// A long entry's preview says "Show more" and a tap expands it in place (the month header
@@ -602,7 +602,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(collapsed.exists, "A long entry's preview says Show more")
         long.tapRowText()
         XCTAssertTrue(collapsed.waitForNonExistence(timeout: 5), "Tapping it expands it in place")
-        XCTAssertFalse(app.buttons["Edit Entry"].exists, "Expanding doesn't open it")
+        XCTAssertFalse(app.buttons["Entry Actions"].exists, "Expanding doesn't open it")
         let month = Calendar.current.date(byAdding: .day, value: -1, to: .now)!.formatted(.dateTime.month(.wide).year())
         XCTAssertTrue(app.staticTexts[month].exists, "The sticky header stays the month")
         sleep(1)
@@ -642,7 +642,7 @@ final class JournalViewsTests: XCTestCase {
         app.buttons["Actions"].tap()
         XCTAssertTrue(app.buttons["Open"].waitForExistence(timeout: 10))
         app.buttons["Open"].tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.2)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.2)))
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "Swiping left on the entry shows its actions")
         XCTAssertFalse(app.buttons["Open"].exists, "It's open already: no Open here")
@@ -672,7 +672,7 @@ final class JournalViewsTests: XCTestCase {
         let menuTop = app.buttons.matching(NSPredicate(format: "label IN %@", ["Reflection", "Edit", "More"]))
             .allElementsBoundByIndex.map { $0.frame.minY }.min() ?? app.buttons["More"].frame.minY
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: menuTop - 150)).tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "Tapping the preview opens the entry")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "Tapping the preview opens the entry")
         XCTAssertTrue(app.buttons["More"].waitForNonExistence(timeout: 5))
         sleep(1)
         snap("preview-opened")
@@ -686,7 +686,7 @@ final class JournalViewsTests: XCTestCase {
         sleep(1)
         snap("entry-preview")
         app.tapEntryPreview()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
 
         let chip = app.buttons["Biscuit"].firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
@@ -842,10 +842,10 @@ final class JournalViewsTests: XCTestCase {
         if app.buttons["Actions"].waitForExistence(timeout: 2) { app.buttons["Actions"].tap() }
         XCTAssertTrue(app.buttons["Open"].waitForExistence(timeout: 5), "Actions, not the next view")
         app.buttons["Open"].tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         sleep(1)
         swipeIn(app, fromRight: false, startingAt: 1, by: 330)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForNonExistence(timeout: 5), "Back from the entry")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForNonExistence(timeout: 5), "Back from the entry")
         XCTAssertTrue(app.buttons["JournalMode-Entries"].isSelected, "To the view it was opened from")
     }
 
@@ -868,7 +868,7 @@ final class JournalViewsTests: XCTestCase {
         tab(app, "Journal").tap()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         app.openTimelineEntry(row)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let scroll = app.scrollViews.firstMatch
         scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
             .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
@@ -892,7 +892,7 @@ final class JournalViewsTests: XCTestCase {
         tab(app, "Journal").tap()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         app.openTimelineEntry(row)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         func pullForReflection() {
             let scroll = app.scrollViews.firstMatch
             scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
@@ -999,7 +999,7 @@ final class JournalViewsTests: XCTestCase {
         let memory = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bruges!")).firstMatch
         XCTAssertTrue(memory.waitForExistence(timeout: 15))
         app.openTimelineEntry(memory)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let scroll = app.scrollViews.firstMatch
         scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
             .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
@@ -1335,15 +1335,16 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
 
         app.openTimelineEntry(row)
-        let edit = app.buttons["Edit Entry"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10))
-        edit.press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "Holding Edit opens the Actions sheet")
-        XCTAssertFalse(app.textViews["Entry"].exists, "and doesn't start editing")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
-        XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
-        edit.tap()
-        XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "A tap still edits")
+        let dots = app.buttons["Entry Actions"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on today's entry")
+        snap("entry-dots")
+        dots.tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "The three dots open the Actions sheet")
+        XCTAssertFalse(app.buttons["Open"].exists, "It's open already")
+        snap("entry-dots-actions")
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10), "Edit goes into editing")
         app.buttons["Cancel"].tap()
     }
 
@@ -1376,7 +1377,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A Random Memory"].exists)
         sleep(1)
         app.buttons["Open"].tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "Open goes to the entry in the Journal")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "Open goes to the entry in the Journal")
     }
 
     /// Stats opens on all the years, a row of months for each. Picking one at the top turns the
@@ -1475,7 +1476,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(previewed.waitForExistence(timeout: 10))
         sleep(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).tap() // the preview's text
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "A tap on the preview opens the day's entry")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "A tap on the preview opens the day's entry")
         snap("stats-day-preview-tapped")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.journalShowing("Stats").waitForExistence(timeout: 5), "Back is back to Stats")
@@ -1587,7 +1588,7 @@ final class JournalViewsTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Last farmers market")).firstMatch
         app.scrollTo(row)
         app.openTimelineEntry(row)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         snap("entry-back-arrow")
         app.buttons["The Killers – Mr. Brightside"].tap()
         let player = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Spotify player, ")).firstMatch
@@ -1640,7 +1641,7 @@ final class JournalViewsTests: XCTestCase {
             return (label, app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch)
         }
         day(1).cell.tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "A written day opens its entry")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "A written day opens its entry")
         XCTAssertTrue(app.staticTexts["Jump to a Day"].waitForNonExistence(timeout: 5), "No drawer in between")
         let title = app.buttons[calendar.date(byAdding: .day, value: -1, to: now)!.formatted(.dateTime.weekday(.wide).month(.wide).day().year())]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "It's yesterday's")
@@ -1679,7 +1680,7 @@ final class JournalViewsTests: XCTestCase {
             }
         }
         try XCTUnwrap(day(written: true), "The demo journal has entries last month").tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "A filled day opens its entry")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "A filled day opens its entry")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.label, month, "Back to the same month")
@@ -1759,7 +1760,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertEqual(chip.label, "Showing \(name), clear filter")
         XCTAssertEqual(app.pinnedMonth.label, name)
         app.openTimelineEntry(app.collectionViews.firstMatch.cells.element(boundBy: 1))
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "Back keeps the filter")
         chip.tap()
@@ -1983,7 +1984,7 @@ final class JournalViewsTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Last farmers market")).firstMatch
         app.scrollTo(row)
         app.openTimelineEntry(row)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         func player(_ song: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Spotify player, \(song)")).firstMatch
         }
@@ -2057,7 +2058,7 @@ final class JournalViewsTests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "The link opens in the browser")
         app.activate()
-        XCTAssertFalse(app.buttons["Edit Entry"].waitForExistence(timeout: 3), "The entry itself didn't open")
+        XCTAssertFalse(app.buttons["Entry Actions"].waitForExistence(timeout: 3), "The entry itself didn't open")
     }
 
     /// An entry's Spotify songs show in its long-press preview.
@@ -2234,7 +2235,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertNotEqual(song.value as? String, "Playing")
         // The row itself opens the entry.
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Slow Saturday")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
     }
 
     /// A long entry's last line stays in view above the bar, and above a row opened in it (the
@@ -2505,7 +2506,7 @@ final class JournalViewsTests: XCTestCase {
         func title(_ ago: Int) -> XCUIElement { app.buttons[day(ago).formatted(.dateTime.weekday(.wide).month(.wide).day().year())] }
         XCTAssertTrue(cell(5).waitForExistence(timeout: 10))
         cell(5).tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The entry opens, not left behind Search")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The entry opens, not left behind Search")
         XCTAssertTrue(title(5).waitForExistence(timeout: 10))
         snap("day-entry")
         // Its date, held: the calendar again, and another day from it.
@@ -2530,7 +2531,7 @@ final class JournalViewsTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Reading notes")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         app.openTimelineEntry(row)
-        app.buttons["Edit Entry"].tap()
+        app.editOpenEntry()
         let editor = app.textViews["Entry"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "It opens in the app, not on the web")
         XCTAssertTrue(app.staticTexts["SimplifiedBanner"].exists)
@@ -2567,14 +2568,14 @@ final class JournalViewsTests: XCTestCase {
             app.buttons["Save"].tap()
             XCTAssertTrue(editor.waitForNonExistence(timeout: 15))
             // Written, the entry opens in full: back to the list.
-            XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The new entry opens")
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The new entry opens")
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
         write("Kept on its day.", daysAgo: 6)
         write("Moved onto it.", daysAgo: 3)
         let moved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Moved onto it.")).firstMatch
         app.openTimelineEntry(moved)
-        app.buttons["Edit Entry"].tap()
+        app.editOpenEntry()
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         pickDay(-6)
         app.buttons["Save"].tap()
@@ -2622,9 +2623,8 @@ final class JournalViewsTests: XCTestCase {
             Calendar.current.date(byAdding: .day, value: offset, to: .now)!.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year())
         }
         func move(to offset: Int) {
-            let edit = app.buttons["Edit Entry"]
-            XCTAssertTrue(edit.waitForExistence(timeout: 10))
-            edit.tap()
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
+            app.editOpenEntry()
             // The date, in the middle of the editor's bar, opens a calendar.
             XCTAssertTrue(app.textViews["Entry"].waitForExistence(timeout: 10))
             app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -2678,8 +2678,15 @@ final class JournalViewsTests: XCTestCase {
         editor.typeText("A quiet day at home.")
         app.buttons["Save"].tap()
         // Written, the entry opens in full: back to Today.
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 15), "The new entry opens")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The new entry opens")
         snap("written-entry-opens")
+        // Today's entry keeps a pencil beside the dots, straight into editing.
+        XCTAssertTrue(app.buttons["Edit Entry"].exists, "A pencil on today's entry")
+        app.buttons["Edit Entry"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Straight into editing")
+        app.buttons["Cancel"].tap()
+        if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let pencil = app.buttons["Edit Today's Entry"]
         XCTAssertTrue(pencil.waitForExistence(timeout: 15))
@@ -2853,7 +2860,7 @@ final class JournalViewsTests: XCTestCase {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: .now)!
         if calendar.isDate(yesterday, equalTo: .now, toGranularity: .month) {
             app.buttons[yesterday.formatted(.dateTime.weekday(.wide).month(.wide).day())].tap()
-            XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The day's entry opens")
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The day's entry opens")
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(month.waitForExistence(timeout: 5), "Back is back to Today, still open")
         }
@@ -3120,7 +3127,7 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertFalse(app.buttons["Random Entry"].exists, "No shuffle button")
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Big presentation went well")).firstMatch
         app.openTimelineEntry(row)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
 
         XCUIDevice.shared.system.open(URL(string: "me.dabble.app:/shake")!) // Debug stand-in for a shake
         XCTAssertTrue(app.staticTexts["A Random Memory"].waitForExistence(timeout: 10))
@@ -3135,14 +3142,14 @@ final class JournalViewsTests: XCTestCase {
         // Close: still reading the same entry underneath.
         app.buttons["Close"].tap()
         XCTAssertTrue(app.staticTexts["A Random Memory"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Edit Entry"].exists, "Still on the entry underneath")
+        XCTAssertTrue(app.buttons["Entry Actions"].exists, "Still on the entry underneath")
 
         XCUIDevice.shared.system.open(URL(string: "me.dabble.app:/shake")!)
         XCTAssertTrue(app.buttons["Open"].waitForExistence(timeout: 10))
         sleep(1)
         app.buttons["Open"].tap()
         XCTAssertTrue(app.staticTexts["A Random Memory"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
     }
 
     /// Quick taps on several days all stick: saves go one at a time with the latest selection.
@@ -3198,15 +3205,15 @@ final class JournalViewsTests: XCTestCase {
         app.scrollTo(row)
         row.tapRowText()
         // A long entry expands on the first tap and opens on the second.
-        if !app.buttons["Edit Entry"].waitForExistence(timeout: 3) { row.tapRowText() }
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        if !app.buttons["Entry Actions"].waitForExistence(timeout: 3) { row.tapRowText() }
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let text = app.textViews.firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 10))
         let shown = text.value as? String ?? ""
         XCTAssertTrue(shown.contains("1. Food\n    1. Chili for Friday night\n    2. Pancake mix"), shown)
         XCTAssertTrue(shown.contains("2. Games\n    • Cards"), shown)
         snap("nested-list")
-        app.buttons["Edit Entry"].tap()
+        app.editOpenEntry()
         let editor = app.textViews["Entry"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Editable in the app")
         XCTAssertTrue((editor.value as? String ?? "").contains("1. Food\n    1. Chili for Friday night"))
@@ -3223,7 +3230,7 @@ final class JournalViewsTests: XCTestCase {
         // A short entry opens on a tap; its dated tag is a pill with its age.
         app.scrollTo(row)
         row.tapRowText()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let pill = app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "Biscuit", "since entry")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 10))
         snap("entry-dated-pill")
@@ -3247,7 +3254,7 @@ final class JournalViewsTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Started a pottery class")).firstMatch
         app.scrollTo(row)
         row.tapRowText()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         let link = app.links["#newthings"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         link.press(forDuration: 1.2)

@@ -172,8 +172,14 @@ final class ReviewScreensTests: XCTestCase {
 
         app.openTimelineEntry(app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         shot("03-entry")
+        // The three dots: its Actions, over it.
+        app.buttons["Entry Actions"].tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "The three dots open the Actions")
+        shot("03-entry-actions")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap() // close it (above the sheet)
+        XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
         if app.buttons["Back"].exists { app.buttons["Back"].firstMatch.tap() }
 
         journal("Stats")
@@ -250,6 +256,20 @@ final class ReviewScreensTests: XCTestCase {
         let tip = app.buttons["Continue"] // a fresh simulator's "slide to type" tip
         if tip.waitForExistence(timeout: 2) { tip.tap() }
         shot("08-write")
+        // Written, today's entry opens, with a pencil beside its dots. Then it's deleted from them,
+        // so Today is unwritten again for the other appearance's run.
+        app.textViews["Entry"].tap()
+        app.textViews["Entry"].typeText("A quiet day at home.")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The new entry opens")
+        XCTAssertTrue(app.buttons["Edit Entry"].exists, "A pencil on today's entry")
+        shot("08-written-today")
+        app.buttons["Entry Actions"].tap()
+        if app.buttons["Delete"].waitForExistence(timeout: 5) {
+            app.buttons["Delete"].tap()
+            app.buttons["Hold to Delete"].press(forDuration: 2.6)
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForNonExistence(timeout: 15), "Deleted from the dots")
+        }
 
         let arguments = app.launchArguments
 

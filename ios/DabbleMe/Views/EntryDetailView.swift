@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One entry. Pinch to change text size; pull down for a reflection (PRO, Apple Intelligence);
-/// swipe left for its actions (reflect, edit, delete).
+/// the three dots, or a swipe left, for its actions (reflect, edit, share, delete, its tags).
 struct EntryDetailView: View {
     let entryID: Int
     /// Open on this day (YYYY-MM-DD) rather than the entry: a day without one, carried over from
@@ -242,7 +242,7 @@ struct EntryDetailView: View {
                         dateTitle(for: blankDay.day, fallback: blankDay.date)
                     }
                 }
-                // No entry to edit: the pencil's place is a +, to write one for this day.
+                // No entry, so no actions: in the dots' place is a +, to write one for this day.
                 if model.me?.canWrite != false, let day = blankDay.day {
                     ToolbarItem(placement: .primaryAction) {
                         Button { writingDay = StatsDay(day: day) } label: { appIcon("slab-plus") }
@@ -259,7 +259,7 @@ struct EntryDetailView: View {
                         dateTitle(for: entry.day, fallback: entry.date)
                     }
                 }
-                ToolbarItem(placement: .primaryAction) { editButton(for: entry) }
+                ToolbarItemGroup(placement: .primaryAction) { entryButtons(for: entry) }
             }
         }
         .sheet(item: $writingDay) { writing in
@@ -288,7 +288,7 @@ struct EntryDetailView: View {
                         switch action {
                         case .open: break // it's open
                         case .reflect: Task { await reflect(on: entry) }
-                        case .edit: if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
+                        case .edit: edit(entry)
                         case .delete: Task { await delete() }
                         case .web: openURL(entry.webUrl)
                         case .search(let tag): if let url = URL(string: "\(RichText.hashtagScheme):\(tag)") { openURL(url) }
@@ -380,36 +380,22 @@ struct EntryDetailView: View {
         playerHidden = false
     }
 
-    /// Edit goes straight into editing; Delete and Reflect are in the swipe-left Actions. Without
-    /// editing (Free), the bars in its place open those Actions.
+    /// The three dots open the entry's Actions, as the swipe left does. Today's entry has a pencil
+    /// beside them, straight into editing: a day has one entry, so that's how more is added to it.
+    /// (Not for Free accounts, which can't edit.)
     @ViewBuilder
-    private func editButton(for entry: EntryDetail) -> some View {
-        if model.me?.canEdit == true {
-            // Tap to edit; touch and hold for the entry's Actions (Reflection, Delete, its tags).
-            // Not a Button: in the toolbar a Button becomes a UIKit bar button, which never sees a
-            // long press. This view keeps its own gestures (a hold doesn't also tap).
-            appIcon("slab-edit")
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-                .onTapGesture {
-                    // Formatting the app can't represent (styles, quotes, images) stays web-only so nothing gets lost.
-                    if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
-                }
-                .onLongPressGesture(minimumDuration: 0.45) {
-                    HoldHaptic.play()
-                    showingActions = true
-                }
-                .accessibilityElement()
+    private func entryButtons(for entry: EntryDetail) -> some View {
+        if model.me?.canEdit == true, entry.day == today {
+            Button { edit(entry) } label: { appIcon("slab-edit") }
                 .accessibilityLabel("Edit Entry")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { if entry.document != nil { editing = true } else { openURL(entry.webEditURL) } }
-                .accessibilityAction(named: "More Actions") { showingActions = true }
-        } else {
-            // Free accounts can't edit, so the bars stand in for the pencil: a tap opens the same
-            // Actions as the swipe left (Share, Delete, tags; PRO ones stay out of the sheet).
-            Button { showingActions = true } label: { appIcon("slab-bars") }
-                .accessibilityLabel("Entry Actions")
         }
+        Button { showingActions = true } label: { appIcon("slab-dots") }
+            .accessibilityLabel("Entry Actions")
+    }
+
+    private func edit(_ entry: EntryDetail) {
+        // Formatting the app can't represent (styles, quotes, images) stays web-only so nothing gets lost.
+        if entry.document != nil { editing = true } else { openURL(entry.webEditURL) }
     }
 
     /// The first page of the entry pane beside a list (a wide screen): nothing to go back to.

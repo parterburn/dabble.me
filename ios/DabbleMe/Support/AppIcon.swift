@@ -102,7 +102,7 @@ struct PaneLink<Destination: View, Label: View>: View {
     }
 }
 
-/// A tap you can feel when a touch-and-hold takes (the "me" mark, an entry's date or pencil, the
+/// A tap you can feel when a touch-and-hold takes (the "me" mark, an entry's date, the
 /// composer's photos): the hold did something, where a tap would have done something else.
 @MainActor
 enum HoldHaptic {

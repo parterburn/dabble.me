@@ -196,7 +196,7 @@ final class HabitTests: XCTestCase {
         XCTAssertTrue(read.waitForExistence(timeout: 5))
         snap("reminder-expanded")
         read.tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 15), "The memory opens")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The memory opens")
     }
 
     /// Needs Face ID enrolled on the simulator and a host-side helper that sends one face match
