@@ -3,6 +3,7 @@
 
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8">
   <header class="mb-8">
+    <%= link_to "← Back to your entry", back_to_write, class: "-mt-3 mb-1 inline-flex min-h-11 items-center text-sm text-muted hover:text-primary" if back_to_write %>
     <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Entry templates</h1>
     <p class="mt-2 text-muted">Headings or questions an entry can start from. The app shows them on an empty entry, and the web's New Entry page has a Template menu.</p>
   </header>
@@ -17,7 +18,7 @@
         <div class="flex items-center justify-between gap-4">
           <h2 class="font-serif text-2xl text-primary">Your templates</h2>
           <% if @templates.size < EntryTemplates::MAX_ADDED %>
-            <%= link_to "New template", new_entry_template_path, class: "button-primary shrink-0" %>
+            <%= link_to "New template", new_entry_template_path(write_params), class: "button-primary shrink-0" %>
           <% end %>
         </div>
         <% if @templates.empty? %>
@@ -72,7 +73,7 @@
               <div class="mt-3 rounded-lg border border-subtle bg-surface-elevated px-4 py-3 text-sm text-primary"><%= sanitize(EntryTemplates.to_html(item.runs), tags: %w[p br b i u]) %></div>
             </details>
             <% if current_user.is_pro? %>
-              <%= button_to "Add", add_entry_templates_path(key: item.key), method: :post, class: "button-secondary shrink-0" %>
+              <%= button_to "Add", add_entry_templates_path(key: item.key, **write_params), method: :post, class: "button-secondary shrink-0" %>
             <% else %>
               <%= link_to "Add with PRO", subscribe_path, class: "button-secondary shrink-0", "aria-label": "Add #{item.name} with PRO" %>
             <% end %>

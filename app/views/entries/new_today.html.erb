@@ -19,6 +19,9 @@
     <%= f.text_area :body, id: "today-entry-body", rows: 8, required: true, placeholder: @today_written ? "What else happened?" : "How was your day?", "aria-describedby": ("today-entry-help" if @today_written),
                     class: "field-sizing-content block max-h-[60vh] min-h-36 w-full grow resize-none border-0 sm:resize-y bg-transparent px-5 py-4 font-reading text-lg text-primary outline-none placeholder:text-olive-600" %>
     <div aria-live="polite" class="*:border-t *:border-subtle"><%= render "entries/prompts", prompts: prompts if prompts.any? %></div>
+    <% if template_hint? %>
+      <div class="border-t border-subtle p-2" hidden><%= render "entries/template_hint", day: @user_today %></div>
+    <% end %>
     <div class="flex flex-wrap items-center gap-2 border-t border-subtle p-2">
       <% if prompts.any? %>
         <button type="button" class="button-quiet min-w-11 text-primary aria-expanded:bg-accent/20 aria-expanded:text-accent" id="entry-bulb" title="Writing prompt" aria-expanded="false" aria-controls="entry-prompts" hidden>

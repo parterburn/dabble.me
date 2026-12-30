@@ -6,7 +6,8 @@
 # library here, and any it already has are kept, unseen, for if it goes PRO.
 class EntryTemplatesController < ApplicationController
   before_action :authenticate_user!
-  before_action :require_pro, except: :index
+  helper_method :back_to_write, :write_params
+  before_action :require_pro, except: %i[index dismiss_hint]
   before_action :find_template, only: %i[edit update destroy move]
 
   GONE = "That template is gone."
@@ -30,7 +31,7 @@ class EntryTemplatesController < ApplicationController
     runs = template_runs
     return too_long({ "id" => nil }, :new) unless runs
 
-    respond_to_change("Template saved.", draft: [{ "id" => nil }, :new]) do |list|
+    respond_to_change("Template saved.", draft: [{ "id" => nil }, :new], to: back_to_write) do |list|
       next full_alert if list.size >= EntryTemplates::MAX_ADDED
 
       list << { "id" => EntryTemplates.new_id, "name" => EntryTemplates.clean_name(params[:template_name]),
@@ -74,9 +75,9 @@ class EntryTemplatesController < ApplicationController
 
   def add
     item = EntryTemplateLibrary.find(params[:key])
-    return redirect_to(entry_templates_path, alert: "That template isn't in the library.") unless item
+    return redirect_to(entry_templates_path(write_params), alert: "That template isn't in the library.") unless item
 
-    respond_to_change("#{item.name} added.") do |list|
+    respond_to_change("#{item.name} added.", to: back_to_write) do |list|
       next full_alert if list.size >= EntryTemplates::MAX_ADDED
 
       list << { "id" => EntryTemplates.new_id, "name" => item.name, "runs" => item.runs.deep_dup, "library" => item.key }
@@ -99,7 +100,25 @@ class EntryTemplatesController < ApplicationController
     redirect_to entry_templates_path, notice: "Reminder email updated."
   end
 
+  # The row on Write that says there are templates (entries/_template_hint), put away for good.
+  def dismiss_hint
+    current_user.with_lock do
+      current_user.app_settings_hash = current_user.app_settings_hash.merge("template_hint_dismissed" => true)
+      current_user.save!
+    end
+    head :no_content
+  end
+
   private
+
+  # From that row, these pages lead back to Write, on the day and with the prompt it had.
+  def write_params
+    params[:write_day].present? ? { write_day: params[:write_day].to_s, prompt: params[:prompt].to_s.presence }.compact : {}
+  end
+
+  def back_to_write
+    new_entry_path(day: write_params[:write_day], prompt: write_params[:prompt]) if write_params.any?
+  end
 
   def require_pro
     return if current_user.is_pro?
@@ -147,12 +166,15 @@ class EntryTemplatesController < ApplicationController
   # Reads, changes and saves the list under the row's lock, as the app's PATCH does, then goes
   # back to the list. The block returns nil, or an alert to show instead of saving (the
   # template went, or the list is full, since the page was loaded). With draft ([template, page]),
-  # a list too long together shows the form again with what was typed instead.
-  def respond_to_change(notice, draft: nil, &)
+  # a list too long together shows the form again with what was typed instead. With to, it goes
+  # there once saved, with no notice: Write shows the new template.
+  def respond_to_change(notice, draft: nil, to: nil, &)
     alert = change_list(&)
     return too_long(*draft, TOO_MUCH) if draft && alert == TOO_MUCH
 
-    alert ? redirect_to(entry_templates_path, alert: alert) : redirect_to(entry_templates_path, notice: notice)
+    return redirect_to(entry_templates_path(write_params), alert: alert) if alert
+
+    to ? redirect_to(to) : redirect_to(entry_templates_path, notice: notice)
   end
 
   # The alert, or nil once saved.

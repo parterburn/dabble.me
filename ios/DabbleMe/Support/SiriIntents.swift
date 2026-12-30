@@ -113,7 +113,7 @@ struct AddToJournalIntent: AppIntent {
         let item = UnsentEntry(id: UUID(), date: today.iso, blocks: document, savedAt: .now)
         guard UnsentEntries.shared.keep(item) else {
             do {
-                let envelope = try await model.createEntry(day: today, document: document, photos: [])
+                let envelope = try await model.createEntry(day: today, document: document, photos: [], clientKey: item.id)
                 return .result(dialog: envelope.merged == true ? "Added to today's entry." : "Saved as today's entry.")
             } catch {
                 return .result(dialog: IntentDialog("Couldn't save that: \(error.localizedDescription)"))

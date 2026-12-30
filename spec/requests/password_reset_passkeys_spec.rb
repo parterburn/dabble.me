@@ -88,6 +88,10 @@ RSpec.describe "Password reset and passkeys", type: :request do
       expect(flash[:notice]).to include("removed the passkeys")
     end
 
+    it "emails the new posting address, because the old one no longer saves mail" do
+      expect { reset_password(user) }.to have_enqueued_mail(UserMailer, :posting_address_changed)
+    end
+
     it "keeps a passkey added after that through the next reset" do
       reset_password(user)
       add_passkey(user)

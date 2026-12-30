@@ -24,7 +24,15 @@
       body.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
-    var closePrompts = DABBLE.prompts(insert);
+    // The row about templates, while there's nothing written.
+    var offerHint = DABBLE.templateHint(function(hadCursor) { if (hadCursor) { body.focus(); } });
+    var prompting = false;
+    var blankChanged = function() { offerHint(!prompting && !body.value.trim()); };
+    var closePrompts = DABBLE.prompts(insert, function(open) {
+      prompting = open;
+      blankChanged();
+    });
+    blankChanged();
 
     // Yesterday's draft is still yesterday's entry, as it would be in a tab left open past midnight.
     // An older one becomes today's.
@@ -48,11 +56,13 @@
       write: function(draft) {
         body.value = DABBLE.drafts.toText(draft);
         setDay(draft.date === form.dataset.yesterday ? draft.date : today);
+        blankChanged();
       },
       reset: function() {
         body.value = "";
         setDay(today);
         closePrompts();
+        blankChanged();
         body.focus();
       }
     });
@@ -72,6 +82,7 @@
 
     body.addEventListener("input", function() {
       body.setCustomValidity("");
+      blankChanged();
     });
     form.addEventListener("submit", function(event) {
       if (!body.value.trim()) {

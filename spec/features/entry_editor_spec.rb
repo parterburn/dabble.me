@@ -216,6 +216,73 @@ RSpec.describe "The entry editor", :js, type: :feature do
     expect(page).to have_select("Template", selected: "Three things", visible: :all)
   end
 
+  it "says there are templates to someone with none, only while nothing is written" do
+    visit new_entry_path(day: today.iso8601)
+    expect(page).to have_link("Start from a template")
+    type "Pancakes"
+    expect(page).to have_no_link("Start from a template")
+    type [:control, "a"], :backspace
+    expect(page).to have_link("Start from a template")
+
+    attach_file "entry_image", Rails.root.join("public/apple-touch-icon.png"), make_visible: true
+    expect(page).to have_no_link("Start from a template") # following it would lose the photo
+    click_button "Remove apple-touch-icon.png"
+
+    click_link "Start from a template"
+    within("li", text: "One-One-One") { click_button "Add" }
+    click_button "Use this template"
+    expect(editor.text).to be_present
+  end
+
+  it "goes to Templates with the day that was picked, and back" do
+    visit new_entry_path(day: today.iso8601)
+    day = today - 3
+    page.execute_script("$('.pickadate').pickadate('picker').set('select', '#{day.iso8601}', { format: 'yyyy-mm-dd' })")
+    expect(page).to have_css("#template-hint a[href*='write_day=#{day.iso8601}']")
+    click_link "Start from a template"
+    click_link "Back to your entry"
+    expect(page).to have_css("#entry-editor[data-date='#{day.iso8601}']")
+  end
+
+  it "opens the template library from the light bulb in a new tab, and offers what was added there" do
+    Inspiration.create!(category: "Question", body: "What surprised you today?")
+    visit new_entry_path(day: (today - 3).iso8601)
+    click_button "Writing prompt"
+    library = window_opened_by { click_link "View Template Library" }
+    within_window(library) do
+      within("li", text: "One-One-One") { click_button "Add" }
+      expect(page).to have_content("One-One-One added.")
+    end
+    library.close
+    # A headless browser's tabs are all visible, so it's told.
+    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page).to have_button("Use this template")
+    expect(page).to have_css("#entry-editor[data-date='#{(today - 3).iso8601}']")
+
+    click_button "Writing prompt"
+    window_opened_by { click_link "View Template Library" }.close
+    editor.click
+    type "Pancakes"
+    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(editor.text).to eq("Pancakes")
+  end
+
+  it "puts the hint about templates away for good, and leaves the cursor in the words" do
+    visit new_entry_path(day: today.iso8601)
+    editor.click
+    click_button "Don't show this tip again"
+    expect(page).to have_no_link("Start from a template")
+    type "Pancakes"
+    expect(editor.text).to eq("Pancakes")
+    type [:control, "a"], :backspace
+    expect(page).to have_no_link("Start from a template")
+
+    Timeout.timeout(5) { sleep 0.1 until user.reload.app_settings_hash["template_hint_dismissed"] }
+    visit new_entry_path(day: today.iso8601)
+    expect(page).to have_css("#entry-editor")
+    expect(page).to have_no_css("#template-hint", visible: :all)
+  end
+
   it "keeps the words and the photos where they are when the template goes" do
     user.update!(app_settings_hash: EntryTemplates.store({}, [{ "id" => "a", "name" => "One thing", "runs" => [{ "text" => "One\n" }], "library" => nil }]))
     tops = "['.note-editable', '.entry-editor__photos'].map(function(part) { return document.querySelector(part).getBoundingClientRect().top; })"
