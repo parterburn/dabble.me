@@ -120,6 +120,9 @@ StripeEvent.configure do |events|
 
       user = User.where(stripe_id: stripe_customer_id).first
       next unless user
+
+      WebSubscription.forget(user) # its renewal date, or whether it renews, may have changed
+
       # Lifetime outlasts any subscription the customer still has (StripeLifetime.end_subscriptions).
       next if user.lifetime_pro?
 

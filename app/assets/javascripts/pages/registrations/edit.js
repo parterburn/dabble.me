@@ -80,6 +80,15 @@
 
     $('.pickadate').pickadate();
 
+    // When the plan renews, which can take Stripe a moment. Without it, the card stays as it is.
+    var billing = document.querySelector("[data-plan-path]");
+    if (billing) {
+      fetch(billing.dataset.planPath, { credentials: "same-origin", signal: AbortSignal.timeout(8000) })
+        .then(function(response) { return response.ok && !response.redirected ? response.text() : null; })
+        .then(function(html) { if (html) { billing.innerHTML = html; } })
+        .catch(function() {});
+    }
+
     // The parts of the page, in the list down the side.
     var parts = document.querySelector(".j-settings-parts");
     if (parts) { DABBLE.followPage(parts.closest("nav"), Array.from(parts.querySelectorAll("a"))); }

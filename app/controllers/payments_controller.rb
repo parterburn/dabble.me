@@ -221,6 +221,7 @@ class PaymentsController < ApplicationController
     subscription = cancellable_subscription
     return redirect_to(billing_path) unless subscription
 
+    WebSubscription.forget(current_user)
     portal = Stripe::BillingPortal::Session.create({
       customer: current_user.stripe_id,
       return_url: "#{request.base_url}/settings",
@@ -239,6 +240,7 @@ class PaymentsController < ApplicationController
   def billing
     if current_user && current_user.stripe_id.present?
       Stripe.api_key = ENV['STRIPE_API_KEY']
+      WebSubscription.forget(current_user)
 
       session = Stripe::BillingPortal::Session.create({
         customer: current_user.stripe_id,

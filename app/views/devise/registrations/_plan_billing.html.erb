@@ -1,0 +1,17 @@
+<%# In Settings' Plan card: when a paid plan renews, and where to change it. Fetched again once Stripe has
+    said when (RegistrationsController#plan_renewal). %>
+<% provider = current_user.plan_type_unlinked %>
+<% renewal = plan_renewal %>
+<% if renewal %>
+  <p class="text-sm text-muted">
+    <%= renewal[:will_renew] ? "Renews on #{renewal[:on]}." : "Ends on #{renewal[:on]}. It won't renew." %>
+  </p>
+<% end %>
+<p class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+  <%= link_to billing_path, target: :_blank, class: "text-link inline-flex items-center pointer-coarse:min-h-11" do %>
+    <%= current_user.lifetime_pro? ? "See your receipts" : "Manage your subscription" %> <%= provider == "Apple" ? "in the App Store" : "at #{provider}" %>
+  <% end %>
+  <% if provider == "Stripe" && !current_user.lifetime_pro? && !current_user.gifted_pro? && (renewal.nil? || renewal[:will_renew]) %>
+    <%= link_to "Cancel subscription", cancel_subscription_path, class: "inline-flex items-center font-medium text-red-700 hover:text-red-800 hover:underline pointer-coarse:min-h-11" %>
+  <% end %>
+</p>
