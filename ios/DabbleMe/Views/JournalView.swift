@@ -725,8 +725,15 @@ struct MonthHeader: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    /// The title, with a grayer dot between how long ago it was and its month, to tell them apart.
+    private var styledTitle: AttributedString {
+        var styled = AttributedString(title)
+        if let dot = styled.range(of: "•") { styled[dot].foregroundColor = Color("QuietDot") }
+        return styled
+    }
+
     private var text: some View {
-        Text(title)
+        Text(styledTitle)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.tint) // olive, like Random Memory's date
             .frame(maxWidth: .infinity, alignment: .leading)
