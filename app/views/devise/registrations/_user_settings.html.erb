@@ -22,50 +22,75 @@
     </section>
   <% end %>
 
-  <section class="card p-6 sm:p-8" id="email-schedule" tabindex="-1">
-    <h2 class="font-serif text-2xl text-primary">Email schedule</h2>
-    <p class="mt-1 text-sm text-muted">When Dabble Me emails you a prompt to write.</p>
+  <section class="card p-6 sm:p-8" id="email" tabindex="-1">
+    <h2 class="font-serif text-2xl text-primary"><%= from_email_link ? "Email schedule" : "Email" %></h2>
 
-    <fieldset class="mt-5">
-      <legend class="field-label">Days to send emails</legend>
-      <div class="flex flex-wrap gap-2">
-        <% %w(Sun Mon Tue Wed Thu Fri Sat).each do |day| %>
-          <% checked = user.frequency.present? && user.frequency.include?(day[0..2]) %>
-          <%# Free accounts get Sundays only; other days stay as they are. %>
-          <% locked = user.is_free? && !checked && day != "Sun" %>
-          <%= hidden_field_tag "frequency[#{day}]", "0", id: "frequency_#{day}_hidden" %>
-          <%= tag.label for: "frequency_#{day}", title: (locked ? "Comes with PRO" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-primary has-checked:bg-primary has-checked:text-surface has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
-            <%= check_box_tag "frequency[#{day}]", (locked ? "0" : "1"), checked, disabled: locked, title: (locked ? "Comes with PRO" : nil), class: "sr-only" %>
-            <%= day %>
-          <% end %>
-        <% end %>
-      </div>
-      <% if user.is_free? %>
-        <p class="field-help">
-          Free accounts get one email every other Sunday.
-          <%= link_to "Pick any days with PRO", subscribe_path, class: "text-link font-medium" %>
-        </p>
-      <% end %>
-    </fieldset>
-
-    <div class="mt-5 grid gap-5 sm:grid-cols-[1fr_2fr]">
-      <div>
-        <%# combined_time_select renders one select, id user_send_time_5i, after a stray ":". %>
-        <%= f.label :send_time, for: "user_send_time_5i", class: "field-label" %>
-        <%= f.time_select(:send_time, { combined: true, minute_interval: 60, ampm: true, include_seconds: false }, class: "field-input").to_str.sub(/\A\s*:\s*/, "").html_safe %>
-      </div>
-      <div>
-        <%= f.label :send_timezone, "Timezone", class: "field-label" %>
-        <%= f.time_zone_select :send_timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "field-input" } %>
-      </div>
-    </div>
-
+    <%# The address is as good as a password for adding entries, so it's only for someone signed in.
+        An email sent to it is an entry, without waiting for a prompt. %>
     <% unless from_email_link %>
-      <%= f.label :send_past_entry, class: "mt-5 flex cursor-pointer items-start gap-3" do %>
-        <%= f.check_box :send_past_entry, class: "checkbox mt-1" %>
-        <span class="text-primary">Include past entries in emails</span>
-      <% end %>
+      <div class="j-copy-field mt-5 scroll-mt-20 border-b border-subtle pb-6" id="posting-address">
+        <div class="flex items-baseline justify-between gap-3">
+          <%= label_tag :posting_address, "Your posting address", class: "field-label" %>
+          <span class="text-sm text-muted" role="status"></span>
+        </div>
+        <div class="relative">
+          <%# A text box, as the address takes two lines on a phone. No name, so it isn't sent with the form. %>
+          <% email_address = "#{user.user_key}@#{ENV["SMTP_DOMAIN"]}" %>
+          <%= tag.textarea email_address, id: "posting_address", readonly: true, autocomplete: "off", spellcheck: "false", class: "field-input block h-[4.375rem] resize-none overflow-hidden bg-surface-elevated pr-12 break-all min-[460px]:h-[2.875rem]" %>
+          <button type="button" class="j-copy-to-clipboard absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-lg text-primary hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none" data-content="<%= email_address %>" aria-label="Copy your posting address">
+            <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="field-help">
+          Email it to add an entry for that day. To pick another day, put its date in the subject line, like <%= (@user_today - 4).iso8601 %>. Keep the address secret. <%= link_to "Get a new address", posting_address_path, class: "text-link" %>.
+        </p>
+      </div>
     <% end %>
+
+    <div class="scroll-mt-4 <%= from_email_link ? "mt-1" : "mt-6" %>" id="email-schedule">
+      <p class="text-sm text-muted">Dabble Me emails you a prompt to write on the days you pick.</p>
+
+      <fieldset class="mt-5">
+        <legend class="field-label">Days to send emails</legend>
+        <div class="flex flex-wrap gap-2">
+          <% %w(Sun Mon Tue Wed Thu Fri Sat).each do |day| %>
+            <% checked = user.frequency.present? && user.frequency.include?(day[0..2]) %>
+            <%# Free accounts get Sundays only; other days stay as they are. %>
+            <% locked = user.is_free? && !checked && day != "Sun" %>
+            <%= hidden_field_tag "frequency[#{day}]", "0", id: "frequency_#{day}_hidden" %>
+            <%= tag.label for: "frequency_#{day}", title: (locked ? "Comes with PRO" : nil), class: "inline-flex min-w-14 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm font-medium text-primary transition-colors select-none hover:bg-surface-elevated has-checked:border-primary has-checked:bg-primary has-checked:text-surface has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2" do %>
+              <%= check_box_tag "frequency[#{day}]", (locked ? "0" : "1"), checked, disabled: locked, title: (locked ? "Comes with PRO" : nil), class: "sr-only" %>
+              <%= day %>
+            <% end %>
+          <% end %>
+        </div>
+        <% if user.is_free? %>
+          <p class="field-help">
+            Free accounts get one email every other Sunday.
+            <%= link_to "Pick any days with PRO", subscribe_path, class: "text-link font-medium" %>
+          </p>
+        <% end %>
+      </fieldset>
+
+      <div class="mt-5 grid gap-5 sm:grid-cols-[1fr_2fr]">
+        <div>
+          <%# combined_time_select renders one select, id user_send_time_5i, after a stray ":". %>
+          <%= f.label :send_time, for: "user_send_time_5i", class: "field-label" %>
+          <%= f.time_select(:send_time, { combined: true, minute_interval: 60, ampm: true, include_seconds: false }, class: "field-input").to_str.sub(/\A\s*:\s*/, "").html_safe %>
+        </div>
+        <div>
+          <%= f.label :send_timezone, "Timezone", class: "field-label" %>
+          <%= f.time_zone_select :send_timezone, ActiveSupport::TimeZone.us_zones, {}, { class: "field-input" } %>
+        </div>
+      </div>
+
+      <% unless from_email_link %>
+        <%= f.label :send_past_entry, class: "mt-5 flex cursor-pointer items-start gap-3" do %>
+          <%= f.check_box :send_past_entry, class: "checkbox mt-1" %>
+          <span class="text-primary">Include past entries in emails</span>
+        <% end %>
+      <% end %>
+    </div>
   </section>
 
   <% unless from_email_link %>

@@ -107,10 +107,10 @@ module NavigationHelper
     ]
   end
 
-  # The parts of the Settings page itself (devise/registrations/edit), by id once parameterized.
+  # The parts of the Settings page itself (devise/registrations/edit), each with its id there.
   def settings_parts
-    ["Plan", "Posting address", "Email schedule", ("Past entry filters" if past_entry_filters?),
-     ("Tag dates" if current_user.is_pro?), "Profile"].compact
+    { "Plan" => "plan", "Email" => "email", "Entry filters" => ("past-entry-filters" if past_entry_filters?),
+      "Tag dates" => ("tag-dates" if current_user.is_pro?), "Profile" => "profile" }.compact
   end
 
   # [label, path, current?] for each admin page, in the menu and on the pages themselves.

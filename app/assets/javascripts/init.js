@@ -61,6 +61,26 @@
       var $btn = $(this);
       var content = $btn.data('content');
 
+      // An icon inside a field: it turns into a check, and the words go beside the field's label.
+      var $field = $btn.closest('.j-copy-field');
+      if ($field.length) {
+        var $icon = $btn.find('.slab-icon');
+        var $status = $field.find('[role=status]');
+        var copied = function(worked) {
+          clearTimeout($btn.data('timer'));
+          $icon.toggleClass('slab-icon--check', worked).toggleClass('slab-icon--copy', !worked);
+          $status.text(worked ? 'Copied' : "Couldn't copy");
+          $btn.data('timer', setTimeout(function() {
+            $icon.removeClass('slab-icon--check').addClass('slab-icon--copy');
+            $status.text('');
+          }, 2000));
+        };
+        // No clipboard at all throws, so it's asked for inside a promise.
+        Promise.resolve().then(function() { return navigator.clipboard.writeText(content); })
+          .then(function() { copied(true); }, function() { copied(false); });
+        return;
+      }
+
       navigator.clipboard.writeText(content).then(function() {
         var originalHtml = $btn.html();
         $btn.html('<span class="slab-icon slab-icon--clipboard" aria-hidden="true"></span> Copied!');

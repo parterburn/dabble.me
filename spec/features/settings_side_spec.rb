@@ -22,8 +22,8 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
     visit edit_user_registration_path
     expect(page).to have_marked("Plan")
 
-    within(".s-side-nav") { click_link "Past entry filters" }
-    expect(page).to have_marked("Past entry filters")
+    within(".s-side-nav") { click_link "Entry filters" }
+    expect(page).to have_marked("Entry filters")
     expect(page.evaluate_script("document.getElementById('past-entry-filters').getBoundingClientRect().top")).to be_within(1).of(64)
 
     within(".s-side-nav") { click_link "Profile" } # too near the end to get to the top
@@ -34,6 +34,39 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
 
     page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
     expect(page).to have_marked("Profile")
+  end
+
+  it "keeps every link on one line when it's marked" do
+    visit edit_user_registration_path
+    expect(page).to have_marked("Plan")
+    heights = page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(".s-side-nav .side-link"), function(link) {
+        link.setAttribute("aria-current", "true");
+        return link.getBoundingClientRect().height;
+      })
+    JS
+    expect(heights.uniq.size).to eq(1), heights.inspect
+  end
+
+  it "marks Email for the old links to its two halves" do
+    %w[posting-address email-schedule].each do |id|
+      visit "#{edit_user_registration_path}##{id}"
+      expect(page).to have_marked("Email")
+    end
+  end
+
+  it "copies the posting address from the icon in its field, and says so" do
+    visit edit_user_registration_path
+    page.execute_script("navigator.clipboard.writeText = function(text) { window.copied = text; return window.refuse ? Promise.reject() : Promise.resolve(); };")
+    button = find_button("Copy your posting address")
+    button.click
+    within("#posting-address") { expect(page).to have_css("[role=status]", text: "Copied").and have_css(".slab-icon--check") }
+    expect(page.evaluate_script("window.copied")).to eq find_field("Your posting address", readonly: true).value
+    within("#posting-address") { expect(page).to have_no_text("Copied").and have_css(".slab-icon--copy") }
+
+    page.execute_script("window.refuse = true")
+    button.click
+    within("#posting-address") { expect(page).to have_css("[role=status]", text: "Couldn't copy") }
   end
 
   it "goes to a part from another page, with the list where it was" do
