@@ -6,6 +6,7 @@ Moving an entry onto a day that already has one, or adding a reflection to it, k
 - In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it.
 - Search for a phrase in quotes, typed on the iPhone keyboard.
 - Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
+- In Stats, tap a square under Every Month. Entries opens with only that month, and the X beside its name brings the rest back. Pick a year and tap its Entries tile: only that year shows.
 - Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
 
 If you skipped the last builds, writing offline, reading your last month offline and the three dots on an open entry are new too.

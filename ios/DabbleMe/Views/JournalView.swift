@@ -196,8 +196,8 @@ struct JournalView: View {
                 .onChange(of: mode) { bars.hide(false); shelf.close(); model.tabBarOpens += 1; barDragging = false }
                 .onChange(of: path.count) { bars.hide(false); barDragging = false }
                 // A year or month picked, or all of them again: a new list, at its top.
-                // (A jump isn't stopped here: one to a month from Stats starts along with this.)
                 .onChange(of: model.journalFilter) {
+                    jump?.cancel()
                     bars.hide(false)
                     shelf.close()
                     model.tabBarOpens += 1
@@ -305,19 +305,22 @@ struct JournalView: View {
                             rewindYear: RewindSeason.year(on: model.today?.day ?? JournalDay(localDate: .now)))
             } else {
                 // Its Entries and Photos tiles go to those views.
-                StatsView {
+                StatsView(show: {
                     // (All the entries it counts, not just the ones last picked out.)
                     if $0 == .list { model.filterJournal(nil) }
                     mode = $0
-                }
+                }, read: read)
             }
         case .photos, .playlist: mediaPage
         case .calendar:
-            JournalCalendarView(showsToday: calendarTaps) { open($0) } read: {
-                model.filterJournal($0)
-                mode = .list
-            }
+            JournalCalendarView(showsToday: calendarTaps, open: { open($0) }, read: read)
         }
+    }
+
+    /// The list, with only this year or month showing (from Stats and the Calendar).
+    private func read(_ filter: JournalFilter) {
+        model.filterJournal(filter)
+        mode = .list
     }
 
     @ViewBuilder
@@ -424,14 +427,6 @@ struct JournalView: View {
                 await model.refreshPulled()
             }
             .onChange(of: scrollToTop) { jump?.cancel() }
-            // A month picked in Stats. (Also on first appearing: the list has only just come back.)
-            .onChange(of: model.journalMonthRequest, initial: true) { _, key in
-                guard let key else { return }
-                model.journalMonthRequest = nil
-                guard let month = model.months.first(where: { $0.key == key }) else { return }
-                jump?.cancel()
-                jump = Task { await settle(proxy, on: month) }
-            }
             // A finger on the list takes over from a jump that's still settling.
             .onChange(of: isDragging) { _, dragging in if dragging { jump?.cancel() } }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
