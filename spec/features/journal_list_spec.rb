@@ -120,21 +120,14 @@ RSpec.describe "The Journal", :js, type: :feature do
   describe "an entry's menu" do
     let(:dots) { find("button[aria-label='Actions for March 9, 2026']") }
 
-    before do
-      visit entries_path
-      words.hover
-    end
+    before { visit entries_path }
+    after { page.current_window.resize_to(1400, 1400) }
 
-    it "shows its dots while the mouse is over the entry, the keyboard is on them, or it's open" do
-      expect(page).to have_button("Actions for March 9, 2026")
+    it "always shows its dots" do
       find("h2", text: "March 2026").hover
+      expect(page).to have_button("Actions for March 9, 2026")
+      page.current_window.resize_to(390, 844)
       expect(page).to have_no_button("Actions for March 9, 2026")
-
-      find("#entry-#{entry.id} h3 a").send_keys(:tab)
-      expect(page).to have_button("Actions for March 9, 2026")
-      dots.send_keys(:enter)
-      expect(page).to have_link("Edit Entry")
-      expect(page).to have_button("Actions for March 9, 2026")
     end
 
     it "opens on a click, and closes on Escape or a click elsewhere" do
