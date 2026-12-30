@@ -28,7 +28,7 @@ For a tiny edit that passes its eligibility gate, use `/me-ship-quick` (`.agents
 Local checks only count when the repo-pinned toolchain is ready: Ruby matches `.ruby-version` and the `ruby` line of `.tool-versions` (load asdf with `. "$HOME/.asdf/asdf.sh"`), Node matches the `nodejs` line of `.tool-versions`, `bundle check` passes, and `npm` dependencies are installed from `package-lock.json`. Do not substitute a different version. If a check cannot run, record it as `local verification unavailable (<reason>)` in the PR's **Flags for human review** and the report, never as passed, and let CI verify.
 
 - If a restyled view or `app/frontend/stylesheets/app.tailwind.css` changed, run `npm run build:css:app` and commit `public/app-tailwind.css`. Marketing style changes: `npm run build:css` and commit `public/marketing.css`.
-- An `ios/` change rewrites `ios/TestFlight/WhatToTest.en-US.txt` for this build (replace the notes; don't append; under 4,000 characters; no build number in them). Don't bump `CURRENT_PROJECT_VERSION`: Xcode Cloud sets its own build number. Don't try to compile the iOS app in a cloud session; the iOS workflow does.
+- An `ios/` change rewrites `ios/TestFlight/WhatToTest.en-US.txt` for this build (replace the notes; don't append; under 4,000 characters; no build number in them). Don't bump `CURRENT_PROJECT_VERSION`: Xcode Cloud sets its own build number. Don't try to compile the iOS app in a cloud session; Xcode Cloud does.
 - Changed Ruby files: `bundle exec rubocop <files>`, the same check that blocks the PR.
 - This repo has no Standard, ERB lint, ESLint, or annotaterb step. Don't run them.
 
@@ -67,7 +67,7 @@ Run `/me-review` (`.agents/skills/me-review/SKILL.md`). Fix real issues. Keep de
 
 ## 7. Wait for CI
 
-The **Main** workflow (`.github/workflows/test.yml`) runs on push. The required jobs are `app-css` (committed `public/app-tailwind.css`) and `vm-job` (`bundle exec rake`, the full suite, browser specs included). Three more run on the pull request: `rubocop` and `Brakeman Scan`, and for a diff under `ios/` the iOS workflow's `build` job, which compiles the app. All of them must be green. A merge with a Swift error is a failed TestFlight build. If GitHub never starts it ("The job was not acquired by Runner", after 15 minutes in the queue), rerun it once. Still no Mac? The change isn't known to be broken, only unchecked: put `Swift build not checked: no Mac runner` first in **Flags for human review** and ask before merging. The iOS `screenshots` job is for looking at and doesn't block.
+The **Main** workflow (`.github/workflows/test.yml`) runs on push. The required jobs are `app-css` (committed `public/app-tailwind.css`) and `vm-job` (`bundle exec rake`, the full suite, browser specs included). Three more run on the pull request: `rubocop` and `Brakeman Scan`, and for a diff under `ios/` Xcode Cloud's `DabbleMe | Pull Request | Test - iOS`, which compiles the app and runs its unit tests. All of them must be green. A merge with a Swift error is a failed TestFlight build. If Xcode Cloud's check never appears, or is still queued after an hour, its monthly compute hours may have run out (App Store Connect shows the usage). The change isn't known to be broken, only unchecked: put `Swift build not checked: Xcode Cloud didn't run` first in **Flags for human review** and ask before merging. The **iOS screenshots** workflow is for looking at and doesn't block.
 
 ```bash
 gh run list --branch <branch> --workflow test.yml --limit 5 --json databaseId,name,status,conclusion,headSha
