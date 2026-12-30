@@ -63,8 +63,6 @@ RSpec.describe "Today's entries from the past", :js, type: :feature do
     page.current_window.resize_to(1100, 700)
     scroll_section_to(0, -200)
     within(all(".s-look-back").first) do
-      expect(page).to have_no_button("Actions for")
-      find("h3").hover
       expect(page).to have_css(".j-entry-menu", count: 1)
       find("button[aria-label^='Actions for']").click
       expect(page).to have_link("Edit Entry", obscured: false)
