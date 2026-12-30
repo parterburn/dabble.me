@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// What the five dots in Today's corner open, above the day: this month as a small calendar and
-/// the year so far as dots, as beside Today on the web. A written day opens its entry, one gone by
-/// without opens the composer on it. With none of the five days written, it says when the last was.
+/// the year so far as dots, once it has an entry, as beside Today on the web. A written day opens
+/// its entry, one gone by without opens the composer on it. With none of the five days written, it
+/// says when the last was.
 struct MonthAndYear: View {
     let today: JournalDay
     /// Beside each other, on a wide screen.
@@ -17,6 +18,8 @@ struct MonthAndYear: View {
 
     var body: some View {
         let written = model.writtenDays
+        let yearDays = written.filter { $0.hasPrefix("\(today.yearNumber)-") }
+        let allStats = self.allStats
         let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
         VStack(alignment: .leading, spacing: 8) {
             if model.lastFiveDays?.contains(true) == false,
@@ -31,10 +34,15 @@ struct MonthAndYear: View {
                     model.selectedTab = .journal
                     model.journalModeRequest = .calendar
                 }
-                VStack(spacing: 16) {
-                    YearCard(today: today, written: written, onPaper: !sideBySide)
-                    if let first = JournalYears.firstEarlierYear(model.months, today: today), let count = model.me?.entryCount, count > 0 {
-                        AllStatsCard(count: count, since: first, onPaper: !sideBySide)
+                // Neither, and there's no second column for them.
+                if !yearDays.isEmpty || allStats != nil {
+                    VStack(spacing: 16) {
+                        if !yearDays.isEmpty {
+                            YearCard(today: today, days: yearDays, onPaper: !sideBySide)
+                        }
+                        if let allStats {
+                            AllStatsCard(count: allStats.count, since: allStats.since, onPaper: !sideBySide)
+                        }
                     }
                 }
             }
@@ -45,6 +53,12 @@ struct MonthAndYear: View {
             if model.recentWrittenDays == nil { WidgetSync.update(from: model) }
             await model.loadMonth(today.monthKey)
         }
+    }
+
+    /// How many entries there are in all and since when, with one from an earlier year.
+    private var allStats: (count: Int, since: Int)? {
+        guard let first = JournalYears.firstEarlierYear(model.months, today: today), let count = model.me?.entryCount, count > 0 else { return nil }
+        return (count, first)
     }
 
     /// This month's photos by day, from the entries the Journal already has.
@@ -131,7 +145,8 @@ private struct MonthCard: View {
 /// Its name opens the year's Rewind once there's enough for one.
 private struct YearCard: View {
     let today: JournalDay
-    let written: Set<String>
+    /// This year's days with an entry.
+    let days: Set<String>
     let onPaper: Bool
     @Environment(AppModel.self) private var model
     @State private var showingRewind = false
@@ -139,14 +154,13 @@ private struct YearCard: View {
     private var year: Int { today.yearNumber }
 
     var body: some View {
-        let days = written.filter { $0.hasPrefix("\(year)-") }
         VStack(alignment: .leading, spacing: 0) {
             if days.count >= RewindSeason.minimumEntries {
                 CardLink(title: "\(String(year)) Rewind", hint: "Opens a look back on the year") { showingRewind = true }
             } else {
                 CardTitle(title: String(year))
             }
-            Text(summary(days))
+            Text(summary)
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -176,7 +190,7 @@ private struct YearCard: View {
     }
 
     /// "159 entries so far, on 44% of days".
-    private func summary(_ days: Set<String>) -> String {
+    private var summary: String {
         let share = JournalYears.percent(days.filter { $0 <= today.iso }.count, of: JournalYears.daysSoFar(in: year, today: today))
         let entries = days.count == 1 ? "1 entry" : "\(days.count.formatted()) entries"
         return share > 0 ? "\(entries) so far, on \(share)% of days" : "\(entries) so far"
