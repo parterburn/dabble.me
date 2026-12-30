@@ -357,7 +357,8 @@ class User < ActiveRecord::Base
   # what a first code sign-in clears; on one from before addresses were checked, its passkeys.
   def reset_password(new_password, new_password_confirmation)
     @passkeys_removed_by_reset = 0
-    transaction do
+    claimed = false
+    ok = transaction do
       claim = EmailSignIn.unclaimed?(self)
       drop_passkeys = claim || EmailSignIn.passkeys_unvouched?(self)
       next false unless super
@@ -366,6 +367,7 @@ class User < ActiveRecord::Base
       if claim
         clear_credentials_for_email_claim!(keep_password: true)
         update_column(:email_verified_at, Time.current)
+        claimed = true
       elsif drop_passkeys
         webauthn_credentials.destroy_all
         sign_out_everywhere!
@@ -373,6 +375,9 @@ class User < ActiveRecord::Base
       @passkeys_removed_by_reset = passkeys
       true
     end
+    # The old posting address stops saving mail, and this reset does not sign them in.
+    UserMailer.posting_address_changed(self, reason: :reset).deliver_later if ok && claimed
+    ok
   end
 
   # A new address hasn't been proven yet: its first code sign-in treats the account as unclaimed

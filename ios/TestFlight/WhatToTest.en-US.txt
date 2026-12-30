@@ -11,4 +11,9 @@ The three dots on an open entry should always open its actions now, including on
 - Today's open entry has no pencil any more: Edit is under the three dots. The pencil beside the date on Today is still there.
 - After your first new entry in this build, a short message at the top may say this is where iOS would ask for a rating. It used to be a box with an OK button. It goes away by itself, and the App Store version doesn't show it.
 
+Moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime.
+
+- Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
+- Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
+
 The rest of 1.4, if you skipped the last builds: writing offline, your last month of entries to read offline, and drafts that stay with their own account.

@@ -178,7 +178,8 @@ module Api
       #
       # `base_version` is the `body_version` the edit started from. If the entry's words have
       # changed since (an email added to it, say), nothing is saved and the answer is `changed`.
-      # `client_key` as on create, for an edit that isn't merged into another day.
+      # `client_key` as on create, including a merge: the same key answers with the entry that
+      # was kept, even after the one that was moved has gone.
       def update
         if params[:date].present?
           date = Date.iso8601(params[:date].to_s) rescue nil
@@ -262,21 +263,8 @@ module Api
       # entry is then gone; the response is the merged one.
       def merge_into(other)
         # A photo on its way to this entry would have nowhere to land.
-        if @entry.uploading_image?
-          return render_error(:unprocessable_content, 'invalid', "This entry's photo is still being saved. Try again in a minute.")
-        end
+        return render_photo_on_its_way if @entry.uploading_image?
 
-        render_changed_since_base
-        return if performed?
-
-        body = @entry.body
-        if params.key?(:document)
-          body = document_html
-          return if performed?
-        end
-        # (A photo-only entry's empty paragraph adds no rule or blank line to the other's text.)
-        texts = [other.body, body].select { |html| Rails::HTML5::FullSanitizer.new.sanitize(html.to_s).strip.present? }
-        other.body = texts.join('<hr>').presence || other.body
         # Its photo (unless it's being removed) and any added in this edit. Checked before anything
         # is saved or deleted: a bad upload or too many photos leaves both entries as they were.
         keys = Array(params[:uploaded_image_keys]).map { |key| key.to_s.strip }.compact_blank.uniq
@@ -284,23 +272,73 @@ module Api
           return render_error(:unprocessable_content, 'invalid', 'A photo upload is not valid for this account.')
         end
 
-        keeps_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:remove_image])
         photos = keys.map { |key| Mcp::PresignedImageUpload.public_url(key) }
-        if photos.size + [keeps_photo, other.image_stored?].count(true) > CollageGenerator::MAX_IMAGES
-          return render_error(:unprocessable_content, 'invalid',
-                              "Together these entries would have more than #{CollageGenerator::MAX_IMAGES} photos. Remove some, then merge.")
-        end
+        keeps_photo = false
+        collage = nil
+        merged = save_once do
+          Entry.transaction do
+            # Hold both until the source is gone, and read the words again under that lock.
+            # A lock taken outside a transaction is released when the SELECT ends.
+            [other.id, @entry.id].sort.each { |id| current_user.entries.lock.find(id) }
+            render_changed_since_base
+            next if performed?
 
-        other.uploading_image = true if photos.any? || keeps_photo
-        unless other.save
-          return render_error(:unprocessable_content, 'invalid', 'Could not merge the entries.', details: other.errors.full_messages)
-        end
+            other = current_user.entries.find(other.id)
+            @entry = current_user.entries.find(@entry.id)
+            # (One may have started on its way since the look above.)
+            if @entry.uploading_image?
+              render_photo_on_its_way
+              next
+            end
+            body = @entry.body
+            if params.key?(:document)
+              body = document_html
+              next if performed?
+            end
+            # (A photo-only entry's empty paragraph adds no rule or blank line to the other's text.)
+            texts = [other.body, body].select { |html| Rails::HTML5::FullSanitizer.new.sanitize(html.to_s).strip.present? }
+            other.body = texts.join('<hr>').presence || other.body
 
-        @entry.finish_merge_into(other, new_photo_urls: photos, keep_photo: keeps_photo)
-        render json: { entry: EntrySerializer.full(other.reload), merged: true }
+            keeps_photo = @entry.image_stored? && !ActiveModel::Type::Boolean.new.cast(params[:remove_image])
+            if photos.size + [keeps_photo, other.image_stored?].count(true) > CollageGenerator::MAX_IMAGES
+              render_error(:unprocessable_content, 'invalid',
+                           "Together these entries would have more than #{CollageGenerator::MAX_IMAGES} photos. Remove some, then merge.")
+              next
+            end
+
+            other.uploading_image = true if photos.any? || keeps_photo
+            unless other.save
+              render_error(:unprocessable_content, 'invalid', 'Could not merge the entries.', details: other.errors.full_messages)
+              next
+            end
+
+            collage = { keep_photo: keeps_photo, moved_photo: ({ date: @entry.date.iso8601, image: @entry[:image] } if keeps_photo && @entry.image_stored?) }
+            if keeps_photo && @entry.image_stored?
+              @entry.delete
+            else
+              @entry.destroy!
+            end
+            other
+          end
+        end
+        return if performed?
+        return render_error(:unprocessable_content, 'invalid', 'Could not merge the entries.') unless merged
+
+        if collage
+          if collage[:moved_photo]
+            ImageCollageJob.perform_later(merged.id, urls: photos, moved_photo: collage[:moved_photo])
+          elsif photos.any?
+            ImageCollageJob.perform_later(merged.id, urls: photos)
+          end
+        end
+        render json: { entry: EntrySerializer.full(merged.reload), merged: true }
       end
 
       private
+
+      def render_photo_on_its_way
+        render_error(:unprocessable_content, 'invalid', "This entry's photo is still being saved. Try again in a minute.")
+      end
 
       def client_key
         params[:client_key].to_s.downcase.presence

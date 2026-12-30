@@ -144,6 +144,8 @@ struct ComposeView: View {
     @State private var heldID: UUID?
     /// What's written here goes under a key of its own (see `UnsentEntry.key`).
     @State private var saveKey = UUID()
+    /// What was last sent under `saveKey` straight from here (`saveNow`).
+    @State private var lastSent: SentSave?
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
@@ -2082,18 +2084,34 @@ struct ComposeView: View {
         error = item.problem
     }
 
+    /// Everything a save from here sends.
+    private struct SentSave: Equatable {
+        var blocks: [DocumentBlock]
+        var photos: [String]
+        var day: JournalDay
+        var merging: Bool
+        var removesPhoto: Bool
+    }
+
     /// Straight to dabble.me, with the draft kept until it's there.
     private func saveNow(merging: Bool) async {
+        // The same key again only for the very same save. Under a key that did get there, its answer
+        // lost, the server adds nothing: words written since would be dropped, and the draft with them.
+        let sending = SentSave(blocks: editor.blocks, photos: namedPhotos().map(\.name), day: JournalDay(localDate: date),
+                               merging: merging, removesPhoto: removesExistingPhoto)
+        if let lastSent, lastSent != sending { saveKey = UUID() }
+        lastSent = sending
         do {
             switch mode {
             case .new:
-                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos) {
+                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos,
+                                                        clientKey: saveKey) {
                     uploadedCount = $0
                 }
                 onSaved(result.entry)
             case .edit(let entry):
                 onSaved(try await model.updateEntry(id: entry.id, document: editor.blocks, day: movedTo, merging: merging,
-                                                    photos: photos, removeImage: removesExistingPhoto,
+                                                    photos: photos, removeImage: removesExistingPhoto, clientKey: saveKey,
                                                     baseVersion: unsent?.baseVersion ?? entry.bodyVersion) { uploadedCount = $0 })
             }
             isDiscarded = true
