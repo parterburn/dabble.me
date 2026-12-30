@@ -474,11 +474,9 @@ struct ComposeView: View {
             .task { await focusThenPrewarm() }
     }
 
-    /// The writer's templates with something in them, and the one to offer: the one used last.
+    /// The templates to offer, and the one to show: the one used last.
     private static func currentTemplates() -> ([SavedTemplate], SavedTemplate?) {
-        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
-        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
-        return (templates, preferred)
+        (EntryTemplate.offered, EntryTemplate.preferred)
     }
 
     /// Back from Entry Templates (the hint): what was added there is offered on this page now.
@@ -743,7 +741,7 @@ struct ComposeView: View {
                     Text("Start from a template")
                         .font(.system(.subheadline, design: .serif, weight: .semibold))
                         .lineLimit(1)
-                    Text("Pick one from the Library, or write your own.")
+                    Text(EntryTemplate.needsPro ? "They come with PRO. Take a look." : "Pick one from the Library, or write your own.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
