@@ -4,8 +4,10 @@ import Foundation
 /// save, before anything's sent, so the words are kept whatever happens to the connection, and gone
 /// once the server has them.
 struct UnsentEntry: Codable, Equatable, Identifiable, Sendable {
-    /// Also the `client_key` the save goes under: sent again with it, the server adds nothing twice.
     let id: UUID
+    /// The `client_key` the save goes under: sent again with it, the server adds nothing twice.
+    /// New whenever the words are changed, or it would take the change for the save it has.
+    var key = UUID()
     /// Editing: the entry, and what it said when the edit began (`EntryDetail.bodyVersion`, and
     /// its blocks). Nil for a new entry, which joins the day's entry if there is one by then.
     var entryID: Int?
@@ -37,6 +39,8 @@ struct UnsentEntry: Codable, Equatable, Identifiable, Sendable {
         if words.isEmpty { return photos.count == 1 ? "Photo" : "\(photos.count) photos" }
         return words
     }
+
+    var plainText: String { RichText.segments(for: blocks).map(\.text).joined() }
 
     static let changedProblem = "This entry was changed somewhere else too. Both versions are here: keep what you want, then save."
     static let addedProblem = "More was added to this entry somewhere else. It's at the end now: check it, then save."

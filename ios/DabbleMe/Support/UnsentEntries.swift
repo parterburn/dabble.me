@@ -33,7 +33,11 @@ final class UnsentEntries {
     @ObservationIgnored var cameOnline: (@MainActor () -> Void)?
 
     @ObservationIgnored private let root: URL
-    @ObservationIgnored private var accountID: Int?
+    @ObservationIgnored private(set) var accountID: Int?
+    /// Counts sign-outs: a send still under way then writes nothing back.
+    @ObservationIgnored private var signOuts = 0
+    /// The last failed send got as far as the server, so others may do better.
+    @ObservationIgnored private var reachedServer = false
     @ObservationIgnored private var files: UnsentFiles?
     /// Every file has been read (they can't be while the phone's locked).
     @ObservationIgnored private var isComplete = true
@@ -75,6 +79,7 @@ final class UnsentEntries {
     /// Signing out: this account's go for good (Sign Out says so first).
     func removeAll() {
         files?.removeAll()
+        signOuts += 1
         leave()
     }
 
@@ -188,17 +193,26 @@ final class UnsentEntries {
         isSendingAll = true
         defer { isSendingAll = false }
         retry?.cancel()
+        var leftSome = false
         for id in items.map(\.id) {
             guard let item = items.first(where: { $0.id == id }), isReady(item) else { continue }
-            if case .waiting = await send(id) {
-                retryLater()
-                return
+            // One the server fails on doesn't hold up the rest. No connection does.
+            if case .waiting = await send(id, mayGo: { !self.held.contains(id) }) {
+                leftSome = true
+                if !reachedServer { break }
             }
         }
-        retries = 0
+        if leftSome { retryLater() } else { retries = 0 }
     }
 
-    private func isReady(_ item: UnsentEntry) -> Bool { item.problem == nil && !held.contains(item.id) }
+    private func isReady(_ item: UnsentEntry) -> Bool { item.problem == nil && !held.contains(item.id) && earlier(than: item) == nil }
+
+    /// An older one this has to wait for: an edit of the same entry, or a new entry for the same day.
+    private func earlier(than item: UnsentEntry) -> UnsentEntry? {
+        items.prefix { $0.id != item.id }.first {
+            item.isNew ? ($0.isNew && $0.date == item.date && $0.problem == nil) : $0.entryID == item.entryID
+        }
+    }
 
     /// Tries again in half a minute, then less and less often, up to every ten.
     private func retryLater() {
@@ -217,20 +231,33 @@ final class UnsentEntries {
     func send(_ id: UUID, patience: Duration, onProgress: @escaping @MainActor (Int) -> Void) async -> Outcome {
         let answer = Answer()
         Task {
-            let outcome = await send(id, onProgress: onProgress)
+            // In order: an earlier edit of the same entry goes first, or neither does.
+            while let item = items.first(where: { $0.id == id }), let first = earlier(than: item) {
+                guard first.problem == nil, !held.contains(first.id),
+                      case .sent = await send(first.id, mayGo: { !self.held.contains(first.id) }) else {
+                    retryLater()
+                    answer.outcome = .waiting
+                    return
+                }
+            }
+            // (Once nobody's waiting for it, opening it again keeps it here.)
+            let outcome = await send(id, mayGo: { !answer.gaveUp || !self.held.contains(id) }, onProgress: onProgress)
             if case .waiting = outcome { retryLater() }
             answer.outcome = outcome
         }
         let start = ContinuousClock.now
         while answer.outcome == nil, ContinuousClock.now - start < patience { try? await Task.sleep(for: .milliseconds(50)) }
+        answer.gaveUp = answer.outcome == nil
         return answer.outcome ?? .waiting
     }
 
     /// Sends one now. Whatever happens it's either on dabble.me or still kept here, but for
     /// `refused`, where it stays with the reason on it.
-    func send(_ id: UUID, onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async -> Outcome {
+    /// `mayGo` is asked once its turn comes.
+    func send(_ id: UUID, mayGo: @MainActor () -> Bool = { true }, onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async -> Outcome {
         while sendingID != nil { try? await Task.sleep(for: .milliseconds(100)) }
-        guard let deliver, let fetch, let files else { return .waiting }
+        reachedServer = false
+        guard let deliver, let fetch, let files, mayGo() else { return .waiting }
         guard var item = items.first(where: { $0.id == id }) else { return .sent(nil) } // it went meanwhile
         sendingID = id
         // Leaving the app right after Save: iOS gives it a little longer.
@@ -239,13 +266,19 @@ final class UnsentEntries {
             sendingID = nil
             if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
         }
-        /// Kept in the folder it came from, and here if that's still whose turn it is.
-        func update(_ change: (inout UnsentEntry) -> Void) {
+        let signOuts = signOuts
+        /// Kept in the folder it came from (unless signing out has deleted that), and here if
+        /// that's still whose turn it is. False when it couldn't be written.
+        @discardableResult
+        func update(_ change: (inout UnsentEntry) -> Void) -> Bool {
             change(&item)
-            try? files.save(item)
+            guard signOuts == self.signOuts else { return false }
+            let isSaved = (try? files.save(item)) != nil
             if self.files?.directory == files.directory { put(item) }
+            return isSaved
         }
         func finish() {
+            guard signOuts == self.signOuts else { return }
             files.remove(id)
             if self.files?.directory == files.directory { items.removeAll { $0.id == id } }
         }
@@ -255,7 +288,11 @@ final class UnsentEntries {
             do {
                 let photos = try files.photos(of: item).map(\.photo)
                 // Said before it goes, not after: the app may not be there for the answer.
-                update { $0.mayHaveArrived = true }
+                // (Can't be said, with the phone locked: it goes another time.)
+                guard update({ $0.mayHaveArrived = true }) else {
+                    update { $0.mayHaveArrived = mayAlreadyHave }
+                    return .waiting
+                }
                 let envelope = try await deliver(item, photos, onProgress)
                 finish()
                 return .sent(envelope)
@@ -280,6 +317,7 @@ final class UnsentEntries {
                 return .needsLook(item)
             } catch {
                 let failure = Failure(error)
+                if case APIError.server(let status, _, _) = error, status != 429 { reachedServer = true }
                 update {
                     $0.mayHaveArrived = failure.mayHaveArrived || (mayAlreadyHave && !failure.saysItDidNot)
                     if !failure.waits { $0.problem = error.localizedDescription }
@@ -293,6 +331,7 @@ final class UnsentEntries {
     @MainActor
     private final class Answer {
         var outcome: Outcome?
+        var gaveUp = false
     }
 
     /// What a failed send means for the entry.

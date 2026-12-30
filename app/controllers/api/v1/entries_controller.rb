@@ -231,8 +231,11 @@ module Api
         collage = photo_keys.size > 1 || (photo_keys.any? && keeps_photo)
         @entry.uploading_image = true if photo_keys.any?
         saved = save_once do
-          render_changed_since_base
-          @entry if !performed? && @entry.save
+          # (Together, so the entry is held from the look at its words until they're replaced.)
+          Entry.transaction do
+            render_changed_since_base
+            @entry if !performed? && @entry.save
+          end
         end
         return if performed?
 
@@ -262,6 +265,9 @@ module Api
         if @entry.uploading_image?
           return render_error(:unprocessable_content, 'invalid', "This entry's photo is still being saved. Try again in a minute.")
         end
+
+        render_changed_since_base
+        return if performed?
 
         body = @entry.body
         if params.key?(:document)

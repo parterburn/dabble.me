@@ -94,7 +94,10 @@ struct OfflineJournal: Codable, Sendable {
 
     /// A photo's file name, the same whatever size it's asked for in.
     static func photoName(for url: URL) -> String {
-        let original = url.absoluteString.replacingOccurrences(of: #"/cdn-cgi/image/[^/]+/"#, with: "/", options: .regularExpression)
+        // (Without its signature, which changes each time the link is made.)
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        parts?.query = nil
+        let original = (parts?.string ?? url.absoluteString).replacingOccurrences(of: #"/cdn-cgi/image/[^/]+/"#, with: "/", options: .regularExpression)
         return SHA256.hash(data: Data(original.utf8)).map { String(format: "%02x", $0) }.joined() + ".photo"
     }
 
@@ -115,7 +118,7 @@ struct OfflineJournal: Codable, Sendable {
             guard !FileManager.default.fileExists(atPath: file.path) else { continue }
             var request = URLRequest(url: url)
             request.allowsConstrainedNetworkAccess = false
-            guard let (data, response) = try? await URLSession.shared.data(for: request),
+            guard let (data, response) = try? await APIClient.uncached.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200,
                   // Signed out meanwhile: nothing's written after that.
                   !Task.isCancelled, FileManager.default.fileExists(atPath: directory.path) else { continue }

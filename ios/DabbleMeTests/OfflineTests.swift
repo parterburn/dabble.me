@@ -62,13 +62,13 @@ struct UnsentEntriesTests {
         let store = store(), kept = item()
         var sent: [UUID] = []
         store.deliver = { item, _, _ in
-            sent.append(item.id)
+            sent.append(item.key)
             return EntryEnvelope(entry: entry(item.blocks), merged: false)
         }
         #expect(store.keep(kept))
         await store.sendAll()
         await store.sendAll()
-        #expect(sent == [kept.id])
+        #expect(sent == [kept.key])
         #expect(store.items.isEmpty)
     }
 
@@ -142,6 +142,63 @@ struct UnsentEntriesTests {
         await store.sendAll()
         #expect(saved == blocks("First, again", "By email"))
         #expect(store.items.isEmpty)
+    }
+
+    /// The first edit's answer was lost, and a second was made on top of it: never the second first.
+    @Test func editsOfAnEntryGoInOrder() async {
+        let store = store()
+        var first = item("a b"), second = item("a b c")
+        first.entryID = 1
+        second.entryID = 1
+        var sent: [UUID] = []
+        store.deliver = { _, _, _ in throw APIError.unanswered("") }
+        #expect(store.keep(first))
+        _ = await store.send(first.id)
+        #expect(store.keep(second))
+        guard case .waiting = await store.send(second.id, patience: .seconds(5), onProgress: { _ in }) else { Issue.record("Both wait"); return }
+        store.deliver = { item, _, _ in
+            sent.append(item.id)
+            return EntryEnvelope(entry: entry(item.blocks), merged: false)
+        }
+        guard case .sent = await store.send(second.id, patience: .seconds(5), onProgress: { _ in }) else { Issue.record("Both go"); return }
+        #expect(sent == [first.id, second.id])
+    }
+
+    @Test func oneTheServerFailsOnDoesntHoldUpTheRest() async {
+        let store = store(), bad = item("Bad", date: "2026-12-28"), good = item("Good")
+        store.deliver = { item, _, _ in
+            if item.id == bad.id { throw APIError.server(status: 500, code: "", message: "") }
+            return EntryEnvelope(entry: entry(item.blocks), merged: false)
+        }
+        #expect(store.keep(bad))
+        #expect(store.keep(good))
+        await store.sendAll()
+        #expect(store.items.map(\.id) == [bad.id])
+    }
+
+    @Test func signingOutWhileOneIsSentLeavesNothing() async {
+        let store = store(), kept = item()
+        store.deliver = { [root] _, _, _ in
+            store.removeAll()
+            #expect(!FileManager.default.fileExists(atPath: root.appending(path: "1").path))
+            throw APIError.signedOut
+        }
+        #expect(store.keep(kept))
+        await store.sendAll()
+        #expect(self.store().items.isEmpty)
+    }
+
+    @Test func openedWhileWaitingItsTurnItStays() async {
+        let store = store(), kept = item()
+        var tries = 0
+        store.deliver = { item, _, _ in
+            tries += 1
+            return EntryEnvelope(entry: entry(item.blocks), merged: false)
+        }
+        #expect(store.keep(kept))
+        guard case .waiting = await store.send(kept.id, mayGo: { false }) else { Issue.record("It stays"); return }
+        #expect(tries == 0)
+        #expect(store.items == [kept])
     }
 
     @Test func anEditOfADeletedEntryAsksFirst() async {
@@ -257,14 +314,16 @@ struct OfflineJournalTests {
 
     @Test func stepsThroughItsDaysOnly() throws {
         let journal = try journal()
-        #expect(try journal.day(#require(JournalDay("2026-12-02")))?.entry?.id == 2)
-        let blank = try #require(journal.day(#require(JournalDay("2026-12-10"))))
+        let written = try #require(JournalDay("2026-12-02")), empty = try #require(JournalDay("2026-12-10"))
+        let tooFar = try #require(JournalDay("2026-11-01"))
+        #expect(journal.day(written)?.entry?.id == 2)
+        let blank = try #require(journal.day(empty))
         #expect(blank.entry == nil && blank.previousEntry?.id == 2 && blank.nextEntry?.id == 3)
-        #expect(try journal.day(#require(JournalDay("2026-11-01"))) == nil)
+        #expect(journal.day(tooFar) == nil)
     }
 
     @Test func aPhotoIsTheSameAtAnySize() throws {
-        let large = try #require(URL(string: "https://dabble.me/cdn-cgi/image/quality=100/uploads/a.jpg"))
+        let large = try #require(URL(string: "https://dabble.me/cdn-cgi/image/quality=100/uploads/a.jpg?expires=1&sig=x"))
         let small = try #require(URL(string: "https://dabble.me/cdn-cgi/image/width=1000,quality=85,fit=cover/uploads/a.jpg"))
         let other = try #require(URL(string: "https://dabble.me/cdn-cgi/image/quality=100/uploads/b.jpg"))
         #expect(OfflineJournal.photoName(for: large) == OfflineJournal.photoName(for: small))

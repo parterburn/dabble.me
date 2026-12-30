@@ -7,6 +7,7 @@ struct UnsentRow: View {
     /// Not on Today for today's own, under its date.
     var showsDate = true
     @Environment(AppModel.self) private var model
+    @State private var confirmingDelete = false
     private var unsent: UnsentEntries { .shared }
 
     var body: some View {
@@ -28,6 +29,18 @@ struct UnsentRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // Even one that can't be opened yet can be copied, or let go.
+        .contextMenu {
+            Button("Copy Text", systemImage: "doc.on.doc") { UIPasteboard.general.string = item.plainText }
+            if unsent.sendingID != item.id {
+                Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+            }
+        }
+        .confirmationDialog("Delete this from your iPhone?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { model.discardUnsent(item) }
+        } message: {
+            Text(item.mayHaveArrived ? "It may already be on Dabble Me. If so, it stays there." : "It hasn't been sent to Dabble Me, so this can't be undone.")
+        }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the entry")
         .accessibilityIdentifier("UnsentEntry")

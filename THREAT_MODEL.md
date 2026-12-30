@@ -62,7 +62,7 @@ These are the places a journal is meant to go. Adding a row is a product decisio
 | A connected AI app | The writer approved it and it asks | We can revoke its access. We can't take back what it has read |
 | Anthropic | The writer opted in and asked for a reflection | That entry, its photo, and short excerpts of a few others. The reflection isn't saved |
 | The writer's browser | They wrote something on the website and haven't saved it | A draft in local storage, encrypted with a key that only their signed-in pages carry (`DraftKey`). Saving deletes it, and so does logging out (`forget_browser_storage`) |
-| The iPhone app | The writer signed in | Tokens stay in the Keychain on that device. The last 31 days of entries with their photos, drafts, and entries not sent yet are files only the app can read, and not while the phone is locked (complete file protection). Signing out deletes them; if the server ends the session, drafts and unsent entries stay on the phone. Widgets and notifications can be seen by someone else |
+| The iPhone app | The writer signed in | Tokens stay in the Keychain on that device. The last 31 days of entries with their photos, what Today shows (older entries it looks back on), drafts, and entries not sent yet are files only the app can read, and not while the phone is locked (complete file protection). Signing out deletes them; if the server ends the session, drafts and unsent entries stay on the phone. Those two are in the phone's own backups; the month's copy isn't. Widgets and notifications can be seen by someone else |
 
 Journals must **not** reach logs, Sentry, Redis, analytics, or usage records such as `McpToolInvocation`.
 

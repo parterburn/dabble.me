@@ -42,7 +42,14 @@ enum APIError: LocalizedError, Equatable {
 /// Thin client for /api/v1. Retries once after a token refresh on 401.
 struct APIClient: Sendable {
     let tokens: TokenProvider
-    var session: URLSession = .shared
+    var session: URLSession = Self.uncached
+    /// Keeps no copy of what it fetches: the journal's words and photos stay out of the shared
+    /// cache on disk, which outlives signing out.
+    static let uncached: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
     /// How long a saved entry waits for its answer: after that it's kept and sent again.
     static let saveTimeout: TimeInterval = 25
 

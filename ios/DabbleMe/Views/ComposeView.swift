@@ -138,6 +138,8 @@ struct ComposeView: View {
     /// changed is kept with it, in place of a draft, and it isn't sent meanwhile.
     @State private var unsent: UnsentEntry?
     @State private var heldID: UUID?
+    /// What's written here goes under a key of its own (see `UnsentEntry.key`).
+    @State private var saveKey = UUID()
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
@@ -322,6 +324,7 @@ struct ComposeView: View {
         // The date is the title, which leaves more room to write.
         ToolbarItem(placement: .principal) { dateTitle }
         ToolbarItem(placement: .cancellationAction) {
+            Group {
             // With something to lose, Cancel drops down Save Draft and Discard, no
             // question around them: a tap outside it is Keep Writing.
             if let unsent {
@@ -364,6 +367,8 @@ struct ComposeView: View {
                     dismiss()
                 }
             }
+            }
+            .disabled(isSaving) // it's on its way
         }
         ToolbarItem(placement: .confirmationAction) {
             if isSaving {
@@ -479,6 +484,8 @@ struct ComposeView: View {
 
     /// On opening: links allowed or not, and the day to write.
     private func closeDown() {
+        // (Only covered, by the camera.)
+        guard !takingPhoto else { return }
         dictation.cancel()
         if let heldID { UnsentEntries.shared.release(heldID) }
         if case .edit(let entry) = mode, model.editingEntryDay == entry.date { model.editingEntryDay = nil }
@@ -486,7 +493,7 @@ struct ComposeView: View {
 
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
-        if let unsent, !hold(unsent.id) {
+        if let unsent, heldID == nil, !hold(unsent.id) {
             // It started being sent as this opened.
             isDiscarded = true
             model.notice = "This entry is being sent. Open it again in a moment."
@@ -1910,6 +1917,7 @@ struct ComposeView: View {
             item.date = entry.date
         }
         if item.isNew { item.date = JournalDay(localDate: date).iso }
+        item.key = saveKey
         item.blocks = editor.blocks
         item.typed = editor.typedRuns
         item.photos = photos.map(\.name)

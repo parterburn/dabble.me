@@ -440,12 +440,13 @@ final class AppModel {
     }
 
     func signOut() async {
+        // First: nothing that happens on the way out should leave them behind.
+        UnsentEntries.shared.removeAll()
         if let token = await tokens.clear() {
             Task.detached { await OAuthEndpoints.revoke(token) }
         }
         await WebLinks.clearWebsiteData()
         DraftStore.clearAll()
-        UnsentEntries.shared.removeAll()
         // (Kept on the account: they come back at the next sign-in.)
         EntryTemplate.clear()
         AccountSettings.clear()
@@ -471,6 +472,7 @@ final class AppModel {
         ReminderScheduler.shared.removeAll()
         WidgetSync.clear()
         clearOfflineCopy()
+        URLCache.shared.removeAllCachedResponses()
         // (And that this account opened its Rewind from Today, and what its push reminder shows.)
         for key in ["ai.prompt.day", "ai.prompt.text", "ai.stats.key", "ai.stats.text", StatsOverviewStore.storageKey, "today.rewindTapped", "today.rewindOpened",
                     ReminderSettings.includesPastEntryKey] {
@@ -503,6 +505,7 @@ final class AppModel {
         selectedTab = .today
         timelineError = nil
         notice = nil
+        openedUnsent = nil
     }
 
     // MARK: - Offline
@@ -525,9 +528,9 @@ final class AppModel {
             guard let self, isSignedIn else { throw APIError.signedOut }
             guard let id = item.entryID else {
                 return try await createEntry(day: item.day ?? JournalDay(localDate: .now), document: item.blocks, photos: photos,
-                                             clientKey: item.id, onProgress: onProgress)
+                                             clientKey: item.key, onProgress: onProgress)
             }
-            let entry = try await updateEntry(id: id, document: item.blocks, photos: photos, clientKey: item.id,
+            let entry = try await updateEntry(id: id, document: item.blocks, photos: photos, clientKey: item.key,
                                               baseVersion: item.baseVersion, onProgress: onProgress)
             return EntryEnvelope(entry: entry, merged: false)
         }
@@ -582,7 +585,7 @@ final class AppModel {
             guard !Task.isCancelled else { return }
             let count = entriesChanged
             var latest = offlineCopy
-            if latest.map({ $0.savedAt < Date().addingTimeInterval(-15 * 60) }) ?? true || offlineCopyCount != count {
+            if latest.map({ $0.savedAt < Date().addingTimeInterval(-15 * 60) }) ?? true || (offlineCopyCount ?? 0) != count {
                 // (Nothing from a server that doesn't have it yet: what's here stays.)
                 if let recent: RecentEntries = try? await api.get("api/v1/entries/recent") {
                     latest = OfflineJournal(savedAt: .now, me: me, today: today, since: recent.since, entries: recent.entries)
@@ -591,6 +594,7 @@ final class AppModel {
             }
             guard !Task.isCancelled, isSignedIn, var copy = latest else { return }
             copy.me = me
+            copy.me.failedPayment = nil // (it has a link to pay with, no sign-in asked)
             copy.today = today
             offlineCopy = copy
             let kept = copy
@@ -996,7 +1000,10 @@ final class AppModel {
     /// Photos go straight to S3 in parallel; `onProgress` reports how many have finished.
     func createEntry(day: JournalDay, document: [DocumentBlock], photos: [PreparedPhoto], clientKey: UUID? = nil,
                      onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async throws -> EntryEnvelope {
+        let account = UnsentEntries.shared.accountID
         let imageKeys = try await uploadPhotos(photos, onProgress: onProgress)
+        // Someone else signed in while the photos went up: it isn't theirs to save.
+        guard account == UnsentEntries.shared.accountID else { throw APIError.signedOut }
         let envelope: EntryEnvelope = try await api.post("api/v1/entries",
                                                         NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys,
                                                                         clientKey: clientKey?.uuidString),
@@ -1100,7 +1107,9 @@ final class AppModel {
     func updateEntry(id: Int, document: [DocumentBlock], day: JournalDay? = nil, merging: Bool = false,
                      photos: [PreparedPhoto] = [], removeImage: Bool = false, clientKey: UUID? = nil, baseVersion: String? = nil,
                      onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async throws -> EntryDetail {
+        let account = UnsentEntries.shared.accountID
         let keys = try await uploadPhotos(photos, onProgress: onProgress)
+        guard account == UnsentEntries.shared.accountID else { throw APIError.signedOut }
         let request = UpdateEntryRequest(document: document, date: day?.iso, merge: merging ? true : nil,
                                          uploadedImageKeys: keys.isEmpty ? nil : keys,
                                          removeImage: removeImage ? true : nil,

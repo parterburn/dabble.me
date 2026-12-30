@@ -138,6 +138,16 @@ RSpec.describe "iOS app API, offline (/api/v1/entries)", type: :request do
       expect(entry.reload.body).to include("Third")
     end
 
+    it "doesn't merge away words added since" do
+      base = version
+      entry.update!(body: "<p>First</p><hr><p>By email</p>")
+      create(:entry, user: pro_user, date: Time.zone.local(2026, 1, 5), body: "<p>Other day</p>")
+      edit(entry, "Second", base_version: base, date: "2026-01-05", merge: true)
+      expect(response).to have_http_status(:conflict)
+      expect(entry.reload.body).to include("By email")
+      expect(pro_user.entries.count).to eq(2)
+    end
+
     it "works as before for builds that send neither" do
       edit(entry, "Second")
       expect(response).to have_http_status(:ok)
