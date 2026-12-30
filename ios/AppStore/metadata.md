@@ -139,13 +139,21 @@ Only What's New changes. The rest of the listing carries over.
 
 Only What's New changes. The rest of the listing carries over.
 
-**What's New (4,000)**: what changed since 1.3.3 (build 256).
+**What's New (4,000)**: what changed since 1.3.2 (build 221). It takes in 1.3.3's, which was only up briefly before 1.4 was submitted.
 
-> Write anywhere, even without a connection.
+> Write anywhere, even without a connection, and find your way around your journal more easily.
 >
-> • Entries you write offline are saved on your iPhone or iPad, and sent when you're back online
-> • Your last month of entries is there to read offline
-> • Three dots at the top of an open entry hold everything you can do with it
+> • Offline: entries you write without a connection are saved on your iPhone or iPad, and sent when you're back online. Your last month of entries is there to read, too
+> • Journal: Entries, Calendar, Photos, Songs and Stats are now in a row at the top. On iPhone, swipe in from the edge of the screen to move between them
+> • Calendar: a new view of your journal, a month at a time, with your photos on their days. Tap an empty day to write about it
+> • Tap a month's name in Entries to see just that month or year
+> • In an open entry, the date stays at the top as you scroll, beside three dots that hold everything you can do with the entry
+> • Photos: grouped by year, with rounded corners and dates that are easier to read
+> • Stats: pick a year at the top, and everything below is about that year
+> • Today: tap the prompt to open today's entry with the prompt already in it
+> • Search: the hashtags you used last come first, and you can see how many entries matched
+> • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
+> • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 
 ## App Privacy ("nutrition label")
 
