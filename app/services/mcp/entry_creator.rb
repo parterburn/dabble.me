@@ -344,11 +344,15 @@ module Mcp
       entry.uploading_image = true if uploaded_image_key.present? || collage
 
       if entry.save
-        if collage
-          urls = photo_keys.map { |key| Mcp::PresignedImageUpload.public_url(key) }
-          ImageCollageJob.perform_later(entry.id, urls: urls)
-        elsif uploaded_image_key.present?
-          ProcessEntryImageJob.perform_later(entry.id, uploaded_image_key)
+        # (Straight away, unless the caller saves this along with something else: a job that ran
+        # before that was done wouldn't find the entry.)
+        ActiveRecord.after_all_transactions_commit do
+          if collage
+            urls = photo_keys.map { |key| Mcp::PresignedImageUpload.public_url(key) }
+            ImageCollageJob.perform_later(entry.id, urls: urls)
+          elsif uploaded_image_key.present?
+            ProcessEntryImageJob.perform_later(entry.id, uploaded_image_key)
+          end
         end
         { success: true, merged: merged, entry: serialize(entry) }
       else

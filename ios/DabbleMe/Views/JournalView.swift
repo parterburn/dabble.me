@@ -391,7 +391,15 @@ struct JournalView: View {
     private var timeline: some View {
         ScrollViewReader { proxy in
             List {
-                if let error = model.timelineError {
+                // Written here and still to be sent, or sorted out.
+                ForEach(UnsentEntries.shared.listed) { item in
+                    UnsentRow(item: item).listRowBackground(Color("Paper"))
+                }
+                if model.showsOfflineCopy {
+                    StatusLine(OfflineJournal.message, systemImage: "wifi.slash")
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color("Paper"))
+                } else if let error = model.timelineError {
                     VStack(alignment: .leading, spacing: 6) {
                         Label(error, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.secondary)

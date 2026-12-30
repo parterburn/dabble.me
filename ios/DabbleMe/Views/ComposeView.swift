@@ -134,6 +134,12 @@ struct ComposeView: View {
     @State private var keptDraft = false
     @Environment(\.scenePhase) private var scenePhase
     private let draftKey: String
+    /// Written before and still to be sent, open here to change: as it was when it opened. What's
+    /// changed is kept with it, in place of a draft, and it isn't sent meanwhile.
+    @State private var unsent: UnsentEntry?
+    @State private var heldID: UUID?
+    /// What's written here goes under a key of its own (see `UnsentEntry.key`).
+    @State private var saveKey = UUID()
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
@@ -162,8 +168,8 @@ struct ComposeView: View {
     /// `day`: a new entry for that day (Stats' grid), not today. `withTemplate`: a new entry
     /// that starts from the writer's template (a held Write button). `prompt`: Today's, to answer at
     /// the end of what's there.
-    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, prompt: String? = nil, onSaved: @escaping (EntryDetail) -> Void = { _ in },
-         dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil, opensSettled: Bool = false) {
+    init(mode: Mode, day: JournalDay? = nil, withTemplate: Bool = false, prompt: String? = nil, unsent: UnsentEntry? = nil,
+         onSaved: @escaping (EntryDetail) -> Void = { _ in }, dayChanged: ((JournalDay, EntryDetail?) -> Void)? = nil, opensSettled: Bool = false) {
         self.mode = mode
         self.onSaved = onSaved
         self.dayChanged = dayChanged
@@ -179,6 +185,13 @@ struct ComposeView: View {
             draft = nil
             DraftStore.clear(key)
         }
+        // An edit of it from before that's still to be sent is what's changed now.
+        let waiting = unsent ?? entry.flatMap { UnsentEntries.shared.edit(of: $0.id) }.flatMap { $0.canEdit ? $0 : nil }
+        if let waiting {
+            draft = DraftStore.Draft(blocks: waiting.blocks, typed: waiting.typed, date: waiting.isNew ? waiting.date : nil,
+                                     savedAt: waiting.savedAt, photos: waiting.photos.isEmpty ? nil : waiting.photos)
+        }
+        _unsent = State(initialValue: waiting)
         draftKey = key
         // A new entry started from the template (a held Write button) has it from the outset,
         // and again after Start Over. A draft, as ever, comes first.
@@ -265,7 +278,7 @@ struct ComposeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if restoredDraft != nil { draftBanner }
+                if unsent != nil { unsentBanner } else if restoredDraft != nil { draftBanner }
                 if isSimplified { simplifiedBanner }
                 Divider()
                 // (Its own property: in one expression with the rest, it was too much for the compiler to type-check.)
@@ -311,9 +324,25 @@ struct ComposeView: View {
         // The date is the title, which leaves more room to write.
         ToolbarItem(placement: .principal) { dateTitle }
         ToolbarItem(placement: .cancellationAction) {
+            Group {
             // With something to lose, Cancel drops down Save Draft and Discard, no
             // question around them: a tap outside it is Keep Writing.
-            if hasChanges {
+            if let unsent {
+                Menu("Cancel") {
+                    Button("Keep as It Was") {
+                        isDiscarded = true
+                        draftSave?.cancel()
+                        _ = UnsentEntries.shared.keep(unsent, photos: [])
+                        dismiss()
+                    }
+                    Button(unsent.isNew ? "Delete Entry" : "Discard Edit", role: .destructive) {
+                        isDiscarded = true
+                        draftSave?.cancel()
+                        model.discardUnsent(unsent)
+                        dismiss()
+                    }
+                }
+            } else if hasChanges {
                 Menu("Cancel") {
                     // A draft is kept on this device and comes back the next time this is opened.
                     if canSaveDraft {
@@ -338,6 +367,8 @@ struct ComposeView: View {
                     dismiss()
                 }
             }
+            }
+            .disabled(isSaving) // it's on its way
         }
         ToolbarItem(placement: .confirmationAction) {
             if isSaving {
@@ -453,12 +484,22 @@ struct ComposeView: View {
 
     /// On opening: links allowed or not, and the day to write.
     private func closeDown() {
+        // (Only covered, by the camera.)
+        guard !takingPhoto else { return }
         dictation.cancel()
+        if let heldID { UnsentEntries.shared.release(heldID) }
         if case .edit(let entry) = mode, model.editingEntryDay == entry.date { model.editingEntryDay = nil }
     }
 
     private func prepareOnAppear() {
         editor.allowsLinks = model.me?.mayAddLinks == true
+        if let unsent, heldID == nil, !hold(unsent.id) {
+            // It started being sent as this opened.
+            isDiscarded = true
+            model.notice = "This entry is being sent. Open it again in a moment."
+            dismiss()
+            return
+        }
         // Siri won't add to an entry while it's open here (saving would write over what it added).
         if case .edit(let entry) = mode { model.editingEntryDay = entry.date }
         if startsWithTemplate, let preferredTemplate { EntryTemplate.markUsed(preferredTemplate) }
@@ -1775,6 +1816,19 @@ struct ComposeView: View {
             .accessibilityIdentifier("SimplifiedBanner")
     }
 
+    /// Why this entry's still on the phone, or what's to be sorted out.
+    private var unsentBanner: some View {
+        Label(unsent?.problem ?? "Not on Dabble Me yet. Save, and it'll be sent when it can be.",
+              systemImage: unsent?.problem == nil ? "iphone" : "exclamationmark.circle")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.quaternary.opacity(0.5))
+            .accessibilityIdentifier("UnsentBanner")
+    }
+
     private var draftBanner: some View {
         HStack(spacing: 12) {
             Label("Restored your unsaved draft.", systemImage: "clock.arrow.circlepath")
@@ -1826,13 +1880,11 @@ struct ComposeView: View {
               restoredDraft?.photos?.isEmpty != false || draftPhotosLoaded else { return }
         keptDraft = true
         let blocks = editor.blocks
-        // The photos ready so far (one still being prepared joins the draft once it is).
-        var named: [(name: String, photo: PreparedPhoto)] = []
-        for item in photoItems {
-            guard let photo = prepared[item] else { continue }
-            let name = draftPhotoNames[item] ?? UUID().uuidString
-            draftPhotoNames[item] = name
-            named.append((name, photo))
+        let named = namedPhotos()
+        // One that's still to be sent keeps its changes itself (and, until Save, the photos it had).
+        if unsent != nil {
+            if !blocks.isEmpty || !named.isEmpty { _ = UnsentEntries.shared.keep(written(photos: named), photos: named, dropsOthers: false) }
+            return
         }
         if blocks.isEmpty, named.isEmpty, !removesExistingPhoto {
             DraftStore.clear(draftKey)
@@ -1842,6 +1894,42 @@ struct ComposeView: View {
                                   savedAt: Date(), photos: named.isEmpty ? nil : named.map(\.name),
                                   removesPhoto: removesExistingPhoto ? true : nil), key: draftKey)
         }
+    }
+
+    /// The photos ready so far, each with its file's name (one still being prepared joins the
+    /// draft once it is).
+    private func namedPhotos() -> [(name: String, photo: PreparedPhoto)] {
+        photoItems.compactMap { item in
+            guard let photo = prepared[item] else { return nil }
+            let name = draftPhotoNames[item] ?? UUID().uuidString
+            draftPhotoNames[item] = name
+            return (name, photo)
+        }
+    }
+
+    /// What's written here, as an entry to be sent.
+    private func written(photos: [(name: String, photo: PreparedPhoto)]) -> UnsentEntry {
+        var item = unsent ?? UnsentEntry(id: UUID(), date: JournalDay(localDate: date).iso, blocks: [], savedAt: .now)
+        if unsent == nil, case .edit(let entry) = mode {
+            item.entryID = entry.id
+            item.baseVersion = entry.bodyVersion
+            item.baseBlocks = entry.document
+            item.date = entry.date
+        }
+        if item.isNew { item.date = JournalDay(localDate: date).iso }
+        item.key = saveKey
+        item.blocks = editor.blocks
+        item.typed = editor.typedRuns
+        item.photos = photos.map(\.name)
+        return item
+    }
+
+    /// The unsent entry this composer has, kept from being sent until it closes.
+    private func hold(_ id: UUID) -> Bool {
+        guard UnsentEntries.shared.hold(id) else { return false }
+        if let heldID, heldID != id { UnsentEntries.shared.release(heldID) }
+        heldID = id
+        return true
     }
 
     /// A restored draft's photos, back in the stack as they were: read from disk once the
@@ -1854,7 +1942,11 @@ struct ComposeView: View {
         isLoadingPhotos = true
         defer { isLoadingPhotos = false }
         let key = draftKey
-        let loaded = await Task.detached(priority: .userInitiated) { DraftStore.loadPhotos(names, key: key) }.value
+        let loaded = if let unsent {
+            UnsentEntries.shared.photos(of: unsent)
+        } else {
+            await Task.detached(priority: .userInitiated) { DraftStore.loadPhotos(names, key: key) }.value
+        }
         defer { draftPhotosLoaded = true }
         // Start Over or Discard may have won while the files were being read.
         guard !isDiscarded, restoredDraft != nil else { return }
@@ -1917,6 +2009,9 @@ struct ComposeView: View {
         }
     }
 
+    /// Kept on the phone first, then sent: whatever the connection does, what's written is safe,
+    /// and goes when it can. (Moving an entry to another day or taking its photo off changes more
+    /// than its words, and waits for an answer, as ever.)
     private func save(merging: Bool = false) async {
         // (Not twice: a second tap while the first is still at work.)
         guard !isSaving else { return }
@@ -1924,30 +2019,102 @@ struct ComposeView: View {
         defer { isSaving = false }
         // What's still being said goes in first.
         await dictation.finish()
+        uploadedCount = photos.isEmpty ? nil : 0
+        defer { uploadedCount = nil }
+        let changesMore = unsent?.isNew != true && (movedTo != nil || removesExistingPhoto || merging)
+        guard !changesMore else { return await saveNow(merging: merging) }
+
+        let named = namedPhotos()
+        var item = written(photos: named)
+        item.problem = nil
+        guard UnsentEntries.shared.keep(item, photos: named, dropsOthers: true), hold(item.id) else { return await saveNow(merging: false) }
+        draftSave?.cancel()
+        if unsent == nil { DraftStore.clear(draftKey) }
+        switch await UnsentEntries.shared.send(item.id, patience: .seconds(20), onProgress: { uploadedCount = $0 }) {
+        case .sent(let envelope):
+            isDiscarded = true // nothing's left to keep
+            if let envelope { onSaved(envelope.entry) }
+            dismiss()
+        case .waiting:
+            isDiscarded = true
+            model.didKeepUnsent()
+            if case .edit(let entry) = mode, !item.isNew { onSaved(item.applied(to: entry)) }
+            dismiss()
+        case .refused(let message):
+            if unsent == nil {
+                // Back to a draft, as it was before Save.
+                UnsentEntries.shared.remove(item.id)
+                heldID = nil
+                isSaving = false
+                saveDraftNow()
+            } else {
+                item.problem = message
+                unsent = item
+            }
+            error = message
+        case .needsLook(let changed):
+            lookOver(changed)
+        }
+    }
+
+    /// The entry isn't what it was when this opened: what's to be sorted out, in the editor.
+    private func lookOver(_ item: UnsentEntry) {
+        draftSave?.cancel()
+        DraftStore.clear(draftKey)
+        unsent = item
+        _ = hold(item.id)
+        editor.replace(with: item.blocks)
+        restoredDraft = DraftStore.Draft(blocks: item.blocks, date: nil, savedAt: .now)
+        error = item.problem
+    }
+
+    /// Straight to dabble.me, with the draft kept until it's there.
+    private func saveNow(merging: Bool) async {
         do {
             switch mode {
             case .new:
-                uploadedCount = photos.isEmpty ? nil : 0
-                defer { uploadedCount = nil }
                 let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos) {
                     uploadedCount = $0
                 }
                 onSaved(result.entry)
             case .edit(let entry):
-                uploadedCount = photos.isEmpty ? nil : 0
-                defer { uploadedCount = nil }
                 onSaved(try await model.updateEntry(id: entry.id, document: editor.blocks, day: movedTo, merging: merging,
-                                                    photos: photos, removeImage: removesExistingPhoto) { uploadedCount = $0 })
+                                                    photos: photos, removeImage: removesExistingPhoto,
+                                                    baseVersion: unsent?.baseVersion ?? entry.bodyVersion) { uploadedCount = $0 })
             }
+            isDiscarded = true
             draftSave?.cancel()
-            DraftStore.clear(draftKey)
+            if let unsent { UnsentEntries.shared.remove(unsent.id) } else { DraftStore.clear(draftKey) }
             dismiss()
         } catch let error as APIError where error.code == "date_taken" {
             // That day has an entry: ask before putting the two together.
             mergeQuestion = error.localizedDescription
+        } catch let error as APIError where error.code == "changed" {
+            await catchUp(after: error)
         } catch {
-            self.error = error.localizedDescription
+            let needsConnection = APIError.isUnreachable(error) && (movedTo != nil || removesExistingPhoto)
+            self.error = needsConnection
+                ? "Moving an entry to another day or removing its photo needs a connection. Your changes are kept here as a draft."
+                : error.localizedDescription
+            isSaving = false
+            saveDraftNow()
         }
+    }
+
+    /// The entry changed somewhere else since it was opened to move or take its photo off.
+    private func catchUp(after error: APIError) async {
+        let named = namedPhotos()
+        guard case .edit(let entry) = mode, let current = try? await UnsentEntries.shared.fetch?(entry.id) else {
+            self.error = error.localizedDescription
+            return
+        }
+        var item = written(photos: named).rebased(on: current)
+        item.problem = item.problem ?? UnsentEntry.addedProblem
+        guard UnsentEntries.shared.keep(item, photos: named) else {
+            self.error = error.localizedDescription
+            return
+        }
+        lookOver(item)
     }
 }
 

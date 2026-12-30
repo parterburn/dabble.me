@@ -58,7 +58,7 @@ struct AccountSettingsView: View {
                         // Every browser and app on the account, this one included.
                         Button("Sign Out of All Devices", role: .destructive) { Task { await model.signOutEverywhere() } }
                     } message: {
-                        Text("Sign Out signs out this device only. Sign Out of All Devices signs out every browser and app signed in to your account, and disconnects connected apps like Claude.")
+                        Text(UnsentEntries.shared.signOutWarning + "Sign Out signs out this device only. Sign Out of All Devices signs out every browser and app signed in to your account, and disconnects connected apps like Claude.")
                     }
                 // Deleting happens here (App Review guideline 5.1.1(v)): what goes, an export,
                 // the password, then one last confirmation, in a sheet.

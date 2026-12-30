@@ -208,7 +208,7 @@ final class ReminderScheduler {
         // (With the push reminder's past entry switched off: how many there are, not the entry.)
         let showsPastEntry = ReminderSettings.includesPastEntry ?? plan?.includePastEntries ?? true
         let memories = Dictionary((plan?.days ?? []).map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
-        let wroteToday = model.today?.entry != nil
+        let wroteToday = model.wroteToday
 
         // Built first, photos and all, then swapped in, so nothing's missing in between.
         var requests: [UNNotificationRequest] = []

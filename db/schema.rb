@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -145,6 +145,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180000) do
     t.index ["inspiration_id"], name: "index_entries_on_inspiration_id"
     t.index ["user_id", "date"], name: "index_entries_on_user_id_and_date", order: { date: :desc }
     t.index ["user_id"], name: "index_entries_on_user_id"
+  end
+
+  create_table "entry_submissions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "entry_id"
+    t.uuid "client_key", null: false
+    t.datetime "created_at", null: false
+    t.index ["entry_id"], name: "index_entry_submissions_on_entry_id"
+    t.index ["user_id", "client_key"], name: "index_entry_submissions_on_user_id_and_client_key", unique: true
   end
 
   create_table "exports", force: :cascade do |t|
@@ -448,6 +457,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180000) do
   add_foreign_key "ai_usages", "users", on_delete: :cascade
   add_foreign_key "apple_subscriptions", "users", on_delete: :nullify
   add_foreign_key "email_codes", "users", on_delete: :cascade
+  add_foreign_key "entry_submissions", "entries", on_delete: :nullify
+  add_foreign_key "entry_submissions", "users", on_delete: :cascade
   add_foreign_key "exports", "users", on_delete: :cascade
   add_foreign_key "gift_redemptions", "users", on_delete: :cascade
   add_foreign_key "ignored_email_images", "users", on_delete: :cascade

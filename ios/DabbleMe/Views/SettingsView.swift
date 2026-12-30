@@ -56,7 +56,7 @@ struct SettingsView: View {
                             .confirmationDialog("Sign out of Dabble Me?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
                                 Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
                             } message: {
-                                Text("Your account couldn't load. Signing out here signs out this device only.")
+                                Text(UnsentEntries.shared.signOutWarning + "Your account couldn't load. Signing out here signs out this device only.")
                             }
                     } header: {
                         accountHeading

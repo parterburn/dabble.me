@@ -26,9 +26,11 @@ final class AppModel {
     /// The same as a set, with today's by what Today says of it (none until they're known).
     var writtenDays: Set<String> {
         var days = Set(recentWrittenDays ?? [])
-        guard let today else { return days }
-        if today.entry != nil { days.insert(today.date) } else { days.remove(today.date) }
-        return days
+        if let today {
+            if today.entry != nil { days.insert(today.date) } else { days.remove(today.date) }
+        }
+        // One written here and still to be sent counts: the day's been written.
+        return days.union(UnsentEntries.shared.days)
     }
 
     /// Whether each of the last five days was written, oldest first (today's last, by what
@@ -208,6 +210,7 @@ final class AppModel {
         }
         subscriptions.didChangePlan = { [weak self] in await self?.refresh() }
         subscriptions.start()
+        startOffline()
     }
 
     // MARK: - Auth
@@ -437,6 +440,8 @@ final class AppModel {
     }
 
     func signOut() async {
+        // First: nothing that happens on the way out should leave them behind.
+        UnsentEntries.shared.removeAll()
         if let token = await tokens.clear() {
             Task.detached { await OAuthEndpoints.revoke(token) }
         }
@@ -454,6 +459,8 @@ final class AppModel {
     /// dabble.me): back to the sign-in page, with nothing of the journal left to show up later.
     private func didLoseSession() {
         guard isSignedIn else { return }
+        // (What's still to be sent stays, for this account's return.)
+        UnsentEntries.shared.leave()
         clearJournalCopies()
         resetSession()
         signInError = APIError.signedOut.errorDescription
@@ -464,6 +471,8 @@ final class AppModel {
     private func clearJournalCopies() {
         ReminderScheduler.shared.removeAll()
         WidgetSync.clear()
+        clearOfflineCopy()
+        URLCache.shared.removeAllCachedResponses()
         // (And that this account opened its Rewind from Today, and what its push reminder shows.)
         for key in ["ai.prompt.day", "ai.prompt.text", "ai.stats.key", "ai.stats.text", StatsOverviewStore.storageKey, "today.rewindTapped", "today.rewindOpened",
                     ReminderSettings.includesPastEntryKey] {
@@ -495,6 +504,213 @@ final class AppModel {
         hasLoaded = false
         selectedTab = .today
         timelineError = nil
+        notice = nil
+        openedUnsent = nil
+    }
+
+    // MARK: - Offline
+
+    /// The last month as kept on this iPhone (`OfflineJournal`), once it's been loaded or saved.
+    @ObservationIgnored private var offlineCopy: OfflineJournal?
+    /// What's on screen came from it: dabble.me hasn't answered since the app opened.
+    private(set) var showsOfflineCopy = false
+    @ObservationIgnored private var offlineCopyTask: Task<Void, Never>?
+    /// `entriesChanged` as the copy's entries were last fetched.
+    @ObservationIgnored private var offlineCopyCount: Int?
+    /// The account last signed in to here, so its unsent entries are known before it has loaded.
+    private static let accountKey = "offline.account"
+    /// Something said for a moment over whatever's showing.
+    var notice: String?
+
+    private func startOffline() {
+        let unsent = UnsentEntries.shared
+        unsent.deliver = { [weak self] item, photos, onProgress in
+            guard let self, isSignedIn else { throw APIError.signedOut }
+            guard let id = item.entryID else {
+                return try await createEntry(day: item.day ?? JournalDay(localDate: .now), document: item.blocks, photos: photos,
+                                             clientKey: item.key, onProgress: onProgress)
+            }
+            let entry = try await updateEntry(id: id, document: item.blocks, photos: photos, clientKey: item.key,
+                                              baseVersion: item.baseVersion, onProgress: onProgress)
+            return EntryEnvelope(entry: entry, merged: false)
+        }
+        unsent.fetch = { [weak self] id in
+            guard let self else { throw CancellationError() }
+            let envelope: EntryEnvelope = try await api.get("api/v1/entries/\(id)")
+            return envelope.entry
+        }
+        unsent.cameOnline = { [weak self] in
+            guard let self, isSignedIn, showsOfflineCopy || !hasLoaded else { return }
+            Task { await self.refresh() }
+        }
+        unsent.start()
+        let account = UserDefaults.standard.integer(forKey: Self.accountKey)
+        if isSignedIn, account > 0 { unsent.use(accountID: account) }
+    }
+
+    /// Loaded from dabble.me: whose the unsent entries are is certain now, and they can go.
+    private func didLoad(_ me: Me) {
+        showsOfflineCopy = false
+        UserDefaults.standard.set(me.id, forKey: Self.accountKey)
+        UnsentEntries.shared.use(accountID: me.id)
+        showUnsentEdits()
+        UnsentEntries.shared.sendSoon()
+    }
+
+    /// Opened without a connection (or a very slow one): the last month, as kept here.
+    private func showOfflineCopy() async {
+        guard isSignedIn, !hasLoaded else { return }
+        let account = UserDefaults.standard.integer(forKey: Self.accountKey)
+        guard let copy = await Task.detached(operation: { OfflineJournal.load() }).value,
+              copy.me.id == account, isSignedIn, !hasLoaded else { return }
+        offlineCopy = copy
+        showsOfflineCopy = true
+        me = copy.me
+        today = copy.today(on: JournalDay(localDate: .now).iso)
+        months = copy.months
+        monthEntries = copy.monthEntries
+        staleMonths = Set(monthEntries.keys)
+        recentWrittenDays = copy.knownWrittenDays
+        hasLoaded = true
+        showUnsentEdits()
+    }
+
+    /// Keeps the account and Today as just loaded, and the last month's entries when they may
+    /// have changed: the app's just opened (so may the website's have), something was written or
+    /// deleted here, or it's been a while.
+    private func keepOfflineCopy() {
+        guard let me, let today, !showsOfflineCopy else { return }
+        offlineCopyTask?.cancel()
+        offlineCopyTask = Task {
+            if offlineCopy == nil { offlineCopy = await Task.detached(operation: { OfflineJournal.load() }).value }
+            if offlineCopy?.me.id != me.id { offlineCopy = nil }
+            guard !Task.isCancelled else { return }
+            let count = entriesChanged
+            var latest = offlineCopy, fetched = false
+            if latest.map({ $0.savedAt < Date().addingTimeInterval(-15 * 60) }) ?? true || offlineCopyCount != count {
+                // (Nothing from a server that doesn't have it yet: what's here stays.)
+                if let recent: RecentEntries = try? await api.get("api/v1/entries/recent") {
+                    latest = OfflineJournal(savedAt: .now, me: me, today: today, since: recent.since, entries: recent.entries)
+                    fetched = true
+                }
+            }
+            guard !Task.isCancelled, isSignedIn, var copy = latest else { return }
+            if fetched { offlineCopyCount = count }
+            copy.me = me
+            copy.me.failedPayment = nil // (it has a link to pay with, no sign-in asked)
+            // (With an edit still to be sent, Today shows that: its entry stays as dabble.me has it.)
+            if let entry = today.entry, UnsentEntries.shared.edit(of: entry.id) != nil { copy.today = today } else { copy.loaded(today) }
+            copy.writtenDays = recentWrittenDays ?? offlineCopy?.writtenDays
+            offlineCopy = copy
+            let kept = copy
+            let photos = copy.entries.filter { !$0.imageProcessing }.compactMap { $0.summary.thumbnailURL(width: 1000) }
+            await Task.detached(priority: .utility) { kept.save() }.value
+            // Signed out while it was being written: gone again.
+            guard isSignedIn else { return OfflineJournal.clear() }
+            guard !Task.isCancelled else { return }
+            await OfflineJournal.keepPhotos(photos)
+        }
+    }
+
+    /// The days written, just fetched: kept with the copy too, when it's already been saved.
+    /// (Otherwise it takes them as it is.)
+    func fetched(writtenDays days: [String]) {
+        recentWrittenDays = days
+        if offlineCopy?.writtenDays != days { changeOfflineCopy { $0.writtenDays = days } }
+    }
+
+    /// A change to the copy already saved, without fetching it again.
+    private func changeOfflineCopy(_ change: (inout OfflineJournal) -> Void) {
+        guard !showsOfflineCopy, var copy = offlineCopy, copy.me.id == me?.id else { return }
+        change(&copy)
+        offlineCopy = copy
+        let kept = copy
+        Task {
+            await Task.detached(priority: .utility) { kept.save() }.value
+            // Signed out while it was being written: gone again.
+            if !isSignedIn { OfflineJournal.clear() }
+        }
+    }
+
+    private func clearOfflineCopy() {
+        offlineCopyTask?.cancel()
+        offlineCopy = nil
+        offlineCopyCount = nil
+        showsOfflineCopy = false
+        UserDefaults.standard.removeObject(forKey: Self.accountKey)
+        OfflineJournal.clear()
+    }
+
+    /// The entry with an edit made here that's still to be sent (not one to be sorted out first).
+    private func withUnsentEdit(_ entry: EntryDetail) -> EntryDetail {
+        guard let edit = UnsentEntries.shared.edit(of: entry.id), edit.problem == nil else { return entry }
+        return edit.applied(to: entry)
+    }
+
+    /// Edits still to be sent, shown in the lists as they'll read.
+    func showUnsentEdits() {
+        for item in UnsentEntries.shared.items where item.problem == nil { show(edit: item) }
+    }
+
+    private func show(edit item: UnsentEntry) {
+        guard let id = item.entryID else { return }
+        if let today, let entry = today.entry, entry.id == id { self.today = today.replacingEntry(item.applied(to: entry)) }
+        let key = String(item.date.prefix(7))
+        guard let index = monthEntries[key]?.firstIndex(where: { $0.id == id }), let old = monthEntries[key]?[index] else { return }
+        monthEntries[key]?[index] = old.showing(item)
+    }
+
+    /// The unsent entry open in the composer (see `UnsentEntrySheets`).
+    var openedUnsent: OpenedUnsent?
+
+    /// A waiting entry's row was tapped.
+    func openUnsent(_ item: UnsentEntry) {
+        guard item.canEdit, UnsentEntries.shared.sendingID != item.id else {
+            notice = "This may already be on Dabble Me. You can change it as soon as that's known."
+            UnsentEntries.shared.sendSoon()
+            return
+        }
+        guard let id = item.entryID else {
+            openedUnsent = OpenedUnsent(item: item, entry: nil)
+            return
+        }
+        Task {
+            do {
+                openedUnsent = OpenedUnsent(item: item, entry: try await entry(id: id))
+            } catch {
+                notice = error.localizedDescription
+            }
+        }
+    }
+
+    /// Saved on the phone and not on dabble.me yet: shown as written everywhere it counts.
+    func didKeepUnsent() {
+        notice = UnsentEntries.shared.isOnline ? "Saved on this iPhone. It'll be sent as soon as possible."
+            : "Saved on this iPhone. It'll be sent when you're back online."
+        showUnsentEdits()
+        WidgetSync.update(from: self)
+        Task { await ReminderScheduler.shared.reschedule(for: self) }
+    }
+
+    /// One written here was deleted before it was sent, or changed: the lists as dabble.me has them.
+    func discardUnsent(_ item: UnsentEntry) {
+        UnsentEntries.shared.remove(item.id)
+        if !item.isNew {
+            // What it said before, at once: there may be no connection to ask over.
+            if let before = item.baseBlocks {
+                var original = item
+                original.blocks = before
+                show(edit: original)
+            }
+            Task { await refresh() }
+        }
+        Task { await ReminderScheduler.shared.reschedule(for: self) }
+    }
+
+    /// Whether today's written: on dabble.me, or here and still to be sent.
+    var wroteToday: Bool {
+        guard let today else { return false }
+        return today.entry != nil || UnsentEntries.shared.days.contains(today.date)
     }
 
     // MARK: - Timeline
@@ -533,6 +749,12 @@ final class AppModel {
     func refresh() async {
         guard isSignedIn else { return }
         markMediaStale()
+        // The first load taking its time: what's kept here, until it's done.
+        let slow: Task<Void, Never>? = hasLoaded ? nil : Task {
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { await showOfflineCopy() }
+        }
+        defer { slow?.cancel() }
         do {
             async let meRequest: Me = api.get("api/v1/me")
             async let monthsRequest: MonthList = api.get("api/v1/entries/months")
@@ -549,6 +771,8 @@ final class AppModel {
             staleMonths = Set(monthEntries.keys)
             show(timelineError: nil)
             hasLoaded = true
+            didLoad(me)
+            keepOfflineCopy()
             considerPasskeyPrompt()
             WidgetSync.update(from: self)
             // The template and widget choice as the account has them (another phone may have
@@ -566,6 +790,7 @@ final class AppModel {
             }
         } catch is CancellationError {
         } catch {
+            if !hasLoaded, APIError.isUnreachable(error) { await showOfflineCopy() }
             report(error)
         }
     }
@@ -587,6 +812,10 @@ final class AppModel {
             async let todayRequest: TodaySummary = api.get("api/v1/today")
             async let meRequest: Me = api.get("api/v1/me")
             (today, me) = try await (todayRequest, meRequest)
+            // Back in touch: the rest of the journal too.
+            if showsOfflineCopy { return await refresh() }
+            showUnsentEdits()
+            keepOfflineCopy()
             // A photo still being processed (added from the web, or before the app was last
             // closed): watched, so Today shows it when it's ready.
             if let entry = today?.entry, entry.imageProcessing { watchProcessing(id: entry.id) }
@@ -671,6 +900,7 @@ final class AppModel {
                                                     query: ["year": String(month.year), "month": String(month.month), "per": "50"])
             monthEntries[key] = page.entries
             staleMonths.remove(key)
+            showUnsentEdits()
             for entry in page.entries where entry.imageProcessing { watchProcessing(id: entry.id) }
         } catch is CancellationError {
         } catch {
@@ -680,7 +910,18 @@ final class AppModel {
 
     private func report(_ error: Error) {
         if case APIError.signedOut = error { return } // handled by didLoseSession
-        show(timelineError: error.localizedDescription)
+        show(timelineError: showsOfflineCopy && APIError.isUnreachable(error) ? OfflineJournal.message : error.localizedDescription)
+    }
+
+    /// Asks dabble.me, and failing that looks in what's kept on this iPhone.
+    private func orKept<T>(_ kept: (OfflineJournal) -> T?, ask: @MainActor () async throws -> T) async throws -> T {
+        do {
+            return try await ask()
+        } catch where APIError.isUnreachable(error) {
+            if offlineCopy == nil { offlineCopy = await Task.detached(operation: { OfflineJournal.load() }).value }
+            guard isSignedIn, let offlineCopy, offlineCopy.me.id == me?.id, let found = kept(offlineCopy) else { throw error }
+            return found
+        }
     }
 
     // MARK: - Entries
@@ -694,7 +935,7 @@ final class AppModel {
     /// Asked of the server, so an entry sent by email counts. If it can't be reached: written,
     /// as far as anyone knows (and so today's entry is the one to write).
     func yesterdayIsUnwritten() async -> Bool {
-        guard let yesterday else { return false }
+        guard let yesterday, !UnsentEntries.shared.days.contains(yesterday.iso) else { return false }
         do { return try await entrySummary(on: yesterday) == nil } catch { return false }
     }
 
@@ -763,9 +1004,13 @@ final class AppModel {
     }
 
     func entry(id: Int) async throws -> EntryDetail {
-        let envelope: EntryEnvelope = try await api.get("api/v1/entries/\(id)")
-        upsert(envelope.entry.summary)
-        return envelope.entry
+        let entry = try await orKept({ $0.entry(id: id) }) {
+            let envelope: EntryEnvelope = try await api.get("api/v1/entries/\(id)")
+            return envelope.entry
+        }
+        let shown = withUnsentEdit(entry)
+        upsert(shown.summary)
+        return shown
     }
 
     func randomEntry() async throws -> EntryDetail {
@@ -778,11 +1023,16 @@ final class AppModel {
 
     /// Creates an entry (or appends to that day's entry, like the web) with up to `maxPhotos` photos.
     /// Photos go straight to S3 in parallel; `onProgress` reports how many have finished.
-    func createEntry(day: JournalDay, document: [DocumentBlock], photos: [PreparedPhoto],
+    func createEntry(day: JournalDay, document: [DocumentBlock], photos: [PreparedPhoto], clientKey: UUID? = nil,
                      onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async throws -> EntryEnvelope {
+        let account = UnsentEntries.shared.accountID
         let imageKeys = try await uploadPhotos(photos, onProgress: onProgress)
+        // Someone else signed in while the photos went up: it isn't theirs to save.
+        guard account == UnsentEntries.shared.accountID else { throw APIError.signedOut }
         let envelope: EntryEnvelope = try await api.post("api/v1/entries",
-                                                        NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys))
+                                                        NewEntryRequest(date: day.iso, document: document, uploadedImageKeys: imageKeys,
+                                                                        clientKey: clientKey?.uuidString),
+                                                        timeout: APIClient.saveTimeout)
         upsert(envelope.entry.summary)
         showWritten(monthKey: day.monthKey)
         // Added to the day's entry (Siri, say): a page already showing it shows the new text, so
@@ -880,13 +1130,16 @@ final class AppModel {
     }
 
     func updateEntry(id: Int, document: [DocumentBlock], day: JournalDay? = nil, merging: Bool = false,
-                     photos: [PreparedPhoto] = [], removeImage: Bool = false,
+                     photos: [PreparedPhoto] = [], removeImage: Bool = false, clientKey: UUID? = nil, baseVersion: String? = nil,
                      onProgress: @escaping @MainActor (Int) -> Void = { _ in }) async throws -> EntryDetail {
+        let account = UnsentEntries.shared.accountID
         let keys = try await uploadPhotos(photos, onProgress: onProgress)
+        guard account == UnsentEntries.shared.accountID else { throw APIError.signedOut }
         let request = UpdateEntryRequest(document: document, date: day?.iso, merge: merging ? true : nil,
                                          uploadedImageKeys: keys.isEmpty ? nil : keys,
-                                         removeImage: removeImage ? true : nil)
-        let envelope: EntryEnvelope = try await api.patch("api/v1/entries/\(id)", request)
+                                         removeImage: removeImage ? true : nil,
+                                         clientKey: clientKey?.uuidString, baseVersion: baseVersion)
+        let envelope: EntryEnvelope = try await api.patch("api/v1/entries/\(id)", request, timeout: APIClient.saveTimeout)
         // Merged into that day's entry: this one is gone from the timeline.
         if envelope.entry.id != id { for key in monthEntries.keys { monthEntries[key]?.removeAll { $0.id == id } } }
         upsert(envelope.entry.summary)
@@ -911,6 +1164,9 @@ final class AppModel {
             photoPages.entries.removeAll { $0.id == id }
         }
         songPages.entries.removeAll { $0.id == id }
+        // An edit of it that never went has nothing to go to.
+        if let edit = UnsentEntries.shared.edit(of: id) { UnsentEntries.shared.remove(edit.id) }
+        changeOfflineCopy { $0.remove(entry: id) }
         entriesChanged += 1
         markMediaStale()
         for (key, entries) in monthEntries where entries.contains(where: { $0.id == id }) {
@@ -952,6 +1208,7 @@ final class AppModel {
     func refreshRemindersInBackground() async {
         BackgroundRefresh.schedule()
         guard isSignedIn else { return }
+        await UnsentEntries.shared.sendAll()
         if let today: TodaySummary = try? await api.get("api/v1/today") {
             self.today = today
             WidgetSync.update(from: self) // the widget's day, and its look backs for the days ahead
@@ -1051,8 +1308,12 @@ final class AppModel {
     func entrySummary(on day: JournalDay) async throws -> EntrySummary? {
         let parts = day.monthKey.split(separator: "-")
         guard parts.count == 2 else { return nil }
-        let page: EntryPage = try await api.get("api/v1/entries", query: ["year": String(parts[0]), "month": String(parts[1]), "per": "50"])
-        return page.entries.first { $0.date == day.iso }
+        return try await orKept({ kept -> EntrySummary?? in
+            day.iso >= kept.since ? .some(kept.entries.first { $0.date == day.iso }?.summary) : nil
+        }) {
+            let page: EntryPage = try await api.get("api/v1/entries", query: ["year": String(parts[0]), "month": String(parts[1]), "per": "50"])
+            return page.entries.first { $0.date == day.iso }
+        }
     }
 
     /// An entry's calendar day in other years, for On This Day under it (nil from a server
@@ -1064,9 +1325,12 @@ final class AppModel {
     /// One calendar day, for an open entry's arrows: its entry or none, the entries either side
     /// of it, and On This Day.
     func day(_ day: JournalDay) async throws -> DayPage {
-        let page: DayPage = try await api.get("api/v1/entries/day", query: ["date": day.iso])
-        if let entry = page.entry { upsert(entry.summary) }
-        return page
+        let page = try await orKept({ $0.day(day) }) {
+            try await api.get("api/v1/entries/day", query: ["date": day.iso]) as DayPage
+        }
+        guard let entry = page.entry.map(withUnsentEdit) else { return page }
+        upsert(entry.summary)
+        return DayPage(date: page.date, entry: entry, previousEntry: page.previousEntry, nextEntry: page.nextEntry, sameDay: page.sameDay)
     }
 
     func stats() async throws -> JournalStats {

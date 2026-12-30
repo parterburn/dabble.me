@@ -15,8 +15,25 @@ module Api
       new(entry).full
     end
 
-    def initialize(entry)
+    # Several entries in full, for the app to keep for reading offline. `around` has the nearest
+    # entry before and after them, if any: with those, none has to look up its own neighbours.
+    def self.full_list(entries, around: [])
+      by_date = (entries + around.compact).sort_by(&:date)
+      entries.map do |entry|
+        index = by_date.index(entry)
+        new(entry, neighbours: [index.zero? ? nil : by_date[index - 1], by_date[index + 1]]).full
+      end
+    end
+
+    # Says which words the entry has, without saying them: the app sends it back with an edit, so
+    # one that started from older words can't save over newer ones (`base_version`).
+    def self.body_version(entry)
+      Digest::SHA256.hexdigest("#{entry.id}:#{entry.body}").first(32)
+    end
+
+    def initialize(entry, neighbours: nil)
       @entry = entry
+      @neighbours = neighbours
     end
 
     def summary
@@ -47,7 +64,9 @@ module Api
     def full
       exact = EntryDocument.from_html(entry.body)
       simplified = exact ? nil : EntryDocument.simplified_from_html(entry.body)
+      previous_entry, next_entry = @neighbours || [entry.previous, entry.next]
       summary.merge(
+        body_version: self.class.body_version(entry),
         body_text: display_text(entry.text_body),
         # Structured, editable copy of the body (see EntryDocument). When the body has formatting
         # the document can't hold, it's a simplified copy and `document_simplified` says so:
@@ -55,8 +74,8 @@ module Api
         document: exact || simplified || [],
         document_simplified: simplified.present?,
         # Neighbouring entries by date, for moving between days in the app.
-        previous_entry: neighbour(entry.previous),
-        next_entry: neighbour(entry.next),
+        previous_entry: neighbour(previous_entry),
+        next_entry: neighbour(next_entry),
         web_url: Mcp::Tools::Helpers.entry_public_url(entry)
       )
     end

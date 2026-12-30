@@ -57,12 +57,14 @@ struct DabbleMeApp: App {
 
 /// iOS decides when (and whether) this runs; it's asked for again each time the app goes into the
 /// background and each time it has run.
+@MainActor
 enum BackgroundRefresh {
     static let identifier = "me.dabble.ios.reminders"
 
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 60 * 60)
+        // Sooner with entries still to be sent.
+        request.earliestBeginDate = Date(timeIntervalSinceNow: UnsentEntries.shared.items.isEmpty ? 6 * 60 * 60 : 15 * 60)
         try? BGTaskScheduler.shared.submit(request)
     }
 }
@@ -162,6 +164,7 @@ struct RootView: View {
                 }
                 // Pick up entries that arrived by email while the app was in the background.
                 if model.isSignedIn, model.hasLoaded {
+                    UnsentEntries.shared.sendSoon()
                     Task { await model.refresh() }
                 }
             default:
@@ -370,6 +373,7 @@ struct MainTabs: View {
             model.passkeyPromptPending = false
         }
         .modifier(LinkedRewindCover())
+        .modifier(UnsentEntrySheets())
         // Ask for a rating (ReviewPrompt says when): once the composer has closed, over the entry
         // just written, and never over anything else.
         .task(id: model.reviewPromptPending) {

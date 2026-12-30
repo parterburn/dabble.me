@@ -36,6 +36,8 @@ jobs:
       AWS_SECRET_ACCESS_KEY: test
       AWS_BUCKET: test
       WEB_CONCURRENCY: 0
+      # The server's first answers can take longer than the usual 15 seconds while the simulator starts.
+      RACK_TIMEOUT_SERVICE_TIMEOUT: 50
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 

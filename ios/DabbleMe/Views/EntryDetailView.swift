@@ -1408,6 +1408,11 @@ struct ReflectionSheet: View {
                 if !part.question.isEmpty { added.append(.paragraph(DocumentRun(part.question, bold: true))) }
                 added.append(.paragraph(DocumentRun(part.answer)))
             }
+            // An edit still waiting would come after this one, and undo it.
+            guard UnsentEntries.shared.edit(of: id) == nil else {
+                summary = .failed("This entry has changes that haven't been sent yet. Try again once they have.")
+                return
+            }
             let updated = try await model.updateEntry(id: id, document: document + added)
             onEntryUpdated(updated)
             summary = .added

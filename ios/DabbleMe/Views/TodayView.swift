@@ -167,8 +167,25 @@ struct TodayView: View {
                             // Close above the prompt card (which has its own space); a little more
                             // above today's entry, whose card starts at the row's edge.
                             .listRowInsets(EdgeInsets(top: 14, leading: 20, bottom: today.entry == nil ? 0 : 8, trailing: 20))
-                        todaySection(today)
-                        onThisDaySection(today)
+                        ForEach(UnsentEntries.shared.listed) { item in
+                            UnsentRow(item: item, showsDate: item.date != today.date)
+                                .padding(16)
+                                .background(Color("Paper"), in: .rect(cornerRadius: 16))
+                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
+                                .padding(.vertical, 8)
+                                .plainRow()
+                                .listRowInsets(Self.cardInsets)
+                        }
+                        // (Today's own is one of those: nothing to prompt for.)
+                        if today.entry != nil || !model.wroteToday { todaySection(today) }
+                        if model.showsOfflineCopy {
+                            StatusLine(OfflineJournal.message, systemImage: "wifi.slash")
+                                .foregroundStyle(.secondary)
+                                .plainRow()
+                                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        }
+                        // (Offline on a day Today was never loaded for, what it looks back on isn't known.)
+                        if !model.showsOfflineCopy || !today.onThisDay.isEmpty || today.throwback != nil { onThisDaySection(today) }
                     } else if let error = model.timelineError {
                         ContentUnavailableView {
                             Label("Couldn't load today", systemImage: "wifi.exclamationmark")
@@ -515,7 +532,7 @@ struct TodayView: View {
 
     /// Nothing written on that day, as far as the Journal's months say: false until they've loaded.
     private func isUnwritten(_ day: JournalDay) -> Bool {
-        guard model.hasLoaded else { return false }
+        guard model.hasLoaded, !model.showsOfflineCopy, !UnsentEntries.shared.days.contains(day.iso) else { return false }
         guard model.months.contains(where: { $0.key == day.monthKey }) else { return true }
         guard let entries = model.monthEntries[day.monthKey] else { return false }
         return !entries.contains { $0.date == day.iso }
