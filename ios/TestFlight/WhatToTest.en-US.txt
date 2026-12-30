@@ -4,6 +4,11 @@ Search has a new search box. It stays at the top before a search, after you tap 
 - Tap a tag inside an entry, tap the Search tab twice, and try Search Journal from a hold on the app's icon.
 - Search for a phrase in quotes, typed on the iPhone keyboard.
 
+New, the + beside the tabs, is plain now instead of green, so the green button on each page stands out.
+
+- Look at it on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see, and look like the icons beside it.
+- Tap it, and touch and hold it if you have templates: both should work as before.
+
 The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
 
 - In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
