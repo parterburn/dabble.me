@@ -1,6 +1,6 @@
 The five dots on Today no longer open an empty year. The year's grid of days waits for the year's first entry, as on dabble.me.
 
-- In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and, if you wrote in earlier years, the "Stats for … entries" card. No grid.
+- In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and, if you wrote in earlier years, the card with your total entries. No grid.
 - Write an entry and open the dots again: the year's grid is there, with today filled in.
 - In a journal with entries this year, nothing changes.
 - On an iPad or an open iPhone Duo, the calendar and the cards beside it still line up.
