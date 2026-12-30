@@ -1039,15 +1039,9 @@ private struct MemoryRow: View {
 
 /// The tab bar's glass for a floating group of buttons (a material before iOS 26).
 struct GlassCapsule: ViewModifier {
-    /// Glass tinted this color (the Journal's +, the main thing to tap), or plain.
-    var tint: Color? = nil
-
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            let glass: Glass = if let tint { .regular.tint(tint).interactive() } else { .regular.interactive() }
-            content.glassEffect(glass, in: .capsule)
-        } else if let tint {
-            content.background(tint, in: .capsule)
+            content.glassEffect(.regular.interactive(), in: .capsule)
         } else {
             content
                 .background(.regularMaterial, in: .capsule)

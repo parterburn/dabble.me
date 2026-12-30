@@ -290,7 +290,6 @@ struct MainTabs: View {
     /// iPad's tab bar at the top shows names, not icons.
     private var iconOnlyTabs: Bool { sizeClass == .compact }
 
-    @Environment(\.colorScheme) private var colorScheme
     /// New was held (for a template), so the tap that ends the hold does nothing more.
     @State private var heldNew = false
     /// New tapped by someone who can't write in the app.
@@ -332,7 +331,7 @@ struct MainTabs: View {
                 TabLabel(name: "Settings", image: tabIcon("slab-gear", .settings), iconOnly: iconOnlyTabs)
             }
             Tab(value: AppModel.Tab.new, role: NewTab.role) { Color.clear } label: {
-                Image(uiImage: NewTab.icon(dark: colorScheme == .dark)).accessibilityLabel("New Entry")
+                Image(uiImage: NewTab.icon).accessibilityLabel("New Entry")
             }
             .hidden(!showsNewTab)
         }

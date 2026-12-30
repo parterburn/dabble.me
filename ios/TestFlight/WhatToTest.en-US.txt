@@ -11,6 +11,11 @@ Entry templates come with PRO now, on the website and here.
 - If you have a Free account to try, go PRO with it in the TestFlight sandbox: its templates should come back by themselves.
 - Sign out and in again: your templates should still be there.
 
+New, the + beside the tabs, is plain now instead of green, so the green button on each page stands out.
+
+- Look at it on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see, and look like the icons beside it.
+- Tap it, and touch and hold it if you have templates: both should work as before.
+
 The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
 
 - In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
