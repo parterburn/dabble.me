@@ -20,12 +20,12 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     click_button "Reflect on Entry"
   end
 
-  it "explains the feature and sends nothing to Anthropic until Generate Reflection is pressed" do
+  it "explains the feature and sends nothing to Anthropic until Agree & Generate Reflection is pressed" do
     open_reflection
 
     within("dialog.s-reflection-dialog[open]") do
       expect(page).to have_content("sends this entry to Anthropic")
-      expect(page).to have_button("Generate Reflection")
+      expect(page).to have_button("Agree & Generate Reflection")
       expect(page).to have_no_css(".s-reflection-note")
       find(".close").click
     end
@@ -52,7 +52,7 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
 
     within("dialog.s-reflection-dialog[open]") do
       expect(page).to have_css(".s-reflection-date", text: /Wednesday, Jun 10, 2026/i) # uppercased by CSS
-      click_button "Generate Reflection"
+      click_button "Agree & Generate Reflection"
       expect(page).to have_css("strong", text: "What did you notice?")
       expect(page).to have_css(".s-reflection-note", text: "Written by AI from this entry")
       find(".close").click
@@ -60,5 +60,36 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
 
     expect(page).to have_no_css("dialog.s-reflection-dialog[open]")
     expect(ai_entry.reload.body).to eq("<p>Long walk by the river.</p>")
+  end
+
+  it "asks for the agreement once, then starts right away" do
+    open_reflection
+    click_button "Agree & Generate Reflection"
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+
+    # A fresh page, so the answer comes from the account.
+    open_reflection
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    expect(page).to have_no_button("Agree & Generate Reflection")
+    expect(a_request(:post, ReflectionHelpers::CLAUDE_MESSAGES_URL)).to have_been_made.twice
+  end
+
+  it "shows the same reflection when it's opened again on the same page" do
+    open_reflection
+    click_button "Agree & Generate Reflection"
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    find("dialog.s-reflection-dialog .close").click
+
+    find("button[aria-label='Actions for June 10, 2026']").click
+    click_button "Reflect on Entry"
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    expect(a_request(:post, ReflectionHelpers::CLAUDE_MESSAGES_URL)).to have_been_made.once
+  end
+
+  it "asks again when they closed it without agreeing" do
+    open_reflection
+    find("dialog.s-reflection-dialog .close").click
+    open_reflection
+    expect(page).to have_button("Agree & Generate Reflection")
   end
 end

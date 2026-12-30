@@ -14,7 +14,7 @@
   <ul class="absolute top-full right-0 z-3 rounded-xl border border-default bg-surface p-1 shadow-lg data-up:top-auto data-up:bottom-full" id="entry-menu-<%= entry.id %>" hidden>
     <% if current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
       <li>
-        <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long } do %>
+        <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long, agreed: current_user.agreed_to_reflections? } do %>
           <span class="slab-icon slab-icon--sparkles text-primary" aria-hidden="true"></span> Reflect on Entry
         <% end %>
       </li>
