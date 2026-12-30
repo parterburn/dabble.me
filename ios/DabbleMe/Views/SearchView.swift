@@ -39,6 +39,33 @@ struct SearchView: View {
     @State private var barBottom: CGFloat = 0
     /// What iOS keeps clear above the page (the clock, on most iPhones).
     @State private var topInset: CGFloat?
+    /// The whole screen's height, whatever the keyboard covers.
+    @State private var screenHeight: CGFloat = 0
+    /// How far the page before a search is scrolled.
+    @State private var startScroll = StartScroll()
+    /// On iPhone, a search asked for elsewhere (a #hashtag in an entry) is about to run.
+    @State private var isOpening = false
+    /// The most room the page before a search needs over the keyboard, for the tags to be in view:
+    /// the field, the dates, how to search, and the first tags. (As much as text grows, it grows.)
+    @ScaledMetric(relativeTo: .body) private var startRoom: CGFloat = 305
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isComingFromElsewhere: Bool { hasOwnField && (isOpening || model.searchRequest != nil) }
+
+    /// Before a search: the hashtags and tips, with the iPhone's field lower, over them.
+    private var isAtStart: Bool { submitted.isEmpty && !isReading && !isComingFromElsewhere }
+
+    /// How far below the top the iPhone's field rests before a search, nearer the thumb: less on a
+    /// small iPhone or with large text, and none where the keyboard would cover the tags. (With its
+    /// suggestions it's 2/5 of the screen or a little under, and about 305 points on the short
+    /// ones: an iPhone SE, or a closed iPhone Duo.) Worked out ahead, so the field doesn't move as the keyboard or the tags come.
+    private var startDrop: CGFloat {
+        guard hasOwnField, screenHeight > 0 else { return 0 }
+        let keyboard = max(screenHeight * 0.4, 305)
+        let above = topInset.map { $0 == 0 ? 16 : $0 } ?? 0 // the clock, or the field's own margin
+        let spare = screenHeight - keyboard - above - startRoom
+        return max(0, min(screenHeight * 0.15, spare)).rounded()
+    }
 
     /// Results open beside the list: a wide screen, once there's something to open (not over
     /// the hashtags and tips before a search).
@@ -58,6 +85,8 @@ struct SearchView: View {
             stack.environment(\.compactTimelineRows, showsPane)
         }
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+            // (The keyboard is part of what iOS keeps clear, so the sum stays the same with it up.)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
             .animation(.snappy(duration: 0.25), value: showsPane)
             .onChange(of: path.count) { _, count in routing.pathChanged(count: count) }
             .onChange(of: model.deletedEntryID) { _, id in routing.entryDeleted(id) }
@@ -91,7 +120,19 @@ struct SearchView: View {
                         // Swiping down (or scrolling the results) hides the keyboard, even on the
                         // screens that don't scroll (no results yet, nothing found).
                         .scrollDismissesKeyboard(.immediately)
-                        .safeAreaInset(edge: .top, spacing: 0) { topBar }
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            if hasOwnField {
+                                // A search from elsewhere opens with the field already at the top.
+                                topBar.modifier(StartDrop(drop: startDrop, isAtStart: isAtStart, scroll: startScroll, color: pageColor,
+                                                          animates: !reduceMotion && !isComingFromElsewhere))
+                            } else {
+                                topBar
+                            }
+                        }
+                        // The next page before a search is a new one, at its top.
+                        .onChange(of: isAtStart) { _, atStart in
+                            if !atStart { startScroll.offset = 0 }
+                        }
                         .background(pageColor.ignoresSafeArea())
                         .contentShape(.rect)
                         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
@@ -124,10 +165,14 @@ struct SearchView: View {
                         }
                         .onChange(of: model.searchRequest, initial: true) { _, request in
                             guard let request else { return }
+                            isOpening = true
                             model.searchRequest = nil
                             path = NavigationPath() // e.g. a #hashtag tapped in an entry opened from these results
                             query = request
-                            Task { await search(reset: true) }
+                            Task {
+                                await search(reset: true)
+                                isOpening = false
+                            }
                         }
                 }
             }
@@ -261,7 +306,7 @@ struct SearchView: View {
 
     @ViewBuilder
     private var resultsList: some View {
-        if submitted.isEmpty && !isReading {
+        if isAtStart {
             // Before a search: how to search, your hashtags, a way to a day, and where to ask more.
             // (No pull to refresh here: the hashtags reload each time Search comes up.)
             ScrollView {
@@ -296,11 +341,16 @@ struct SearchView: View {
                     .buttonStyle(.plain)
                 }
                 .padding()
+                .padding(.top, startDrop)
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            // Only as far as the field goes with it.
+            .onScrollGeometryChange(for: CGFloat.self) { [startDrop] in
+                min($0.contentOffset.y + $0.contentInsets.top, startDrop)
+            } action: { _, new in startScroll.offset = new }
             .onAppear { Task { await loadHashtags() } }
-        } else if isReading || (isSearching && results.isEmpty) {
+        } else if isReading || (isSearching && results.isEmpty) || (isComingFromElsewhere && submitted.isEmpty) {
             VStack(spacing: 12) {
                 ProgressView()
                 Text(isReading ? "Reading your search…" : "Searching…")
@@ -422,6 +472,8 @@ struct SearchView: View {
         // Whatever's still loading or being read is for a search that's gone.
         generation += 1
         isSearching = false
+        isReading = false
+        isOpening = false
         submitted = SearchFilters()
         results = []
         nextPage = nil
@@ -468,8 +520,8 @@ struct SearchView: View {
             isReading = true
             // Only tags in use lately: a word that's one of these finds just the entries tagged with it.
             let read = try? await SearchQuestion.read(text, hashtags: hashtags.prefix(40).map(\.tag), today: JournalDay(localDate: .now))
+            guard started == generation else { return nil } // (what replaced it has set `isReading`)
             isReading = false
-            guard started == generation else { return nil }
             if var read, !read.terms.isEmpty || read.dates != nil {
                 if let dates = read.dates {
                     dateRange = dates
@@ -496,6 +548,7 @@ struct SearchView: View {
     /// or, before a search, it searches what's typed (or just those dates).
     private func setDates(_ range: SearchDateRange?) async {
         generation += 1 // a question still being read gives way to this
+        isReading = false
         dateRange = range
         dateFromQuestion = false
         if submitted.isEmpty {
@@ -520,6 +573,7 @@ struct SearchView: View {
     private func run(_ filters: SearchFilters, page: Int, keepingResults: Bool = false) async {
         if page == 1 {
             generation += 1
+            isReading = false
             submitted = filters
             if !keepingResults { results = [] }
         }
@@ -637,6 +691,36 @@ private struct SearchField: View {
                 .accessibilityLabel("Clear text")
             }
         }
+    }
+}
+
+/// How far the page before a search is scrolled. (An object of its own, so only the field follows
+/// it, not the whole of Search on every frame of a scroll.)
+@MainActor @Observable
+private final class StartScroll {
+    var offset: CGFloat = 0
+}
+
+/// Rests the iPhone's search field lower before a search. It's moved rather than given more room,
+/// and scrolls with the page until it reaches the top, so there's no empty band over it. As a
+/// search runs it goes up to the top.
+private struct StartDrop: ViewModifier {
+    let drop: CGFloat
+    let isAtStart: Bool
+    let scroll: StartScroll
+    let color: Color
+    let animates: Bool
+
+    func body(content: Content) -> some View {
+        content
+            // Moves as one: the chips and the X have animations of their own, and would trail the field.
+            .geometryGroup()
+            // On its way up it passes over results already in: this keeps them from showing above it.
+            .background(alignment: .top) {
+                color.frame(height: drop).offset(y: -drop).allowsHitTesting(false)
+            }
+            .offset(y: isAtStart && drop > 0 ? max(0, drop - scroll.offset) : 0)
+            .animation(animates ? .snappy(duration: 0.3) : nil, value: isAtStart)
     }
 }
 

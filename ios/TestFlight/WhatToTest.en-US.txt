@@ -12,12 +12,13 @@ And Stats opens your entries for just the month or year you tap.
 
 - In Stats, tap a square under Every Month. Entries opens with only that month, and the X beside its name brings the rest back. Pick a year and tap its Entries tile: only that year shows.
 
-And moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
+And moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box, lower on the screen until you search, and New, the + beside the tabs, is plain instead of green.
 
 - Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
 - Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
 - Move an entry to another day in Airplane Mode: it stays open with a message. Add a few words, turn Airplane Mode off and save again. Everything you wrote is there.
-- In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it.
+- On iPhone, open Search: the box sits lower, with Any Date and your tags under it. Tap the box and type: it shouldn't move until you search, then it goes to the top. The round X closes the search and brings it back down; the X in the box empties it and keeps the keyboard.
+- Tap a tag under Your tags. The box goes to the top and the keyboard shouldn't open.
 - Search for a phrase in quotes, typed on the iPhone keyboard.
 - Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
 - Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
