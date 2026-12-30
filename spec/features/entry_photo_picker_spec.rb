@@ -106,7 +106,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       write_body("<p>Pictures from the weekend.</p>")
       click_button "Save"
 
-      expect(page).to have_content("Entry created successfully")
+      expect(page).to have_content("Entry saved")
       expect(received).to eq(["photo-1.png", "photo-3.png"])
     end
 
@@ -173,7 +173,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
 
       click_button "Save"
 
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(paid_entry.reload[:image]).to be_nil
     end
 
@@ -185,7 +185,7 @@ RSpec.describe "Entry photo picker", type: :feature, js: true do
       expect(page).to have_css(".photo-picker__thumb", count: 2)
       click_button "Save"
 
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(ImageCollageJob).to have_received(:perform_later).with(paid_entry.id, urls: ["https://x.test/new.jpg"])
       expect(paid_entry.reload[:image]).to eq("lake.jpg")
     end

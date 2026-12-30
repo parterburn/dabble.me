@@ -286,7 +286,7 @@ struct EntryDetailView: View {
             next?()
         }) {
             if let entry {
-                EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
+                EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.canBeReflectedOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
                     afterActions = {
@@ -743,7 +743,7 @@ struct EntryDetailView: View {
     }
 
     private func canReflect(_ entry: EntryDetail) -> Bool {
-        JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn
+        JournalIntelligence.isEnabled(for: model.me) && entry.canBeReflectedOn
     }
 
     /// The reflection's sheet opens right away, reflecting inside it, so you can see where it'll appear.
@@ -848,7 +848,7 @@ private struct EntryBody: View {
     private var bottomPadding: CGFloat {
         guard hasPhoto else { return endsInWriting ? 28 : 32 }
         guard endsInWriting else { return 10 }
-        return EntryPhoto.gapBelowWriting(fontSize: bodySize * textSize.scale, lineSpacing: 5 * textSize.scale, design: fontStyle.uiDesign)
+        return EntryPhoto.gapBelowWriting(fontSize: bodySize * textSize.scale, lineSpacing: textSize.lineSpacing, design: fontStyle.uiDesign)
     }
 
     // The writing is padded; the photo, after it, runs edge to edge and ends the entry.
@@ -885,11 +885,11 @@ private struct EntryBody: View {
             if let document = entry.document {
                 // Selectable across paragraphs (SwiftUI's selection stops at each paragraph).
                 SelectableDocumentText(blocks: RichText.droppingTrailing(hashtags: pilled, songLinks: !entry.songs.isEmpty, from: document), fontSize: bodySize * textSize.scale,
-                                       design: fontStyle.uiDesign, lineSpacing: 5 * textSize.scale)
+                                       design: fontStyle.uiDesign, lineSpacing: textSize.lineSpacing)
             } else if !entry.bodyText.isEmpty {
                 Text(RichText.linkingURLs(in: RichText.readingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: pilled, songLinks: !entry.songs.isEmpty, from: entry.bodyText)), font: bodyFont)))
                     .font(bodyFont)
-                    .lineSpacing(5 * textSize.scale)
+                    .lineSpacing(textSize.lineSpacing)
                     .textSelection(.enabled)
             }
 
@@ -1099,8 +1099,9 @@ extension AttributedString {
 struct DocumentText: View {
     let blocks: [DocumentBlock]
     let font: Font
-    let scale: CGFloat
+    let textSize: ReadingTextSize
     let bodySize: CGFloat
+    private var scale: CGFloat { textSize.scale }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1131,7 +1132,8 @@ struct DocumentText: View {
 
     private func spacing(before index: Int) -> CGFloat {
         let bothList = blocks[index - 1].type.isList && blocks[index].type.isList
-        return (bothList ? 6 : bodySize * 0.9) * scale
+        // As far apart as on the entry page, where a paragraph's line spacing counts too.
+        return RichText.paragraphSpacing(fontSize: bodySize * scale, inList: bothList) + textSize.lineSpacing
     }
 
     @ViewBuilder
@@ -1155,7 +1157,7 @@ struct DocumentText: View {
 
     private func text(for block: DocumentBlock) -> some View {
         Text(RichText.linkingURLs(in: RichText.readingHashtags(in: RichText.displayString(from: [DocumentBlock(type: .paragraph, runs: block.runs)]), font: font)))
-            .lineSpacing(5 * scale)
+            .lineSpacing(textSize.lineSpacing)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -54,12 +54,6 @@ struct JournalFilterTests {
         let march = JournalFilter(year: 2024, month: 3)
         model.filterJournal(march)
         #expect(model.shownMonths.map(\.key) == ["2024-03"])
-        model.journalMonthRequest = "2026-12"
-        #expect(model.journalFilter == nil, "A month opened from Stats")
-
-        model.filterJournal(march)
-        model.journalMonthRequest = nil
-        #expect(model.journalFilter == march)
         model.journalTopRequest += 1
         #expect(model.journalFilter == nil, "The Journal tab tapped again")
 

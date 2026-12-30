@@ -94,12 +94,12 @@ struct RandomEntrySheet: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.tint)
                 if let document = entry.document {
-                    DocumentText(blocks: RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: document), font: .system(size: bodySize * textSize.scale, design: fontStyle.design), scale: textSize.scale, bodySize: bodySize)
+                    DocumentText(blocks: RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: document), font: .system(size: bodySize * textSize.scale, design: fontStyle.design), textSize: textSize, bodySize: bodySize)
                 } else {
                     Text(RichText.linkingURLs(in: RichText.readingHashtags(in: AttributedString.journal(RichText.droppingTrailing(hashtags: (entry.datedHashtags ?? []).map(\.tag), songLinks: !entry.songs.isEmpty, from: entry.bodyText)),
                                                                        font: .system(size: bodySize * textSize.scale, design: fontStyle.design))))
                         .font(.system(size: bodySize * textSize.scale, design: fontStyle.design))
-                        .lineSpacing(5)
+                        .lineSpacing(textSize.lineSpacing)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if !entry.songs.isEmpty {

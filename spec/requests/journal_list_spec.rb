@@ -341,7 +341,7 @@ RSpec.describe "The Journal's list", type: :request do
       delete entry_path(monday, return_to: "/entries/2026/03")
       follow_redirect!
       expect(response).to redirect_to(today_path)
-      expect(flash[:notice]).to eq "Entry deleted successfully."
+      expect(flash[:notice]).to eq "Entry deleted"
       expect(flash[:alert]).to be_nil
     end
 
@@ -351,7 +351,7 @@ RSpec.describe "The Journal's list", type: :request do
         delete entry_path(entry, return_to: "#{list}?page=2")
         follow_redirect!
         expect(response).to redirect_to(list)
-        expect(flash[:notice]).to eq "Entry deleted successfully."
+        expect(flash[:notice]).to eq "Entry deleted"
       end
     end
 

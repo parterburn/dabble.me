@@ -77,7 +77,7 @@ struct AccessibilitySettingsView: View {
             Text(RichText.readingHashtags(in: AttributedString("How was your day? A little preview of how entries will read: words, lists and #hashtags."),
                                           font: font, linked: false))
                 .font(font)
-                .lineSpacing(3)
+                .lineSpacing(textSize.lineSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 6)

@@ -14,8 +14,8 @@ extension RichText.Style {
         let pointSize = MacTextSize.preferredFont(forTextStyle: .body).pointSize * size.scale
         let plain = UIFont.systemFont(ofSize: pointSize)
         let font = plain.fontDescriptor.withDesign(ReadingFontStyle.current.uiDesign).map { UIFont(descriptor: $0, size: pointSize) } ?? plain
-        // Its lines as far apart, too (`EntryBody`'s 5 points at the default size).
-        return RichText.Style(baseFont: font, textColor: .label, lineSpacing: 5 * size.scale)
+        // Its lines as far apart, too (`EntryBody`'s).
+        return RichText.Style(baseFont: font, textColor: .label, lineSpacing: size.lineSpacing)
     }
 }
 

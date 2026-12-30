@@ -1773,6 +1773,33 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "The Journal tab brings back every entry")
     }
 
+    /// A square of Stats' Every Month opens the Journal with only that month showing, and a year's
+    /// Entries tile with only that year; the Entries tile of all the years shows them all.
+    func testStatsOpenTheJournalFiltered() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        switchJournal(app, from: "Journal", to: "Stats")
+        XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
+        app.raiseStats()
+        let (name, year) = app.tapYesterdaysMonthInStats()
+        let chip = app.buttons["JournalFilterChip"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "The month's filter is on")
+        XCTAssertEqual(chip.label, "Showing \(name), clear filter")
+        XCTAssertEqual(app.pinnedMonth.label, name)
+        snap("stats-month-filtered")
+
+        switchJournal(app, from: "Journal", to: "Stats")
+        app.pickStatsYear(year)
+        app.statTile("Entries").tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        XCTAssertEqual(chip.label, "Showing \(year), clear filter")
+
+        switchJournal(app, from: "Journal", to: "Stats")
+        app.statTile("Entries").tap()
+        XCTAssertTrue(app.pinnedMonth.waitForExistence(timeout: 5))
+        XCTAssertFalse(chip.exists, "Every entry")
+    }
+
     /// However a pull to refresh goes, the page comes back to rest: the tabs where they were and
     /// the first month right under them.
     func testRefreshLeavesNoGap() {
@@ -2738,7 +2765,16 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "A quiet day at home.")
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
-        // The widget's "Edit today" link does the same.
+        // Held, it opens the entry's Actions, and letting go doesn't also edit.
+        XCTAssertTrue(pencil.waitForExistence(timeout: 10))
+        pencil.press(forDuration: 1)
+        let share = app.buttons["Share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "A hold opens Actions")
+        XCTAssertFalse(editor.waitForExistence(timeout: 2), "And only that")
+        snap("today-pencil-held")
+        share.swipeDown(velocity: .fast)
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
+        // The widget's "Edit today" link edits too.
         XCUIDevice.shared.system.open(URL(string: "me.dabble.app:/today/edit")!)
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit today opens today's entry for editing")
         XCTAssertEqual(editor.value as? String, "A quiet day at home.")

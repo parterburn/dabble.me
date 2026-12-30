@@ -94,7 +94,7 @@ private struct EntryRowMenu: ViewModifier {
                 preview: { EntryPreview(summary: summary) },
                 menu: {
                     var items: [UIMenuElement] = []
-                    if JournalIntelligence.isEnabled(for: model.me) {
+                    if JournalIntelligence.isEnabled(for: model.me), summary.canBeReflectedOn {
                         items.append(UIAction(title: "Reflection", image: UIImage(named: "slab-sparkles")) { _ in
                             Task { await actions.reflect(on: summary.id, model: model) }
                         })
@@ -412,7 +412,7 @@ struct EntryPreview: View {
         let font = Font.system(size: bodySize * textSize.scale, design: fontStyle.design)
         return Text(RichText.readingHashtags(in: AttributedString.journal(text), font: font))
             .font(font)
-            .lineSpacing(4)
+            .lineSpacing(textSize.lineSpacing)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

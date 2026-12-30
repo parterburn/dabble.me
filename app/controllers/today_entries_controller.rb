@@ -31,7 +31,7 @@ class TodayEntriesController < ApplicationController
   end
 
   def saved_notice(first)
-    return "Entry saved." unless first
+    return "Entry saved" unless first
     return "Your first entry is saved." if current_user.frequency.blank?
 
     "Your first entry is saved. When our next email asks about your day, just reply and you'll have another."
