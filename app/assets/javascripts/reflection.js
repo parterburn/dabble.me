@@ -1,9 +1,11 @@
 // "Reflect on this entry" (the sparkles button on an entry). Opens a native
-// <dialog> that explains the feature, and only after "Generate Reflection" is
-// pressed asks the server for a one-off AI reflection. Nothing is saved.
+// <dialog>. The first time, it explains the feature and waits for "Agree &
+// Generate Reflection"; the account remembers that (EntriesController#reflection),
+// so later ones start right away. The reflection itself isn't saved.
 // Plain JS on purpose: no new code on jQuery.
 (function() {
   var dialog, body, dateLine, note, pending, url;
+  var agreed = false; // on this page; the button's data-agreed is the account's answer
 
   function build() {
     dialog = document.createElement('dialog');
@@ -28,7 +30,10 @@
     // A click on the backdrop lands on the dialog element itself.
     dialog.addEventListener('click', function(e) {
       if (e.target === dialog) dialog.close();
-      else if (e.target.closest('.j-generate-reflection')) generate();
+      else if (e.target.closest('.j-generate-reflection')) {
+        agreed = true;
+        generate();
+      }
     });
     dialog.addEventListener('close', function() { if (pending) pending.abort(); });
   }
@@ -43,7 +48,7 @@
         '<p>To write it, Dabble Me sends this entry to Anthropic, the maker of Claude, with its photo if it has one and short excerpts of a few related entries for context. ' +
         'The reflection is shown here and not saved, and Anthropic doesn\'t use your entries to train its models.</p>' +
         '<button type="button" class="btn btn-primary j-generate-reflection" autofocus>' +
-          '<span class="slab-icon slab-icon--sparkles" aria-hidden="true"></span> Generate Reflection' +
+          '<span class="slab-icon slab-icon--sparkles" aria-hidden="true"></span> Agree &amp; Generate Reflection' +
         '</button>' +
       '</div>';
   }
@@ -64,6 +69,7 @@
     fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
+      body: new URLSearchParams({ agreed: 'true' }),
       headers: { 'Accept': 'application/json', 'X-CSRF-Token': token ? token.content : '' },
       signal: request.signal
     }).then(function(response) {
@@ -87,7 +93,8 @@
 
     url = link.dataset.url;
     dateLine.textContent = link.dataset.date;
-    showIntro();
+    if (agreed || link.dataset.agreed === 'true') generate();
+    else showIntro();
     dialog.showModal();
   });
 })();

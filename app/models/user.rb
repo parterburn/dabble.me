@@ -175,6 +175,21 @@ class User < ActiveRecord::Base
     self.app_settings = hash.presence&.to_json
   end
 
+  # Whether they pressed "Agree & Generate Reflection" (reflection.js), which says where an entry
+  # is sent. Kept on the account, so it's asked once and not again in each browser.
+  def agreed_to_reflections?
+    app_settings_hash["reflections_agreed_at"].present?
+  end
+
+  def agree_to_reflections!
+    return if agreed_to_reflections?
+
+    with_lock do
+      self.app_settings_hash = app_settings_hash.merge("reflections_agreed_at" => Time.current.iso8601)
+      save!
+    end
+  end
+
   def full_name
     [first_name, last_name].filter_map(&:presence).join(' ').presence
   end

@@ -99,6 +99,20 @@ RSpec.describe EntriesController, type: :controller do
       expect(claude_message_texts(body).last).to include('Ran my first mile today.')
     end
 
+    it "remembers that they agreed, beside their other settings, even when Claude fails" do
+      paid_user_ai.update!(app_settings_hash: { "widget_content" => "prompt" })
+      sign_in paid_user_ai
+      allow(Sentry).to receive(:capture_exception)
+      stub_claude("", status: 529)
+
+      post :reflection, params: { id: ai_entry.id }
+      expect(paid_user_ai.reload).not_to be_agreed_to_reflections
+
+      post :reflection, params: { id: ai_entry.id, agreed: "true" }
+      expect(paid_user_ai.reload).to be_agreed_to_reflections
+      expect(paid_user_ai.app_settings_hash["widget_content"]).to eq("prompt")
+    end
+
     it 'says so when Claude fails, without retrying' do
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)
