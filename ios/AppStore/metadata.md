@@ -135,6 +135,18 @@ Only What's New changes. The rest of the listing carries over.
 > • In an open entry, the date and the pencil stay at the top as you scroll, and the previous and next day buttons stay within reach
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 
+## Version 1.4
+
+Only What's New changes. The rest of the listing carries over.
+
+**What's New (4,000)**: what changed since 1.3.3 (build 256).
+
+> Write anywhere, even without a connection.
+>
+> • Entries you write offline are saved on your iPhone or iPad, and sent when you're back online
+> • Your last month of entries is there to read offline
+> • Three dots at the top of an open entry hold everything you can do with it
+
 ## App Privacy ("nutrition label")
 
 Data used to track you: **none**. Data linked to you, all for **App Functionality** only:
@@ -146,7 +158,7 @@ Data used to track you: **none**. Data linked to you, all for **App Functionalit
 | User Content → Photos or Videos | Photos attached to entries |
 | Identifiers → User ID | Account identity |
 
-The app has no analytics or crash SDKs, and these answers match `DabbleMe/Resources/PrivacyInfo.xcprivacy`. Not collected: Apple Intelligence features run on the device; the calendar's events are read on the device to list them while writing and are sent nowhere (only one the writer taps goes into their entry); reminders (with the past entries they'll show), the Face ID setting, the entry template and drafts stay on the device; Share hands an entry to iOS's share sheet only when the writer asks; the widget reads whether today is written, the day's prompt and (only with Show Entry Previews on in Settings → Home Screen Widget) the start of one entry and a small copy of its photo, which the app stores in its App Group on the device.
+The app has no analytics or crash SDKs, and these answers match `DabbleMe/Resources/PrivacyInfo.xcprivacy`. Not collected: Apple Intelligence features run on the device; the calendar's events are read on the device to list them while writing and are sent nowhere (only one the writer taps goes into their entry); reminders (with the past entries they'll show), the Face ID setting, the entry template, drafts and the last month of entries (kept to read offline) stay on the device; Share hands an entry to iOS's share sheet only when the writer asks; the widget reads whether today is written, the day's prompt and (only with Show Entry Previews on in Settings → Home Screen Widget) the start of one entry and a small copy of its photo, which the app stores in its App Group on the device.
 
 ## In-app purchase (App Store Connect → Subscriptions)
 
