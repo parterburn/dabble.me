@@ -1780,20 +1780,10 @@ final class JournalViewsTests: XCTestCase {
         tab(app, "Journal").tap()
         switchJournal(app, from: "Journal", to: "Stats")
         XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
-        // Yesterday's month: the demo always wrote yesterday.
-        let calendar = Calendar(identifier: .gregorian)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: .now)!
-        let year = calendar.component(.year, from: yesterday), month = calendar.component(.month, from: yesterday)
-        let row = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == '' AND value CONTAINS '. '", String(year))).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
         app.raiseStats()
-        // The 12 squares are between the year and its count, each 36pt wide and 2pt away.
-        let square = (row.frame.width - 76) / 12
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-            .withOffset(CGVector(dx: 38 + square * (CGFloat(month) - 0.5), dy: 0)).tap()
+        let (name, year) = app.tapYesterdaysMonthInStats()
         let chip = app.buttons["JournalFilterChip"]
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "The month's filter is on")
-        let name = "\(calendar.standaloneMonthSymbols[month - 1]) \(year)"
         XCTAssertEqual(chip.label, "Showing \(name), clear filter")
         XCTAssertEqual(app.pinnedMonth.label, name)
         snap("stats-month-filtered")
