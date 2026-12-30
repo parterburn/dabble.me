@@ -7,6 +7,7 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
   let(:user) { FactoryBot.create(:user, plan: "PRO Monthly PayHere") }
 
   before do
+    FactoryBot.create(:entry, user: user, date: 2.years.ago) # so there are filters to show
     sign_in user
     page.current_window.resize_to(1280, 700)
   end
@@ -21,9 +22,9 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
     visit edit_user_registration_path
     expect(page).to have_marked("Plan")
 
-    within(".s-side-nav") { click_link "Past entries" }
-    expect(page).to have_marked("Past entries")
-    expect(page.evaluate_script("document.getElementById('past-entries').getBoundingClientRect().top")).to be_within(1).of(64)
+    within(".s-side-nav") { click_link "Past entry filters" }
+    expect(page).to have_marked("Past entry filters")
+    expect(page.evaluate_script("document.getElementById('past-entry-filters').getBoundingClientRect().top")).to be_within(1).of(64)
 
     within(".s-side-nav") { click_link "Updates" } # too near the end to get to the top
     expect(page).to have_marked("Updates")

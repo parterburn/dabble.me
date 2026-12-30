@@ -109,8 +109,27 @@ module NavigationHelper
 
   # The parts of the Settings page itself (devise/registrations/edit), by id once parameterized.
   def settings_parts
-    parts = ["Plan", "Posting address", "Email schedule", "Past entries", "Tag dates", "Profile", "Updates"]
-    current_user.is_pro? ? parts : parts - ["Tag dates"]
+    ["Plan", "Posting address", "Email schedule", ("Past entry filters" if past_entry_filters?),
+     ("Tag dates" if current_user.is_pro?), "Profile", "Updates"].compact
+  end
+
+  # Settings has its Past entry filters card once one of these applies to the journal.
+  def past_entry_filters?
+    past_words_filter? || past_year_filter?
+  end
+
+  # Words to leave out: once there are a few entries for a past one to be picked from.
+  def past_words_filter?
+    return @past_words_filter if defined?(@past_words_filter)
+
+    @past_words_filter = current_user.entries.count > 5
+  end
+
+  # Only the past year: for a journal that goes back further.
+  def past_year_filter?
+    return @past_year_filter if defined?(@past_year_filter)
+
+    @past_year_filter = current_user.is_pro? && current_user.entries.exists?(date: ...1.year.ago)
   end
 
   # [label, path, current?] for each admin page, in the menu and on the pages themselves.
