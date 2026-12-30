@@ -122,11 +122,16 @@ Only What's New changes. The rest of the listing carries over.
 
 **What's New (4,000)**: what changed since 1.3.2 (build 221).
 
-> Answer today's prompt with a tap: your entry for today opens with the prompt already in it, ready for you to write.
+> Your journal is easier to get around, and easier to look back on.
 >
-> • Search starts with the hashtags you used last, and the rest are a tap away
-> • See how many entries matched, right at the top of your results
-> • Search, Stats and Settings are easier to read, with white cards on a cream page
+> • Journal: Entries, Calendar, Photos, Songs and Stats are now in a row at the top. On iPhone, swipe in from the edge of the screen to move between them
+> • Calendar: a new view of your journal, a month at a time, with your photos on their days. Tap an empty day to write about it
+> • Tap a month's name in Entries to see just that month or year
+> • Photos: grouped by year, with rounded corners and dates that are easier to read
+> • Stats: pick a year at the top, and everything below is about that year
+> • Today: tap the prompt to open today's entry with the prompt already in it
+> • Search: the hashtags you used last come first, and you can see how many entries matched
+> • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 
 ## App Privacy ("nutrition label")
