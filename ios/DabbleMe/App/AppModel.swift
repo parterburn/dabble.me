@@ -88,8 +88,6 @@ final class AppModel {
     /// The year for Stats to open on, set before `statsRequest` (Today's grid of the year was
     /// tapped); without one it opens on all of them.
     var statsYearRequest: Int?
-    /// A month for the Journal's list to go to (`MonthCount.key`): a square of Stats' All Years.
-    var journalMonthRequest: String? { didSet { if journalMonthRequest != nil { journalFilter = nil } } }
     /// Another of the Journal's views, asked for from elsewhere: Photos from the photo viewer,
     /// the Playlist from an entry's song player, the Calendar (on this month) from Today's.
     var journalModeRequest: JournalMode?
