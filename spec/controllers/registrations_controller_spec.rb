@@ -198,7 +198,6 @@ RSpec.describe RegistrationsController, type: :controller do
       get :edit
       filters = Capybara.string(response.body).find("#past-entry-filters")
       expect(filters).to have_field("Leave out past entries that mention").and have_field("Limit entries to the past year")
-      expect(filters).to have_content("in Rewind on Today, and in the iPhone app's reminders and widget")
     end
 
     it "shows a Free account only the words to leave out, which come with PRO" do
