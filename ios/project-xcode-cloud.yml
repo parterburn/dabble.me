@@ -1,0 +1,11 @@
+# What ci_post_clone.sh generates from on Xcode Cloud: project.yml, but the scheme's tests are the
+# unit tests alone. Its Test action runs every target in the scheme and can't be told to leave one
+# out, and the UI tests need a local Rails server, so there they'd only be built, launched and
+# skipped, on compute hours that are counted.
+include:
+  - project.yml
+schemes:
+  DabbleMe:
+    test:
+      targets:REPLACE:
+        - DabbleMeTests
