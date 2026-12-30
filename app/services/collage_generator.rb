@@ -24,8 +24,8 @@ class CollageGenerator
   class KeptPhotoUnavailable < StandardError; end
 
   MAX_IMAGES = 8
-  DEFAULT_SIZE = 1200
-  JPEG_QUALITY = 88
+  DEFAULT_SIZE = ImageUploader::MAX_WIDTH
+  JPEG_QUALITY = ImageUploader::QUALITY
   HTTP_OPEN_TIMEOUT = 15
   HTTP_READ_TIMEOUT = 60
   MAX_REDIRECTS = 5
@@ -35,8 +35,8 @@ class CollageGenerator
   MAX_TRUNCATION_RETRIES = 1
   TRUNCATION_RETRY_DELAY = 1 # seconds
 
-  # Gutter (px) between tiles. White.
-  SHIM = 8
+  # Gutter (px) between tiles, at DEFAULT_SIZE. White.
+  SHIM = 12
   BACKGROUND = [255, 255, 255].freeze
 
   # Hand-tuned row breakdowns that fill the grid completely (no empty cells).

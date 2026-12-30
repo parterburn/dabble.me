@@ -620,7 +620,7 @@ class EntriesController < ApplicationController
       filename = att.original_filename
       if File.extname(att.original_filename)&.downcase == ".heic" || File.extname(att.original_filename)&.downcase == ".heif" || att.content_type&.include?("heic") || att.content_type&.include?("heif")
         begin
-          tempfile = ImageConverter.new(tempfile: att, width: 1200).call
+          tempfile = ImageConverter.new(tempfile: att).call
           jpeg_file = ActionDispatch::Http::UploadedFile.new(
             {
               filename: "#{filename.split('.').first}.jpg",

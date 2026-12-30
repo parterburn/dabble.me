@@ -5,7 +5,7 @@
 <section class="rounded-xl border border-default bg-surface p-5 pb-3.5" aria-labelledby="this-month">
   <h2 class="-mt-4.25 -mb-3 font-reading text-xl font-semibold" id="this-month">
     <%= link_to entries_calendar_path, class: "flex min-h-11 items-center justify-between gap-2 hover:text-accent", title: "Open the calendar" do %>
-      <%= month.strftime("%B") %> <span class="slab-icon slab-icon--angle-right text-sm text-accent" aria-hidden="true"></span>
+      <%= month.strftime("%B") %> <span class="slab-icon slab-icon--angle-right text-sm" aria-hidden="true"></span>
     <% end %>
   </h2>
   <table class="-mx-1.5 mt-2 w-[calc(100%+--spacing(3))] table-fixed text-center text-sm tabular-nums">

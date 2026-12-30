@@ -1,11 +1,12 @@
-<%# The three dots on an entry: Reflect, Edit and Delete (entry_menu.js). in_title, in_heading: they end
-    a page's title, or the heading over an entry, with the dots over the end of its words, instead of
-    sitting beside a row. return_to: the page to show after Delete. In a list on a phone there are none:
-    a tap on the entry opens its page, which has them (entry_previews.js). %>
+<%# The three dots on an entry: Reflect, Edit and Delete (entry_menu.js), in a circle that always shows.
+    in_title, in_heading: they end a page's title, or the heading over an entry, instead of sitting
+    beside a row. That heading is only 48px tall, so its circle is smaller, but as easy to tap.
+    return_to: the page to show after Delete. In a list on a phone there are none: a tap on the entry
+    opens its page, which has them (entry_previews.js). %>
 <% in_title, in_heading = local_assigns.values_at(:in_title, :in_heading) %>
 <div class="<%= class_names("flex-none has-aria-expanded:z-3 j-entry-menu", in_title || in_heading ? "relative" : "s-journal-menu order-last -my-1 self-start",
-                    "-mr-3": in_heading, "max-md:hidden": !in_title) %>">
-  <button type="button" class="flex size-11 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-surface-elevated aria-expanded:bg-surface-elevated <%= "border border-default bg-surface" if in_title %>"
+                    "max-md:hidden": !in_title) %>">
+  <button type="button" class="<%= in_heading ? "relative size-9 after:absolute after:-inset-1" : "size-11" %> flex cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-primary hover:bg-surface-elevated aria-expanded:bg-surface-elevated"
           aria-expanded="false" aria-controls="entry-menu-<%= entry.id %>" aria-label="Actions for <%= entry.date_format_short %>">
     <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.75"/><circle cx="10" cy="10" r="1.75"/><circle cx="16" cy="10" r="1.75"/></svg>
   </button>
@@ -14,13 +15,13 @@
     <% if current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
       <li>
         <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long } do %>
-          <span class="slab-icon slab-icon--sparkles text-accent" aria-hidden="true"></span> Reflect on Entry
+          <span class="slab-icon slab-icon--sparkles text-primary" aria-hidden="true"></span> Reflect on Entry
         <% end %>
       </li>
     <% end %>
     <li>
       <%= link_to edit_entry_path(entry), class: item do %>
-        <span class="slab-icon slab-icon--edit text-accent" aria-hidden="true"></span> Edit Entry
+        <span class="slab-icon slab-icon--edit text-primary" aria-hidden="true"></span> Edit Entry
       <% end %>
     </li>
     <li>

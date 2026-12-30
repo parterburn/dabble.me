@@ -289,7 +289,7 @@ class ImageCollageJob < ActiveJob::Base
       tempfile.binmode
       tempfile.write(body)
       tempfile.rewind
-      ImageConverter.new(tempfile: tempfile, width: 1200, user: @user).tmp_s3_url
+      ImageConverter.new(tempfile: tempfile, user: @user).tmp_s3_url
     else
       return nil unless FastImage.type(StringIO.new(body)).in?([:jpeg, :png, :gif, :webp])
 
@@ -349,7 +349,7 @@ class ImageCollageJob < ActiveJob::Base
     tempfile.binmode
     tempfile.write(fetched.body)
     tempfile.rewind
-    ImageConverter.new(tempfile: tempfile, width: 1200, user: @user).tmp_s3_url
+    ImageConverter.new(tempfile: tempfile, user: @user).tmp_s3_url
   rescue StandardError => e
     Sentry.capture_exception(e)
     nil
