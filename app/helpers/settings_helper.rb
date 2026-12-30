@@ -4,7 +4,7 @@
 module SettingsHelper
   # Beside Templates down the side of Settings. None on a Free account.
   def templates_count
-    current_user.is_pro? ? (EntryTemplates.list(current_user.app_settings_hash) || []).size : 0
+    EntryTemplates.usable(current_user).size
   end
 
   # Settings has its Past entry filters card once one of these applies to the journal.

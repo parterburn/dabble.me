@@ -92,6 +92,50 @@ RSpec.describe "Entry templates on the web", type: :request do
     expect(response.body).to include("entry-template-picker", "One-One-One")
   end
 
+  describe "on a Free account" do
+    let(:kept) { [{ "id" => "a", "name" => "Morning pages", "runs" => [{ "text" => "One" }], "library" => nil }] }
+
+    before do
+      user.update!(plan: "Free", app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "a" }, kept))
+      sign_in user
+    end
+
+    it "shows the library and says the ones they had are saved" do
+      get entry_templates_path
+      page = Capybara.string(response.body)
+      expect(page).to have_css(".s-pro-card h2", text: "Your template is saved")
+      expect(page).to have_no_text("Morning pages")
+      expect(page).to have_text("Quadrinity Check-In")
+      expect(page).to have_link("Add Quadrinity Check-In with PRO", href: subscribe_path)
+      expect(page).to have_no_link("New template")
+      expect(page).to have_no_css("form[action*='templates']")
+
+      user.update!(app_settings_hash: {})
+      get entry_templates_path
+      expect(response.body).to include("Never start from a blank page")
+    end
+
+    it "changes nothing, and gives them back on PRO" do
+      before = user.reload.app_settings_hash
+      get new_entry_template_path
+      expect(response).to redirect_to(entry_templates_path)
+      expect(flash[:alert]).to include("Subscribe to PRO")
+      get edit_entry_template_path("a")
+      post add_entry_templates_path(key: "quad-check")
+      post entry_templates_path, params: { template_name: "Evening", body: "<p>Hi</p>" }
+      patch entry_template_path("a"), params: { template_name: "Evening", body: "<p>Hi</p>" }
+      patch reminder_entry_templates_path, params: { reminder_template_id: "" }
+      delete entry_template_path("a")
+      expect(response).to redirect_to(entry_templates_path)
+      expect(user.reload.app_settings_hash).to eq(before)
+      expect(EntryTemplates.reminder_template(user)).to be_nil
+
+      user.update!(plan: "PRO Monthly PayHere")
+      expect(EntryTemplates.usable(user)).to eq(kept)
+      expect(EntryTemplates.reminder_template(user)["name"]).to eq("Morning pages")
+    end
+  end
+
   it "keeps another account's templates out of reach" do
     other = FactoryBot.create(:user)
     other.update!(app_settings_hash: EntryTemplates.store({}, [{ "id" => "theirs", "name" => "Theirs", "runs" => [], "library" => nil }]))

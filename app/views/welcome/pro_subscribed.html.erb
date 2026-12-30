@@ -25,9 +25,9 @@ look_back = [
   ["music", "Songs", spotify_path, "Spotify links from your entries"]
 ].compact
 write = [
-  ["edit", "Write on the web", new_entry_path, "Any day, with formatting"],
+  ["clipboard", "Templates", entry_templates_path, "Start from your own questions"],
   ["image", "Add photos", new_entry_path, "Up to #{CollageGenerator::MAX_IMAGES} per entry"],
-  ["clipboard", "Edit entries", entries_path, "Change words, photos or the date"],
+  ["edit", "Edit entries", entries_path, "Change words, photos or the date"],
   ["gear", "Email schedule", edit_user_registration_path,
    current_user.frequency.present? ? "Now #{current_user.frequency.size == 7 ? 'every day' : current_user.frequencies} at #{current_user.send_time.strftime('%-I %P')}" : "Emails are off"],
   ["arrow-down-to-line", "Import a journal", import_path, "Day One, Apple Journal and more"],

@@ -32,8 +32,8 @@ RSpec.describe EntryMailer do
 
     it "links to a new email with the chosen template, without the headings a reply would trim away" do
       runs = EntryTemplateLibrary.find("one-one-one").runs
-      user.update!(app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
-                                                           [{ "id" => "t1", "name" => "One-One-One", "runs" => runs, "library" => nil }]))
+      user.update!(plan: "PRO Monthly PayHere", app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
+                                                                                        [{ "id" => "t1", "name" => "One-One-One", "runs" => runs, "library" => nil }]))
 
       html, text = deliver(remembered)
 
@@ -43,12 +43,17 @@ RSpec.describe EntryMailer do
       expect(html).to include(mailto)
       expect(text).not_to include("One win\n")
       expect(text).to include("mailto:#{user.user_key}@test?subject=2026-11-08&body=One%20win")
+
+      # Templates are PRO's.
+      user.update!(plan: "Free")
+      html, text = deliver(remembered)
+      expect(html + text).not_to include("Write with")
     end
 
     it "leaves the link out when the template would make it too long for mail apps" do
       runs = [{ "text" => "A long heading " * 200 }]
-      user.update!(app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
-                                                           [{ "id" => "t1", "name" => "Long", "runs" => runs, "library" => nil }]))
+      user.update!(plan: "PRO Monthly PayHere", app_settings_hash: EntryTemplates.store({ "reminder_template_id" => "t1" },
+                                                                                        [{ "id" => "t1", "name" => "Long", "runs" => runs, "library" => nil }]))
       html, text = deliver(remembered)
       expect(html + text).not_to include("Write with")
     end
