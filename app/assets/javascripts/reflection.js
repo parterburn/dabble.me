@@ -6,6 +6,7 @@
 (function() {
   var dialog, body, dateLine, note, pending, url;
   var agreed = false; // on this page; the button's data-agreed is the account's answer
+  var written = {}; // reflections by url, so reopening one doesn't ask for another; gone with the page
 
   function build() {
     dialog = document.createElement('dialog');
@@ -62,6 +63,12 @@
 
   function generate() {
     note.hidden = false;
+    if (written[url]) {
+      body.innerHTML = written[url];
+      return;
+    }
+
+    var asked = url;
     body.innerHTML = '<p class="s-reflection-loading"><span class="slab-icon slab-icon--spinner slab-icon--spin" aria-hidden="true"></span> Reflecting&hellip;</p>';
 
     var request = pending = new AbortController();
@@ -75,7 +82,7 @@
     }).then(function(response) {
       return response.json().catch(function() { return {}; }).then(function(data) {
         // The server sanitizes this HTML (EntriesController#reflection).
-        if (response.ok && data.html) body.innerHTML = data.html;
+        if (response.ok && data.html) body.innerHTML = written[asked] = data.html;
         else showError(data.error);
       });
     }).catch(function(error) {

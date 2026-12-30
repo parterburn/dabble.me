@@ -74,6 +74,18 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     expect(a_request(:post, ReflectionHelpers::CLAUDE_MESSAGES_URL)).to have_been_made.twice
   end
 
+  it "shows the same reflection when it's opened again on the same page" do
+    open_reflection
+    click_button "Agree & Generate Reflection"
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    find("dialog.s-reflection-dialog .close").click
+
+    find("button[aria-label='Actions for June 10, 2026']").click
+    click_button "Reflect on Entry"
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    expect(a_request(:post, ReflectionHelpers::CLAUDE_MESSAGES_URL)).to have_been_made.once
+  end
+
   it "asks again when they closed it without agreeing" do
     open_reflection
     find("dialog.s-reflection-dialog .close").click
