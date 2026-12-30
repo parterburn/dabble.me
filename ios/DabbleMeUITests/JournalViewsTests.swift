@@ -1337,7 +1337,7 @@ final class JournalViewsTests: XCTestCase {
         app.openTimelineEntry(row)
         let dots = app.buttons["Entry Actions"]
         XCTAssertTrue(dots.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on today's entry")
+        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on Today")
         snap("entry-dots")
         dots.tap()
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "The three dots open the Actions sheet")
@@ -2722,9 +2722,9 @@ final class JournalViewsTests: XCTestCase {
         // Written, the entry opens in full: back to Today.
         XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The new entry opens")
         snap("written-entry-opens")
-        // Today's entry keeps a pencil beside the dots, straight into editing.
-        XCTAssertTrue(app.buttons["Edit Entry"].exists, "A pencil on today's entry")
-        app.buttons["Edit Entry"].tap()
+        // No pencil on the entry itself, today's included: Edit is under its dots.
+        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on Today")
+        app.editOpenEntry()
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Straight into editing")
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }

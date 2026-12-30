@@ -1,5 +1,5 @@
 class ImageConverter
-  def initialize(tempfile:, width: nil, height: nil, type: 'jpg', user: nil)
+  def initialize(tempfile:, width: ImageUploader::MAX_WIDTH, height: ImageUploader::MAX_HEIGHT, type: 'jpg', user: nil)
     @tempfile = tempfile
     @width = width
     @height = height
@@ -11,6 +11,7 @@ class ImageConverter
     ImageProcessing::Vips.source(@tempfile)
                          .resize_to_limit(@width, @height)
                          .convert(@type)
+                         .saver(quality: ImageUploader::QUALITY)
                          .call
   end
 

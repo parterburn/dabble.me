@@ -7,7 +7,7 @@
     <% questions.each do |question| %>
       <li class="flex items-center justify-between gap-3 py-1.5">
         <%= question %>
-        <button type="button" class="button-quiet min-h-11 flex-none j-copy-to-clipboard" data-content="<%= question %>" aria-label="Copy “<%= question %>”">
+        <button type="button" class="button-quiet min-h-11 flex-none text-primary j-copy-to-clipboard" data-content="<%= question %>" aria-label="Copy “<%= question %>”">
           <span class="slab-icon slab-icon--copy" aria-hidden="true"></span>
         </button>
       </li>

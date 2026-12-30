@@ -3,7 +3,7 @@
 <% title "Calendar — Dabble me." %>
 <% content_for :tailwind, true %>
 <%# At 320 pixels there's only room for the menus. %>
-<% step = "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-accent hover:bg-surface-elevated disabled:cursor-default disabled:opacity-40 disabled:hover:bg-surface max-[359px]:hidden" %>
+<% step = "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-primary hover:bg-surface-elevated disabled:cursor-default disabled:opacity-40 disabled:hover:bg-surface max-[359px]:hidden" %>
 <% picker = "field-input min-h-11 w-auto min-w-0 cursor-pointer py-1 pr-2 pl-3" %>
 
 <div class="tw mx-auto max-w-5xl max-md:first:-mt-4" id="calendar" data-last="<%= @last_month.strftime("%Y-%m") %>">
@@ -90,7 +90,7 @@
                       <% unless pictured %>
                         <span class="rounded-lg bg-accent/10 p-1.5 text-[13px]/[18px] max-md:hidden lg:px-2">
                           <span class="line-clamp-3 wrap-break-word max-lg:hyphens-auto">
-                            <% if photo %><span class="slab-icon slab-icon--image text-accent" aria-hidden="true"></span><% end %>
+                            <% if photo %><span class="slab-icon slab-icon--image text-primary" aria-hidden="true"></span><% end %>
                             <%= start %>
                           </span>
                         </span>
