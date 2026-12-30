@@ -693,8 +693,8 @@ final class AppModel {
 
     /// Saved on the phone and not on dabble.me yet: shown as written everywhere it counts.
     func didKeepUnsent() {
-        notice = UnsentEntries.shared.isOnline ? "Saved on this iPhone. It'll be sent as soon as possible."
-            : "Saved on this iPhone. It'll be sent when you're back online."
+        notice = UnsentEntries.shared.isOnline ? "On this iPhone for now. It'll save to Dabble Me as soon as it can."
+            : "On this iPhone for now. It'll save to Dabble Me when you're back online."
         showUnsentEdits()
         WidgetSync.update(from: self)
         Task { await ReminderScheduler.shared.reschedule(for: self) }

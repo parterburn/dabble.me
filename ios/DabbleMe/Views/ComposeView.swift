@@ -502,7 +502,7 @@ struct ComposeView: View {
         if let unsent, heldID == nil, !hold(unsent.id) {
             // It started being sent as this opened.
             isDiscarded = true
-            model.notice = "This entry is being sent. Open it again in a moment."
+            model.notice = "This entry is being saved. Open it again in a moment."
             dismiss()
             return
         }
@@ -1824,7 +1824,7 @@ struct ComposeView: View {
 
     /// Why this entry's still on the phone, or what's to be sorted out.
     private var unsentBanner: some View {
-        Label(unsent?.problem ?? "Not on Dabble Me yet. Save, and it'll be sent when it can be.",
+        Label(unsent?.problem ?? "Only on this iPhone for now. It'll save to Dabble Me when it can.",
               systemImage: unsent?.problem == nil ? "iphone" : "exclamationmark.circle")
             .font(.footnote)
             .foregroundStyle(.secondary)

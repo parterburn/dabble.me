@@ -130,8 +130,8 @@ final class UnsentEntries {
     var signOutWarning: String {
         switch items.count {
         case 0: ""
-        case 1: "1 entry saved on this iPhone hasn't been sent to Dabble Me yet. Signing out deletes it.\n\n"
-        default: "\(items.count) entries saved on this iPhone haven't been sent to Dabble Me yet. Signing out deletes them.\n\n"
+        case 1: "1 entry on this iPhone isn't saved to Dabble Me yet. Signing out deletes it.\n\n"
+        default: "\(items.count) entries on this iPhone aren't saved to Dabble Me yet. Signing out deletes them.\n\n"
         }
     }
 

@@ -123,7 +123,7 @@ struct AddToJournalIntent: AppIntent {
         case .sent(let envelope):
             return .result(dialog: envelope?.merged == true ? "Added to today's entry." : "Saved as today's entry.")
         case .waiting, .needsLook:
-            return .result(dialog: "Saved on this iPhone. It'll be sent when you're back online.")
+            return .result(dialog: "On this iPhone for now. It'll save to Dabble Me when you're back online.")
         case .refused(let message):
             UnsentEntries.shared.remove(item.id)
             return .result(dialog: IntentDialog("Couldn't save that: \(message)"))
