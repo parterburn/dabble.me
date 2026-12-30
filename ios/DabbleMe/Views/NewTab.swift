@@ -45,27 +45,15 @@ enum NewTab {
         }
     }
 
-    /// The plus on an olive disc, as an image that keeps its own colors: iOS paints a tab's plain
-    /// icon black. Drawn once for each look, so the tab bar isn't handed a new picture each time
-    /// it's updated.
-    static func icon(dark: Bool) -> UIImage { dark ? darkIcon : lightIcon }
-    private static let lightIcon = drawnIcon(dark: false)
-    private static let darkIcon = drawnIcon(dark: true)
-
-    private static func drawnIcon(dark: Bool) -> UIImage {
-        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        let olive = (UIColor(named: "AccentColor") ?? .systemGreen).resolvedColor(with: traits)
-        let ink = (UIColor(named: "OnAccent") ?? .white).resolvedColor(with: traits)
-        let bounds = CGRect(x: 0, y: 0, width: side, height: side)
-        return UIGraphicsImageRenderer(size: bounds.size).image { context in
-            olive.setFill()
-            context.cgContext.fillEllipse(in: bounds)
-            let plus: CGFloat = 16
-            UIImage(named: "slab-plus")?.withTintColor(ink, renderingMode: .alwaysOriginal)
-                .draw(in: CGRect(x: (side - plus) / 2, y: (side - plus) / 2, width: plus, height: plus))
+    /// The plus, as big as the tabs' icons. iOS paints it as it does theirs, black or white, so
+    /// New is as quiet as they are: the olive on a page is for that page's main button.
+    static let icon: UIImage = {
+        let size = CGSize(width: 22, height: 22)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            UIImage(named: "slab-plus")?.draw(in: CGRect(origin: .zero, size: size))
         }
-        .withRenderingMode(.alwaysOriginal)
-    }
+        .withRenderingMode(.alwaysTemplate)
+    }()
 }
 
 /// The shrunk tab bar's row, for what an open entry keeps between the current tab's button and New:
@@ -130,7 +118,6 @@ struct NewTabHold: UIViewRepresentable {
         context.coordinator.changed = changed
         context.coordinator.currentTapped = currentTapped
         context.coordinator.tappedNew = tapped
-        context.coordinator.button.setImage(NewTab.icon(dark: context.environment.colorScheme == .dark), for: .normal)
         context.coordinator.attach(in: view.window)
         context.coordinator.placeSoon()
         if context.coordinator.opens != opens {
@@ -186,6 +173,15 @@ struct NewTabHold: UIViewRepresentable {
         private weak var circle: UIView?
         lazy var button: UIButton = {
             let button = UIButton(type: .custom)
+            // The tab bar's glass, on a circle of its own.
+            if #available(iOS 26.0, *) {
+                var look = UIButton.Configuration.glass()
+                look.image = NewTab.icon
+                look.baseForegroundColor = .label
+                look.contentInsets = .zero
+                look.cornerStyle = .capsule
+                button.configuration = look
+            }
             button.translatesAutoresizingMaskIntoConstraints = false
             button.accessibilityLabel = "New Entry"
             button.layer.zPosition = 1

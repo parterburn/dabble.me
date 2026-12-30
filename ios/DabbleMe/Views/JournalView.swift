@@ -638,9 +638,8 @@ struct JournalView: View {
         .buttonStyle(.plain)
         // A hold whose lift slid off the + never got its tap: start afresh once the entry closes.
         .onChange(of: composing) { _, open in if !open { heldPlus = false } }
-        // Olive, so the one thing to tap stands out from the pills beside it. A capsule as wide
-        // as it's tall: a circle.
-        .modifier(GlassCapsule(tint: Color("AccentColor")))
+        // Plain glass, like the tab bar's New (`NewTab`). A capsule as wide as it's tall: a circle.
+        .modifier(GlassCapsule())
         .accessibilityLabel("New Entry")
     }
 
@@ -648,8 +647,8 @@ struct JournalView: View {
         appIcon("slab-plus")
             .resizable()
             .scaledToFit()
-            .frame(width: 18, height: 18)
-            .foregroundStyle(Color("OnAccent"))
+            .frame(width: 22, height: 22)
+            .foregroundStyle(Color.primary)
             .frame(width: Self.plusSide, height: Self.plusSide)
             .contentShape(.circle)
     }
