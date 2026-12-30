@@ -401,6 +401,9 @@ class EntriesController < ApplicationController
     return render(json: { error: "AI reflections are turned off right now." }, status: :service_unavailable) unless Entry::AiAssistant.configured?
     return render(json: { error: "This entry has no text to reflect on." }, status: :unprocessable_content) if @entry.text_body.blank?
 
+    # Before Claude is asked, so the yes is kept even when Claude doesn't answer.
+    current_user.agree_to_reflections! if params[:agreed] == "true"
+    return render(json: { error: "Reload this page, then agree to Reflections to get one." }, status: :forbidden) unless current_user.agreed_to_reflections?
     if AiUsage.daily_limit_reached?(current_user)
       return render(json: { error: "That's #{AiUsage::DAILY_LIMIT} reflections today, the most in one day. You can ask for more tomorrow." }, status: :too_many_requests)
     end

@@ -85,6 +85,7 @@ RSpec.describe EntriesController, type: :controller do
 
     it 'returns the reflection as sanitized HTML and leaves the entry alone' do
       sign_in paid_user_ai
+      paid_user_ai.agree_to_reflections!
       stub_claude("That's a milestone.\n\n**What made today the day it clicked?** <script>alert(1)</script>")
 
       expect { post :reflection, params: { id: ai_entry.id } }.not_to(change { ai_entry.reload.body })
@@ -99,9 +100,59 @@ RSpec.describe EntriesController, type: :controller do
       expect(claude_message_texts(body).last).to include('Ran my first mile today.')
     end
 
+    it "sends nothing until they agree, then remembers it beside their other settings, even when Claude fails" do
+      paid_user_ai.update!(app_settings_hash: { "widget_content" => "prompt" })
+      sign_in paid_user_ai
+      allow(Sentry).to receive(:capture_exception)
+      stub_claude("", status: 529)
+
+      post :reflection, params: { id: ai_entry.id }
+      expect(response).to have_http_status(:forbidden)
+      expect(paid_user_ai.reload).not_to be_agreed_to_reflections
+      expect(WebMock).not_to have_requested(:post, claude_url)
+
+      post :reflection, params: { id: ai_entry.id, agreed: "true" }
+      expect(paid_user_ai.reload).to be_agreed_to_reflections
+      expect(paid_user_ai.app_settings_hash["widget_content"]).to eq("prompt")
+    end
+
+    context "with a daily limit" do
+      let(:pro_entry) { FactoryBot.create(:entry, user: paid_user, body: "<p>Ran my first mile today.</p>", date: 2.days.ago) }
+
+      def log_reflections(count, at:)
+        count.times { AiUsage.create!(user: paid_user, model: "claude-opus-5-5", created_at: at) }
+      end
+
+      before do
+        travel_to Time.utc(2026, 6, 10, 18)
+        paid_user.update!(send_timezone: "Pacific Time (US & Canada)")
+        paid_user.agree_to_reflections!
+        sign_in paid_user
+        stub_claude("Nice.")
+      end
+
+      it "stops a PRO account at the limit, without asking Claude" do
+        log_reflections(AiUsage::DAILY_LIMIT - 1, at: 1.hour.ago)
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:ok)
+
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:too_many_requests)
+        expect(JSON.parse(response.body)["error"]).to include("10 reflections today")
+        expect(WebMock).to have_requested(:post, claude_url).once
+      end
+
+      it "starts again at midnight where the writer is" do
+        log_reflections(AiUsage::DAILY_LIMIT, at: Time.utc(2026, 6, 10, 6, 59)) # 11:59 PM the day before
+        post :reflection, params: { id: pro_entry.id }
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     it 'says so when Claude fails, without retrying' do
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)
+      paid_user_ai.agree_to_reflections!
       stub_claude('', status: 529)
 
       post :reflection, params: { id: ai_entry.id }

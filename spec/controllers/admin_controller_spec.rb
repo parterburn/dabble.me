@@ -135,6 +135,36 @@ RSpec.describe AdminController, type: :controller do
       expect(flash[:notice]).to eq 'Saved ada@example.com.'
     end
 
+    describe "the AI box" do
+      def save(account, plan:, can_ai:)
+        patch :update_user, params: { id: account.id, user: { plan: plan, can_ai: can_ai } }
+        account.reload
+      end
+
+      it "shows what the account has now" do
+        get :edit_user, params: { id: paid_user.id }
+        expect(response.body).to have_checked_field("user_can_ai")
+        get :edit_user, params: { id: user.id }
+        expect(response.body).to have_unchecked_field("user_can_ai")
+      end
+
+      it "turns it off for a PRO account, and back on" do
+        expect(save(paid_user, plan: paid_user.plan, can_ai: "0")).not_to be_can_ai
+        expect(save(paid_user, plan: paid_user.plan, can_ai: "0")).not_to be_can_ai
+        expect(save(paid_user, plan: paid_user.plan, can_ai: "1")).to have_attributes(can_ai?: true, ai_opt_in: false, ai_opt_out: false)
+      end
+
+      it "turns it on for a Free account, and back off" do
+        expect(save(user, plan: "Free", can_ai: "1")).to be_can_ai
+        expect(save(user, plan: "Free", can_ai: "0")).to have_attributes(can_ai?: false, ai_opt_in: false, ai_opt_out: false)
+      end
+
+      it "follows the plan when only the plan changes" do
+        expect(save(user, plan: "PRO Forever", can_ai: "0")).to be_can_ai
+        expect(save(user, plan: "Free", can_ai: "1")).not_to be_can_ai
+      end
+    end
+
     it 'turns the emails off when every day is unticked' do
       patch :update_user, params: params.merge(frequency: [''])
       expect(paid_user.reload.frequency).to eq []
