@@ -132,6 +132,10 @@
             <button type="button" class="button bg-accent/12 min-h-11 text-accent hover:bg-accent/20" id="entry-template-use">Use<span class="sr-only"> this template</span></button>
           </div>
         </div>
+      <% elsif !editing && template_hint? %>
+        <div class="entry-editor__offer" hidden>
+          <div class="entry-editor__hint"><%= render "entries/template_hint", day: date %></div>
+        </div>
       <% end %>
       <div class="entry-editor__photos"><%= render "entries/photo_picker", f: f, entry: entry %></div>
       <div class="entry-editor__status"><%= render "entries/draft_status" %></div>

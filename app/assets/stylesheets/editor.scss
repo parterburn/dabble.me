@@ -1,37 +1,14 @@
 @import 'vars';
 
 // The entry editor uses Summernote's "lite" build, which needs no Bootstrap.
-// These rules give it the look the Bootstrap 3 build had: the page font,
-// small toolbar buttons, a 20px gap below the editor, and a link dialog laid
-// out like a Bootstrap modal.
+// These rules give it the look the Bootstrap 3 build had: the page font, a
+// 20px gap below the editor, and a link dialog laid out like a Bootstrap modal.
 
 .note-editor.note-frame {
   margin-bottom: 20px;
   font-family: inherit;
   color: $ink;
   background-color: $surface;
-
-  .note-toolbar {
-    background-color: $cream-dark;
-    border-color: $card-border;
-  }
-
-  .note-toolbar .note-btn {
-    font-size: 12px;
-    line-height: 1.5;
-    color: $ink;
-    background-color: $surface;
-    border-color: $card-border;
-    &:hover,
-    &:focus,
-    &.active {
-      background-color: $cream-dark;
-      border-color: $field-border;
-    }
-    &.active {
-      box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125);
-    }
-  }
 }
 
 // Toolbar button tooltips, in the same type the rest of the app's tooltips use.

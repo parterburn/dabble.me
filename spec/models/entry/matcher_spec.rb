@@ -39,6 +39,15 @@ RSpec.describe Entry::Matcher do
       expect(described_class.parse('"foo(bar"').match?('anything')).to be false
     end
 
+    it "reads curly quotes, which phones type, as straight ones" do
+      ["“mist trail”", "„mist trail“", "«mist trail»", '“mist trail"'].each do |term|
+        matcher = described_class.parse(term)
+        expect(matcher.match?("Hiked the Mist Trail.")).to be(true), term
+        expect(matcher.match?("Hiked the mist trails.")).to be(false), term
+      end
+      expect(described_class.parse("“”")).to be_nil
+    end
+
     it 'never matches a blank body' do
       expect(described_class.parse('a').match?(nil)).to be false
       expect(described_class.parse('a').match?('')).to be false

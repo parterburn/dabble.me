@@ -1,0 +1,11 @@
+<%# Write, for someone with no templates (template_hint.js): what they're for, while nothing is written,
+    as in the iPhone app. The × puts it away for good, on the account. %>
+<div class="flex items-center gap-1" id="template-hint" data-dismiss-url="<%= hint_entry_templates_path %>">
+  <%= link_to entry_templates_path(write_day: day.iso8601, prompt: params[:prompt].to_s.presence), class: "min-w-0 flex-1 rounded-lg px-3 py-1 no-underline hover:bg-surface-elevated" do %>
+    <span class="block font-reading font-semibold text-primary">Start from a template</span>
+    <span class="block text-sm text-muted"><%= current_user.is_pro? ? "Pick one, or write your own." : "They come with PRO. Take a look." %></span>
+  <% end %>
+  <button type="button" class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-elevated hover:text-primary" aria-label="Don't show this tip again" title="Don't show again">
+    <span class="slab-icon slab-icon--close" aria-hidden="true"></span>
+  </button>
+</div>

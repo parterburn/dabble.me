@@ -16,6 +16,17 @@ struct SearchQuestionTests {
         #expect(!SearchQuestion.looksLikeQuestion("hiking camping"))
         #expect(!SearchQuestion.looksLikeQuestion("hiking OR camping trip"))
         #expect(!SearchQuestion.looksLikeQuestion("\"went to the beach\""))
+        // As the iPhone's keyboard types them, in English and other languages.
+        #expect(!SearchQuestion.looksLikeQuestion("“went to the beach”"))
+        #expect(!SearchQuestion.looksLikeQuestion("„went to the beach‟"))
+        #expect(!SearchQuestion.looksLikeQuestion("«went to the beach»"))
+    }
+
+    @Test func dropsQuoteMarksFromAlternatives() {
+        let filters = SearchQuestion.filters(question: "hard days last spring",
+                                             words: [("hard", ["“brutal”", "\"awful\"", "«grim»"])],
+                                             dates: nil, hashtags: [], today: Self.today)
+        #expect(filters.terms.first?.alternatives == ["brutal", "awful", "grim"])
     }
 
     @Test func keepsOnlyWordsFromTheQuestion() {

@@ -3,8 +3,10 @@
 pro_features = [
   ["backward", "On This Day & Year in Review", "What you wrote on today’s date in past years, and your year played back every winter."],
   ["search", "Timeline, search & #hashtags", "Every word you’ve written, plus birthdays and milestones for a #hashtag."],
-  ["music", "Yearly stats & Spotify", "Your writing rhythm, and the songs you saved playing in your entries."],
+  ["chart-bar", "Yearly stats", "Your writing rhythm: days, words and streaks."],
+  ["music", "Spotify songs", "The songs you saved, playing in your entries."],
   ["cloud", "Ask Claude or ChatGPT", safe_join([link_to("Connect your AI assistant", mcp_server_docs_path, class: "text-accent hover:text-primary underline"), " and ask what made you happiest this year."])],
+  ["clipboard", "Templates", "Start from your own questions, or a set from the library."],
   ["image", "Photos & links", "Up to #{CollageGenerator::MAX_IMAGES} photos per entry, plus links you can tap."],
   ["edit", "Edit anything, anytime", "Change the words, photos or date, on the web or in the iPhone app."],
   ["gear", "Custom email schedule", "Pick the days and time your email arrives, or turn it off."],
@@ -13,7 +15,7 @@ pro_features = [
 %>
 <section id="features" class="mt-20 mx-auto max-w-4xl">
   <h2 class="text-3xl text-center mb-8">What you unlock with PRO</h2>
-  <ul class="card md:grid md:grid-cols-2 md:grid-rows-4 md:grid-flow-col overflow-hidden">
+  <ul class="card md:grid md:grid-cols-2 md:grid-rows-5 md:grid-flow-col overflow-hidden">
     <% pro_features.each do |icon, name, detail| %>
       <li class="flex items-center gap-4 px-5 py-4">
         <span class="flex w-10 h-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-accent" aria-hidden="true">

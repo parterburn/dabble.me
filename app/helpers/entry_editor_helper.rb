@@ -18,7 +18,12 @@ module EntryEditorHelper
   end
 
   def editor_templates
-    (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
+    EntryTemplates.usable(current_user).select { |template| template["runs"].present? }
+  end
+
+  # Whether to say there are templates, to someone with none to use who hasn't put that away.
+  def template_hint?
+    EntryTemplates.usable(current_user).empty? && !current_user.app_settings_hash["template_hint_dismissed"]
   end
 
   # "What did I do well today? · Where did I fall short?", under a template's name.

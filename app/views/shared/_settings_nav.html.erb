@@ -9,6 +9,7 @@
         <% whole = label == "Settings" # the page with all the parts, with one of them marked while it's read %>
         <%= link_to path, class: "side-link", "aria-current": ("page" if current && !(whole && action_name == "posting_address")), data: { parent: whole || nil } do %>
           <span class="flex items-center gap-2.5"><span class="slab-icon slab-icon--<%= icons[label] %> text-base" aria-hidden="true"></span><%= label %></span>
+          <% if label == "Templates" && templates_count.positive? %><span class="font-normal text-subtle tabular-nums"><%= templates_count %></span><% end %>
         <% end %>
         <% if whole %>
           <% here = current && action_name.in?(%w[edit update]) %>
