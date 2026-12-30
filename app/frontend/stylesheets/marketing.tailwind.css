@@ -164,6 +164,10 @@
     --slab-icon: url("/icons/slab/lock.svg");
   }
 
+  .slab-icon--chart-bar {
+    --slab-icon: url("/icons/slab/chart-bar.svg");
+  }
+
   .slab-icon--music {
     --slab-icon: url("/icons/slab/music.svg");
   }

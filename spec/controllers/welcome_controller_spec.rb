@@ -35,8 +35,8 @@ RSpec.describe WelcomeController, type: :controller do
     it 'keeps yearly stats apart from the Year in Review' do
       get :subscribe
 
-      expect(response.body).to have_css('h3', text: 'Yearly stats & Spotify')
-      stats_card = Capybara.string(response.body).find('h3', text: 'Yearly stats & Spotify').find(:xpath, '..')
+      expect(response.body).to have_css('h3', text: 'Yearly stats')
+      stats_card = Capybara.string(response.body).find('h3', text: 'Yearly stats').find(:xpath, '..')
       expect(stats_card).not_to have_content(/Year in Review/i)
     end
 
