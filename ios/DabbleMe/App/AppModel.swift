@@ -149,7 +149,10 @@ final class AppModel {
     private(set) var isSignedIn: Bool
     var signInError: String?
 
-    private(set) var me: Me?
+    private(set) var me: Me? {
+        // (Kept for before the account loads, and for when it can't.)
+        didSet { if let me { EntryTemplate.needsPro = !me.isPro } }
+    }
     private(set) var today: TodaySummary?
 
     /// The journal is one section per month (newest first). Months load their entries when they
@@ -451,6 +454,7 @@ final class AppModel {
         DraftStore.clearAll(account: account)
         // (Kept on the account: they come back at the next sign-in.)
         EntryTemplate.clear()
+        EntryTemplate.needsPro = false
         AccountSettings.clear()
         clearJournalCopies()
         lock.reset()

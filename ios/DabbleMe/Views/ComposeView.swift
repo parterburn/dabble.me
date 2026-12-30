@@ -144,6 +144,8 @@ struct ComposeView: View {
     @State private var heldID: UUID?
     /// What's written here goes under a key of its own (see `UnsentEntry.key`).
     @State private var saveKey = UUID()
+    /// What was last sent, or kept to be sent, under `saveKey`.
+    @State private var lastSent: SentSave?
     /// Opened for a day of its own, which today's date doesn't then replace.
     private let startsOnDay: Bool
     private let originalBlocks: [DocumentBlock]
@@ -474,11 +476,9 @@ struct ComposeView: View {
             .task { await focusThenPrewarm() }
     }
 
-    /// The writer's templates with something in them, and the one to offer: the one used last.
+    /// The templates to offer, and the one to show: the one used last.
     private static func currentTemplates() -> ([SavedTemplate], SavedTemplate?) {
-        let templates = EntryTemplate.templates.filter { !$0.runs.isEmpty }
-        let preferred = EntryTemplate.preferred.flatMap { chosen in templates.first { $0.id == chosen.id } } ?? templates.first
-        return (templates, preferred)
+        (EntryTemplate.offered, EntryTemplate.preferred)
     }
 
     /// Back from Entry Templates (the hint): what was added there is offered on this page now.
@@ -743,7 +743,7 @@ struct ComposeView: View {
                     Text("Start from a template")
                         .font(.system(.subheadline, design: .serif, weight: .semibold))
                         .lineLimit(1)
-                    Text("Pick one from the Library, or write your own.")
+                    Text(EntryTemplate.needsPro ? "They come with PRO. Take a look." : "Pick one from the Library, or write your own.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -2033,6 +2033,13 @@ struct ComposeView: View {
         defer { isSaving = false }
         // What's still being said goes in first.
         await dictation.finish()
+        // The same key again only for the very same save, whichever way it goes. Under a key that did
+        // get there, its answer lost, the server adds nothing: words written since would be dropped,
+        // and the draft with them.
+        let sending = SentSave(blocks: editor.blocks, photos: namedPhotos().map(\.name), day: JournalDay(localDate: date),
+                               merging: merging, removesPhoto: removesExistingPhoto)
+        if let lastSent, lastSent != sending { saveKey = UUID() }
+        lastSent = sending
         uploadedCount = photos.isEmpty ? nil : 0
         defer { uploadedCount = nil }
         let changesMore = unsent?.isNew != true && (movedTo != nil || removesExistingPhoto || merging)
@@ -2082,18 +2089,28 @@ struct ComposeView: View {
         error = item.problem
     }
 
+    /// Everything a save from here sends.
+    private struct SentSave: Equatable {
+        var blocks: [DocumentBlock]
+        var photos: [String]
+        var day: JournalDay
+        var merging: Bool
+        var removesPhoto: Bool
+    }
+
     /// Straight to dabble.me, with the draft kept until it's there.
     private func saveNow(merging: Bool) async {
         do {
             switch mode {
             case .new:
-                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos) {
+                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos,
+                                                        clientKey: saveKey) {
                     uploadedCount = $0
                 }
                 onSaved(result.entry)
             case .edit(let entry):
                 onSaved(try await model.updateEntry(id: entry.id, document: editor.blocks, day: movedTo, merging: merging,
-                                                    photos: photos, removeImage: removesExistingPhoto,
+                                                    photos: photos, removeImage: removesExistingPhoto, clientKey: saveKey,
                                                     baseVersion: unsent?.baseVersion ?? entry.bodyVersion) { uploadedCount = $0 })
             }
             isDiscarded = true

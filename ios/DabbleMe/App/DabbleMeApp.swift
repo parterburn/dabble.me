@@ -420,7 +420,7 @@ struct MainTabs: View {
 
     /// The writer's templates (Settings → Entry Templates), if they can write in the app.
     private var templates: [SavedTemplate] {
-        model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+        model.me?.canWrite == true ? EntryTemplate.offered : []
     }
 
     private func newTapped() {
