@@ -2145,46 +2145,62 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertEqual(app.buttons.count, atRest)
     }
 
-    /// On iPhone the search field is in one place, under the clock, however a search starts: at
-    /// rest, typed, or from a tag, which doesn't bring up the keyboard. (With a bar above it, the
-    /// field sat lower until a search was typed.)
-    func testSearchFieldStaysPut() throws {
+    /// On iPhone the search field rests lower before a search, with the tags under it, and goes to
+    /// the top for a search, however it starts: typed, or from a tag, which doesn't bring up the
+    /// keyboard. Closing the search brings it back down; the keyboard alone doesn't move it.
+    func testSearchFieldRestsLowerUntilASearch() throws {
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPad's field is in its bar") }
         let app = launch()
         tab(app, "Search").tap()
         let field = app.searchFields["Search your journal"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'matching entries' OR label ENDSWITH 'matching entry'")).firstMatch
-        let close = app.buttons["Close"], dates = app.buttons["Any Date"].firstMatch
-        XCTAssertTrue(app.buttons["#hiking"].waitForExistence(timeout: 10))
-        let top = field.frame.minY, datesTop = dates.frame.minY
+        let close = app.buttons["Close"], dates = app.buttons["Any Date"].firstMatch, tag = app.buttons["#hiking"]
+        XCTAssertTrue(tag.waitForExistence(timeout: 10))
+        let rest = field.frame.minY, datesUnder = dates.frame.minY - rest
         XCTAssertFalse(close.exists, "Nothing to close at rest")
+        XCTAssertGreaterThan(tag.frame.minY, dates.frame.maxY, "The tags are under the field and the dates")
 
-        app.buttons["#hiking"].tap()
+        tag.tap()
         XCTAssertTrue(count.waitForExistence(timeout: 10))
-        XCTAssertEqual(field.frame.minY, top, "After a tag")
-        XCTAssertEqual(dates.frame.minY, datesTop, "After a tag")
+        sleep(1) // up at the top
+        let top = field.frame.minY
+        XCTAssertLessThan(top, rest - 20, "A search takes the field up")
+        XCTAssertEqual(dates.frame.minY - top, datesUnder, accuracy: 0.5, "The dates go with it")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "A tag doesn't bring up the keyboard")
         close.tap()
         XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 5), "The round X closes the search")
+        sleep(1)
+        XCTAssertEqual(field.frame.minY, rest, accuracy: 0.5, "Back down after a tag")
 
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.frame.minY, top, "While typing")
-        field.typeText("trail\n")
+        sleep(1)
+        XCTAssertEqual(field.frame.minY, rest, accuracy: 0.5, "With the keyboard up")
+        // (Its frame is only the keys: the suggestions are a strip of 44 over them.)
+        let lastTag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#'")).allElementsBoundByIndex.map { $0.frame.maxY }.max() ?? 0
+        XCTAssertLessThan(lastTag, app.keyboards.firstMatch.frame.minY - 44, "The tags are over the keyboard")
+        field.typeText("trail")
+        XCTAssertEqual(field.frame.minY, rest, accuracy: 0.5, "While typing")
+        field.typeText("\n")
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(field.frame.minY, top, "After a typed search")
-        XCTAssertEqual(dates.frame.minY, datesTop, "After a typed search")
+        sleep(1)
+        XCTAssertEqual(field.frame.minY, top, accuracy: 0.5, "The same place for a typed search")
+        XCTAssertEqual(dates.frame.minY - top, datesUnder, accuracy: 0.5, "The dates go with it")
 
-        // The X in the field empties it to type again; the round one puts the keyboard away.
+        // The X in the field empties it to type again (the keyboard stays as the field goes down);
+        // the round one puts the keyboard away.
         app.buttons["Clear text"].tap()
         XCTAssertTrue(app.staticTexts["Your tags"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard stays up as the field goes down")
+        XCTAssertEqual(field.frame.minY, rest, accuracy: 0.5, "Back down after a typed search")
         close.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(field.frame.minY, top, "Back at rest")
+        XCTAssertEqual(field.frame.minY, rest, accuracy: 0.5, "Back at rest")
     }
 
     /// Tapping a hashtag in the row tags the word where it's already written (keeping its
