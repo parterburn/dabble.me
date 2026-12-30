@@ -39,7 +39,7 @@ struct UnsentRow: View {
         .confirmationDialog("Delete this from your iPhone?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { model.discardUnsent(item) }
         } message: {
-            Text(item.mayHaveArrived ? "It may already be on Dabble Me. If so, it stays there." : "It hasn't been sent to Dabble Me, so this can't be undone.")
+            Text(item.mayHaveArrived ? "It may already be on Dabble Me. If so, it stays there." : "It isn't saved to Dabble Me yet, so this can't be undone.")
         }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the entry")
@@ -48,8 +48,8 @@ struct UnsentRow: View {
 
     private var status: String {
         if let problem = item.problem { return problem }
-        if unsent.sendingID == item.id { return "Sending…" }
-        return unsent.isOnline ? "Saved on this iPhone. Waiting to be sent." : "Saved on this iPhone. It'll be sent when you're back online."
+        if unsent.sendingID == item.id { return "Saving to Dabble Me…" }
+        return unsent.isOnline ? "On this iPhone for now. Waiting to save to Dabble Me." : "On this iPhone for now. It'll save to Dabble Me when you're back online."
     }
 
     private var icon: String {

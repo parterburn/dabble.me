@@ -1410,7 +1410,7 @@ struct ReflectionSheet: View {
             }
             // An edit still waiting would come after this one, and undo it.
             guard UnsentEntries.shared.edit(of: id) == nil else {
-                summary = .failed("This entry has changes that haven't been sent yet. Try again once they have.")
+                summary = .failed("This entry has changes that aren't saved to Dabble Me yet. Try again once they are.")
                 return
             }
             let updated = try await model.updateEntry(id: id, document: document + added)

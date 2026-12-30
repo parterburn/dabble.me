@@ -1,7 +1,7 @@
-Version 1.4 starts here: writing and reading offline, and a menu on every open entry.
+Entries written offline now say they're waiting to save to Dabble Me, not to be sent.
 
-- In Airplane Mode, write an entry with a photo. It shows as waiting to be sent. Turn Airplane Mode off and open the app: it's sent, once, with its photo.
-- Still in Airplane Mode, look through Today and Journal: your last month of entries is there to read.
-- Write offline for a day that already has an entry. Once you're back online, the new words are at the end of that entry.
-- Start an entry, close the app without saving, and open it again: the draft is back. Drafts and unsent entries belong to the account that wrote them, so a second account on the same phone doesn't see them.
-- Open an entry and tap the three dots at the top: the same actions as swiping left on it in Journal. The pencil is still there on today's entry.
+- In Airplane Mode, write an entry. The notice, and the line under the entry on Today, say it's on this iPhone for now and will save to Dabble Me when you're back online.
+- Turn Airplane Mode off with the app open: the line changes to "Saving to Dabble Me..." and then goes, and the entry is in Journal once.
+- With an entry still waiting, tap Sign Out in Settings: the warning says it isn't saved to Dabble Me yet. Cancel to keep it.
+
+The rest of 1.4, if you skipped the last builds: your last month of entries to read offline, drafts that stay with their own account, and the three dots on an open entry.

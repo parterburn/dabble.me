@@ -143,7 +143,7 @@ Only What's New changes. The rest of the listing carries over.
 
 > Write anywhere, even without a connection, and find your way around your journal more easily.
 >
-> • Offline: entries you write without a connection are saved on your iPhone or iPad, and sent when you're back online. Your last month of entries is there to read, too
+> • Offline: write without a connection, and your entry saves to your journal when you're back online. Your last month of entries is there to read, too
 > • Journal: Entries, Calendar, Photos, Songs and Stats are now in a row at the top. On iPhone, swipe in from the edge of the screen to move between them
 > • Calendar: a new view of your journal, a month at a time, with your photos on their days. Tap an empty day to write about it
 > • Tap a month's name in Entries to see just that month or year
