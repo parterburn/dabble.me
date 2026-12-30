@@ -18,7 +18,7 @@ module EntryEditorHelper
   end
 
   def editor_templates
-    (EntryTemplates.list(current_user.app_settings_hash) || []).select { |template| template["runs"].present? }
+    EntryTemplates.usable(current_user).select { |template| template["runs"].present? }
   end
 
   # "What did I do well today? · Where did I fall short?", under a template's name.

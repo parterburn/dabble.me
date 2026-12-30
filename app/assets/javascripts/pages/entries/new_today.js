@@ -1,5 +1,4 @@
-// Write on a Free account (entries/new_today): the prompts, the templates, drafts, and one save at a
-// time.
+// Write on a Free account (entries/new_today): the prompts, drafts, and one save at a time.
 (function(){
   window.DABBLE.todayEntry = function(){
     var form = document.getElementById("today-entry-form");
@@ -27,22 +26,6 @@
 
     var closePrompts = DABBLE.prompts(insert);
 
-    // Templates are offered while there's nothing written.
-    var templates = document.getElementById("today-entry-templates");
-    var offerTemplates = function() { if (templates) { templates.hidden = body.value.trim() !== ""; } };
-    offerTemplates();
-    if (templates) {
-      var picker = document.getElementById("today-entry-template");
-      picker.addEventListener("change", function() {
-        body.value = picker.value;
-        picker.selectedIndex = 0;
-        offerTemplates();
-        if (drafts) { drafts.changed(); }
-        body.focus();
-        body.setSelectionRange(0, 0);
-      });
-    }
-
     // Yesterday's draft is still yesterday's entry, as it would be in a tab left open past midnight.
     // An older one becomes today's.
     var date = document.getElementById("today-entry-date");
@@ -65,13 +48,11 @@
       write: function(draft) {
         body.value = DABBLE.drafts.toText(draft);
         setDay(draft.date === form.dataset.yesterday ? draft.date : today);
-        offerTemplates();
       },
       reset: function() {
         body.value = "";
         setDay(today);
         closePrompts();
-        offerTemplates();
         body.focus();
       }
     });
@@ -91,7 +72,6 @@
 
     body.addEventListener("input", function() {
       body.setCustomValidity("");
-      offerTemplates();
     });
     form.addEventListener("submit", function(event) {
       if (!body.value.trim()) {
