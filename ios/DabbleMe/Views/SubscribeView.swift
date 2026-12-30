@@ -178,6 +178,7 @@ struct ProFeatureList: View {
             Feature(icon: "slab-calendar", text: "On This Day memories from past years"),
             Feature(icon: "slab-chart-bar", text: "Stats and your yearly Rewind"),
             Feature(icon: "slab-image", text: "Up to \(AppModel.maxPhotos) photos on each entry"),
+            Feature(icon: "slab-clipboard", text: "Entry templates, from the library or your own"),
             Feature(icon: "slab-edit", text: "Edit past entries and add links"),
             Feature(icon: "slab-envelope", text: "\"How was your day?\" emails on your days"),
             Feature(icon: "slab-link", text: "Connect AI assistants to your journal"),

@@ -17,7 +17,8 @@ struct SavedTemplate: Codable, Hashable, Identifiable, Sendable {
 }
 
 /// The writer's templates (Settings → Entry Templates). Kept on this device and on the account
-/// (`AccountSettings`). A new entry's empty page offers the one used last in a row over the bar
+/// (`AccountSettings`). They come with PRO: a Free account's are kept, on both, and not offered
+/// (`offered`). A new entry's empty page offers the one used last in a row over the bar
 /// (with two or more, a menu picks another); a held Write button on Today starts an entry with
 /// the one used last.
 enum EntryTemplate {
@@ -28,6 +29,7 @@ enum EntryTemplate {
     static let syncedKey = "templates.synced"
     /// The list as the account last refused it (too long), so it isn't sent again unchanged.
     static let refusedKey = "templates.refused"
+    static let needsProKey = "templates.needsPro"
     /// Where builds before several templates kept the one template.
     static let runsKey = "template.runs"
     /// Where builds before 87 kept it, without its blank lines.
@@ -76,6 +78,22 @@ enum EntryTemplate {
             if let reminder = reminderID, !newValue.contains(where: { $0.id == reminder }) { reminderID = nil }
             NotificationCenter.default.post(name: didChange, object: nil)
         }
+    }
+
+    /// Whether the account that's signed in is Free, as last heard: false until it's known,
+    /// and again on signing out.
+    static var needsPro: Bool {
+        get { UserDefaults.standard.bool(forKey: needsProKey) }
+        set { UserDefaults.standard.set(newValue, forKey: needsProKey) }
+    }
+
+    /// The templates an entry can start from: those with words, and none on a Free account.
+    static var offered: [SavedTemplate] {
+        #if DEBUG
+        // (UI tests: a template given at launch is offered whatever the account.)
+        if UserDefaults.standard.string(forKey: "DabbleDebugTemplate") != nil { return templates.filter { !$0.runs.isEmpty } }
+        #endif
+        return needsPro ? [] : templates.filter { !$0.runs.isEmpty }
     }
 
     /// The templates as kept on this phone (also on the account: `AccountSettings`), including
@@ -135,7 +153,7 @@ enum EntryTemplate {
 
     /// The template the empty page shows and a swipe puts in: the one used last, or the first.
     static var preferred: SavedTemplate? {
-        let list = templates
+        let list = offered
         let last = UserDefaults.standard.string(forKey: lastUsedKey)
         return list.first { $0.id == last } ?? list.first
     }
@@ -226,6 +244,7 @@ enum EntryTemplate {
     }
 
     /// Signing out: the next account doesn't inherit them (this one's come back from the account).
+    /// (Not `needsPro`: another account's are cleared once this one, and its plan, has loaded.)
     static func clear() {
         for key in [listKey, lastUsedKey, reminderKey, syncedKey, refusedKey, runsKey, blocksKey, legacyAutoKey] {
             UserDefaults.standard.removeObject(forKey: key)

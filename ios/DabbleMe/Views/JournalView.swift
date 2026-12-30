@@ -605,7 +605,7 @@ struct JournalView: View {
     /// pick: a hold starts from it. Without templates (or without writing in the app) a hold is
     /// just a tap.
     private var newEntryButton: some View {
-        let templates = model.me?.canWrite == true ? EntryTemplate.templates.filter { !$0.runs.isEmpty } : []
+        let templates = model.me?.canWrite == true ? EntryTemplate.offered : []
         return Group {
             if templates.isEmpty {
                 Button { startWriting() } label: { plusLabel }
