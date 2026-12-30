@@ -2087,7 +2087,8 @@ struct ComposeView: View {
         do {
             switch mode {
             case .new:
-                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos) {
+                let result = try await model.createEntry(day: JournalDay(localDate: date), document: editor.blocks, photos: photos,
+                                                        clientKey: saveKey) {
                     uploadedCount = $0
                 }
                 onSaved(result.entry)

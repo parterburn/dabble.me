@@ -2,4 +2,5 @@ Saving a reflection, or moving an entry onto a day that already has one, keeps w
 
 - Open an entry, start a reflection, and have a reply added by email or on the web. Add the reflection to the entry: the newer words stay, and the app says the entry changed.
 - Move an entry onto a day that already has one, and confirm the merge. If the answer never arrives, save again: the two entries stay one, and the words are not added twice.
+- Save a new entry when the phone couldn't keep it first. If the answer never arrives, save again: the words are added once.
 - If you skipped the last builds, drafts belong to the account that wrote them, and writing and reading offline are new too.
