@@ -169,6 +169,11 @@ enum RichText {
         return result
     }
 
+    /// The room between two paragraphs (or two list items), on top of their line spacing.
+    static func paragraphSpacing(fontSize: CGFloat, inList: Bool = false) -> CGFloat {
+        (fontSize * (inList ? 0.25 : 0.8)).rounded()
+    }
+
     /// Hangs list items: wrapped lines of a "• " or "1. " item line up with its text, not the marker.
     /// Also spaces paragraphs apart (a little under a line), and list items a little less, so each
     /// Return reads as a new paragraph.
@@ -181,7 +186,7 @@ enum RichText {
             let indent = prefix.map {
                 (string.substring(with: NSRange(location: range.location, length: $0.length)) as NSString).size(withAttributes: [.font: font]).width
             } ?? 0
-            let spacing = (font.pointSize * (prefix == nil ? 0.6 : 0.25)).rounded()
+            let spacing = paragraphSpacing(fontSize: font.pointSize, inList: prefix != nil)
             let current = text.attribute(.paragraphStyle, at: enclosing.location, effectiveRange: nil) as? NSParagraphStyle
             guard enclosing.length > 0,
                   abs((current?.headIndent ?? 0) - indent) > 0.5 || abs((current?.paragraphSpacing ?? 0) - spacing) > 0.5

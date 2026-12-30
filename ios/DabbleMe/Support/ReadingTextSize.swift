@@ -36,6 +36,10 @@ enum ReadingTextSize: Int, CaseIterable, Identifiable {
         }
     }
 
+    /// The room between a paragraph's lines wherever an entry is read or written: about 27 points
+    /// from one line to the next at the default size.
+    var lineSpacing: CGFloat { 7 * scale }
+
     /// The old scale's sizes, by the number each was stored as: Small, Default, Large, Extra
     /// Large, Largest.
     private static let legacyScales: [CGFloat] = [0.92, 1, 1.08, 1.16, 1.24]

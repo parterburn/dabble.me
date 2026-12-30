@@ -1508,15 +1508,15 @@ struct WhatToTestNotesTests {
 }
 
 /// The Journal list's paragraph gap matches the entry page's: a blank line set in this size,
-/// plus the line spacing, is 0.6 of the text size.
+/// plus the line spacing, is `RichText.paragraphSpacing`.
 @MainActor
 struct ParagraphGapTests {
     @Test func gapLineAndSpacingMakeTheEntryPagesParagraphSpacing() {
-        for (size, spacing) in [(CGFloat(17), CGFloat(5)), (16.83, 4.95), (18.7, 5.5)] {
+        for (size, spacing) in [(CGFloat(17), CGFloat(7)), (16.83, 6.93), (18.7, 7.7)] {
             let gapSize = TimelineEntryRow.paragraphGapFontSize(fontSize: size, lineSpacing: spacing)
             let base = UIFont.systemFont(ofSize: gapSize)
             let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: gapSize) } ?? base
-            #expect(abs(font.lineHeight + spacing - (size * 0.6).rounded()) < 0.5)
+            #expect(abs(font.lineHeight + spacing - RichText.paragraphSpacing(fontSize: size)) < 0.5)
         }
     }
 
@@ -1527,10 +1527,10 @@ struct ParagraphGapTests {
     /// A photo under the writing sits as far below it as the next paragraph's capitals would.
     @Test func photoSitsAParagraphBelowTheWriting() {
         for design in [UIFontDescriptor.SystemDesign.serif, .default] {
-            for (size, spacing) in [(CGFloat(17), CGFloat(5)), (16.83, 4.95), (18.7, 5.5), (23.8, 7)] {
+            for (size, spacing) in [(CGFloat(17), CGFloat(7)), (16.83, 6.93), (18.7, 7.7), (23.8, 9.8)] {
                 let base = UIFont.systemFont(ofSize: size)
                 let font = base.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: size) } ?? base
-                let paragraphs = (size * 0.6).rounded() + spacing + (font.ascender - font.capHeight)
+                let paragraphs = RichText.paragraphSpacing(fontSize: size) + spacing + (font.ascender - font.capHeight)
                 let gap = EntryPhoto.gapBelowWriting(fontSize: size, lineSpacing: spacing, design: design)
                 #expect(abs(gap - paragraphs) <= 0.5)
                 #expect(gap > 10) // more than the 10 points it was
