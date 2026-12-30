@@ -32,4 +32,5 @@ The list on the left stopped short of the middle line, with a blank strip beside
 IPAD AND OLDER IOS
 
 - With an entry open, the bar at the top and the three buttons stay where they are as you scroll.
+- iPad, in a window as narrow as a phone: the tab bar shrinks and the buttons drop into its row, as on iPhone. Resize the window while it's shrunk: they stay in the row.
 - iPad: turn it both ways with an entry open beside the list. The list and the entry should look as they did, and Photos should have as many columns as before.
