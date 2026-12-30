@@ -1,16 +1,4 @@
-The prompt on Today is smaller, the same size as on dabble.me, and the editor's icons are black until you use them.
+This is the start of 1.4.1. The app is the same as the 1.4 that went to App Store review; only the version number changed.
 
-- On Today, before you've written, read the prompt. It should take up less of the card. A tap still opens today's entry with the prompt in it.
-- Write an entry. The icons over the keyboard are black (light in dark mode). Open Hashtags or the light bulb, turn on Bold, or start the microphone: only that icon turns olive, and it goes back to black when you close it or turn it off.
-- Select some words: Bold, Italic, Underline and Link work the same way.
-- In Settings, Entry Templates, the B, I and U buttons match.
-
-This is meant to be the last build before 1.4, so a quick pass over the rest of it helps:
-
-- In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and no empty grid for the year.
-- On Today, the dot between "2 years ago" and its month is grayer than the words, in light and dark.
-- Write an entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
-- Read a long entry in the Journal, opened, and in the editor: the lines sit the same distance apart in all three.
-- On iPhone, open Search: the box starts a little under the clock, about half as low as before. Tap it and type. It shouldn't move until you search, then it goes to the top. The round X brings it back down.
-- In Stats, tap a square under Every Month: Entries opens with only that month.
-- On PRO, an empty entry still offers the template you used last. On a Free account, adding a template opens the PRO plans.
+- Install it over 1.4. You should still be signed in, with your drafts and settings where you left them.
+- In Settings, the version at the bottom says 1.4.1.
