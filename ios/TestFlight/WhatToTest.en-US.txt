@@ -1,6 +1,13 @@
 The five dots on Today no longer open an empty year. The year's grid of days waits for the year's first entry, as on dabble.me.
 
 - In a journal with no entries this year, tap the five dots at the top of Today: you get this month's calendar and, if you wrote in earlier years, the card with your total entries. No grid.
-- Write an entry and open the dots again: the year's grid is there, with today filled in.
-- In a journal with entries this year, nothing changes.
-- On an iPad or an open iPhone Duo, the calendar and the cards beside it still line up.
+- In a journal with entries this year, nothing changes. On an iPad or an open iPhone Duo, the calendar and the cards beside it still line up.
+
+This is meant to be the last build before 1.4, so a quick pass over the rest of it helps:
+
+- On Today, the dot between "2 years ago" and its month is grayer than the words, in light and dark.
+- Write an entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
+- Read a long entry in the Journal, opened, and in the editor: the lines sit the same distance apart in all three.
+- On iPhone, open Search, tap the box and type. It shouldn't move until you search, then it goes to the top. The round X brings it back down.
+- In Stats, tap a square under Every Month: Entries opens with only that month.
+- On PRO, an empty entry still offers the template you used last. On a Free account, adding a template opens the PRO plans.
