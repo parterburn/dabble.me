@@ -312,6 +312,19 @@ struct OfflineJournalTests {
         #expect(journal.knownWrittenDays == ["2026-01-05", "2026-11-30", "2026-12-02", "2026-12-29"])
     }
 
+    @Test func agreesWithTodayAsLoaded() throws {
+        var journal = try journal()
+        // Deleted on the website since the entries were fetched.
+        journal.loaded(journal.today.withoutEntry)
+        #expect(journal.entries.map(\.id) == [2, 1])
+        // Then written again.
+        let written = entry(id: 4, date: "2026-12-29", blocks("Fourth"))
+        journal.loaded(TodaySummary(date: "2026-12-29", entry: written, onThisDay: [], onThisDayAvailable: true, prompt: nil, entriesThisYear: 3))
+        #expect(journal.entries.map(\.id) == [4, 2, 1])
+        journal.remove(entry: 4)
+        #expect(journal.entries.map(\.id) == [2, 1] && journal.today.entry == nil)
+    }
+
     @Test func todayMovesOnWithTheDate() throws {
         let journal = try journal()
         #expect(journal.today(on: "2026-12-29").entry?.id == 3)

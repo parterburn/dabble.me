@@ -576,7 +576,8 @@ final class AppModel {
     }
 
     /// Keeps the account and Today as just loaded, and the last month's entries when they may
-    /// have changed: something was written here, or it's been a while.
+    /// have changed: the app's just opened (so may the website's have), something was written or
+    /// deleted here, or it's been a while.
     private func keepOfflineCopy() {
         guard let me, let today, !showsOfflineCopy else { return }
         offlineCopyTask?.cancel()
@@ -585,18 +586,20 @@ final class AppModel {
             if offlineCopy?.me.id != me.id { offlineCopy = nil }
             guard !Task.isCancelled else { return }
             let count = entriesChanged
-            var latest = offlineCopy
-            if latest.map({ $0.savedAt < Date().addingTimeInterval(-15 * 60) }) ?? true || (offlineCopyCount ?? 0) != count {
+            var latest = offlineCopy, fetched = false
+            if latest.map({ $0.savedAt < Date().addingTimeInterval(-15 * 60) }) ?? true || offlineCopyCount != count {
                 // (Nothing from a server that doesn't have it yet: what's here stays.)
                 if let recent: RecentEntries = try? await api.get("api/v1/entries/recent") {
                     latest = OfflineJournal(savedAt: .now, me: me, today: today, since: recent.since, entries: recent.entries)
-                    offlineCopyCount = count
+                    fetched = true
                 }
             }
             guard !Task.isCancelled, isSignedIn, var copy = latest else { return }
+            if fetched { offlineCopyCount = count }
             copy.me = me
             copy.me.failedPayment = nil // (it has a link to pay with, no sign-in asked)
-            copy.today = today
+            // (With an edit still to be sent, Today shows that: its entry stays as dabble.me has it.)
+            if let entry = today.entry, UnsentEntries.shared.edit(of: entry.id) != nil { copy.today = today } else { copy.loaded(today) }
             copy.writtenDays = recentWrittenDays ?? offlineCopy?.writtenDays
             offlineCopy = copy
             let kept = copy
@@ -613,8 +616,13 @@ final class AppModel {
     /// (Otherwise it takes them as it is.)
     func fetched(writtenDays days: [String]) {
         recentWrittenDays = days
-        guard !showsOfflineCopy, var copy = offlineCopy, copy.me.id == me?.id, copy.writtenDays != days else { return }
-        copy.writtenDays = days
+        if offlineCopy?.writtenDays != days { changeOfflineCopy { $0.writtenDays = days } }
+    }
+
+    /// A change to the copy already saved, without fetching it again.
+    private func changeOfflineCopy(_ change: (inout OfflineJournal) -> Void) {
+        guard !showsOfflineCopy, var copy = offlineCopy, copy.me.id == me?.id else { return }
+        change(&copy)
         offlineCopy = copy
         let kept = copy
         Task {
@@ -1158,6 +1166,7 @@ final class AppModel {
         songPages.entries.removeAll { $0.id == id }
         // An edit of it that never went has nothing to go to.
         if let edit = UnsentEntries.shared.edit(of: id) { UnsentEntries.shared.remove(edit.id) }
+        changeOfflineCopy { $0.remove(entry: id) }
         entriesChanged += 1
         markMediaStale()
         for (key, entries) in monthEntries where entries.contains(where: { $0.id == id }) {

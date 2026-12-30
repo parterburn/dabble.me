@@ -35,6 +35,21 @@ struct OfflineJournal: Codable, Sendable {
         Set((writtenDays ?? []).filter { $0 < since } + entries.map(\.date)).sorted()
     }
 
+    /// Today as just loaded, which its entry here has to agree with: the rest may have been
+    /// fetched a while before.
+    mutating func loaded(_ today: TodaySummary) {
+        self.today = today
+        guard let entry = today.entry else { return entries.removeAll { $0.date == today.date } }
+        entries.removeAll { $0.id == entry.id }
+        entries.insert(entry, at: entries.firstIndex { $0.date <= entry.date } ?? entries.endIndex)
+    }
+
+    /// Deleted from the journal: gone from here too.
+    mutating func remove(entry id: Int) {
+        entries.removeAll { $0.id == id }
+        if today.entry?.id == id { today = today.withoutEntry }
+    }
+
     func entry(id: Int) -> EntryDetail? {
         entries.first { $0.id == id } ?? (today.entry?.id == id ? today.entry : nil)
     }

@@ -419,13 +419,15 @@ final class ReviewScreensTests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["SaveNotice"].waitForExistence(timeout: 10), "It says it's kept on the phone")
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        let unsent = app.descendants(matching: .any).matching(identifier: "UnsentEntry").firstMatch
+        XCTAssertTrue(unsent.waitForExistence(timeout: 5), "It waits on Today")
         shot("saved")
         app.terminate()
 
         app.launchArguments = arguments
         app.launch()
         XCTAssertTrue(app.buttons["LastFiveDays"].waitForExistence(timeout: 60))
-        XCTAssertTrue(app.buttons["UnsentEntry"].waitForNonExistence(timeout: 20), "It's been sent")
+        XCTAssertTrue(unsent.waitForNonExistence(timeout: 20), "It's been sent")
         let written = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Written in a tunnel")).firstMatch
         XCTAssertTrue(written.waitForExistence(timeout: 20), "And is in today's entry")
         shot("sent")

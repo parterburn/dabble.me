@@ -176,6 +176,12 @@ struct TodaySummary: Codable, Sendable {
                      entriesThisYear: entriesThisYear, throwback: throwback)
     }
 
+    /// The same with nothing written today.
+    var withoutEntry: TodaySummary {
+        TodaySummary(date: date, entry: nil, onThisDay: onThisDay, onThisDayAvailable: onThisDayAvailable, prompt: prompt,
+                     entriesThisYear: entriesThisYear, throwback: throwback)
+    }
+
     var day: JournalDay? { JournalDay(date) }
 }
 
