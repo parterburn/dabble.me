@@ -293,8 +293,17 @@ class User < ActiveRecord::Base
     existing
   end
 
+  # AI reflections on the web (Entry::AiAssistant) come with PRO. An admin can turn them off for a
+  # PRO account (ai_opt_out) or on for a Free one (ai_opt_in), on the admin user page.
   def can_ai?
-    ai_opt_in?
+    !ai_opt_out? && (is_pro? || ai_opt_in?)
+  end
+
+  # Sets only the exception to what the plan gives, so without one the account follows its plan
+  # when it upgrades or goes Free.
+  def assign_ai_access(allowed)
+    self.ai_opt_in = allowed && is_free?
+    self.ai_opt_out = !allowed && is_pro?
   end
 
   # After an upgrade: puts back the email days a Free plan cut to Sunday, and

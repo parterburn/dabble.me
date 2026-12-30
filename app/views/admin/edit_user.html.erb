@@ -61,6 +61,16 @@
           <p class="field-help">The occasional newsletter, separate from journal emails. A newsletter's unsubscribe link turns it off.</p>
         </fieldset>
 
+        <fieldset>
+          <legend class="field-label">AI</legend>
+          <%= hidden_field_tag "user[can_ai]", "0", id: nil %>
+          <label class="inline-flex items-center gap-2 text-sm text-primary">
+            <%= check_box_tag "user[can_ai]", "1", @ai_checked.nil? ? @user.can_ai? : @ai_checked, id: "user_can_ai", class: "checkbox" %>
+            AI reflections on the web
+          </label>
+          <p class="field-help">On for PRO, off for Free, unless you change it here. They still have to agree before an entry goes to Anthropic, and get <%= AiUsage::DAILY_LIMIT %> a day at most.</p>
+        </fieldset>
+
         <div class="grid gap-5 sm:grid-cols-2">
           <div>
             <%= f.label :send_time, class: "field-label" %>

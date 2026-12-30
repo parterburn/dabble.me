@@ -11,7 +11,8 @@ class EntriesController < ApplicationController
 
   before_action :drop_blank_photos, only: [:create, :update]
 
-  rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
+  # Above AiUsage::DAILY_LIMIT, so ten in a row get the daily limit's message. This one stops repeated failures, which that doesn't count.
+  rate_limit to: 15, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
 
   rescue_from InvalidDateError, with: :handle_invalid_date
 
@@ -399,6 +400,10 @@ class EntriesController < ApplicationController
     return render(json: { error: "AI reflections aren't available on your account." }, status: :forbidden) unless current_user.can_ai?
     return render(json: { error: "AI reflections are turned off right now." }, status: :service_unavailable) unless Entry::AiAssistant.configured?
     return render(json: { error: "This entry has no text to reflect on." }, status: :unprocessable_content) if @entry.text_body.blank?
+
+    if AiUsage.daily_limit_reached?(current_user)
+      return render(json: { error: "That's #{AiUsage::DAILY_LIMIT} reflections today, the most in one day. You can ask for more tomorrow." }, status: :too_many_requests)
+    end
 
     html = @entry.ai_reflection
     if html.present?
