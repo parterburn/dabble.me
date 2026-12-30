@@ -1,3 +1,9 @@
+Search has a new search box. It stays at the top before a search, after you tap a tag and after you type one, with no gap above it.
+
+- In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it so you can type again.
+- Tap a tag inside an entry, tap the Search tab twice, and try Search Journal from a hold on the app's icon.
+- Search for a phrase in quotes, typed on the iPhone keyboard.
+
 The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
 
 - In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
