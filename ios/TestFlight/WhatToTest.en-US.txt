@@ -9,3 +9,12 @@ Try it in Airplane Mode:
 - Add a photo to an entry and save it offline.
 
 Good to know: moving an entry to another day, removing its photo, and the Share sheet still need a connection. Signing out deletes anything that hasn't been sent, and warns you first.
+
+Also new: an open entry has three dots at the top, where the pencil was.
+
+- Open an entry from another day and tap the three dots: Reflection, Edit, Share, Delete and its tags. It's the same list a swipe left opens, and the swipe is still there.
+- Open today's entry: the pencil is still there, beside the dots, and goes straight into editing. Holding the pencil no longer does anything; the dots replace that.
+- Step from today to yesterday with the arrows: the pencil goes, the dots stay.
+- With a long date at the top (Wednesday), the date and the buttons should fit side by side.
+- On a day without an entry, the + is where the dots would be.
+- Pulling down on an entry still opens a Reflection.

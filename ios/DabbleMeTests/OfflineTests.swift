@@ -304,6 +304,14 @@ struct OfflineJournalTests {
         #expect(journal.monthEntries["2026-12"]?.map(\.id) == [3, 2])
     }
 
+    @Test func knowsTheDaysWritten() throws {
+        var journal = try journal()
+        #expect(journal.knownWrittenDays == ["2026-11-30", "2026-12-02", "2026-12-29"])
+        // Its own entries say it for the days it covers (the 15th's has been deleted since).
+        journal.writtenDays = ["2026-01-05", "2026-12-02", "2026-12-15"]
+        #expect(journal.knownWrittenDays == ["2026-01-05", "2026-11-30", "2026-12-02", "2026-12-29"])
+    }
+
     @Test func todayMovesOnWithTheDate() throws {
         let journal = try journal()
         #expect(journal.today(on: "2026-12-29").entry?.id == 3)

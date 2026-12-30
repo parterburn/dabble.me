@@ -7,6 +7,7 @@ struct UnsentRow: View {
     /// Not on Today for today's own, under its date.
     var showsDate = true
     @Environment(AppModel.self) private var model
+    @AppStorage(ReadingFontStyle.storageKey) private var fontStyle = ReadingFontStyle.serif
     @State private var confirmingDelete = false
     private var unsent: UnsentEntries { .shared }
 
@@ -18,12 +19,11 @@ struct UnsentRow: View {
                         .font(.subheadline.weight(.semibold))
                 }
                 Text(item.excerpt)
+                    .font(.system(.body, design: fontStyle.design)) // as entries read around it
                     .lineLimit(4)
                     .multilineTextAlignment(.leading)
-                Label(status, systemImage: icon)
-                    .font(.footnote)
+                StatusLine(status, systemImage: icon)
                     .foregroundStyle(item.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
-                    .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
@@ -55,6 +55,26 @@ struct UnsentRow: View {
     private var icon: String {
         if item.problem != nil { return "exclamationmark.circle" }
         return unsent.sendingID == item.id ? "arrow.up.circle" : "iphone"
+    }
+}
+
+/// A small line with its icon close beside it. (A `Label` in a list sets its icon in a wide
+/// column of its own, as Settings' rows have, which pushes a line like this out of place.)
+struct StatusLine: View {
+    let text: String
+    let systemImage: String
+
+    init(_ text: String, systemImage: String) {
+        self.text = text
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(text).multilineTextAlignment(.leading)
+        }
+        .font(.footnote)
     }
 }
 

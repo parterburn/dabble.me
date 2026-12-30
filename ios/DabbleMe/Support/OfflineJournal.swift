@@ -13,6 +13,9 @@ struct OfflineJournal: Codable, Sendable {
     var since: String
     /// Newest first.
     var entries: [EntryDetail]
+    /// The days written this year (YYYY-MM-DD), as last fetched: for Today's five dots and what
+    /// they open. (Nil until they've been fetched once.)
+    var writtenDays: [String]?
 
     static let message = "You're offline. This is the last month, kept on this iPhone."
 
@@ -25,6 +28,11 @@ struct OfflineJournal: Codable, Sendable {
 
     var monthEntries: [String: [EntrySummary]] {
         Dictionary(grouping: entries.map(\.summary)) { String($0.date.prefix(7)) }
+    }
+
+    /// The days known to be written: those fetched, and by its own entries for the days it covers.
+    var knownWrittenDays: [String] {
+        Set((writtenDays ?? []).filter { $0 < since } + entries.map(\.date)).sorted()
     }
 
     func entry(id: Int) -> EntryDetail? {

@@ -570,6 +570,7 @@ final class AppModel {
         months = copy.months
         monthEntries = copy.monthEntries
         staleMonths = Set(monthEntries.keys)
+        recentWrittenDays = copy.knownWrittenDays
         hasLoaded = true
         showUnsentEdits()
     }
@@ -596,6 +597,7 @@ final class AppModel {
             copy.me = me
             copy.me.failedPayment = nil // (it has a link to pay with, no sign-in asked)
             copy.today = today
+            copy.writtenDays = recentWrittenDays ?? offlineCopy?.writtenDays
             offlineCopy = copy
             let kept = copy
             let photos = copy.entries.filter { !$0.imageProcessing }.compactMap { $0.summary.thumbnailURL(width: 1000) }
@@ -604,6 +606,21 @@ final class AppModel {
             guard isSignedIn else { return OfflineJournal.clear() }
             guard !Task.isCancelled else { return }
             await OfflineJournal.keepPhotos(photos)
+        }
+    }
+
+    /// The days written, just fetched: kept with the copy too, when it's already been saved.
+    /// (Otherwise it takes them as it is.)
+    func fetched(writtenDays days: [String]) {
+        recentWrittenDays = days
+        guard !showsOfflineCopy, var copy = offlineCopy, copy.me.id == me?.id, copy.writtenDays != days else { return }
+        copy.writtenDays = days
+        offlineCopy = copy
+        let kept = copy
+        Task {
+            await Task.detached(priority: .utility) { kept.save() }.value
+            // Signed out while it was being written: gone again.
+            if !isSignedIn { OfflineJournal.clear() }
         }
     }
 

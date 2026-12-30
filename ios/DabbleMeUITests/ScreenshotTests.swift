@@ -66,13 +66,13 @@ final class ScreenshotTests: XCTestCase {
             // A long entry unfolds on the first tap and opens on the next. (Beside the pane, the
             // first opens it, in place of the one there.)
             label.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.2)).tap()
-            for _ in 0..<2 where !app.buttons["Edit Entry"].waitForExistence(timeout: 3) {
+            for _ in 0..<2 where !app.buttons["Entry Actions"].waitForExistence(timeout: 3) {
                 label.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.2)).tap()
             }
         }
 
         // Back from an entry. (By its label: on iPhone Duo closed it sits in the side rail, and
-        // the bar's first button is Edit.)
+        // the bar's first button is the three dots.)
         func back() {
             let button = app.buttons["Back"].firstMatch
             (button.exists ? button : app.navigationBars.buttons.element(boundBy: 0)).tap()
@@ -89,7 +89,7 @@ final class ScreenshotTests: XCTestCase {
         let memory = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bruges! Wandered")).firstMatch
         XCTAssertTrue(memory.waitForExistence(timeout: 10))
         openEntry(memory, text: "Bruges! Wandered")
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 10))
         // Up a little, so the last of the other years sits clear of the floating buttons.
         let middle = app.coordinate(withNormalizedOffset: CGVector(dx: wide ? 0.75 : 0.5, dy: 0.6))
@@ -136,7 +136,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10))
         func openTimelineEntry(_ text: String) {
             openEntry(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch, text: text)
-            XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         }
 
         // 3. An entry with formatting and a photo. On a wide screen the Journal shot has it open

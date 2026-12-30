@@ -179,8 +179,7 @@ struct TodayView: View {
                         // (Today's own is one of those: nothing to prompt for.)
                         if today.entry != nil || !model.wroteToday { todaySection(today) }
                         if model.showsOfflineCopy {
-                            Label(OfflineJournal.message, systemImage: "wifi.slash")
-                                .font(.footnote)
+                            StatusLine(OfflineJournal.message, systemImage: "wifi.slash")
                                 .foregroundStyle(.secondary)
                                 .plainRow()
                                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))

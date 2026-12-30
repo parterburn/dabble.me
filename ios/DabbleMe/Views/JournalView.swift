@@ -396,8 +396,7 @@ struct JournalView: View {
                     UnsentRow(item: item).listRowBackground(Color("Paper"))
                 }
                 if model.showsOfflineCopy {
-                    Label(OfflineJournal.message, systemImage: "wifi.slash")
-                        .font(.footnote)
+                    StatusLine(OfflineJournal.message, systemImage: "wifi.slash")
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color("Paper"))
                 } else if let error = model.timelineError {

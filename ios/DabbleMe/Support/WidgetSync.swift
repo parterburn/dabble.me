@@ -80,7 +80,7 @@ enum WidgetSync {
         let written = days.filter { $0 >= earliest }.sorted()
         guard model.isSignedIn, model.me?.id == account, model.today?.date == today.date else { return }
         // For the app's own row of them too, in Today's corner, and what it opens.
-        model.recentWrittenDays = written
+        model.fetched(writtenDays: written)
         let recent = written.filter { $0 >= weeksAgo }
         guard var snapshot = WidgetSnapshot.load(), snapshot.day == today.date else { return }
         writtenDaysKey = key
