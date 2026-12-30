@@ -1,13 +1,35 @@
-An open entry keeps its bar at the top while you read, and the arrows move out of your way instead of disappearing.
+An open entry keeps its bar at the top while you read, and its arrows move out of your way instead of disappearing. iPhone Duo also has three layout fixes.
 
-On an iPhone with iOS 27:
-1. Open a long entry and scroll down. The back arrow, the date and the pencil stay at the top. The tab bar shrinks to one button, and the previous day, calendar and next day buttons drop into the same row, between it and New.
-2. Tap next day or previous day a few times from down there. The buttons should stay under your finger, on days with and without an entry.
-3. Scroll up a little. The tab bar opens and the three buttons go back above it. They shouldn't touch the tabs on the way.
-4. While the tab bar is shrunk, tap its one button, or the clock at the top of the screen. The bar opens and the buttons move up.
-5. While it's shrunk, open the calendar from the middle button and close it again, or switch to another tab and back. The buttons should still be in the right place.
+IPHONE (IOS 27)
+
+1. Open a long entry and scroll down. The back arrow, the date and the pencil stay at the top. The tab bar shrinks to one button, and the previous day, calendar and next day buttons drop into the same row, between it and the +.
+2. Tap previous day or next day a few times from down there. The buttons should stay under your finger, on days with and without an entry.
+3. Scroll up a little. The tab bar opens and the three buttons go back above it, without touching the tabs on the way.
+4. Scroll down again, then tap the tab bar's one button, or the clock at the top of the screen. The bar opens and the buttons move up.
+5. Scroll down, open the calendar from the middle button and close it, or switch to another tab and back. The buttons should still be in the right place.
 6. In an entry with a song, tap the song. The three buttons sit above the player, and stay there as you scroll.
+7. As before: the date changes to "3 years ago" as you scroll, pulling down reflects on the entry, swiping left opens Actions, and pinching changes the text size.
 
-On an iPad, an iPhone Duo or an iPhone with an older iOS, the bar at the top and the three buttons just stay where they are.
+IPHONE DUO, CLOSED
 
-These should work as before: the date changing to "3 years ago" as you scroll, pulling down for a reflection, swiping left for Actions, and pinching to change the text size.
+The + was drawn twice, one half over the other. Now there's one, under the tabs.
+
+- Look at it on Today, in every view of the Journal, in Search, in Settings and with an entry open, in Dark Mode too.
+- Tap it: a new entry opens. With two or more templates (Settings > Entry Templates), touch and hold it: the list opens above it.
+- In the Journal, scroll down so the row of views slides away, then tap an entry. The row should stay away until you scroll back up.
+- Scroll a long entry: the date, the pencil and the three buttons stay where they are.
+
+IPHONE DUO, OPEN
+
+The list on the left stopped short of the middle line, with a blank strip beside it. Now it reaches the line, and Photos has three across, as it does closed.
+
+- Look at Today, and at Entries, Calendar, Photos and Songs in the Journal. Rows, photos and the cream at the top should all reach the line.
+- Search for a word: the results reach the line too. The search box itself still ends a little short of it.
+- Open an entry on the right. It should keep clear of the clock and the tabs.
+- In Photos, the dates should be easy to read, with larger text too. Drag the scroller at the middle line to an older month: its photos land right under the year.
+- Close the phone and open it again a few times, with an entry open and partway down a long list. The entry stays open, with one + when closed and no strip when open.
+
+IPAD AND OLDER IOS
+
+- With an entry open, the bar at the top and the three buttons stay where they are as you scroll.
+- iPad: turn it both ways with an entry open beside the list. The list and the entry should look as they did, and Photos should have as many columns as before.
