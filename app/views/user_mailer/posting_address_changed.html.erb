@@ -1,6 +1,6 @@
 <p>Hey <%= @user.first_name_or_fallback %>,</p>
 
-<p><% if @requested %>You asked for a new Dabble Me posting address.<% else %>You signed in with an emailed code for the first time, so we gave your account a new posting address.<% end %> Here it is:</p>
+<p><% if @reason == :reset %>You reset your password, so we gave your account a new posting address.<% elsif @requested %>You asked for a new Dabble Me posting address.<% else %>You signed in with an emailed code for the first time, so we gave your account a new posting address.<% end %> Here it is:</p>
 
 <p><strong><%= @user.user_key %>@<%= ENV['SMTP_DOMAIN'] %></strong></p>
 
@@ -9,7 +9,7 @@
 <p>This email came from the new address, so you can save it to your contacts from here. Update it anywhere else you've saved it.</p>
 
 <p>
-  If you didn't <%= @requested ? "ask for this" : "sign in" %>, go to
+  If you didn't <%= @reason == :reset ? "reset your password" : (@requested ? "ask for this" : "sign in") %>, go to
   <%= link_to "Account Security", security_url %>
   right away. <%= secure_account_steps(@user) %>
 </p>

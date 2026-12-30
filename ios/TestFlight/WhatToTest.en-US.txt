@@ -1,19 +1,11 @@
-Search has a new search box. It stays at the top before a search, after you tap a tag and after you type one, with no gap above it.
+Moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
 
-- In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it so you can type again.
-- Tap a tag inside an entry, tap the Search tab twice, and try Search Journal from a hold on the app's icon.
+- Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
+- Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
+- Move an entry to another day in Airplane Mode: it stays open with a message. Add a few words, turn Airplane Mode off and save again. Everything you wrote is there.
+- In Search, tap a tag under Your tags. The box shouldn't move and the keyboard shouldn't open. The round X closes the search; the X in the box empties it.
 - Search for a phrase in quotes, typed on the iPhone keyboard.
+- Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
+- Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
 
-New, the + beside the tabs, is plain now instead of green, so the green button on each page stands out.
-
-- Look at it on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see, and look like the icons beside it.
-- Tap it, and touch and hold it if you have templates: both should work as before.
-
-The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
-
-- In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
-- If anything that should open doesn't, note what you did just before, and whether New still opens.
-- Today's open entry has no pencil any more: Edit is under the three dots. The pencil beside the date on Today is still there.
-- After your first new entry in this build, a short message at the top may say this is where iOS would ask for a rating. It used to be a box with an OK button. It goes away by itself, and the App Store version doesn't show it.
-
-The rest of 1.4, if you skipped the last builds: writing offline, your last month of entries to read offline, and drafts that stay with their own account.
+If you skipped the last builds, writing offline, reading your last month offline and the three dots on an open entry are new too.
