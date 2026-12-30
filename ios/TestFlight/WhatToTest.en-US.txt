@@ -1,3 +1,13 @@
-Nothing in the app has changed since the last build.
+An open entry keeps its bar at the top while you read, and the arrows move out of your way instead of disappearing.
 
-This one follows a change to how the app is checked before it reaches TestFlight. If you see anything different from the last build, that's a bug: please send it.
+On an iPhone with iOS 27:
+1. Open a long entry and scroll down. The back arrow, the date and the pencil stay at the top. The tab bar shrinks to one button, and the previous day, calendar and next day buttons drop into the same row, between it and New.
+2. Tap next day or previous day a few times from down there. The buttons should stay under your finger, on days with and without an entry.
+3. Scroll up a little. The tab bar opens and the three buttons go back above it. They shouldn't touch the tabs on the way.
+4. While the tab bar is shrunk, tap its one button, or the clock at the top of the screen. The bar opens and the buttons move up.
+5. While it's shrunk, open the calendar from the middle button and close it again, or switch to another tab and back. The buttons should still be in the right place.
+6. In an entry with a song, tap the song. The three buttons sit above the player, and stay there as you scroll.
+
+On an iPad, an iPhone Duo or an iPhone with an older iOS, the bar at the top and the three buttons just stay where they are.
+
+These should work as before: the date changing to "3 years ago" as you scroll, pulling down for a reflection, swiping left for Actions, and pinching to change the text size.

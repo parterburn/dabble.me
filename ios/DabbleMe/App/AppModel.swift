@@ -96,6 +96,8 @@ final class AppModel {
     var journalComposeRequest: Bool?
     /// Bumped to show the tab bar in full, if it had shrunk.
     var tabBarOpens = 0
+    /// Where the shrunk tab bar's row is, for an open entry's arrows.
+    let tabBarRow = TabBarRow()
     /// Counts taps on the current tab's button in the tab bar: with the bar shrunk, the Journal's
     /// pills come back along with the tabs.
     var currentTabTaps = 0
