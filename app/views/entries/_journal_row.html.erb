@@ -35,9 +35,9 @@
         <%= link_to day_entry_path(year: entry.date.year, month: entry.date.month, day: entry.date.day, anchor: "other-years"),
                     class: "flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary hover:bg-cream-200",
                     "aria-expanded": "false", "aria-controls": "other-years-#{entry.id}" do %>
-          <span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day
+          <span class="slab-icon slab-icon--backward text-primary" aria-hidden="true"></span> On This Day
           <span class="min-w-0 flex-1 truncate font-normal text-subtle"><%= years.join(", ") %></span>
-          <span class="slab-icon slab-icon--angle-right rotate-90 text-accent in-aria-expanded:-rotate-90" aria-hidden="true"></span>
+          <span class="slab-icon slab-icon--angle-right rotate-90 text-primary in-aria-expanded:-rotate-90" aria-hidden="true"></span>
         <% end %>
         <div id="other-years-<%= entry.id %>" hidden></div>
       </div>

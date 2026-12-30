@@ -1,7 +1,8 @@
-Entries written offline now say they're waiting to save to Dabble Me, not to be sent.
+The three dots on an open entry should always open its actions now, including on an entry you wrote offline.
 
-- In Airplane Mode, write an entry. The notice, and the line under the entry on Today, say it's on this iPhone for now and will save to Dabble Me when you're back online.
-- Turn Airplane Mode off with the app open: the line changes to "Saving to Dabble Me..." and then goes, and the entry is in Journal once.
-- With an entry still waiting, tap Sign Out in Settings: the warning says it isn't saved to Dabble Me yet. Cancel to keep it.
+- In Airplane Mode, write today's entry. Turn Airplane Mode off, wait for the entry to save, open it and tap the three dots. Try Edit, Share and Reflection from there, and swiping left on the entry.
+- If anything that should open doesn't, note what you did just before, and whether New still opens.
+- Today's open entry has no pencil any more: Edit is under the three dots. The pencil beside the date on Today is still there.
+- After your first new entry in this build, a short message at the top may say this is where iOS would ask for a rating. It used to be a box with an OK button. It goes away by itself, and the App Store version doesn't show it.
 
-The rest of 1.4, if you skipped the last builds: your last month of entries to read offline, drafts that stay with their own account, and the three dots on an open entry.
+The rest of 1.4, if you skipped the last builds: writing offline, your last month of entries to read offline, and drafts that stay with their own account.

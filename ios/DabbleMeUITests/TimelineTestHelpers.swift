@@ -93,10 +93,9 @@ extension XCUIApplication {
         }
     }
 
-    /// Edits the entry that's open: the pencil on today's, Edit under the three dots on any other.
+    /// Edits the entry that's open: Edit, under the three dots.
     func editOpenEntry() {
         _ = buttons["Entry Actions"].waitForExistence(timeout: 10)
-        if buttons["Edit Entry"].exists { buttons["Edit Entry"].tap(); return }
         buttons["Entry Actions"].tap()
         _ = buttons["Edit"].waitForExistence(timeout: 5)
         buttons["Edit"].tap()

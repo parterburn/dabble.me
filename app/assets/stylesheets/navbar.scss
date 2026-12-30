@@ -156,21 +156,39 @@
   min-height: 44px;
   padding: 0 20px;
   border-radius: 22px;
-  background-color: $olive;
-  color: $on-olive;
   font-size: 15px;
   font-weight: 500;
   &:hover,
-  &:focus,
-  &[aria-current] {
-    background-color: $olive-strong;
-    color: $on-olive;
+  &:focus {
     text-decoration: none;
   }
 }
 
 .site-header__log-in {
   margin-left: auto;
+  background-color: $olive;
+  color: $on-olive;
+  &:hover,
+  &:focus {
+    background-color: $olive-strong;
+    color: $on-olive;
+  }
+}
+
+// Quiet, like the links beside it but on its own: the green on a page is for that page's main button.
+.site-header__write {
+  border: 1px solid $card-border;
+  background-color: $surface;
+  color: $ink;
+  &:hover,
+  &:focus {
+    background-color: $cream-dark;
+    color: $ink;
+  }
+  @include current-tab {
+    background-color: $olive-tint;
+    color: $olive;
+  }
 }
 
 @media (min-width: 768px) {

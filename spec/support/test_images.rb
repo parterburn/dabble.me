@@ -29,9 +29,10 @@ module TestImages
   end
 
   # Re-saves bytes the way ImageUploader stores an upload: fit within
-  # 1200px, JPEG at quality 90.
+  # its size limits, JPEG at its quality.
   def stored_copy(bytes)
-    Vips::Image.thumbnail_buffer(bytes, 1200, height: 1200, size: :down).jpegsave_buffer(Q: 90)
+    Vips::Image.thumbnail_buffer(bytes, ImageUploader::MAX_WIDTH, height: ImageUploader::MAX_HEIGHT, size: :down)
+               .jpegsave_buffer(Q: ImageUploader::QUALITY)
   end
 
   # Answers the storage requests for photos that rows made with update_columns point to.

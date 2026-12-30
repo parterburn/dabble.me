@@ -9,7 +9,7 @@ import StoreKit
 /// Edits, failed saves and entries written by email never count. Days are counted from this
 /// build on: nothing from before it is known.
 ///
-/// TestFlight never shows the system prompt, so there the app says, in an alert, that this is
+/// TestFlight never shows the system prompt, so there the app says, in a notice, that this is
 /// where it would have been; and there "this version" is the version and build, so each new
 /// build can be checked again. Every decision goes to the log (category "ReviewPrompt").
 enum ReviewPrompt {
