@@ -286,7 +286,7 @@ struct EntryDetailView: View {
             next?()
         }) {
             if let entry {
-                EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
+                EntryActionsSheet(entry: entry, canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.canBeReflectedOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
                     afterActions = {
@@ -743,7 +743,7 @@ struct EntryDetailView: View {
     }
 
     private func canReflect(_ entry: EntryDetail) -> Bool {
-        JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn
+        JournalIntelligence.isEnabled(for: model.me) && entry.canBeReflectedOn
     }
 
     /// The reflection's sheet opens right away, reflecting inside it, so you can see where it'll appear.

@@ -452,7 +452,7 @@ private struct EntryActionSheets: ViewModifier {
                 next?()
             }) { entry in
                 EntryActionsSheet(entry: entry, canOpen: true,
-                                  canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.hasWordsToReflectOn,
+                                  canReflect: JournalIntelligence.isEnabled(for: model.me) && entry.canBeReflectedOn,
                                   canEdit: model.me?.canEdit == true,
                                   canDelete: model.me?.mayDelete == true) { action in
                     actions.afterSheet = {

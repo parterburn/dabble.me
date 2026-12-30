@@ -2765,7 +2765,16 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "A quiet day at home.")
         app.buttons["Cancel"].tap()
         if app.buttons["Discard"].waitForExistence(timeout: 2) { app.buttons["Discard"].tap() }
-        // The widget's "Edit today" link does the same.
+        // Held, it opens the entry's Actions, and letting go doesn't also edit.
+        XCTAssertTrue(pencil.waitForExistence(timeout: 10))
+        pencil.press(forDuration: 1)
+        let share = app.buttons["Share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "A hold opens Actions")
+        XCTAssertFalse(editor.waitForExistence(timeout: 2), "And only that")
+        snap("today-pencil-held")
+        share.swipeDown(velocity: .fast)
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
+        // The widget's "Edit today" link edits too.
         XCUIDevice.shared.system.open(URL(string: "me.dabble.app:/today/edit")!)
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit today opens today's entry for editing")
         XCTAssertEqual(editor.value as? String, "A quiet day at home.")

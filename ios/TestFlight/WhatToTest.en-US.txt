@@ -1,8 +1,13 @@
-Stats opens your entries for just the month or year you tap.
+Reflection is there for entries of any length now, and holding the pencil on Today opens the entry's Actions.
+
+- Write a few words, like "Today's entry!", and open its three dots or pull it down: Reflection is there now, and asks one question about what you wrote.
+- On Today, touch and hold the pencil beside the date: the entry's Actions open. A tap still goes straight to editing.
+
+Also new today: Stats opens your entries for just the month or year you tap.
 
 - In Stats, tap a square under Every Month. Entries opens with only that month, and the X beside its name brings the rest back. Pick a year and tap its Entries tile: only that year shows.
 
-Also new in today's builds: moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
+And moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
 
 - Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
 - Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
