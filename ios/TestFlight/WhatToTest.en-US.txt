@@ -23,6 +23,10 @@ And moving an entry onto a day that already has one, or adding a reflection to i
 - Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
 - Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
 
+The dot in "2 years ago • October 2024" is a little grayer than the words now.
+
+- On Today, look at the line over On This Day or Rewind, in light and dark. Open an entry with On This Day under it: the same dot is there.
+
 Entry templates come with PRO now, on the website and here.
 
 - On PRO, nothing should change: an empty entry still offers the template you used last, and holding New or Write still starts from one. Sign out and in again: your templates should still be there.
