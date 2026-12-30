@@ -490,7 +490,6 @@ final class AppModel {
         passkeyPromptPending = false
         showsPasskeyPrompt = false
         reviewPromptPending = false
-        showsReviewPromptStandIn = false
         rewindRequest = nil
         statsYearRequest = nil
         linkedRewind = nil
@@ -1066,8 +1065,6 @@ final class AppModel {
     /// Ask for a rating (`ReviewPrompt` says when): MainTabs asks once the composer has closed
     /// and nothing else is up.
     var reviewPromptPending = false
-    /// TestFlight: the alert that stands in for the system prompt iOS won't show there.
-    var showsReviewPromptStandIn = false
     private var reviewPromptVersion = ""
     private var reviewPromptInTestFlight = false
 
@@ -1084,7 +1081,7 @@ final class AppModel {
     }
 
     /// MainTabs is about to ask: counted as asked for this version, whether or not iOS shows it.
-    /// Returns whether to show TestFlight's stand-in alert as well.
+    /// Returns whether to show TestFlight's stand-in notice as well.
     func reviewPromptAsked() -> Bool {
         reviewPromptPending = false
         ReviewPrompt.markAsked(version: reviewPromptVersion)

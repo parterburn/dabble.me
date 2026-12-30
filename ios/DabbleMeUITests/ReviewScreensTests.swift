@@ -256,13 +256,13 @@ final class ReviewScreensTests: XCTestCase {
         let tip = app.buttons["Continue"] // a fresh simulator's "slide to type" tip
         if tip.waitForExistence(timeout: 2) { tip.tap() }
         shot("08-write")
-        // Written, today's entry opens, with a pencil beside its dots. Then it's deleted from them,
+        // Written, today's entry opens, with its dots (no pencil: that's on Today). Then it's deleted from them,
         // so Today is unwritten again for the other appearance's run.
         app.textViews["Entry"].tap()
         app.textViews["Entry"].typeText("A quiet day at home.")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The new entry opens")
-        XCTAssertTrue(app.buttons["Edit Entry"].exists, "A pencil on today's entry")
+        XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on Today")
         shot("08-written-today")
         app.buttons["Entry Actions"].tap()
         if app.buttons["Delete"].waitForExistence(timeout: 5) {

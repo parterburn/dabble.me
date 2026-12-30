@@ -387,18 +387,17 @@ struct MainTabs: View {
                 if !busy {
                     let inTestFlight = model.reviewPromptAsked()
                     requestReview()
-                    if inTestFlight { model.showsReviewPromptStandIn = true }
+                    // Said in a notice, not an alert: an alert set in the same moment as a tap that
+                    // opens a sheet left neither showing, and the tab's sheets dead after it.
+                    if inTestFlight {
+                        model.notice = "This is where iOS would ask you to rate Dabble Me. TestFlight never shows that prompt."
+                    }
                     return
                 }
             }
             // Busy (or away) the whole time: not this entry.
             ReviewPrompt.log.info("Review prompt skipped: the app was busy or in the background")
             model.reviewPromptPending = false
-        }
-        .alert("App Store Rating", isPresented: $model.showsReviewPromptStandIn) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This is where iOS would ask you to rate Dabble Me. TestFlight never shows that prompt, so this note stands in for it.")
         }
         .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in
             // The open sheet picks another itself; otherwise show one. Not while locked, and not

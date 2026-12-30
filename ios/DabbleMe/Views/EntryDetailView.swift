@@ -259,7 +259,12 @@ struct EntryDetailView: View {
                         dateTitle(for: entry.day, fallback: entry.date)
                     }
                 }
-                ToolbarItemGroup(placement: .primaryAction) { entryButtons(for: entry) }
+                // The entry's Actions, as the swipe left opens. (Edit is among them: the pencil is
+                // on Today, beside its date.)
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingActions = true } label: { appIcon("slab-dots") }
+                        .accessibilityLabel("Entry Actions")
+                }
             }
         }
         .sheet(item: $writingDay) { writing in
@@ -378,19 +383,6 @@ struct EntryDetailView: View {
         song = tapped
         songPlays += 1
         playerHidden = false
-    }
-
-    /// The three dots open the entry's Actions, as the swipe left does. Today's entry has a pencil
-    /// beside them, straight into editing: a day has one entry, so that's how more is added to it.
-    /// (Not for Free accounts, which can't edit.)
-    @ViewBuilder
-    private func entryButtons(for entry: EntryDetail) -> some View {
-        if model.me?.canEdit == true, entry.day == today {
-            Button { edit(entry) } label: { appIcon("slab-edit") }
-                .accessibilityLabel("Edit Entry")
-        }
-        Button { showingActions = true } label: { appIcon("slab-dots") }
-            .accessibilityLabel("Entry Actions")
     }
 
     private func edit(_ entry: EntryDetail) {
