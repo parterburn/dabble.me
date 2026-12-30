@@ -7,6 +7,6 @@ This is meant to be the last build before 1.4, so a quick pass over the rest of 
 
 - Write an entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
 - Read a long entry in the Journal, opened, and in the editor: the lines sit the same distance apart in all three.
-- On iPhone, open Search, tap the box and type. It shouldn't move until you search, then it goes to the top. The round X brings it back down.
+- On iPhone, open Search: the box starts a little under the clock, about half as low as before. Tap it and type. It shouldn't move until you search, then it goes to the top. The round X brings it back down.
 - In Stats, tap a square under Every Month: Entries opens with only that month.
 - On PRO, an empty entry still offers the template you used last. On a Free account, adding a template opens the PRO plans.
