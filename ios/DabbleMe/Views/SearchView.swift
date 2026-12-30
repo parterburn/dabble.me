@@ -55,7 +55,7 @@ struct SearchView: View {
     /// Before a search: the hashtags and tips, with the iPhone's field lower, over them.
     private var isAtStart: Bool { submitted.isEmpty && !isReading && !isComingFromElsewhere }
 
-    /// How far below the top the iPhone's field rests before a search, nearer the thumb: less on a
+    /// How far below the top the iPhone's field rests before a search, a little nearer the thumb: less on a
     /// small iPhone or with large text, and none where the keyboard would cover the tags. (With its
     /// suggestions it's 2/5 of the screen or a little under, and about 305 points on the short
     /// ones: an iPhone SE, or a closed iPhone Duo.) Worked out ahead, so the field doesn't move as the keyboard or the tags come.
@@ -64,7 +64,7 @@ struct SearchView: View {
         let keyboard = max(screenHeight * 0.4, 305)
         let above = topInset.map { $0 == 0 ? 16 : $0 } ?? 0 // the clock, or the field's own margin
         let spare = screenHeight - keyboard - above - startRoom
-        return max(0, min(screenHeight * 0.15, spare)).rounded()
+        return max(0, min(screenHeight * 0.07, spare)).rounded()
     }
 
     /// Results open beside the list: a wide screen, once there's something to open (not over
