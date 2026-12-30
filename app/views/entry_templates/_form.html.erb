@@ -1,4 +1,4 @@
-<%= form_with url: (template["id"] ? entry_template_path(template["id"]) : entry_templates_path), method: (template["id"] ? :patch : :post), class: "space-y-5", id: "entry-template-form" do %>
+<%= form_with url: (template["id"] ? entry_template_path(template["id"]) : entry_templates_path), method: (template["id"] ? :patch : :post), class: "template-editor space-y-5", id: "entry-template-form" do %>
   <div>
     <%# template_name, not name: filtered from logs and Sentry like the template itself. %>
     <%= label_tag :template_name, "Name", class: "field-label trim-top" %>
@@ -15,9 +15,14 @@
 <script nonce="<%= content_security_policy_nonce %>">
   var templateEditor = $('#body');
   templateEditor.summernote({
-    height: 260,
+    minHeight: 260, // it grows with the template
     disableDragAndDrop: true,
+    disableResizeEditor: true,
     toolbar: [["style", ["bold", "italic", "underline"]]]
+  });
+  // Summernote names its buttons only where they have tooltips, which touch screens don't.
+  $('#entry-template-form .note-btn').each(function(index) {
+    this.setAttribute('aria-label', ['Bold', 'Italic', 'Underline'][index]);
   });
   templateEditor.closest('form').submit(function() {
     templateEditor.val(templateEditor.summernote("code"));

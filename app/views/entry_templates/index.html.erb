@@ -17,7 +17,7 @@
         <div class="flex items-center justify-between gap-4">
           <h2 class="font-serif text-2xl text-primary">Your templates</h2>
           <% if @templates.size < EntryTemplates::MAX_ADDED %>
-            <%= link_to "New template", new_entry_template_path, class: "button-secondary" %>
+            <%= link_to "New template", new_entry_template_path, class: "button-primary shrink-0" %>
           <% end %>
         </div>
         <% if @templates.empty? %>
