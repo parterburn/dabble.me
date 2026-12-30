@@ -334,7 +334,7 @@ struct MainTabs: View {
             .hidden(!showsNewTab)
         }
         .shrinksTabBar(showsNewTab)
-        .background { NewTabHold(isOn: showsNewTab, opens: model.tabBarOpens, tapped: { newTapped() }, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
+        .background { NewTabHold(isOn: showsNewTab, row: model.tabBarRow, opens: model.tabBarOpens, tapped: { newTapped() }, changed: { newHeld($0) }, currentTapped: { model.currentTabTaps += 1 }) }
         .sheet(isPresented: $showsWritingInfo) { ProInfoView(feature: .writing) }
         .sheet(isPresented: $model.showsRandomEntry) { RandomEntrySheet() }
         // Once written, the entry opens in full: on Today if that's where it was started,

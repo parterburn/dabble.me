@@ -78,8 +78,16 @@ struct PhotoGridView: View {
         .onChange(of: model.photosFinished) { Task { await refreshNewest() } }
     }
 
+    /// As many as fit: small on a phone, larger on an iPad. iPhone Duo open is as wide as an iPad,
+    /// but its list has only half of that: three across, as when it's closed.
+    private var columns: [GridItem] {
+        guard sizeClass == .regular else { return [GridItem(.adaptive(minimum: 110), spacing: 8)] }
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return [GridItem(.adaptive(minimum: 200), spacing: 8)] }
+        return Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+    }
+
     private func grid(_ entries: [EntrySummary]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: sizeClass == .regular ? 200 : 110), spacing: 8)], spacing: 8) {
+        LazyVGrid(columns: columns, spacing: 8) {
             ForEach(entries) { entry in
                 // Through `open`, so on a wide screen the day opens beside the grid.
                 Button { open(EntryRoute(id: entry.id)) } label: {

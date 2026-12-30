@@ -317,8 +317,8 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(title(1).waitForExistence(timeout: 10), "A swipe left is the day after")
     }
 
-    /// The floating group at the bottom right of an open entry: the arrows step to the entry
-    /// before and after (a calendar day at a time). It steps aside while the page is scrolled down, and is back at its foot.
+    /// The floating group at the bottom of an open entry: the arrows step to the entry before and
+    /// after (a calendar day at a time).
     func testFloatingArrowsStepBetweenEntries() throws {
         openJournal()
         let entry = app.descendants(matching: .any)
@@ -338,6 +338,54 @@ final class FlowTests: XCTestCase {
         next.tap()
         XCTAssertTrue(title(1).waitForExistence(timeout: 10), "The right arrow is the day after")
         XCTAssertTrue(next.isHittable)
+    }
+
+    /// Reading down a long entry, the bar at the top stays, and the arrows stay too: down in the
+    /// shrunk tab bar's row, between the current tab and New, where they go on working. On the way
+    /// up they're back above the bar.
+    func testArrowsDropIntoTheShrunkTabBar() throws {
+        // A long entry four days ago, for this test alone.
+        let today = Calendar.current.dateComponents([.year, .month, .day], from: Calendar.current.date(byAdding: .day, value: -4, to: .now)!)
+        let listed = try api("GET", "entries?year=\(today.year!)&month=\(today.month!)")["entries"] as? [[String: Any]]
+        let date = String(format: "%04d-%02d-%02d", today.year!, today.month!, today.day!)
+        let id = try XCTUnwrap(listed?.first { $0["date"] as? String == date }?["id"] as? Int, "The demo account wrote four days ago")
+        let before = try XCTUnwrap((api("GET", "entries/\(id)")["entry"] as? [String: Any])?["document"] as? [[String: Any]])
+        defer { _ = try? api("PATCH", "entries/\(id)", body: ["document": before]) }
+        let line = "Walked the long way round the lake and kept noticing small things: ice at the edges, a dog in a red coat, a map nobody could fold."
+        try api("PATCH", "entries/\(id)", body: ["document": before + Array(repeating: ["type": "paragraph", "runs": [["text": line]]], count: 16)])
+
+        XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 15))
+        app.open(URL(string: "me.dabble.app:/entry/\(id)")!)
+        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        sleep(1)
+        let previous = app.buttons["Previous Day"], next = app.buttons["Next Day"], new = app.buttons["New Entry"]
+        let back = app.descendants(matching: .any)["Back"].firstMatch
+        let above = next.frame
+        func scroll(_ from: CGFloat, _ to: CGFloat) {
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+            sleep(2)
+        }
+        for _ in 0..<3 where next.frame.minY < above.minY + 20 { scroll(0.65, 0.4) }
+        snap("entry-arrows-in-the-row")
+        XCTAssertEqual(next.frame.midY, new.frame.midY, accuracy: 2, "Level with New, in the shrunk bar's row")
+        XCTAssertLessThan(next.frame.maxX, new.frame.minX)
+        for button in [back, app.buttons["Edit Entry"], previous, next] { XCTAssertTrue(button.isHittable, "\(button) stays") }
+
+        // Again and again without moving: a day without an entry, then one with.
+        let low = next.frame
+        next.tap()
+        XCTAssertTrue(app.staticTexts["No entry for this day"].waitForExistence(timeout: 10), "Next works from down there")
+        XCTAssertEqual(next.frame.midY, low.midY, accuracy: 1, "And stays under the finger")
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["No entry for this day"].waitForNonExistence(timeout: 10))
+        XCTAssertEqual(next.frame.midY, low.midY, accuracy: 1)
+
+        scroll(0.65, 0.4)
+        scroll(0.4, 0.65)
+        XCTAssertEqual(next.frame.midY, above.midY, accuracy: 1, "Back above the open bar")
+        XCTAssertLessThan(next.frame.maxY, app.tabBars.buttons["Search"].frame.minY + 1)
     }
 
     /// With an entry opened from another's On This Day, the back arrow held lists everywhere to
