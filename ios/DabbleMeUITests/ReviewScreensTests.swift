@@ -188,7 +188,13 @@ final class ReviewScreensTests: XCTestCase {
         app.raiseStats()
         app.raiseStats()
         shot("04-stats-all-years")
-        app.swipeDown(); app.swipeDown()
+        // A square opens the Journal with only its month.
+        let month = app.tapYesterdaysMonthInStats().name
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "The chip names the month")
+        XCTAssertEqual(chip.label, "Showing \(month), clear filter")
+        shot("04-stats-month-tapped")
+        journal("Stats")
+        XCTAssertTrue(app.statTile("Words").waitForExistence(timeout: 10))
         app.pickStatsYear(Calendar.current.component(.year, from: .now))
         shot("04-stats-year-top")
         app.raiseStats()

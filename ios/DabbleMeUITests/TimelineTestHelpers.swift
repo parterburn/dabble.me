@@ -57,6 +57,21 @@ extension XCUIApplication {
         XCTAssertTrue(statsYearPicked(year).waitForExistence(timeout: 5), "Stats turns to \(year)")
     }
 
+    /// Taps the square of yesterday's month (the demo always wrote yesterday) under Stats' Every
+    /// Month, and returns that month's name ("December 2026") and year.
+    func tapYesterdaysMonthInStats() -> (name: String, year: Int) {
+        let calendar = Calendar(identifier: .gregorian)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: .now)!
+        let year = calendar.component(.year, from: yesterday), month = calendar.component(.month, from: yesterday)
+        let row = buttons.matching(NSPredicate(format: "label == %@ AND identifier == '' AND value CONTAINS '. '", String(year))).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The year's row of months")
+        // The 12 squares are between the year and its count, each of those 36pt wide and 2pt away.
+        let square = (row.frame.width - 76) / 12
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 38 + square * (CGFloat(month) - 0.5), dy: 0)).tap()
+        return ("\(calendar.standaloneMonthSymbols[month - 1]) \(year)", year)
+    }
+
     /// One of Stats' tiles, by what it counts ("Words", "Photos"…): a button, or plain text when
     /// there's nowhere for it to go.
     func statTile(_ label: String) -> XCUIElement {

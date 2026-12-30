@@ -1773,6 +1773,33 @@ final class JournalViewsTests: XCTestCase {
         XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "The Journal tab brings back every entry")
     }
 
+    /// A square of Stats' Every Month opens the Journal with only that month showing, and a year's
+    /// Entries tile with only that year; the Entries tile of all the years shows them all.
+    func testStatsOpenTheJournalFiltered() throws {
+        let app = launch()
+        tab(app, "Journal").tap()
+        switchJournal(app, from: "Journal", to: "Stats")
+        XCTAssertTrue(app.staticTexts["Days of the Week"].waitForExistence(timeout: 10))
+        app.raiseStats()
+        let (name, year) = app.tapYesterdaysMonthInStats()
+        let chip = app.buttons["JournalFilterChip"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "The month's filter is on")
+        XCTAssertEqual(chip.label, "Showing \(name), clear filter")
+        XCTAssertEqual(app.pinnedMonth.label, name)
+        snap("stats-month-filtered")
+
+        switchJournal(app, from: "Journal", to: "Stats")
+        app.pickStatsYear(year)
+        app.statTile("Entries").tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        XCTAssertEqual(chip.label, "Showing \(year), clear filter")
+
+        switchJournal(app, from: "Journal", to: "Stats")
+        app.statTile("Entries").tap()
+        XCTAssertTrue(app.pinnedMonth.waitForExistence(timeout: 5))
+        XCTAssertFalse(chip.exists, "Every entry")
+    }
+
     /// However a pull to refresh goes, the page comes back to rest: the tabs where they were and
     /// the first month right under them.
     func testRefreshLeavesNoGap() {

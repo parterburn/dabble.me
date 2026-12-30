@@ -8,6 +8,8 @@ import SwiftUI
 struct StatsView: View {
     /// Another of the Journal's views (the Entries and Photos tiles open theirs).
     var show: (JournalMode) -> Void = { _ in }
+    /// Only a year's or a month's entries, in the Journal (a square of Every Month, a year's Entries tile).
+    var read: (JournalFilter) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @State private var stats: JournalStats?
     @State private var error: String?
@@ -114,10 +116,7 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 switch span {
                 case .all:
-                    AllYearsSection(stats: stats, today: today, loads: loads, counts: $allYears, pick: { pickAndRise(.year($0)) }) { month in
-                        model.journalMonthRequest = month
-                        show(.list)
-                    }
+                    AllYearsSection(stats: stats, today: today, loads: loads, counts: $allYears, pick: { pickAndRise(.year($0)) }, read: read)
                 case .year(let year):
                     YearSection(stats: stats, today: today, year: year, loaded: loadedYears[year], failed: failedYear == year,
                                 write: model.me?.canWrite == false ? nil : { model.composingDay = StatsDay(day: $0) })
@@ -156,16 +155,16 @@ struct StatsView: View {
         }
     }
 
-    /// The same of one year ("–" for what's still loading). Entries go to its latest month in the
-    /// Journal. The Photos open on the newest, so only this year's go there.
+    /// The same of one year ("–" for what's still loading). Entries go to the Journal, only
+    /// the year's showing. The Photos open on the newest, so only this year's go there.
     private func yearTiles(_ year: Int, _ stats: JournalStats, showHashtags: @escaping () -> Void) -> some View {
         let loaded = loadedYears[year]
         let entries = entryCount(year, stats)
-        let latest = model.months.first { $0.year == year && $0.count > 0 }?.key
+        let filter = JournalFilter(year: year)
         return StatTiles {
             StatTile(value: entries.map { $0.formatted() } ?? "–", label: entries == 1 ? "Entry" : "Entries", icon: "slab-book",
                      hint: "Opens \(String(year)) in your journal",
-                     action: latest == nil ? nil : { model.journalMonthRequest = latest; show(.list) })
+                     action: model.months.contains(where: filter.includes) ? { read(filter) } : nil)
             StatTile(value: loaded.flatMap { $0.photoEntries ?? $0.photos?.count }.map { $0.formatted() } ?? "–", label: "Photos", icon: "slab-images",
                      hint: "Opens your photos", action: year == today.yearNumber ? { show(.photos) } : nil)
             StatTile(value: loaded.map { days(YearFigures(year: year, days: $0.days).longestStreak) } ?? "–", label: "Longest Streak", icon: "slab-fire")
@@ -487,8 +486,8 @@ private struct AllYearsSection: View {
     /// Counted from every day written, once they've loaded.
     @Binding var counts: AllYearsCounts?
     let pick: (Int) -> Void
-    /// Shows a month's entries in the Journal (its `MonthCount.key`).
-    let showMonth: (String) -> Void
+    /// Shows only a month's entries in the Journal.
+    let read: (JournalFilter) -> Void
     @Environment(AppModel.self) private var model
     @State private var failed = false
 
@@ -505,7 +504,7 @@ private struct AllYearsSection: View {
                 }
                 // (The Journal's own months, until the days are counted.)
                 YearsGrid(years: JournalYears.rows(stats, today: today), months: counts?.months ?? model.months, today: today,
-                          onYear: pick, onMonth: showMonth)
+                          onYear: pick, onMonth: { read(JournalFilter(year: $0.year, month: $0.month)) })
                 summary
             }
             if let counts {
@@ -578,15 +577,15 @@ private struct AllYearsSection: View {
 }
 
 /// A square for every month, a row for each year, the newest first: the more of a month's days
-/// were written, the stronger its olive. A square opens its month in the Journal and a year its
-/// own stats.
+/// were written, the stronger its olive. A square opens the Journal with only its month showing,
+/// and a year its own stats.
 private struct YearsGrid: View {
     let years: [Int]
     /// The months with entries.
     let months: [MonthCount]
     let today: JournalDay
     let onYear: (Int) -> Void
-    let onMonth: (String) -> Void
+    let onMonth: (MonthCount) -> Void
     @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 36
     private let spacing: CGFloat = 2
     private let rowHeight: CGFloat = 30
@@ -628,7 +627,7 @@ private struct YearsGrid: View {
             }
             .buttonStyle(.plain)
             ForEach(months) { month in
-                Button { onMonth(month.key) } label: {
+                Button { onMonth(month) } label: {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(color(month))
                         .frame(maxWidth: .infinity)
