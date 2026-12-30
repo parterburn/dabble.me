@@ -104,6 +104,15 @@ RSpec.describe "Navigation", type: :request do
       end
     end
 
+    it "counts the templates down the side, on PRO" do
+      [paid_user, user].each do |someone|
+        someone.update!(app_settings_hash: EntryTemplates.store({}, Array.new(2) { |i| { "id" => "t#{i}", "name" => "T", "runs" => [], "library" => nil } }))
+        sign_in someone
+        get edit_user_registration_path
+        expect(side_links.map { |link| link.text.squish }).to include(someone == paid_user ? "Templates 2" : "Templates")
+      end
+    end
+
     it "lists the parts of the Settings page down the side, all of them on the page" do
       FactoryBot.create(:entry, user: paid_user, date: 2.years.ago) # something for the filters to go by
       [paid_user, user].each do |someone|
