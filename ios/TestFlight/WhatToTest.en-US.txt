@@ -1,3 +1,12 @@
-Nothing in the app has changed since the last build.
+Journal > Photos shows three photos across on an open iPhone Duo, as it does closed. It had two, and larger.
 
-This one follows a change to how the app is checked before it reaches TestFlight. If you see anything different from the last build, that's a bug: please send it.
+IPHONE DUO
+
+- Open it on Journal > Photos: three across, up to the middle line, with an entry open on the right or none.
+- The dates on the photos should be easy to read, with larger text too.
+- Read down, then drag the scroller at the middle line to an older month: its photos land right under the year, and more load as you reach the end.
+- Close the phone and open it again partway down: three across both ways.
+
+IPHONE AND IPAD
+
+Nothing should have changed: Photos has as many across as before.
