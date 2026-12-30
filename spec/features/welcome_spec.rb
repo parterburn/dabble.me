@@ -211,9 +211,9 @@ describe 'Pages' do
     expect(page).not_to have_link('Start free')
     expect(page).to have_link('Write on the web or by email', href: new_user_registration_path)
     expect(page.html).not_to match(/coming soon|testflight|no purchases inside/i)
-    # Seven screens, four Rewind cards and two of the widgets, each with a description for people who can't see it and its size (no layout shift).
+    # Eight screens, four Rewind cards and two of the widgets, each with a description for people who can't see it and its size (no layout shift).
     shots = page.all('main picture img')
-    expect(shots.size).to eq 13
+    expect(shots.size).to eq 14
     expect(shots).to all(satisfy { |img| img[:alt].length > 40 && img[:width].present? && img[:height].present? })
     # The first is the page's main picture; the rest wait until they're scrolled to.
     expect(shots.first[:fetchpriority]).to eq 'high'
@@ -222,7 +222,7 @@ describe 'Pages' do
     # Visitors in dark mode get a dark twin of each, but the Lock Screen, which is dark already, and Rewind, which has its own colors.
     dark = page.all("main picture source[media='(prefers-color-scheme: dark)']", visible: :all)
     expect(dark.map { |source| source[:srcset] }).to all(match(/-dark/))
-    expect(dark.size).to eq 8
+    expect(dark.size).to eq 9
     expect(page.find('main').text.split.size).to be >= 600
     expect(page.html).to include('"@type":"MobileApplication"', '"@type":"FAQPage"')
   end
