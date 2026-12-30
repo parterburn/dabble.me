@@ -85,6 +85,7 @@ RSpec.describe EntriesController, type: :controller do
 
     it 'returns the reflection as sanitized HTML and leaves the entry alone' do
       sign_in paid_user_ai
+      paid_user_ai.agree_to_reflections!
       stub_claude("That's a milestone.\n\n**What made today the day it clicked?** <script>alert(1)</script>")
 
       expect { post :reflection, params: { id: ai_entry.id } }.not_to(change { ai_entry.reload.body })
@@ -99,14 +100,16 @@ RSpec.describe EntriesController, type: :controller do
       expect(claude_message_texts(body).last).to include('Ran my first mile today.')
     end
 
-    it "remembers that they agreed, beside their other settings, even when Claude fails" do
+    it "sends nothing until they agree, then remembers it beside their other settings, even when Claude fails" do
       paid_user_ai.update!(app_settings_hash: { "widget_content" => "prompt" })
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)
       stub_claude("", status: 529)
 
       post :reflection, params: { id: ai_entry.id }
+      expect(response).to have_http_status(:forbidden)
       expect(paid_user_ai.reload).not_to be_agreed_to_reflections
+      expect(WebMock).not_to have_requested(:post, claude_url)
 
       post :reflection, params: { id: ai_entry.id, agreed: "true" }
       expect(paid_user_ai.reload).to be_agreed_to_reflections
@@ -116,6 +119,7 @@ RSpec.describe EntriesController, type: :controller do
     it 'says so when Claude fails, without retrying' do
       sign_in paid_user_ai
       allow(Sentry).to receive(:capture_exception)
+      paid_user_ai.agree_to_reflections!
       stub_claude('', status: 529)
 
       post :reflection, params: { id: ai_entry.id }
