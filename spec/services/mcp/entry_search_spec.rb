@@ -32,6 +32,7 @@ RSpec.describe Mcp::EntrySearch do
 
     expect(found(query: 'coffee OR lunch')).to eq([coffee.id, tea.id])
     expect(found(query: '"tea"')).to eq([tea.id])
+    expect(found(query: "“tea”")).to eq([tea.id])
   end
 
   it 'treats wildcard characters literally' do
