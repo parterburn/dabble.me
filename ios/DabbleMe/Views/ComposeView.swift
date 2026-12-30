@@ -603,22 +603,21 @@ struct ComposeView: View {
             }
     }
 
-    /// The bar's left end: a selection's link buttons, or photos.
+    /// The bar's left end: a selection's link buttons, or photos. (The bar's icons are the text's
+    /// color, and olive only while they're on: `barIconStyle`.)
     private var barLeading: AnyView? {
-        if isFormattingSelection { return linkButtons.map { AnyView($0.foregroundStyle(.tint)) } }
-        let photos = model.me?.canAddPhotos == true ? AnyView(photosButton) : AnyView(proPhotosButton)
-        return AnyView(photos.foregroundStyle(.tint))
+        if isFormattingSelection { return linkButtons }
+        return model.me?.canAddPhotos == true ? AnyView(photosButton) : AnyView(proPhotosButton)
     }
 
     /// The bar's right side: a selection's format buttons, or tags and links.
     private var barTrailing: AnyView {
-        let buttons = isFormattingSelection ? AnyView(selectionButtons) : AnyView(tagAndLinkButtons)
-        return AnyView(buttons.foregroundStyle(.tint))
+        isFormattingSelection ? AnyView(selectionButtons) : AnyView(tagAndLinkButtons)
     }
 
     /// With a selection, the button that closes its formats.
     private var barTrailingEnd: AnyView? {
-        isFormattingSelection ? AnyView(closeFormatsButton.foregroundStyle(.tint)) : nil
+        isFormattingSelection ? AnyView(closeFormatsButton) : nil
     }
 
     /// What the bar shows depends on: when it changes, the bar's rebuilt.
@@ -878,6 +877,7 @@ struct ComposeView: View {
                 Image(systemName: "link")
                     .font(.system(size: 17, weight: .medium))
                     .frame(width: 40, height: 36)
+                    .barIconStyle(isOn: editor.isEditingLink)
                     .background(editor.isEditingLink ? Color("AccentColor").opacity(0.22) : .clear, in: .capsule)
                     .contentShape(.rect)
             }
@@ -969,6 +969,7 @@ struct ComposeView: View {
             } label: {
                 appIcon("slab-tag")
                     .frame(width: 40, height: 36)
+                    .barIconStyle(isOn: showsHashtagBar)
                     .background(showsHashtagBar ? Color("AccentColor").opacity(0.22) : .clear, in: .capsule)
             }
             .buttonStyle(.plain)
@@ -1001,6 +1002,7 @@ struct ComposeView: View {
             } label: {
                 appIcon("slab-lightbulb")
                     .frame(width: 40, height: 36)
+                    .barIconStyle(isOn: showsAskRow)
                     .background(showsAskRow ? Color("AccentColor").opacity(0.22) : .clear, in: .capsule)
             }
             .buttonStyle(.plain)
@@ -1085,7 +1087,7 @@ struct ComposeView: View {
                 Text("\(attachedPhotoCount)")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.primary)
+                    .barIconStyle(isOn: showsPhotoDrawer)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 1)
@@ -2499,12 +2501,21 @@ struct FormatButton: View {
         Button(action: toggle) {
             letter.label
                 .frame(width: 40, height: 36)
+                .barIconStyle(isOn: isOn)
                 .background(isOn ? Color("AccentColor").opacity(0.22) : .clear, in: .capsule)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// An editor bar's icon: the text's color, and olive only while it's on (its row is open, or
+    /// the format is), as on the web and in the tab bar.
+    func barIconStyle(isOn: Bool) -> some View {
+        foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
     }
 }
 

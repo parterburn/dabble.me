@@ -25,7 +25,7 @@ struct EntryTemplateView: View {
         // B, I and U, always: as in an entry's bar, and the only buttons here. The note is
         // part of the page and scrolls away with the template, not pinned above it, so the
         // template has the page's whole height to be written in.
-        RichTextEditor(model: editor, trailing: AnyView(formatButtons.foregroundStyle(.tint)),
+        RichTextEditor(model: editor, trailing: AnyView(formatButtons),
                        barKey: "\(editor.isBold)|\(editor.isItalic)|\(editor.isUnderlined)",
                        note: Self.note)
             .overlay(alignment: .topLeading) {

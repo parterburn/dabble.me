@@ -111,6 +111,7 @@ struct DictationMicButton: View {
     var body: some View {
         appIcon("slab-microphone")
             .frame(width: 40, height: 36)
+            .barIconStyle(isOn: dictation.isActive || pressing)
             .background(dictation.isActive || pressing ? Color("AccentColor").opacity(0.22) : .clear, in: .capsule)
             .contentShape(.capsule)
             .gesture(DragGesture(minimumDistance: 0).updating($pressing) { _, pressing, _ in pressing = true })
