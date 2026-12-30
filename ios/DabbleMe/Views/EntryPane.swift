@@ -46,6 +46,15 @@ struct EntryPaneLayout<Content: View>: View {
     }
 }
 
+extension View {
+    /// For a page in the list's stack, while the pane is beside it: up to the divider. On iPhone Duo
+    /// open, iOS keeps the room for the tabs at the screen's far edge in the list's stack too,
+    /// though that's at the pane's side. (From inside the stack: outside it changes nothing.)
+    func reachesPane(_ showsPane: Bool) -> some View {
+        ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
+    }
+}
+
 /// The right-hand pane: the entry picked in the list, or a word on what goes here.
 private struct EntryPane: View {
     @Binding var routing: EntryPaneRouting

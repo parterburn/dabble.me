@@ -122,6 +122,7 @@ struct SearchView: View {
             .navigationDestination(for: EntryRoute.self) {
                     EntryDetailView(entryID: $0.id, startDay: $0.day)
                         .environment(\.pushedEntry, PushedEntryLink { id, day in routing.pushedShowing(id: id, day: day) })
+                        .reachesPane(showsPane)
                 }
             .entryActionSheets(actions) { open(EntryRoute(id: $0)) }
             .sheet(isPresented: $showsDatePicker) {
@@ -130,6 +131,7 @@ struct SearchView: View {
                     Task { await setDates(range) }
                 }
             }
+            .reachesPane(showsPane)
         }
     }
 
