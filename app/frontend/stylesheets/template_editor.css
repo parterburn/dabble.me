@@ -1,0 +1,86 @@
+/*
+ * A template's words (entry_templates/_form): a field like the others on the page, with Write's tools
+ * (entry_editor.css) along its top. The buttons are Summernote's own.
+ */
+.template-editor .note-editor.note-frame {
+  margin: 0;
+  border: 1px solid var(--color-field);
+  border-radius: 0.5rem;
+  background-color: var(--color-reading);
+
+  &:focus-within {
+    border-color: transparent;
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .note-toolbar {
+    margin: 0 1rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--color-cream-400);
+    background: none;
+  }
+  .note-toolbar .note-btn-group {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0 0 0 -0.875rem; /* the letters line up with the words */
+  }
+  .note-toolbar .note-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.625rem;
+    background: none;
+    box-shadow: none;
+    color: var(--color-primary);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .note-toolbar .note-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .note-toolbar .note-btn:hover {
+      background-color: var(--color-cream-200);
+    }
+  }
+  .note-toolbar .note-btn.active {
+    background-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+    color: var(--color-accent);
+  }
+  /* Letters, as on Write, in place of Summernote's icons. */
+  .note-toolbar .note-btn i::before {
+    font-family: var(--font-reading);
+  }
+  .note-toolbar .note-icon-bold::before {
+    content: "B";
+    font-weight: 700;
+  }
+  .note-toolbar .note-icon-italic::before {
+    content: "I";
+    font-style: italic;
+  }
+  .note-toolbar .note-icon-underline::before {
+    content: "U";
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .note-editing-area .note-editable {
+    padding: 0.75rem 1rem;
+    border-radius: 0 0 0.5rem 0.5rem;
+  }
+  .note-statusbar {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .note-toolbar .note-btn {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .note-toolbar .note-btn-group {
+      margin-left: -0.75rem;
+    }
+  }
+}

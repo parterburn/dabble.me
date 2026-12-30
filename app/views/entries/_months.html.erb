@@ -4,6 +4,8 @@
 <% panes = local_assigns[:panes] %>
 <% entries.group_by { |entry| entry.date.beginning_of_month }.each do |month, in_month| %>
   <section class="s-journal-months<%= " panes:border-t panes:border-subtle panes:first-of-type:border-t-0" if panes %>">
+    <%# Under the name while it's stuck, behind it until then (.s-stuck-line). Phones always have one. %>
+    <div class="s-stuck-line sticky z-1 -mb-px border-t border-default max-md:hidden<%= " panes:hidden" if panes %>" aria-hidden="true"></div>
     <% if panes %>
       <%# The whole band opens the years there (entries/index). %>
       <div class="s-journal-month sticky z-2 -mx-[15px] bg-inset md:bg-cream-100 border-b border-default px-[15px] py-3 md:mx-0 md:border-b-0 md:px-5 font-sans text-base font-semibold text-accent flex items-center gap-1.5 has-aria-expanded:z-4 has-[button:hover]:text-primary panes:sr-only">
