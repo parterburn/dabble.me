@@ -11,6 +11,7 @@ RSpec.describe "The Plan card in Settings", type: :request do
 
   before do
     allow(Stripe::Customer).to receive(:update)
+    Rack::Attack.cache # keeps the first Rails.cache it sees, so it mustn't be this one
     allow(Rails).to receive(:cache).and_return(cache)
     sign_in user
   end
