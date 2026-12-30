@@ -36,6 +36,12 @@ RSpec.describe UserMailer do
       expect(email.subject).to eq("Your new Dabble Me posting address")
       expect(email.body.encoded).to include(address)
     end
+
+    it "says a password reset changed the address" do
+      email = described_class.posting_address_changed(user, reason: :reset)
+      expect(email.text_part.body.decoded).to include("You reset your password")
+      expect(email.text_part.body.decoded).to include("#{user.user_key}@#{ENV['SMTP_DOMAIN']}")
+    end
   end
 
   describe "#downgraded" do
