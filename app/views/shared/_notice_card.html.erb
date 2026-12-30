@@ -1,0 +1,12 @@
+<%# Something to read, or that went wrong (error: true), over the page until it's dismissed (notices.js).
+    The text can have a link. %>
+<% error = local_assigns[:error] %>
+<div class="s-notice-card<%= " s-notice-card--error" if error %>" role="<%= error ? "alert" : "status" %>">
+  <% if error %>
+    <svg class="s-notice-card__icon" width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="7.2"/><path d="M8.5 4.8v4.4M8.5 12v.1"/></svg>
+  <% end %>
+  <p><%= sanitize text %></p>
+  <button type="button" class="s-notice-card__close" aria-label="Dismiss">
+    <span class="slab-icon slab-icon--close" aria-hidden="true"></span>
+  </button>
+</div>

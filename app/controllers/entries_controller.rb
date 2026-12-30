@@ -229,7 +229,7 @@ class EntriesController < ApplicationController
         end
       end
       if @existing_entry.save
-        flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime("%B %-d")}."
+        flash[:notice] = "Merged with #{@existing_entry.date.strftime("%B %-d")}"
         flash[:entry_saved] = true
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day)
       else
@@ -253,7 +253,7 @@ class EntriesController < ApplicationController
       end
 
       if @entry.save
-        flash[:notice] = "Entry created successfully!"
+        flash[:notice] = "Entry saved"
         flash[:entry_saved] = true
         redirect_to day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day)
       else
@@ -313,7 +313,7 @@ class EntriesController < ApplicationController
       end
       if @existing_entry.save
         @entry.finish_merge_into(@existing_entry, new_photo_urls: collage_urls, keep_photo: moves_photo)
-        flash[:notice] = "Merged with existing entry on #{@existing_entry.date.strftime('%B %-d')}."
+        flash[:notice] = "Merged with #{@existing_entry.date.strftime('%B %-d')}"
         flash[:entry_saved] = true
         redirect_to day_entry_path(year: @existing_entry.date.year, month: @existing_entry.date.month, day: @existing_entry.date.day) and return
       else
@@ -321,7 +321,7 @@ class EntriesController < ApplicationController
       end
     elsif params[:entry][:entry].blank? && !keeps_a_photo?
       @entry.destroy
-      flash[:notice] = 'Entry deleted!'
+      flash[:notice] = "Entry deleted"
       redirect_to url_from(session.delete(:return_to)) || entries_path
     else
       # Do not re-download / re-assign the existing image on every edit. That
@@ -344,7 +344,7 @@ class EntriesController < ApplicationController
             tell_unreadable_photos(best_attachment)
           end
         end
-        flash[:notice] = "Entry successfully updated!"
+        flash[:notice] = "Entry saved"
         flash[:entry_saved] = true
         redirect_to day_entry_path(year: @entry.date.year, month: @entry.date.month, day: @entry.date.day)
       else
@@ -356,7 +356,7 @@ class EntriesController < ApplicationController
   # Free accounts can delete their entries too (editing is PRO).
   def destroy
     @entry.destroy
-    flash[:notice] = 'Entry deleted successfully.'
+    flash[:notice] = "Entry deleted"
     # Back to the page of the Journal it was deleted from (entries/_entry_menu).
     redirect_to url_from(params[:return_to]) || entries_path
   end

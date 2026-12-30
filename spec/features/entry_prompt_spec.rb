@@ -49,7 +49,7 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
       expect(editor_html).to eq %(<p><b>What's "new" &amp; yours?</b></p><p>The fox.</p>)
 
       click_button "Save"
-      expect(page).to have_content("Entry created successfully!")
+      expect(page).to have_content("Entry saved")
       expect(user.existing_entry(today.to_s).text_body).to include("The fox.")
     end
 
@@ -87,7 +87,7 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
       page.active_element.send_keys("The fox.")
       expect(editor).to have_content("Pancakes\n#{question}\nThe fox.", normalize_ws: false, exact: true)
       click_button "Save"
-      expect(page).to have_content("Entry successfully updated!")
+      expect(page).to have_content("Entry saved")
       expect(user.entries.where(date: today.all_day).sole.body).to include("Pancakes", "The fox.")
     end
   end
@@ -99,7 +99,7 @@ RSpec.describe "The writing prompt with PRO", :js, type: :feature do
     expect(editor_html).to eq "<p><b>What's surprised you &amp; yours?</b></p><p>The fox.</p>"
 
     click_button "Save"
-    expect(page).to have_content("Entry created successfully!")
+    expect(page).to have_content("Entry saved")
     entry = user.entries.sole
     expect(entry.body).to include(ERB::Util.html_escape_once("surprised you & yours?"), "The fox.")
     expect(entry.inspiration_id).to be_nil
