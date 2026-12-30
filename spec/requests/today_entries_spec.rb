@@ -128,14 +128,12 @@ RSpec.describe "Today's entry", type: :request do
       expect(user.entries.sole.inspiration_id).to be_nil
     end
 
-    it "offers their templates as plain text" do
+    it "leaves out templates, which are PRO's" do
       settings = EntryTemplates.store({}, [{ "id" => "a", "name" => "Three things", "runs" => [{ "text" => "One\n", "bold" => true }, { "text" => "Two" }], "library" => nil }])
       user.update!(app_settings: settings.to_json)
 
       get new_entry_path
-      option = page.css("#today-entry-template option").last
-      expect(option.text).to eq "Three things"
-      expect(option["value"]).to eq "One\nTwo"
+      expect(response.body).not_to include("Three things")
     end
 
     it "goes back to the Write page when there are no words" do

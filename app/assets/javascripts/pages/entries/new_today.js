@@ -1,5 +1,4 @@
-// Write on a Free account (entries/new_today): the prompts, the templates, drafts, and one save at a
-// time.
+// Write on a Free account (entries/new_today): the prompts, drafts, and one save at a time.
 (function(){
   window.DABBLE.todayEntry = function(){
     var form = document.getElementById("today-entry-form");
@@ -25,39 +24,15 @@
       body.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
+    // The row about templates, while there's nothing written.
+    var offerHint = DABBLE.templateHint(function(hadCursor) { if (hadCursor) { body.focus(); } });
     var prompting = false;
+    var blankChanged = function() { offerHint(!prompting && !body.value.trim()); };
     var closePrompts = DABBLE.prompts(insert, function(open) {
       prompting = open;
-      offerTemplates();
-    }, function() {
-      // With nothing here to lose, the page opens again, to offer a template they added.
-      if (body.value.trim()) { return; }
-      var address = new URL(location.href);
-      address.searchParams.delete("answer");
-      history.replaceState(history.state, "", address);
-      location.reload();
+      blankChanged();
     });
-
-    // Templates are offered while there's nothing written.
-    var templates = document.getElementById("today-entry-templates");
-    var offerHint = DABBLE.templateHint(function(hadCursor) { if (hadCursor) { body.focus(); } });
-    var offerTemplates = function() {
-      var blank = body.value.trim() === "";
-      if (templates) { templates.hidden = !blank; }
-      offerHint(blank && !prompting);
-    };
-    offerTemplates();
-    if (templates) {
-      var picker = document.getElementById("today-entry-template");
-      picker.addEventListener("change", function() {
-        body.value = picker.value;
-        picker.selectedIndex = 0;
-        offerTemplates();
-        if (drafts) { drafts.changed(); }
-        body.focus();
-        body.setSelectionRange(0, 0);
-      });
-    }
+    blankChanged();
 
     // Yesterday's draft is still yesterday's entry, as it would be in a tab left open past midnight.
     // An older one becomes today's.
@@ -81,13 +56,13 @@
       write: function(draft) {
         body.value = DABBLE.drafts.toText(draft);
         setDay(draft.date === form.dataset.yesterday ? draft.date : today);
-        offerTemplates();
+        blankChanged();
       },
       reset: function() {
         body.value = "";
         setDay(today);
         closePrompts();
-        offerTemplates();
+        blankChanged();
         body.focus();
       }
     });
@@ -107,7 +82,7 @@
 
     body.addEventListener("input", function() {
       body.setCustomValidity("");
-      offerTemplates();
+      blankChanged();
     });
     form.addEventListener("submit", function(event) {
       if (!body.value.trim()) {

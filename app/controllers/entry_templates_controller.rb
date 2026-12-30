@@ -2,10 +2,12 @@
 
 # Settings → Entry templates on the web (/settings/templates): the same list the app keeps
 # (EntryTemplates, in the account's app settings), the library to add from, and which one the
-# email reminder offers to start from.
+# email reminder offers to start from. Templates are PRO's: a Free account can look through the
+# library here, and any it already has are kept, unseen, for if it goes PRO.
 class EntryTemplatesController < ApplicationController
   before_action :authenticate_user!
   helper_method :back_to_write, :write_params
+  before_action :require_pro, except: %i[index dismiss_hint]
   before_action :find_template, only: %i[edit update destroy move]
 
   GONE = "That template is gone."
@@ -116,6 +118,12 @@ class EntryTemplatesController < ApplicationController
 
   def back_to_write
     new_entry_path(day: write_params[:write_day], prompt: write_params[:prompt]) if write_params.any?
+  end
+
+  def require_pro
+    return if current_user.is_pro?
+
+    redirect_to entry_templates_path, alert: "<a href='#{subscribe_path}' class='alert-link'>Subscribe to PRO</a> to use templates.".html_safe
   end
 
   def templates

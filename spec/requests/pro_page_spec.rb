@@ -25,6 +25,7 @@ RSpec.describe "The PRO page", type: :request do
     expect(response.body).to include("1 past entry from #{today.strftime('%B %-d')}", "Now Mon and Wed at")
     expect(page).to have_link(href: rewind_path(today.year - 2))
     expect(page).to have_link(href: group_entries_path("photos"))
+    expect(page).to have_link("Templates", href: entry_templates_path)
   end
 
   it "shows Apple's badge with the trademark line its rules ask for" do

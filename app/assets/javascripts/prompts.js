@@ -35,7 +35,7 @@
     document.addEventListener("visibilitychange", function() {
       if (!visiting || document.visibilityState !== "visible" || !panel.isConnected) { return; }
       visiting = false;
-      returned();
+      if (returned) { returned(); }
     });
 
     return function() { show(false); };
