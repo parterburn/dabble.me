@@ -1,6 +1,15 @@
 class ImageUploader < CarrierWave::Uploader::Base
   include CarrierWave::Vips
 
+  # The largest photo we store, in pixels. Width is what a page or phone screen runs out of first,
+  # so it sets the size. The height limit is only for very long pictures, and clears any collage of
+  # two rows (CollageGenerator), which would otherwise be shrunk again here, below MAX_WIDTH.
+  MAX_WIDTH = 1800
+  MAX_HEIGHT = 3700
+  # For every save on the way to storage. Saving a JPEG again at the same size and quality loses
+  # almost nothing, so a photo that is converted or put in a collage first stays as sharp.
+  QUALITY = 92
+
   storage :fog
 
   version :jpeg, if: :heic_image? do
@@ -12,7 +21,7 @@ class ImageUploader < CarrierWave::Uploader::Base
 
   def safe_convert_to_jpg
     begin
-      convert(:jpg)
+      vips! { |builder| builder.convert(:jpg).saver(quality: QUALITY) }
     rescue => e
       Rails.logger.error "HEIC to JPEG conversion failed: #{e.message}"
       Sentry.capture_exception(e, extra: { type: "HEIC to JPEG conversion failed" })
@@ -22,14 +31,7 @@ class ImageUploader < CarrierWave::Uploader::Base
 
   def safe_resize(*)
     begin
-      # Use format-specific options to avoid compression issues
-      if heic_image?(file)
-        # For HEIC/HEIF files, use simpler resize without quality settings
-        resize_to_limit(1200, 1200)
-      else
-        # For other formats, use quality settings
-        resize_to_limit(1200, 1200, combine_options: { saver: { quality: 90 } })
-      end
+      resize_to_limit(MAX_WIDTH, MAX_HEIGHT, combine_options: { saver: { quality: QUALITY } })
     rescue => e
       Sentry.capture_exception(e, extra: { type: "Image resize failed" })
       # Continue without resizing rather than failing entirely

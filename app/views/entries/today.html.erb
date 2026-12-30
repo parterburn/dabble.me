@@ -15,7 +15,7 @@
         <div class="flex min-h-11 items-center justify-between gap-3">
           <h1 class="font-reading text-xl/snug font-semibold md:text-2xl/snug">
             <%= link_to entries_calendar_path, class: "flex min-h-11 items-center gap-2.5 hover:text-accent", title: "Open the calendar" do %>
-              <span class="slab-icon slab-icon--calendar flex-none text-olive-500" aria-hidden="true"></span> <%= @user_today.strftime("%A, %B %-d") %>
+              <span class="slab-icon slab-icon--calendar flex-none" aria-hidden="true"></span> <%= @user_today.strftime("%A, %B %-d") %>
             <% end %>
           </h1>
           <div class="flex flex-none items-center gap-3">
@@ -55,7 +55,7 @@
       <% look_back = "flex items-center gap-2.5 pt-8 font-reading text-xl font-semibold" %>
       <% if @years_ago_entries.present? %>
         <section aria-labelledby="look-back">
-          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day</h2>
+          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-primary" aria-hidden="true"></span> On This Day</h2>
           <div>
             <% @years_ago_entries.each do |_years_back, entry| %>
               <%= render "entries/look_back", entry: entry %>
@@ -64,7 +64,7 @@
         </section>
       <% elsif current_user.is_pro? %>
         <section aria-labelledby="look-back">
-          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> Rewind</h2>
+          <h2 class="<%= look_back %> px-[15px] md:px-5" id="look-back"><span class="slab-icon slab-icon--backward text-primary" aria-hidden="true"></span> Rewind</h2>
           <% if @rewind_entry %>
             <div><%= render "entries/look_back", entry: @rewind_entry %></div>
           <% else %>
@@ -74,7 +74,7 @@
       <% elsif @years_ago_count.positive? %>
         <%# A free account: that they're there, and what shows them. %>
         <section class="px-[15px] md:px-5" aria-labelledby="look-back">
-          <h2 class="<%= look_back %>" id="look-back"><span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day</h2>
+          <h2 class="<%= look_back %>" id="look-back"><span class="slab-icon slab-icon--backward text-primary" aria-hidden="true"></span> On This Day</h2>
           <%= render "shared/pro_card",
                 title: "#{pluralize(@years_ago_count, "entry")} from #{@user_today.strftime("%B %-d")}",
                 body: "You wrote on this day in past years. PRO brings #{@years_ago_count == 1 ? "it" : "them"} back to you here each year." %>

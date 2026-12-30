@@ -182,7 +182,7 @@ RSpec.describe CollageGenerator do
     end
 
     it "still decodes a truncated JPEG" do
-      gen = described_class.new(urls: [])
+      gen = described_class.new(urls: [], size: 1200)
       full = Vips::Image.black(2000, 1500, bands: 3).linear(1, [40, 80, 120]).write_to_buffer(".jpg")
 
       img = load(gen, full.byteslice(0, full.bytesize * 2 / 3))

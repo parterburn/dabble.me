@@ -10,11 +10,11 @@
 <% random = action_name == "random" %>
 <% first_path = random ? random_entry_path : "#{back_path}#entry-#{@entry.id}" %>
 <% first_icon = random ? "dice" : "angle-left" %>
-<% step = "flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-lg font-semibold text-accent hover:bg-surface-elevated md:text-sm disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent md:px-4" %>
+<% step = "flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-lg font-semibold text-primary hover:bg-surface-elevated md:text-sm disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent md:px-4" %>
 
 <div class="tw mx-auto max-w-3xl max-md:first:-mt-4" id="entry-page">
   <div class="md:mb-3 md:flex md:items-center md:justify-between">
-    <%= link_to first_path, class: "button-quiet max-md:hidden md:-ml-3" do %>
+    <%= link_to first_path, class: "button-quiet text-primary max-md:hidden md:-ml-3" do %>
       <span class="slab-icon slab-icon--<%= first_icon %>" aria-hidden="true"></span> <%= random ? "Random" : back_name %>
     <% end %>
 
@@ -45,7 +45,7 @@
 
   <article class="-mx-[15px] border-b border-default bg-reading px-[15px] pt-3 pb-5 md:mx-0 md:rounded-xl md:border md:p-8 j-swipe-entry" id="entry-<%= @entry.id %>">
     <header class="mb-3 flex items-center gap-2 md:mb-4 j-swipe-date">
-      <%= link_to first_path, class: "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-accent hover:bg-surface-elevated md:hidden", "aria-label": random ? "Random entry" : "Back to #{back_name}" do %>
+      <%= link_to first_path, class: "flex size-11 flex-none items-center justify-center rounded-full border border-default bg-surface text-lg text-primary hover:bg-surface-elevated md:hidden", "aria-label": random ? "Random entry" : "Back to #{back_name}" do %>
         <span class="slab-icon slab-icon--<%= first_icon %>" aria-hidden="true"></span>
       <% end %>
       <div class="min-w-0 flex-1 text-balance max-md:text-center">
@@ -62,7 +62,7 @@
   <% if @other_years.present? || @other_years_count.to_i.positive? %>
     <section class="pt-6 md:pt-8" aria-labelledby="other-years">
       <h2 class="flex items-center gap-2 font-reading text-xl font-semibold md:px-4" id="other-years">
-        <span class="slab-icon slab-icon--backward text-olive-500" aria-hidden="true"></span> On This Day
+        <span class="slab-icon slab-icon--backward text-primary" aria-hidden="true"></span> On This Day
       </h2>
       <%= render "entries/other_years", entry: @entry, other_years: @other_years, count: @other_years_count %>
     </section>

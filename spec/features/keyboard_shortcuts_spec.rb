@@ -22,8 +22,10 @@ RSpec.describe "Keyboard shortcuts", :js, type: :feature do
     page.execute_script("document.activeElement.blur()")
   end
 
-  it "opens Write, Search and the tabs" do
-    { ["n"] => new_entry_path, ["/"] => search_path, %w[g t] => today_path, %w[g j] => entries_path, %w[g s] => edit_user_registration_path }.each do |keys, path|
+  it "opens Write, Search, the tabs and the pages under Journal" do
+    FactoryBot.create(:entry, user: user, date: 1.year.ago.to_date) # two years, so Stats has all of them
+    { ["n"] => new_entry_path, ["/"] => search_path, %w[g t] => today_path, %w[g j] => entries_path, %w[g e] => edit_user_registration_path,
+      %w[g c] => entries_calendar_path, %w[g p] => group_entries_path("photos"), %w[g o] => spotify_path, %w[g s] => rewind_path("all") }.each do |keys, path|
       visit entry_path(entry)
       keys.each { |key| press key }
       expect(page).to have_current_path(path)
@@ -38,6 +40,18 @@ RSpec.describe "Keyboard shortcuts", :js, type: :feature do
     press "/"
     expect(page.active_element.value).to eq("Pancakes")
     expect(page).to have_current_path(search_path, ignore_query: true)
+  end
+
+  it "leaves the search box with Esc once it's empty" do
+    visit search_path
+    field = find_field("Search your entries")
+    field.send_keys("Pan", :escape)
+    expect(field.value).to be_blank
+    expect(page.active_element).to eq(field)
+    press :escape
+    expect(page.active_element.tag_name).to eq("body")
+    %w[g t].each { |key| press key }
+    expect(page).to have_current_path(today_path)
   end
 
   it "leaves the keys alone in a field, in the browser's own shortcuts and while editing" do
@@ -70,6 +84,8 @@ RSpec.describe "Keyboard shortcuts", :js, type: :feature do
     within("dialog[open]") do
       expect(page).to have_css("div", text: /\ANew entry\s+N\z/)
       expect(page).to have_css("div", text: /\AJournal\s+G then J\z/)
+      expect(page).to have_css("div", text: /\AStats\s+G then S\z/)
+      expect(page).to have_css("div", text: /\ASettings\s+G then E\z/)
       expect(page).to have_css("div", text: /\ABold\s+Ctrl\+B\z/)
       expect(page).to have_css("div", text: /\AAdd matching tags\s+Ctrl\+Alt\+3\z/)
     end
