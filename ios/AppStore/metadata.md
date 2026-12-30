@@ -153,7 +153,7 @@ What's New changes, and the description above: it adds writing offline and the C
 > • Photos: grouped by year, with rounded corners and dates that are easier to read
 > • Stats: pick a year at the top, and everything below is about that year. In All years, tap a month to read just its entries
 > • Today: tap the prompt to open today's entry with the prompt already in it
-> • Search: the search box stays at the top, the hashtags you used last come first, and you can see how many entries matched. Put words in quotes to find that exact phrase
+> • Search: the hashtags you used last come first, the search box on iPhone moves to the top to make room for results, and you can see how many entries matched. Put words in quotes to find that exact phrase
 > • On iPhone, the tab bar gets out of the way as you read. With iOS 27, there's a New Entry button beside it on every tab
 > • Settings is tidier, with templates, hashtags, dictation and calendars together under Writing
 > • Entry templates are now part of Dabble Me PRO
