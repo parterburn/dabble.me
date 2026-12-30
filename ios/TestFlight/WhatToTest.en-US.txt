@@ -1,7 +1,8 @@
-Nothing in the app has changed since the build sent to App Review as 1.3.3. This one comes from new App Store pictures and listing text, so there's nothing new to test.
+An open entry has three dots at the top, where the pencil was.
 
-If you haven't tried the last build's changes yet, they're all here:
-
-- Open a long entry and scroll. The back arrow, the date and the pencil stay at the top. With iOS 27, the previous day, calendar and next day buttons drop into the tab bar's row as it shrinks, and go back above it when you scroll up.
-- iPhone Duo, closed: there's one + under the tabs, not two.
-- iPhone Duo, open: the lists on the left reach the middle line, and Photos has three across.
+- Open an entry from another day and tap the three dots: Reflection, Edit, Share, Delete and its tags. It's the same list a swipe left opens, and the swipe is still there.
+- Open today's entry: the pencil is still there, beside the dots, and goes straight into editing. Holding the pencil no longer does anything; the dots replace that.
+- Step from today to yesterday with the arrows: the pencil goes, the dots stay.
+- With a long date at the top (Wednesday), the date and the buttons should fit side by side.
+- On a day without an entry, the + is where the dots would be.
+- Pulling down on an entry still opens a Reflection.

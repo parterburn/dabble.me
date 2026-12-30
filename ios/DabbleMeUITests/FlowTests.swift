@@ -33,7 +33,7 @@ final class FlowTests: XCTestCase {
             try? app.debugDescription.write(toFile: dir + "/after-save.txt", atomically: true, encoding: .utf8)
         }
         // The new entry opens in full; back from it, it's in the timeline.
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The new entry never opened")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The new entry never opened")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 10), "Could not get back to the journal")
         let saved = app.descendants(matching: .any)
@@ -48,7 +48,7 @@ final class FlowTests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         app.openTimelineEntry(entry)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
 
         // A multi-line paragraph: room for two fingers, and its height shows the text size.
         // (The entry's text is one selectable text view; its height shows the size.)
@@ -147,7 +147,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(day.waitForExistence(timeout: 10), "\(label) is in the calendar")
         day.tap()
         let text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Biscuit has discovered", "Biscuit has discovered")).firstMatch
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The day's entry opens in full")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The day's entry opens in full")
         XCTAssertTrue(text.waitForExistence(timeout: 10), "It's that day's")
         snap("day-picked")
     }
@@ -160,7 +160,7 @@ final class FlowTests: XCTestCase {
         let id = try entryID(year: today.year!, month: today.month!)
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 15))
         app.open(URL(string: "me.dabble.app:/entry/\(id)")!)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10), "The widget's entry link opens it")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10), "The widget's entry link opens it")
     }
 
     /// Touch and hold the app icon: New Entry, View Journal and Search Journal open those places.
@@ -356,7 +356,7 @@ final class FlowTests: XCTestCase {
 
         XCTAssertTrue(app.tabBars.buttons["Journal"].waitForExistence(timeout: 15))
         app.open(URL(string: "me.dabble.app:/entry/\(id)")!)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         sleep(1)
         let previous = app.buttons["Previous Day"], next = app.buttons["Next Day"], new = app.buttons["New Entry"]
         let back = app.descendants(matching: .any)["Back"].firstMatch
@@ -371,7 +371,7 @@ final class FlowTests: XCTestCase {
         snap("entry-arrows-in-the-row")
         XCTAssertEqual(next.frame.midY, new.frame.midY, accuracy: 2, "Level with New, in the shrunk bar's row")
         XCTAssertLessThan(next.frame.maxX, new.frame.minX)
-        for button in [back, app.buttons["Edit Entry"], previous, next] { XCTAssertTrue(button.isHittable, "\(button) stays") }
+        for button in [back, app.buttons["Entry Actions"], previous, next] { XCTAssertTrue(button.isHittable, "\(button) stays") }
 
         // Again and again without moving: a day without an entry, then one with.
         let low = next.frame
@@ -418,7 +418,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(root.exists, "And where that one was opened from")
         snap("entry-back-menu")
         root.tap()
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForNonExistence(timeout: 10), "All the way back in one go")
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForNonExistence(timeout: 10), "All the way back in one go")
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 10))
     }
 
@@ -429,12 +429,12 @@ final class FlowTests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", "Finally made it to Yosemite")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         app.openTimelineEntry(entry)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         sleep(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
         XCTAssertTrue(app.journalShowing("Journal").waitForExistence(timeout: 5), "The edge swipe goes back to the Journal")
-        XCTAssertFalse(app.buttons["Edit Entry"].exists)
+        XCTAssertFalse(app.buttons["Entry Actions"].exists)
     }
 
     /// Under an open entry, On This Day lists the same date in other years, briefly; a tap on
@@ -443,7 +443,7 @@ final class FlowTests: XCTestCase {
         let memory = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "First snow of the year")).firstMatch
         XCTAssertTrue(memory.waitForExistence(timeout: 20))
         app.openTimelineEntry(memory)
-        XCTAssertTrue(app.buttons["Edit Entry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 10))
         let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Bruges! Wandered the canals")).firstMatch
         XCTAssertTrue(other.waitForExistence(timeout: 10), "The year after is listed under the entry")

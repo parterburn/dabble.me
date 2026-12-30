@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// An entry's actions in a sheet from the bottom (swipe left → Actions in a list, or swipe left on
-/// the entry itself), under its date and how long ago that was: Open (from a list: the entry in full), Reflect, Edit, Share, Delete, and its #tags. Dated tags show how long it had been on
+/// An entry's actions in a sheet from the bottom (swipe left → Actions in a list; the three dots,
+/// or a swipe left, on the entry itself), under its date and how long ago that was: Open (from a list: the entry in full), Reflect, Edit, Share, Delete, and its #tags. Dated tags show how long it had been on
 /// that day ("3 years and 4 months since entry") without opening the entry. Delete confirms right
 /// in its button: tap, then hold it until it fills.
 struct EntryActionsSheet: View {
