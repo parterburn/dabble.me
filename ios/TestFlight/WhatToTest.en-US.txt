@@ -1,4 +1,4 @@
-The dot in "2 years ago • October 2024" is a little grayer than the words now, so how long ago and the month are easier to tell apart.
+The dot between the two halves of "2 years ago, October 2024" is a little grayer than the words now, so how long ago and the month are easier to tell apart.
 
 - On Today, look at the line over On This Day or Rewind, in light and dark. The words stay green and only the dot is grayer.
 - Open an entry with On This Day under it: its lines have the same dot.
