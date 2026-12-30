@@ -973,6 +973,14 @@ struct ReflectionOfferTests {
         }
     }
 
+    @Test func aBriefEntrysQuestionIsNeverAboutSomeoneElse() {
+        #expect(JournalIntelligence.briefQuestion("**What did Jack say that made it hard to talk?**") == "**What else do you want to say about it?**")
+        for reply in ["**What happened during tacos with Sam?**",
+                      "This feels heavy. Please reach out to someone you trust right away. **Who can you talk to now?**"] {
+            #expect(JournalIntelligence.briefQuestion(reply) == reply)
+        }
+    }
+
     @Test func fiveWordsOrFewerAreBrief() {
         #expect(JournalIntelligence.isBrief("Pancakes with Leo this morning"))
         #expect(!JournalIntelligence.isBrief("Pancakes with Leo and Sam this morning"))

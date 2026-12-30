@@ -183,10 +183,18 @@ enum JournalIntelligence {
         // An entry that's only a photo, and the photo didn't load: say so rather than reflect on nothing.
         guard text.contains(where: { !$0.isWhitespace }) else { throw Failure.noAnswer }
         // A few words: too little for a coach's take (the small model makes the rest up), so a question.
-        let wordsOnly = isBrief(text) ? reflectionBase + briefResponse : instructions
-        return try await plainReply(entry: text) {
-            try await respond(instructions: wordsOnly, journalText: true, prompt: prompt)
+        let brief = isBrief(text)
+        let reply = try await plainReply(entry: text) {
+            try await respond(instructions: brief ? reflectionBase + briefResponse : instructions, journalText: true, prompt: prompt)
         }
+        return brief ? briefQuestion(reply) : reply
+    }
+
+    /// The question for an entry of a few words. After "Fought with Jack" the model asks what Jack
+    /// said, every try, so a plain question takes that one's place. (Only that one's: a reply that
+    /// points to help stays as it is.)
+    nonisolated static func briefQuestion(_ reply: String) -> String {
+        asksAboutOthers(reply) ? "**What else do you want to say about it?**" : reply
     }
 
     /// Five words or fewer.
