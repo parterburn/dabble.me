@@ -1,4 +1,9 @@
-Moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
+Reflection is there for entries of any length now, and holding the pencil on Today opens the entry's Actions.
+
+- Write a few words, like "Today's entry!", and open its three dots or pull it down: Reflection is there now, and asks one question about what you wrote.
+- On Today, touch and hold the pencil beside the date: the entry's Actions open. A tap still goes straight to editing.
+
+Also new for 1.4. Moving an entry onto a day that already has one, or adding a reflection to it, keeps words that arrived in the meantime. Search has a new box that stays at the top, and New, the + beside the tabs, is plain instead of green.
 
 - Move an entry onto a day that already has one and confirm. Both texts are there once, and the photos too.
 - Open an entry, start a reflection, and add to that entry on dabble.me. Then add the reflection: the newer words stay, and the app says the entry changed.
@@ -7,8 +12,6 @@ Moving an entry onto a day that already has one, or adding a reflection to it, k
 - Search for a phrase in quotes, typed on the iPhone keyboard.
 - Look at New on each tab, in light and dark, over a photo and as the tab bar shrinks. It should stay easy to see. Tap it, and hold it if you have templates: both work as before.
 - Write today's entry in Airplane Mode, reconnect, open it once it's saved and tap the three dots. Edit, Share and Reflection should all open.
-- Write a few words, like "Today's entry!", and open its three dots or pull it down: Reflection is there now, and asks one question about what you wrote.
-- On Today, touch and hold the pencil beside the date: the entry's Actions open. A tap still goes straight to editing.
 
 Entry templates come with PRO now, on the website and here.
 
