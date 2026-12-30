@@ -11,8 +11,7 @@ class EntriesController < ApplicationController
 
   before_action :drop_blank_photos, only: [:create, :update]
 
-  # Above AiUsage::DAILY_LIMIT, so ten in a row get the daily limit's message. This one stops repeated failures, which that doesn't count.
-  rate_limit to: 15, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
+  rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
 
   rescue_from InvalidDateError, with: :handle_invalid_date
 
@@ -404,8 +403,9 @@ class EntriesController < ApplicationController
     # Before Claude is asked, so the yes is kept even when Claude doesn't answer.
     current_user.agree_to_reflections! if params[:agreed] == "true"
     return render(json: { error: "Reload this page, then agree to Reflections to get one." }, status: :forbidden) unless current_user.agreed_to_reflections?
-    if AiUsage.daily_limit_reached?(current_user)
-      return render(json: { error: "That's #{AiUsage::DAILY_LIMIT} reflections today, the most in one day. You can ask for more tomorrow." }, status: :too_many_requests)
+    if AiUsage.monthly_limit_reached?(current_user)
+      next_month = Time.current.in_time_zone(current_user.send_timezone).next_month.beginning_of_month
+      return render(json: { error: "You've used all your reflections for this month. You can ask for more on #{next_month.strftime('%B %-d')}." }, status: :too_many_requests)
     end
 
     html = @entry.ai_reflection

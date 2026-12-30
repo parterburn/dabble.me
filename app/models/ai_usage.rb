@@ -1,16 +1,20 @@
 # Tokens and cost of one AI reflection (Entry::AiAssistant), for the admin's
-# per-user AI cost and the daily limit. Holds no entry text.
+# per-user AI cost and the monthly limit. Holds no entry text.
 class AiUsage < ActiveRecord::Base
-  # Reflections a person can ask for in a day, by the clock in their own time zone.
-  DAILY_LIMIT = 10
+  # What one account's reflections can cost us in a calendar month, in dollars: about 100 of them.
+  MONTHLY_LIMIT_USD = 2
+  # Counted for a reflection with no recorded cost, such as one from a model RubyLLM has no price for.
+  UNKNOWN_COST_USD = 0.02
 
   belongs_to :user
 
   validates :model, presence: true
 
-  def self.daily_limit_reached?(user)
-    today = Time.current.in_time_zone(user.send_timezone).all_day
-    user.ai_usages.where(created_at: today).count >= DAILY_LIMIT
+  # By the calendar in the person's own time zone.
+  def self.monthly_limit_reached?(user)
+    month = Time.current.in_time_zone(user.send_timezone).all_month
+    costs = user.ai_usages.where(created_at: month).pluck(:cost_usd)
+    costs.sum { |cost| cost || UNKNOWN_COST_USD } >= MONTHLY_LIMIT_USD
   end
 
   # Logs a RubyLLM response. Never raises: a logging failure shouldn't cost
