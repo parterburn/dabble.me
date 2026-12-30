@@ -1484,13 +1484,15 @@ struct ParagraphGapTests {
 }
 
 /// A draft keeps its photos: written once each, read back in order, pruned and cleared with it.
+/// (One at a time: they share the app's folder.)
+@Suite(.serialized)
 struct DraftPhotoTests {
     private func photo(_ byte: UInt8) -> PreparedPhoto {
         PreparedPhoto(data: Data([byte, byte, byte]), contentType: "image/jpeg", filename: "photo.jpg", thumbnail: Data([byte]))
     }
 
     @Test func photosRoundTripInOrderAndArePrunedAndCleared() {
-        let key = "test-\(UUID().uuidString)"
+        let key = "\(Int.random(in: 1_000_000_000...2_000_000_000))/test"
         defer { DraftStore.clear(key) }
         DraftStore.savePhotos([("a", photo(1)), ("b", photo(2))], key: key)
         let loaded = DraftStore.loadPhotos(["b", "a"], key: key)
@@ -1502,6 +1504,33 @@ struct DraftPhotoTests {
 
         DraftStore.clear(key)
         #expect(DraftStore.loadPhotos(["b"], key: key).isEmpty)
+    }
+
+    @Test func eachAccountHasItsOwn() {
+        let mine = Int.random(in: 1_000_000_000...2_000_000_000), theirs = mine + 1
+        defer { for account in [mine, theirs] { DraftStore.clearAll(account: account) } }
+        let draft = DraftStore.Draft(blocks: [.paragraph(DocumentRun("Mine"))], savedAt: .now)
+        if let key = DraftStore.key(forEntry: nil, account: mine) { DraftStore.save(draft, key: key) }
+        #expect(DraftStore.load(DraftStore.key(forEntry: nil, account: mine))?.blocks == draft.blocks)
+        #expect(DraftStore.load(DraftStore.key(forEntry: nil, account: theirs)) == nil)
+        #expect(DraftStore.key(forEntry: 5, account: nil) == nil)
+        // Someone else signing out leaves it; its writer signing out doesn't.
+        DraftStore.clearAll(account: theirs)
+        #expect(DraftStore.load(DraftStore.key(forEntry: nil, account: mine)) != nil)
+        DraftStore.clearAll(account: mine)
+        #expect(DraftStore.load(DraftStore.key(forEntry: nil, account: mine)) == nil)
+    }
+
+    @Test func oneFromBeforeAccountsGoesToItsOwn() {
+        let account = Int.random(in: 1_000_000_000...2_000_000_000), entry = Int.random(in: 1_000_000_000...2_000_000_000)
+        defer { DraftStore.clearAll(account: account) }
+        DraftStore.savePhotos([("a", photo(1))], key: "entry-\(entry)")
+        DraftStore.save(.init(blocks: [.paragraph(DocumentRun("Before"))], savedAt: .now, photos: ["a"]), key: "entry-\(entry)")
+        DraftStore.settleUnowned(account: account)
+        #expect(DraftStore.load("entry-\(entry)") == nil)
+        let key = "\(account)/entry-\(entry)"
+        #expect(DraftStore.load(key)?.photos == ["a"])
+        #expect(DraftStore.loadPhotos(["a"], key: key).map(\.photo) == [photo(1)])
     }
 
     @Test func draftsWithoutPhotosStillDecode() throws {

@@ -133,7 +133,11 @@ struct ComposeView: View {
     /// out) is kept too, rather than leaving the draft as it was.
     @State private var keptDraft = false
     @Environment(\.scenePhase) private var scenePhase
-    private let draftKey: String
+    /// Whose draft it is: the account signed in when this opened (or, if that wasn't known yet,
+    /// once it is), whatever happens to the session while it's open.
+    @State private var draftAccount: Int?
+    private let entryID: Int?
+    private var draftKey: String? { DraftStore.key(forEntry: entryID, account: draftAccount) }
     /// Written before and still to be sent, open here to change: as it was when it opened. What's
     /// changed is kept with it, in place of a draft, and it isn't sent meanwhile.
     @State private var unsent: UnsentEntry?
@@ -177,7 +181,8 @@ struct ComposeView: View {
         startsOnDay = day != nil
         let entry: EntryDetail? = if case .edit(let entry) = mode { entry } else { nil }
         let original = entry?.document ?? []
-        let key = DraftStore.key(forEntry: entry?.id)
+        let account = UnsentEntries.shared.accountID
+        let key = DraftStore.key(forEntry: entry?.id, account: account)
         // Restore an unsaved draft, unless the entry has changed since (e.g. edited on the web).
         var draft = DraftStore.load(key)
         if let saved = draft, let entry,
@@ -192,7 +197,8 @@ struct ComposeView: View {
                                      savedAt: waiting.savedAt, photos: waiting.photos.isEmpty ? nil : waiting.photos)
         }
         _unsent = State(initialValue: waiting)
-        draftKey = key
+        entryID = entry?.id
+        _draftAccount = State(initialValue: account)
         // A new entry started from the template (a held Write button) has it from the outset,
         // and again after Start Over. A draft, as ever, comes first.
         let (templates, preferred) = Self.currentTemplates()
@@ -1886,6 +1892,14 @@ struct ComposeView: View {
             if !blocks.isEmpty || !named.isEmpty { _ = UnsentEntries.shared.keep(written(photos: named), photos: named, dropsOthers: false) }
             return
         }
+        // The account's known now. (Not over a draft it already had, which this didn't open with.)
+        var account = draftAccount
+        if account == nil, let known = UnsentEntries.shared.accountID,
+           DraftStore.load(DraftStore.key(forEntry: entryID, account: known)) == nil {
+            account = known
+            draftAccount = known
+        }
+        guard let draftKey = DraftStore.key(forEntry: entryID, account: account) else { return }
         if blocks.isEmpty, named.isEmpty, !removesExistingPhoto {
             DraftStore.clear(draftKey)
         } else {
@@ -1945,7 +1959,7 @@ struct ComposeView: View {
         let loaded = if let unsent {
             UnsentEntries.shared.photos(of: unsent)
         } else {
-            await Task.detached(priority: .userInitiated) { DraftStore.loadPhotos(names, key: key) }.value
+            await Task.detached(priority: .userInitiated) { key.map { DraftStore.loadPhotos(names, key: $0) } ?? [] }.value
         }
         defer { draftPhotosLoaded = true }
         // Start Over or Discard may have won while the files were being read.

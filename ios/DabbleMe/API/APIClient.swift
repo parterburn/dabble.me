@@ -122,7 +122,9 @@ struct APIClient: Sendable {
     // MARK: - Plumbing
 
     private func send(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data?, timeout: TimeInterval? = nil,
-                      retrying: Bool = false) async throws -> Data {
+                      retrying: Bool = false, startedIn: Int? = nil) async throws -> Data {
+        // One sign-in's request is never sent with the next one's token, nor its answer shown to them.
+        let session = if let startedIn { startedIn } else { await tokens.session }
         var components = URLComponents(url: AppConfig.baseURL.appending(path: path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty {
             components.queryItems = query
@@ -135,7 +137,9 @@ struct APIClient: Sendable {
         if UserDefaults.standard.bool(forKey: "DabbleDebugOffline") { throw APIError.network(Self.unreachable) }
         #endif
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(try await tokens.accessToken())", forHTTPHeaderField: "Authorization")
+        let token = try await tokens.accessToken()
+        guard await tokens.session == session else { throw APIError.signedOut }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(AppConfig.deviceFamily, forHTTPHeaderField: "X-Dabble-Device")
         // The phone's own zone, so "today" (Today, the widget, reminders, Stats, a new entry's
         // date) is the phone's date wherever it is. The Email tab's zone stays as it's set.
@@ -154,7 +158,7 @@ struct APIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await self.session.data(for: request)
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch let error as URLError where Self.neverSent.contains(error.code) {
@@ -163,11 +167,13 @@ struct APIClient: Sendable {
             throw APIError.unanswered(Self.unreachable)
         }
 
+        // (Cancelled, not signed out: it may have done what it asked.)
+        guard await tokens.session == session else { throw CancellationError() }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 {
             guard !retrying else { throw APIError.signedOut }
             _ = try await tokens.refresh()
-            return try await send(method, path, query: query, body: body, timeout: timeout, retrying: true)
+            return try await send(method, path, query: query, body: body, timeout: timeout, retrying: true, startedIn: session)
         }
         guard (200..<300).contains(status) else {
             let body = try? Self.decoder.decode(APIErrorBody.self, from: data)

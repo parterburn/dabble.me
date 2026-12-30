@@ -23,6 +23,9 @@ actor TokenProvider {
 
     var isSignedIn: Bool { tokens != nil }
 
+    /// Which sign-in this is: a request belongs to the one it started in (`APIClient.send`).
+    var session: Int { generation }
+
     func setSignedOutHandler(_ handler: @escaping @MainActor @Sendable () -> Void) {
         onSignedOut = handler
     }

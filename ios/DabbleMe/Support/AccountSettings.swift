@@ -66,6 +66,19 @@ enum AccountSettings {
         UserDefaults.standard.removeObject(forKey: accountKey)
     }
 
+    /// The account the phone's copy belongs to.
+    static var owner: Int? { UserDefaults.standard.object(forKey: accountKey) as? Int }
+
+    /// What another account left on the phone isn't this one's: gone as soon as it's known who
+    /// this is, not only once their settings have come.
+    static func dropAnotherAccounts(than account: Int) {
+        guard let owner, owner != account else { return }
+        EntryTemplate.clear()
+        WidgetSnapshot.defaults?.removeObject(forKey: WidgetSnapshot.contentKey)
+        WidgetSnapshot.defaults?.removeObject(forKey: WidgetSnapshot.showMemoriesKey)
+        clear()
+    }
+
     // MARK: - Sync
 
     private static func syncOnce(_ model: AppModel) async {
@@ -78,14 +91,8 @@ enum AccountSettings {
         }
         guard model.isSignedIn, model.me?.id == account else { return }
 
-        // What another account left on the phone isn't this one's.
+        dropAnotherAccounts(than: account)
         let defaults = UserDefaults.standard
-        if let owner = defaults.object(forKey: accountKey) as? Int, owner != account {
-            EntryTemplate.clear()
-            WidgetSnapshot.defaults?.removeObject(forKey: WidgetSnapshot.contentKey)
-            WidgetSnapshot.defaults?.removeObject(forKey: WidgetSnapshot.showMemoriesKey)
-            defaults.removeObject(forKey: pendingKey)
-        }
         defaults.set(account, forKey: accountKey)
 
         let pending = self.pending

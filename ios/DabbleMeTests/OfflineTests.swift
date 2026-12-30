@@ -188,6 +188,29 @@ struct UnsentEntriesTests {
         #expect(self.store().items.isEmpty)
     }
 
+    @Test func isntSentAgainForAnotherAccount() async {
+        let store = store()
+        var edit = item()
+        edit.entryID = 1
+        edit.baseVersion = "v1"
+        edit.baseBlocks = blocks("First")
+        var tries = 0
+        store.deliver = { _, _, _ in
+            tries += 1
+            throw APIError.server(status: 409, code: "changed", message: "")
+        }
+        // Someone else signs in while the entry's looked up.
+        store.fetch = { _ in
+            store.use(accountID: 2)
+            return entry(blocks("First", "By email"), version: "v2")
+        }
+        #expect(store.keep(edit))
+        _ = await store.send(edit.id)
+        #expect(tries == 1)
+        #expect(store.items.isEmpty)
+        #expect(self.store().items.map(\.id) == [edit.id])
+    }
+
     @Test func openedWhileWaitingItsTurnItStays() async {
         let store = store(), kept = item()
         var tries = 0
