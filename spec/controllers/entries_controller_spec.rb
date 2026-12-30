@@ -138,7 +138,7 @@ RSpec.describe EntriesController, type: :controller do
 
         post :reflection, params: { id: pro_entry.id }
         expect(response).to have_http_status(:too_many_requests)
-        expect(JSON.parse(response.body)["error"]).to include("10 reflections today")
+        expect(JSON.parse(response.body)["error"]).to include("#{AiUsage::DAILY_LIMIT} reflections today")
         expect(WebMock).to have_requested(:post, claude_url).once
       end
 
