@@ -166,7 +166,7 @@ RSpec.describe "Yearly Rewind page", type: :request do
     end
 
     it "shows a free account its months, and keeps the rest out of the page" do
-      paid_user.update_columns(plan: "Free")
+      paid_user.update_columns(plan: "Free", first_name: "Pat") # a random name can hold "lake"
 
       get "/rewind/all"
 
