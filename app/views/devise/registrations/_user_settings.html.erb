@@ -3,6 +3,13 @@
 <% from_email_link = form_path.include?('unsubscribe') %>
 
 <%= form_for(resource, as: resource_name, url: form_path, html: { method: :put, class: "space-y-6" }) do |f| %>
+  <% updates = capture do %>
+    <%= f.label :send_updates, class: "flex cursor-pointer items-start gap-3" do %>
+      <%= f.check_box :send_updates, class: "checkbox mt-1" %>
+      <span class="text-primary">Email me occasional updates about Dabble Me</span>
+    <% end %>
+  <% end %>
+
   <% if from_email_link %>
     <section class="card p-6 sm:p-8">
       <h2 class="font-serif text-2xl text-primary">Your account</h2>
@@ -11,6 +18,7 @@
         <%= f.email_field :email, value: user.masked_email, class: "field-input", disabled: 'disabled' %>
         <p class="field-help"><%= link_to "Log in to change your email and other settings", edit_user_registration_path, class: "text-link" %></p>
       </div>
+      <div class="mt-5"><%= updates %></div>
     </section>
   <% end %>
 
@@ -149,21 +157,10 @@
             <%= link_to "delete account", delete_account_path, class: "text-link" %>.
           </p>
         </div>
+        <%= updates %>
       </div>
     </section>
   <% end %>
-
-  <section class="card p-6 sm:p-8" id="updates" tabindex="-1">
-    <h2 class="font-serif text-2xl text-primary">Updates</h2>
-    <p class="mt-1 text-sm text-muted">The occasional letter about what's new in Dabble Me. Separate from your journal emails.</p>
-
-    <div class="mt-5">
-      <%= f.label :send_updates, class: "flex cursor-pointer items-start gap-3" do %>
-        <%= f.check_box :send_updates, class: "checkbox mt-1" %>
-        <span class="text-primary">Send me updates about Dabble Me</span>
-      <% end %>
-    </div>
-  </section>
 
   <%# Stays at the bottom of the window while the form is on screen, so saving
       is always in reach. The submit button comes first so pressing Enter in a

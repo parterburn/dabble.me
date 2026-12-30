@@ -120,7 +120,7 @@ RSpec.describe "Navigation", type: :request do
         get edit_user_registration_path
 
         parts = side_links.select { |link| link["href"].start_with?("#") }
-        expect(parts.map(&:text)).to eq(["Plan", "Posting address", "Email schedule", ("Past entry filters" if someone == paid_user), ("Tag dates" if someone == paid_user), "Profile", "Updates"].compact)
+        expect(parts.map(&:text)).to eq(["Plan", "Posting address", "Email schedule", ("Past entry filters" if someone == paid_user), ("Tag dates" if someone == paid_user), "Profile"].compact)
         expect(parts.map { |link| doc.css(link["href"]).size }).to all(eq(1))
       end
 

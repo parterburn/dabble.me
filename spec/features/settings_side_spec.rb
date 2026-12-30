@@ -26,14 +26,14 @@ RSpec.describe "Settings with its parts down the side", :js, type: :feature do
     expect(page).to have_marked("Past entry filters")
     expect(page.evaluate_script("document.getElementById('past-entry-filters').getBoundingClientRect().top")).to be_within(1).of(64)
 
-    within(".s-side-nav") { click_link "Updates" } # too near the end to get to the top
-    expect(page).to have_marked("Updates")
+    within(".s-side-nav") { click_link "Profile" } # too near the end to get to the top
+    expect(page).to have_marked("Profile")
 
     page.execute_script("window.scrollTo(0, 0)")
     expect(page).to have_marked("Plan")
 
     page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-    expect(page).to have_marked("Updates")
+    expect(page).to have_marked("Profile")
   end
 
   it "goes to a part from another page, with the list where it was" do

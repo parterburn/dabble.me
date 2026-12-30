@@ -159,7 +159,7 @@ RSpec.describe RegistrationsController, type: :controller do
       page = Capybara.string(response.body)
 
       expect(page.all(".tw h2").map(&:text)).to eq ["Your posting address", "Email schedule", "Entry templates",
-                                                    "Dates for your tags", "Profile", "Updates"]
+                                                    "Dates for your tags", "Profile"]
       expect(page.all(".tw section").first(2).pluck(:id)).to eq %w[plan posting-address]
       expect(page.find("#posting-address")).to have_content("#{paid_user.user_key}@#{ENV.fetch('SMTP_DOMAIN')}").and have_button("Copy")
       expect(page.find("#posting-address p")).to have_link("Get a new address", href: posting_address_path)
