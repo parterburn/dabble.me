@@ -4,7 +4,7 @@ class RegistrationsController < Devise::RegistrationsController
 
   layout :choose_layout
   helper_method :chosen_plan
-  before_action :require_user, only: [:security, :delete_account, :update, :edit, :posting_address, :reset_posting_address]
+  before_action :require_user, only: [:security, :delete_account, :update, :edit, :plan_renewal, :posting_address, :reset_posting_address]
   # No new accounts once a closing is announced. Prepended last, so it runs first.
   prepend_before_action :refuse_when_closing, only: [:new, :create, :gift, :redeem_gift]
   before_action :require_gift, only: [:gift, :redeem_gift]
@@ -159,6 +159,12 @@ class RegistrationsController < Devise::RegistrationsController
     @oauth_last_used = ConnectedAppUsage.last_used(current_user.id, @oauth_applications.map(&:id))
     @user_sessions = current_user.user_sessions.listable.most_recent_first
     render 'devise/registrations/security'
+  end
+
+  # The Plan card's renewal date, once Stripe has been asked for it (pages/registrations/edit.js).
+  def plan_renewal
+    WebSubscription.for(current_user)
+    render partial: "devise/registrations/plan_billing"
   end
 
   # Explains what a reset does and asks the user to confirm.

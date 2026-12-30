@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # When a PRO plan bought on dabble.me renews, or ends, for the app's Plan page
-# (GET /api/v1/plan). Only Stripe knows, so only Stripe plans have one: Gumroad and PayPal bill
+# (GET /api/v1/plan) and Settings on the web. Only Stripe knows, so only Stripe plans have one: Gumroad and PayPal bill
 # on their own, and Lifetime (PRO Forever) doesn't renew. Stripe's answer is cached for CACHE_FOR; a
-# change made in Stripe's billing portal shows up once it runs out.
+# change made in Stripe's billing portal shows up once it runs out, or is forgotten (forget).
 module WebSubscription
   CACHE_FOR = 6.hours
   # No subscription found, or Stripe couldn't be asked: not asked again on every visit.
@@ -13,17 +13,33 @@ module WebSubscription
 
   # { provider: "Stripe", expires_at:, will_renew: } or nil.
   def for(user)
-    return nil unless user.is_pro? && user.plan_type_unlinked == "Stripe" && user.stripe_id.present?
-    # Lifetime doesn't renew or end; a subscription it replaced may still be winding down.
-    return nil if user.lifetime_pro?
+    return nil unless applies?(user)
 
-    key = ["web_subscription", user.id, user.stripe_id, user.plan]
-    cached = Rails.cache.read(key)
-    return cached.presence if cached
+    known = cached(user)
+    return known.presence if known
 
     found = from_stripe(user.stripe_id)
-    Rails.cache.write(key, found || {}, expires_in: found ? CACHE_FOR : MISS_CACHE_FOR)
+    Rails.cache.write(cache_key(user), found || {}, expires_in: found ? CACHE_FOR : MISS_CACHE_FOR)
     found
+  end
+
+  def applies?(user)
+    # Lifetime doesn't renew or end; a subscription it replaced may still be winding down.
+    user.is_pro? && user.plan_type_unlinked == "Stripe" && user.stripe_id.present? && !user.lifetime_pro?
+  end
+
+  # What Stripe last said, without asking it: {} when it had no answer, nil when it's to be asked.
+  def cached(user)
+    Rails.cache.read(cache_key(user)) if applies?(user)
+  end
+
+  # On the way to Stripe's billing pages, where the answer may change.
+  def forget(user)
+    Rails.cache.delete(cache_key(user))
+  end
+
+  def cache_key(user)
+    ["web_subscription", user.id, user.stripe_id, user.plan]
   end
 
   def from_stripe(customer_id)

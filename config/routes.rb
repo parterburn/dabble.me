@@ -192,6 +192,7 @@ Rails.application.routes.draw do
     get 'settings/mcp', to: redirect { |_params, req| "#{req.protocol}#{req.host_with_port}/mcp-server" }
     get 'settings/delete-account'  => 'registrations#delete_account', as: 'delete_account'
     # Before settings/:user_key, which would otherwise match this path.
+    get 'settings/plan-renewal'    => 'registrations#plan_renewal', as: 'plan_renewal'
     get 'settings/posting-address' => 'registrations#posting_address', as: 'posting_address'
     post 'settings/posting-address/reset' => 'registrations#reset_posting_address', as: 'reset_posting_address'
     # Emails link to settings?token=<signed token>. Emails from before November

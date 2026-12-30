@@ -71,8 +71,7 @@ RSpec.describe "PRO Lifetime on the web", type: :request do
   it "thanks a Lifetime account and offers nothing more" do
     user.update!(plan: "PRO Forever PayHere")
     get edit_user_registration_path
-    expect(response.body).to include("A one-time purchase").and include("nothing to renew or cancel")
-    expect(response.body).not_to include("PRO Lifetime")
+    expect(response.body).to include("A one-time purchase").and include("nothing to renew or cancel").and include("PRO Lifetime")
     expect(response.body).not_to include("Get Lifetime")
   end
 

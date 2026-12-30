@@ -4,7 +4,7 @@
 <div class="tw mx-auto max-w-2xl pt-4 pb-16 sm:pt-8">
   <header class="mb-8">
     <h1 class="font-serif text-4xl tracking-tight text-primary sm:text-5xl">Settings</h1>
-    <p class="mt-2 text-muted">Your plan, posting address, and email schedule.</p>
+    <p class="mt-2 text-muted">Your plan, email, and profile.</p>
   </header>
 
   <div class="space-y-6">
@@ -12,7 +12,7 @@
       <section class="card p-6 sm:p-8" id="plan" tabindex="-1">
         <p class="text-primary">
           <%= if current_user.gifted_pro? then "Enjoy your gift of" elsif current_user.trial_pro? then "You're trying" elsif current_user.lifetime_pro? then "Thanks for getting" else "Thanks for subscribing to" end %>
-          <%= link_to "PRO", subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-primary px-3 py-1 align-middle text-xs font-medium text-surface no-underline hover:text-surface hover:opacity-90" %>
+          <%= link_to plan_pill, subscribe_path, class: "mx-0.5 inline-flex items-center rounded-full bg-primary px-3 py-1 align-middle text-xs font-medium text-surface no-underline hover:text-surface hover:opacity-90" %>
         </p>
         <% if current_user.lifetime_gift? %>
           <p class="mt-2 text-sm text-muted">
@@ -36,20 +36,18 @@
             Your free trial runs until <%= current_user.pro_trial_ends_on %>, then your account moves to Free and emails drop to every other Sunday. To keep PRO, <%= link_to "subscribe", subscribe_path, class: "text-link" %> any time.
           </p>
         <% end %>
+        <%# Stripe is asked after the page has loaded, when its answer isn't at hand (pages/registrations/edit.js). %>
         <% if current_user.plan_type_unlinked.present? %>
-          <p class="mt-2 text-sm text-muted">
-            <%= current_user.lifetime_pro? ? "See your receipts at" : "Manage your subscription and payment history at" %> <%= link_to current_user.plan_type_unlinked, billing_path, target: :_blank, class: "text-link" %>.
-          </p>
-        <% end %>
-        <% if current_user.plan_type_unlinked == "Stripe" && !current_user.lifetime_pro? && !current_user.gifted_pro? %>
-          <p class="mt-2 text-sm text-muted"><%= link_to "Cancel subscription", cancel_subscription_path, class: "text-link" %></p>
+          <%= tag.div class: "mt-2", data: { plan_path: (plan_renewal_path if ask_stripe_for_renewal?) } do %>
+            <%= render "devise/registrations/plan_billing" %>
+          <% end %>
         <% end %>
       </section>
     <% else %>
       <section class="card p-6 sm:p-8" id="plan" tabindex="-1">
         <h2 class="font-serif text-2xl text-primary">Dabble Me PRO</h2>
         <p class="mt-2 text-muted">
-          Prompt emails on the days you pick, photos, search, On This Day, and writing any day and editing on the web. <%= ApplicationHelper.pro_prices %>.
+          Prompt emails on the days you pick, photos, templates, search, stats, On This Day, and writing any day and editing on the web. <%= ApplicationHelper.pro_prices %>.
         </p>
         <%= link_to "See PRO plans", subscribe_path, class: "button-primary mt-5" %>
       </section>
