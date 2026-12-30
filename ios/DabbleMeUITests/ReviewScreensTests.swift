@@ -264,6 +264,16 @@ final class ReviewScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15), "The new entry opens")
         XCTAssertFalse(app.buttons["Edit Entry"].exists, "The pencil is only on Today")
         shot("08-written-today")
+        // Today's pencil, held: the entry's Actions, and letting go doesn't also edit. Open leads back to the entry.
+        tab("Today")
+        let pencil = app.buttons["Edit Today's Entry"]
+        XCTAssertTrue(pencil.waitForExistence(timeout: 10))
+        pencil.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10), "Holding the pencil opens Actions")
+        XCTAssertFalse(app.textViews["Entry"].waitForExistence(timeout: 2), "And only that")
+        shot("08-today-pencil-held")
+        app.buttons["Open"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 15))
         app.buttons["Entry Actions"].tap()
         if app.buttons["Delete"].waitForExistence(timeout: 5) {
             app.buttons["Delete"].tap()
