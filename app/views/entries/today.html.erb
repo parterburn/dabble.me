@@ -99,14 +99,14 @@
                     "max-md:transition-[grid-template-rows,visibility] max-md:duration-300 motion-reduce:transition-none",
                     "max-md:data-open:visible max-md:data-open:grid-rows-[1fr] max-md:data-open:transition-[grid-template-rows]") %>"
          id="month-and-year" role="group" aria-label="This month and year" tabindex="-1">
-      <div class="grid items-start gap-4 max-md:min-h-0 max-md:overflow-hidden max-md:*:first:mt-4 md:gap-6 md:max-lg:grid-cols-[19rem_minmax(0,1fr)] max-md:*:nth-last-2:mb-4">
+      <div class="grid items-start gap-4 max-md:min-h-0 max-md:overflow-hidden max-md:*:first:mt-4 md:max-lg:grid-cols-[19rem_minmax(0,1fr)] max-md:*:nth-last-2:mb-4">
         <% if @last_days_written.empty? %>
           <p class="text-center text-sm font-medium text-muted md:hidden"><%= last_five_days_in_words(@last_days_written) %></p>
         <% end %>
         <%= render "entries/month_card", month: @user_today.beginning_of_month %>
-        <div class="grid grid-cols-1 gap-4 md:gap-6"><%= render "entries/year_card", year: @user_today.year %></div>
+        <div class="grid grid-cols-1 gap-4"><%= render "entries/year_card", year: @user_today.year %></div>
         <%# The end of the footer that's only on Settings now (footer?). Phones have it there. %>
-        <ul class="-mt-3 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1 max-md:hidden md:max-lg:col-span-2" id="site-links">
+        <ul class="-mt-1 flex flex-wrap gap-x-4 px-5 text-[13px] text-subtle *:py-1 max-md:hidden md:max-lg:col-span-2" id="site-links">
           <li><%= link_to "Support", support_path, class: "hover:text-primary hover:underline" %></li>
           <li><%= link_to "Privacy", privacy_path, class: "hover:text-primary hover:underline" %></li>
           <li><%= link_to "Terms", terms_path, class: "hover:text-primary hover:underline" %></li>
