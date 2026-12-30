@@ -31,7 +31,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > Dabble Me is a private timeline of your life. Type a few lines a day, or just say them, and add a photo. Then look back on this day in years past.
 >
 > REWIND
-> • On This Day: what you wrote on today's date in past years, waiting on the Today screen
+> • On This Day: what you wrote on today's date in past years, waiting on Today
 > • Nothing from this date? Another past entry comes back instead
 > • Your year in review: your biggest month, the people and places you wrote about most, your photos and songs, and how the year went
 > • Shake your phone, or keep pulling at the bottom of Today, for a random memory you'd forgotten
@@ -76,7 +76,7 @@ The voice: a few lines a day, kept private, and handed back to you later. No str
 > • Sign in with a passkey, password, or two-factor code
 > • Export everything, any time
 >
-> Free: read, write and delete entries, Apple Intelligence reflections, prompts and hashtag suggestions, and a daily reminder. Dabble Me PRO adds photos, links, editing, search, stats, On This Day, year in review and AI connections. PRO is a monthly or yearly auto-renewing subscription, with a free trial for new subscribers (cancel any time in Settings), or a one-time Lifetime purchase.
+> Free: read, write and delete entries, Apple Intelligence reflections, prompts and hashtag suggestions, and a daily reminder. Dabble Me PRO adds photos, links, templates, editing, search, stats, On This Day, year in review and AI connections. PRO is a monthly or yearly auto-renewing subscription, with a free trial for new subscribers (cancel any time in Settings), or a one-time Lifetime purchase.
 >
 > Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 > Privacy Policy: https://dabble.me/privacy
