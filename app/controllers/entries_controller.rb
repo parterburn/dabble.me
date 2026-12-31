@@ -706,7 +706,7 @@ class EntriesController < ApplicationController
     elsif @user_today.month == 1 && @user_today.day <= 10
       @user_today.year - 1
     end
-    year if year && current_user.entries.where(date: Date.new(year).all_year).count >= 5
+    year if year && current_user.entries.where(date: Date.new(year).in_time_zone.all_year).count >= 5
   end
 
   # That invitation goes away five days after it's first opened, on that browser: a cookie named for
