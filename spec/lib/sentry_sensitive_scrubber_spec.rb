@@ -101,7 +101,7 @@ RSpec.describe SentrySensitiveScrubber do
       expect(out["entry_template"]).to eq(described_class::FILTERED)
       expect(out["entry_templates"]).to eq(described_class::FILTERED)
       expect(out["template_name"]).to eq(described_class::FILTERED)
-      expect(out["subject"]).to eq("Sunday journal")
+      expect(out["subject"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["body"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["entry"]).to eq(described_class::FILTERED)
       expect(out["params"]["entry"]["added"]).to eq(described_class::FILTERED)
