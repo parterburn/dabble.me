@@ -1,9 +1,14 @@
-<%# In Today's top bar on phones: a mark for each of the last five days, today's last, filled for one with
-    an entry, as in the iOS app. The calendar shows them on wider screens.
-    opens: the id of what a tap opens (pages/entries/today.js). %>
+<%# On Today: a mark for each of the last five days, today's last, filled for one with an entry, as in the
+    iOS app. Across from the date, until today is written, it goes to Stats, and says so in words when it's
+    pointed at. In the top bar on phones it's a button. opens: the id of what it opens (pages/entries/today.js). %>
 <% days = (@user_today - 4..@user_today).map(&:to_date) %>
 <% @last_days_written ||= current_user.entries.where(date: days.first.beginning_of_day..days.last.end_of_day).pluck(:date).map(&:to_date) & days %>
-<button type="button" class="last-five-days" aria-expanded="false" aria-controls="<%= opens %>">
+<% marks = capture do %>
   <% days.each do |day| %><span class="last-five-days__day<%= " is-written" if day.in?(@last_days_written) %>" aria-hidden="true"></span><% end %>
-  <span class="sr-only">Month and year: <%= last_five_days_in_words(@last_days_written).downcase_first %></span>
-</button>
+<% end %>
+<% wrote = last_five_days_in_words(@last_days_written) %>
+<% if local_assigns[:opens] %>
+  <button type="button" class="last-five-days" aria-expanded="false" aria-controls="<%= opens %>"><%= marks %><span class="sr-only">Month and year: <%= wrote.downcase_first %></span></button>
+<% else %>
+  <%= link_to stats_path, class: "last-five-days", rel: "tooltip", title: wrote do %><%= marks %><span class="sr-only">Stats</span><% end %>
+<% end %>
