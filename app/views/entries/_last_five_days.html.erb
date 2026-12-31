@@ -1,6 +1,6 @@
 <%# On Today: a mark for each of the last five days, today's last, filled for one with an entry, as in the
-    iOS app. Across from the date it goes to Stats, and says so in words when it's pointed at. In the top bar on phones it's a
-    button. opens: the id of what it opens (pages/entries/today.js). %>
+    iOS app. Across from the date, until today is written, it goes to Stats, and says so in words when it's
+    pointed at. In the top bar on phones it's a button. opens: the id of what it opens (pages/entries/today.js). %>
 <% days = (@user_today - 4..@user_today).map(&:to_date) %>
 <% @last_days_written ||= current_user.entries.where(date: days.first.beginning_of_day..days.last.end_of_day).pluck(:date).map(&:to_date) & days %>
 <% marks = capture do %>

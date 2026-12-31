@@ -1,6 +1,7 @@
 <%# The home page: today's entry or a prompt to write it, in the same paper card, then what was
     written on this day in earlier years. On computers and tablets this month and year go with it, and
-    the last five days are across from the date. On phones those are in the top bar, as in the iOS app,
+    the last five days are across from the date until today is written, when the entry's menu takes their
+    place: two rows of dots side by side look odd. On phones those days are in the top bar, as in the iOS app,
     and open the month and year above today. %>
 <%# Just the name, as some browsers call a page added to the Home Screen by its title. %>
 <% title "Dabble me." %>
@@ -18,10 +19,11 @@
               <span class="slab-icon slab-icon--calendar flex-none" aria-hidden="true"></span> <%= @user_today.strftime("%A, %B %-d") %>
             <% end %>
           </h1>
-          <div class="flex flex-none items-center gap-3">
-            <div class="max-md:hidden"><%= render "entries/last_five_days" %></div>
-            <%= render "entries/entry_menu", entry: @today_entry, in_title: true if @today_entry %>
-          </div>
+          <% if @today_entry %>
+            <%= render "entries/entry_menu", entry: @today_entry, in_title: true %>
+          <% else %>
+            <div class="flex-none max-md:hidden"><%= render "entries/last_five_days" %></div>
+          <% end %>
         </div>
 
         <% if @today_entry %>

@@ -802,6 +802,21 @@ RSpec.describe EntriesController, type: :controller do
       end
     end
 
+    it "shows the last five days by the date until today is written, then the entry's menu there" do
+      sign_in pro
+      shown = lambda do
+        get :today
+        page = Nokogiri::HTML(response.body)
+        ['a.last-five-days', 'h1 + .j-entry-menu', '.site-header button.last-five-days'].map { |css| page.css(css).size }
+      end
+
+      expect(shown.call).to eq([0, 0, 0])
+      write(pro, 'A day', today - 1)
+      expect(shown.call).to eq([1, 0, 1])
+      write(pro, 'A day', today)
+      expect(shown.call).to eq([0, 1, 1])
+    end
+
     it "says when the last entry was if they're all empty, by the month past 30 days" do
       sign_in pro
       write(pro, 'A day', Date.new(2026, 11, 10))
