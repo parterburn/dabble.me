@@ -9,6 +9,11 @@ RSpec.describe CrisisSupport do
   examples["shows"].each { |entry| it("shows for #{entry.inspect}") { expect(described_class).to be_suggested_by(entry) } }
   examples["quiet"].each { |entry| it("stays quiet for #{entry.inspect}") { expect(described_class).not_to be_suggested_by(entry) } }
 
+  it "has a made-up entry for every phrase" do
+    words = examples["shows"].map { |entry| entry.tr("’‘", "''").squish }
+    expect(described_class::PHRASES.reject { |phrase| words.any? { |entry| phrase.match?(entry) } }).to be_empty
+  end
+
   it "has nothing to say about an empty entry" do
     expect(described_class).not_to be_suggested_by(nil)
   end
