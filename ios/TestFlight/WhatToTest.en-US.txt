@@ -6,4 +6,8 @@ Reflection now shows a crisis line when an entry suggests its writer may be in d
 - With the iPhone's region set to another country (Settings, General, Language & Region), the card has that country's line in the UK, Ireland, Canada, Australia and New Zealand, and a link to a directory anywhere else.
 - Delete the made-up entries when you're done.
 
-This is a 1.4.1 build. The rest of the app is the same as 1.4.
+The line after a list in an entry also has more room above it.
+
+- Open an entry with a list and a paragraph under it. The space below the list should match the space above it, and the list's own lines should still sit close together.
+- Write a list, press Return twice to leave it, and keep writing. The new paragraph should sit where it will once the entry is saved, without a jump as you type its first letter.
+- In Settings, the version at the bottom says 1.4.1.

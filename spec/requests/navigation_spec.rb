@@ -74,6 +74,18 @@ RSpec.describe "Navigation", type: :request do
       end
     end
 
+    # A day's entry can carry a time (the last day of a year or month used to be cut off at midnight).
+    it "finds an entry from late on December 31 in its year, its month and its Stats" do
+      Entry.where(user: paid_user).delete_all
+      create(:entry, user: paid_user, date: Time.zone.local(2025, 12, 31, 18))
+
+      [group_entries_path(2025), group_entries_path(2025, 12), rewind_path(2025)].each do |path|
+        get path
+        expect(response).to have_http_status(:ok), path
+        expect(flash[:alert]).to be_nil, path
+      end
+    end
+
     it "opens every year's Stats, or the only year's" do
       Entry.where(user: paid_user).delete_all
       stats = -> { [tabs, side_links].map { |links| links.find { |link| link.text.squish.start_with?("Stats") }&.[]("href") }.compact.uniq }

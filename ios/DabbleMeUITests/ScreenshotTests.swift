@@ -50,9 +50,10 @@ final class ScreenshotTests: XCTestCase {
 
         // Opens a timeline entry. On a short screen (iPhone Duo, either way up) the phone's way
         // scrolls a tall row's text off the top and taps its photo: move the list by a set amount
-        // instead, then tap the text.
-        func openEntry(_ row: XCUIElement, text: String) {
-            guard app.windows.firstMatch.frame.height < 700 else { return app.openTimelineEntry(row) }
+        // instead, then tap the text. `measured` does the same on a taller one, for a row whose
+        // photo a tap would land on there too.
+        func openEntry(_ row: XCUIElement, text: String, measured: Bool = false) {
+            guard measured || app.windows.firstMatch.frame.height < 700 else { return app.openTimelineEntry(row) }
             _ = row.waitForExistence(timeout: 5)
             let label = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
             for _ in 0..<12 where !(label.exists && label.isHittable && label.frame.minY > 90 && label.frame.minY < 300) {
@@ -88,7 +89,7 @@ final class ScreenshotTests: XCTestCase {
         // 4. (Taken here, from Today.) A past entry with the same day in other years under it.
         let memory = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bruges! Wandered")).firstMatch
         XCTAssertTrue(memory.waitForExistence(timeout: 10))
-        openEntry(memory, text: "Bruges! Wandered")
+        openEntry(memory, text: "Bruges! Wandered", measured: !wide)
         XCTAssertTrue(app.buttons["Entry Actions"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["On This Day"].waitForExistence(timeout: 10))
         // Up a little, so the last of the other years sits clear of the floating buttons.
@@ -101,9 +102,15 @@ final class ScreenshotTests: XCTestCase {
             let window = app.windows.firstMatch.frame
             let base: XCUIElement = app.frame.width == window.width ? app : app.scrollViews.firstMatch
             let low = base.coordinate(withNormalizedOffset: CGVector(dx: 0.87, dy: 0.7))
-            low.press(forDuration: 0.01, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -360)))
+            if wide {
+                low.press(forDuration: 0.01, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -360)))
+            } else {
+                // (Closed, only a nudge: the entry's words stay in the picture.)
+                let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6))
+                mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 0, dy: -20)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
         } else {
-            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -110)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -122)), withVelocity: .slow, thenHoldForDuration: 0.2)
             // That shrinks a phone's tab bar to one button at the left (which XCTest can't see): a tap opens it.
             if !wide, !app.tabBars.buttons["Journal"].waitForExistence(timeout: 2) {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 52, dy: -52)).tap()

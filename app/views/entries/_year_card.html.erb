@@ -1,7 +1,7 @@
 <%# The year so far with Today (entries/today): a dot for each day, once the year has an entry. Its name
     goes to the year's Rewind. Under it, once there's an entry from an earlier year, how many there
     are in all and the way to their Stats: before that they'd only be this year's again. %>
-<% in_year = current_user.entries.where(date: Date.new(year).all_year) %>
+<% in_year = current_user.entries.where(date: Date.new(year).in_time_zone.all_year) %>
 <% count = in_year.count %>
 <% first_year = current_user.entries.unscope(:order).minimum(:date)&.year %>
 <% if count.positive? %>

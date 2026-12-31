@@ -26,17 +26,14 @@ class EntriesController < ApplicationController
     if params[:subgroup].present? && params[:group].present? && params[:subgroup].to_s.match?(/\A\d+\z/) && params[:group].to_s.match?(/\A\d+\z/)
       begin
         from_date = Date.new(params[:group].to_i, params[:subgroup].to_i, 1)
-        to_date = from_date.end_of_month
-        @entries = @entries.where(date: from_date..to_date).reorder(date: :asc)
+        @entries = @entries.where(date: from_date.in_time_zone.all_month).reorder(date: :asc)
         @title = "Entries from #{from_date.strftime('%b %Y')}"
       rescue ArgumentError
         raise InvalidDateError
       end
     elsif params[:group].present?
       if params[:group].to_s.match?(/\A(19|20)\d{2}\z/)
-        start_date = Date.new(params[:group].to_i, 1, 1)
-        end_date = Date.new(params[:group].to_i, 12, 31)
-        @entries = @entries.where(date: start_date..end_date)
+        @entries = @entries.where(date: Date.new(params[:group].to_i).in_time_zone.all_year)
       else
         raise InvalidDateError
       end
@@ -369,7 +366,7 @@ class EntriesController < ApplicationController
     raise InvalidDateError unless raw_year.to_s =~ /\A(19|20)\d{2}\z/
 
     @year = raw_year.to_i
-    year_range = Date.new(@year, 1, 1)..Date.new(@year, 12, 31)
+    year_range = Date.new(@year).in_time_zone.all_year
     @entries = current_user.entries.where(date: year_range).order(date: :asc)
     @total_count = @entries.count
     @years_with_entries = current_user.entries.pluck(:date).compact.map(&:year).uniq.sort
@@ -718,7 +715,7 @@ class EntriesController < ApplicationController
     elsif @user_today.month == 1 && @user_today.day <= 10
       @user_today.year - 1
     end
-    year if year && current_user.entries.where(date: Date.new(year).all_year).count >= 5
+    year if year && current_user.entries.where(date: Date.new(year).in_time_zone.all_year).count >= 5
   end
 
   # That invitation goes away five days after it's first opened, on that browser: a cookie named for
