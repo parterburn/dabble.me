@@ -722,21 +722,17 @@ RSpec.describe EntriesController, type: :controller do
       end
     end
 
-    it 'shows which of the last five days have an entry, in the top bar on phones and by the date elsewhere' do
+    it 'shows which of the last five days have an entry, only in the top bar on phones' do
       sign_in pro
       [1, 3, 9].each { |days| write(pro, 'A day', today - days) }
       get :today
       page = Nokogiri::HTML(response.body)
       button = page.at_css('.site-header button.last-five-days')
-      link = page.at_css('a.last-five-days')
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
       expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} Rewind \d entr/)
-      expect([link.text.squish, link['title']]).to eq(['Stats', 'You wrote on 2 of the last 5 days'])
-      expect(link['href']).to eq(rewind_path(today.year))
-      [button, link].each do |days|
-        expect(days.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
-      end
+      expect(button.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
+      expect(page.css('.last-five-days').size).to eq(1)
     end
 
     it "says when the last entry was if they're all empty, by the month past 30 days" do
@@ -746,7 +742,7 @@ RSpec.describe EntriesController, type: :controller do
       notes = [[2026, 11, 14], [2026, 11, 15], [2026, 12, 10], [2026, 12, 11], [2027, 1, 5]].map do |date|
         travel_to(Time.zone.local(*date, 18)) { get :today }
         page = Nokogiri::HTML(response.body)
-        [page.at_css('a.last-five-days')['title'], page.at_css('#month-and-year p').text]
+        [page.at_css('.last-five-days').text.squish.delete_prefix('Month and year: ').upcase_first, page.at_css('#month-and-year p').text]
       end
 
       expect(notes.map(&:first)).to eq(['You wrote on 1 of the last 5 days', 'You last wrote 5 days ago', 'You last wrote 30 days ago',
@@ -761,7 +757,7 @@ RSpec.describe EntriesController, type: :controller do
       travel_to(Time.zone.local(2026, 12, 20, 18)) { get :today }
       page = Capybara.string(response.body)
 
-      expect(page).to have_css('.last-five-days', count: 2).and have_css('.last-five-days__day', count: 10).and have_no_css('.is-written')
+      expect(page).to have_css('.last-five-days', count: 1).and have_css('.last-five-days__day', count: 5).and have_no_css('.is-written')
       expect(page).to have_css('#year-so-far p', text: '2 entries so far, on 1% of days')
       expect(page).to have_css("#year-so-far h2 a[href='#{rewind_path(2026)}']", text: '2026 Rewind')
       expect(page).to have_css("#all-stats[href='#{rewind_path('all')}']", text: 'Stats for 3 entries since 2025')
@@ -831,7 +827,6 @@ RSpec.describe EntriesController, type: :controller do
       travel_to Time.zone.local(2027, 1, 2, 18) do
         get :today
         page = Capybara.string(response.body)
-        expect(page).to have_css(".last-five-days[href='#{rewind_path(2026)}']")
         expect(page).to have_css("#this-month").and have_no_css("#year-so-far")
         expect(page).to have_css("#all-stats[href='#{rewind_path(2026)}']", text: 'Stats for 1 entry since 2026')
         expect(page).not_to have_css("a[href='#{rewind_path(2027)}']")
