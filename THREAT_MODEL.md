@@ -66,6 +66,8 @@ These are the places a journal is meant to go. Adding a row is a product decisio
 
 Journals must **not** reach logs, Sentry, Redis, analytics, or usage records such as `McpToolInvocation`.
 
+Neither must the fact that an entry brought up a crisis line beside its reflection (`CrisisSupport`). No column, log line, error report, count or named partial may say so, on the website or in the iPhone app.
+
 ## Rules to keep
 
 **Whose journal is it**

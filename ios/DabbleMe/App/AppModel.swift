@@ -1241,10 +1241,16 @@ final class AppModel {
     /// entries as context, the small model kept mixing their details in.
     func reflection(on entry: EntryDetail) async throws -> EntryReflection {
         let today = today?.day ?? JournalDay(localDate: .now)
-        let text = try await JournalIntelligence.reflection(on: entry.bodyText, date: entry.day?.long ?? entry.date,
+        let text: String
+        do {
+            text = try await JournalIntelligence.reflection(on: entry.bodyText, date: entry.day?.long ?? entry.date,
                                                             ago: entry.day?.ago(from: today) ?? "",
                                                             today: today.long, firstName: me?.firstName, recent: [],
                                                             photo: await reflectionPhoto(for: entry))
+        } catch where !(error is CancellationError) && CrisisSupport.isSuggested(by: entry.bodyText) {
+            // An error would close the sheet, and the crisis line with it.
+            text = CrisisSupport.withoutReflection
+        }
         return EntryReflection(date: entry.day?.long ?? entry.date, text: text)
     }
 

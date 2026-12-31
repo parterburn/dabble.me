@@ -1189,6 +1189,9 @@ struct ReflectionSheet: View {
     /// Reads the reflection aloud (the phone's own voice, on the device).
     /// After the reflection, a chat about the entry (on the device, never saved).
     @State private var chat: ReflectionChat?
+    /// The entry suggests its writer may be in danger: a crisis line, over the reflection. Known
+    /// from its words, so it's there while Apple Intelligence is still writing, whatever it says.
+    @State private var needsSupport = false
     @State private var draft = ""
     /// Counts the replies sent: each gets a field of its own.
     @State private var field = 0
@@ -1213,6 +1216,7 @@ struct ReflectionSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.tint)
                         }
+                        if needsSupport { CrisisSupportCard() }
                         if let text = reflection.text {
                             // Light Markdown: the reply bolds its closing question.
                             Text(AttributedString.journal(text))
@@ -1225,6 +1229,8 @@ struct ReflectionSheet: View {
                                 ForEach(chat.messages) { message in
                                     ChatBubble(message: message, isReplying: chat.isReplying && message == chat.messages.last)
                                         .id(message.id)
+                                    // Said in the chat: the card again, by the words, with the top scrolled away.
+                                    if message.id == chat.supportAfter { CrisisSupportCard() }
                                 }
                                 // After the first answer and reply: offer to keep it in the entry.
                                 if canAddSummary, chat.messages.count >= 2, !chat.isReplying || summary != .offer {
@@ -1278,6 +1284,11 @@ struct ReflectionSheet: View {
         .padding(.bottom, reflection.text != nil ? 8 : 0)
         .presentationDragIndicator(.visible)
         .presentationDetents([.medium, .large], selection: $detent)
+        // From a list, the entry's words come a moment after the sheet.
+        .onChange(of: reflection.entryText, initial: true) { _, words in
+            needsSupport = CrisisSupport.isSuggested(by: words)
+            if needsSupport { detent = .large } // the card and the reflection both in view
+        }
         // Room to read the conversation while typing.
         .onChange(of: replying) { _, typing in if typing { withAnimation { detent = .large } } }
     }

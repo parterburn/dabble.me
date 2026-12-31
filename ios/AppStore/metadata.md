@@ -165,6 +165,7 @@ Only What's New changes. The rest of the listing carries over.
 **What's New (4,000)**: what changed since 1.4 (build 331). Each iPhone change people will notice adds its line here, in the pull request that makes it.
 
 > • An entry with a list is easier to read: what follows the list has more room above it
+> • Reflection: when an entry suggests you may be in danger, you'll see a crisis line you can call or text
 
 ## App Privacy ("nutrition label")
 

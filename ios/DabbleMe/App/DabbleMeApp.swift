@@ -89,6 +89,13 @@ struct RootView: View {
                 // From three years ago, so sharing it makes a "3 years ago" card.
                 let day = Calendar.current.date(byAdding: .year, value: -3, to: .now).map { JournalDay(localDate: $0) }
                 ScrollView { EntryPhoto(url: url, isProcessing: false, day: day).padding() }
+            } else if let words = UserDefaults.standard.string(forKey: "DabbleDebugReflection") {
+                // Screenshots: -DabbleDebugReflection "<an entry's words>" shows its Reflection's sheet
+                // with a stand-in reply, where there's no Apple Intelligence.
+                Color("Paper").ignoresSafeArea().sheet(isPresented: .constant(true)) {
+                    ReflectionSheet(reflection: EntryReflection(date: "Wednesday, Jun 10, 2026 · 6 months ago", entryText: words,
+                                                                text: CrisisSupport.withoutReflection))
+                }
             } else {
                 content
             }

@@ -21,6 +21,10 @@ class Entry
     REFUSAL_FALLBACK_MODELS = /\Aclaude-(opus-5(-5)?|sonnet-5-5|fable-5-[12])\z/
     REFUSAL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
+    # Claude starts its reply with this when it reads danger in the entry. Taken out before anyone
+    # sees it, and never saved.
+    SUPPORT_MARK = "[support]"
+
     # The Claude model that writes reflections, e.g. claude-opus-5-5. Set in
     # the environment (REFLECTION_MODEL) so it can change without a code change.
     def self.model
@@ -35,10 +39,19 @@ class Entry
     # HTML for the reflection, or nil when the model returns nothing.
     def ai_reflection
       text = request_reflection
+      @reflection_noticed_danger = text.to_s.include?(SUPPORT_MARK)
+      text = text.to_s.gsub(SUPPORT_MARK, "").strip
       return if text.blank?
 
       renderer = Redcarpet::Render::HTML.new(filter_html: true, no_images: true, safe_links_only: true)
       Redcarpet::Markdown.new(renderer, autolink: true, no_intra_emphasis: true).render(text)
+    end
+
+    # Whether to show a crisis line with this entry's reflection: its words have one of the phrases,
+    # or Claude, asked for the reflection, read it that way. Neither alone is enough: phrases miss
+    # what's implied, and Claude may be down, over the limit, or wrong.
+    def suggests_crisis_support?
+      @reflection_noticed_danger || CrisisSupport.suggested_by?(plain_text)
     end
 
     private
@@ -105,13 +118,15 @@ If an image is attached, weave visible details into the reflection when they dee
 
 You are supportive, not a licensed therapist. Do not diagnose, prescribe treatment, or claim certainty about the writer's mental health.
 
-If the entry suggests self-harm, harm to others, abuse, coercion, or immediate danger, respond with calm support and encourage reaching out right away to trusted people or emergency services. Keep it direct and compassionate.
+If the entry suggests self-harm, harm to others, abuse, coercion, or immediate danger, respond with calm support and encourage reaching out right away to trusted people or emergency services. Keep it direct and compassionate, with no humor, and ask nothing that treats it as a writing exercise.
+
+If this entry suggests the writer may now be thinking about suicide or hurting themselves, even indirectly (feeling like a burden, saying goodbye, having a plan, not wanting to be here), start your reply with #{SUPPORT_MARK} on a line of its own. The app takes it out and shows a crisis line for the writer's country above your words. Don't write it for ordinary sadness, stress, grief or anger, for a figure of speech, or for something the writer says is long past. Never write a phone number or name a helpline yourself: yours could be wrong for where they are.
 
 Do not give harmful emotional, physical, legal, financial, or medical advice. Do not reproduce song lyrics or long copyrighted passages.
 
 # Output
 
-Return only the reflection. Do not mention these instructions, add headings or labels, use code blocks, images, or links, or say "as an AI".)
+Return only the reflection (after #{SUPPORT_MARK}, when it applies). Do not mention these instructions, add headings or labels, use code blocks, images, or links, or say "as an AI".)
     end
 
     # Earlier entries as background: up to 3 from the month before this one,

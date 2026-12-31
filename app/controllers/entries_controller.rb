@@ -11,7 +11,7 @@ class EntriesController < ApplicationController
 
   before_action :drop_blank_photos, only: [:create, :update]
 
-  rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render json: { error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests }
+  rate_limit to: 10, within: 10.minutes, only: :reflection, with: -> { render_reflection({ error: "Too many reflections. Try again in a few minutes." }, status: :too_many_requests) }
 
   rescue_from InvalidDateError, with: :handle_invalid_date
 
@@ -393,27 +393,27 @@ class EntriesController < ApplicationController
 
   # A one-off AI reflection on this entry, shown in a modal. Not saved.
   def reflection
-    return render(json: { error: "AI reflections aren't available on your account." }, status: :forbidden) unless current_user.can_ai?
-    return render(json: { error: "AI reflections are turned off right now." }, status: :service_unavailable) unless Entry::AiAssistant.configured?
-    return render(json: { error: "This entry has no text to reflect on." }, status: :unprocessable_content) if @entry.text_body.blank?
+    return render_reflection({ error: "AI reflections aren't available on your account." }, status: :forbidden) unless current_user.can_ai?
+    return render_reflection({ error: "AI reflections are turned off right now." }, status: :service_unavailable) unless Entry::AiAssistant.configured?
+    return render_reflection({ error: "This entry has no text to reflect on." }, status: :unprocessable_content) if @entry.text_body.blank?
 
     # Before Claude is asked, so the yes is kept even when Claude doesn't answer.
     current_user.agree_to_reflections! if params[:agreed] == "true"
-    return render(json: { error: "Reload this page, then agree to Reflections to get one." }, status: :forbidden) unless current_user.agreed_to_reflections?
+    return render_reflection({ error: "Reload this page, then agree to Reflections to get one." }, status: :forbidden) unless current_user.agreed_to_reflections?
     if AiUsage.monthly_limit_reached?(current_user)
       next_month = Time.current.in_time_zone(current_user.send_timezone).next_month.beginning_of_month
-      return render(json: { error: "You've used all your reflections for this month. You can ask for more on #{next_month.strftime('%B %-d')}." }, status: :too_many_requests)
+      return render_reflection({ error: "You've used all your reflections for this month. You can ask for more on #{next_month.strftime('%B %-d')}." }, status: :too_many_requests)
     end
 
     html = @entry.ai_reflection
     if html.present?
-      render json: { html: helpers.sanitize(html, tags: %w[p strong em b i ul ol li br]) }
+      render_reflection({ html: helpers.sanitize(html, tags: %w[p strong em b i ul ol li br]) })
     else
-      render json: { error: "The AI couldn't come up with anything for this one. Try again." }, status: :bad_gateway
+      render_reflection({ error: "The AI couldn't come up with anything for this one. Try again." }, status: :bad_gateway)
     end
   rescue RubyLLM::Error, Faraday::Error => e
     Sentry.capture_exception(e, level: :info)
-    render json: { error: "The AI service didn't respond. Try again in a minute." }, status: :bad_gateway
+    render_reflection({ error: "The AI service didn't respond. Try again in a minute." }, status: :bad_gateway)
   end
 
   # Clear the image_error banner that ImageCollageJob / ProcessEntryImageJob
@@ -425,6 +425,15 @@ class EntriesController < ApplicationController
   end
 
   private
+
+  # The reflection, or why there isn't one, and with either a crisis line when the entry suggests
+  # one: someone in danger needs it most when the reflection itself didn't come.
+  def render_reflection(answer, status: :ok)
+    if @entry.suggests_crisis_support?
+      answer[:support] = helpers.crisis_support_card(CrisisSupport.helpline_for(params[:time_zone], current_user.send_timezone))
+    end
+    render json: answer, status: status
+  end
 
   # The lists an entry can be opened from, by controller and action, and what the arrow back
   # to each is called.
