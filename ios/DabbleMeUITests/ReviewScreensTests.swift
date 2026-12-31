@@ -18,8 +18,9 @@ final class ReviewScreensTests: XCTestCase {
 
     func testDark() throws { try takeScreens(.dark, prefix: "dark") }
 
-    /// The crisis line over a Reflection, for a made-up entry: in the US, and where we list no line.
-    func testCrisisSupport() throws {
+    /// The crisis line over a Reflection, for a made-up entry: in the US, the UK, and where we list no line.
+    /// (Named to run last: the first launch on a cold simulator can time out.)
+    func testReflectionCrisisSupport() throws {
         guard let dir = ProcessInfo.processInfo.environment["DABBLE_REVIEW_DIR"] else { throw XCTSkip("Set TEST_RUNNER_DABBLE_REVIEW_DIR") }
         for (theme, prefix) in [("day", "light"), ("night", "dark")] {
             for region in ["US", "GB", "JP"] {
