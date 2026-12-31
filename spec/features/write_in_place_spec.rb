@@ -138,4 +138,27 @@ RSpec.describe "Opening Write on an iPhone", :js, type: :feature do
     expect(page).to have_css("#today-entry-body:focus")
     expect(same_page?).to be true
   end
+
+  context "with a reflection" do
+    include_context "reflections configured"
+
+    it "goes from its question to the entry with the cursor under it, and back" do
+      stub_claude("Long days.\n\n**What made it long?**")
+      user.agree_to_reflections!
+      visit day_entry_path(year: today.prev_day.year, month: today.prev_day.month, day: today.prev_day.day)
+      page.execute_script("window.samePage = true")
+      find(".j-entry-menu button[aria-expanded]", match: :first).click
+      click_button "Reflect on Entry"
+      click_link "Answer in Entry"
+
+      expect(page).to have_css(".note-editable:focus", text: "What made it long?")
+      expect(same_page?).to be true
+      page.active_element.send_keys("Rain")
+      expect(page.evaluate_script("document.querySelector('.note-editable').innerHTML")).to end_with("<p><b>What made it long?</b></p><p>Rain</p>")
+
+      page.go_back
+      expect(page).to have_no_css("#entry-editor")
+      expect(page).to have_no_css("dialog[open]")
+    end
+  end
 end

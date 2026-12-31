@@ -106,4 +106,60 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     expect(page).to have_css(".s-crisis-support")
     expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
   end
+
+  describe "answering its question" do
+    let(:editor) { find(".note-editable") }
+
+    before do
+      ai_entry.user.agree_to_reflections!
+      open_reflection
+    end
+
+    it "opens the entry in the editor with the question at its end, and saves the answer" do
+      click_link "Answer in Entry"
+      expect(editor).to have_content("Long walk by the river.\nWhat did you notice?", normalize_ws: false, exact: true)
+      expect(page.current_url).not_to include("notice")
+      expect(page.evaluate_script("sessionStorage.length")).to eq(0)
+      expect(ai_entry.reload.body).to eq("<p>Long walk by the river.</p>")
+
+      page.active_element.send_keys("Herons.")
+      expect(page.evaluate_script("document.querySelector('.note-editable').innerHTML"))
+        .to eq("<p>Long walk by the river.</p><p><b>What did you notice?</b></p><p>Herons.</p>")
+      click_button "Save"
+      expect(page).to have_content("Entry saved")
+      expect(ai_entry.reload.plain_text).to include("Long walk by the river.", "What did you notice?", "Herons.")
+    end
+
+    it "changes nothing when they cancel without an answer" do
+      click_link "Answer in Entry"
+      expect(editor).to have_content("What did you notice?")
+      click_link "Cancel"
+      expect(page).to have_no_css("#entry-editor")
+      expect(ai_entry.reload.body).to eq("<p>Long walk by the river.</p>")
+
+      visit edit_entry_path(ai_entry)
+      expect(editor).to have_content("Long walk by the river.", exact: true)
+    end
+  end
+
+  it "has nothing to answer when the reflection asks nothing, or when it comes with a crisis line" do
+    ai_entry.user.agree_to_reflections!
+    stub_claude("Sounds restful.")
+    open_reflection
+    expect(page).to have_css(".s-reflection-body", text: "Sounds restful.")
+    expect(page).to have_no_link("Answer in Entry")
+
+    stub_claude("[support]\nI'm glad you wrote this down.\n\n**Who could you call?**")
+    open_reflection
+    expect(page).to have_css(".s-reflection-body strong", text: "Who could you call?")
+    expect(page).to have_no_link("Answer in Entry")
+  end
+
+  it "has no way to the editor on a Free account, where editing is PRO" do
+    ai_entry.user.agree_to_reflections!
+    ai_entry.user.update!(plan: "Free", ai_opt_in: true)
+    open_reflection
+    expect(page).to have_css(".s-reflection-body strong", text: "What did you notice?")
+    expect(page).to have_no_link("Answer in Entry")
+  end
 end
