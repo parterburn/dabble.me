@@ -175,4 +175,14 @@ RSpec.describe EntryMailer do
       expect(html + text).not_to match(/since entry|from entry|\(In /)
     end
   end
+
+  describe "#image_error" do
+    it "goes to the writer alone" do
+      entry = create(:entry)
+      email = described_class.image_error(entry.user, entry, "single", ["The file was not an image."])
+
+      expect(email.to).to eq([entry.user.email])
+      expect(email.bcc).to be_blank
+    end
+  end
 end

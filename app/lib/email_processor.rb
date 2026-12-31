@@ -170,9 +170,9 @@ class EmailProcessor
         end
 
         unless existing_entry.save
-          Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save existing entry", subject: @subject, entry_id: existing_entry&.id, errors: existing_entry&.errors&.full_messages })
+          Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save existing entry", entry_id: existing_entry&.id, errors: existing_entry&.errors&.full_messages })
           tell_writer_entry_failed(existing_entry.errors.full_messages.to_sentence) unless text_saved # only its photo failed
-          UserMailer.failed_entry(@user, existing_entry.errors.full_messages.to_sentence, @subject).deliver_now # not queued: job arguments would hold the subject in Redis
+          UserMailer.failed_entry(@user, existing_entry.errors.full_messages.to_sentence).deliver_now
           raise "Failed entry" # for mailgun to retry
         end
       else
@@ -195,9 +195,9 @@ class EmailProcessor
 
           if error.to_s.include?("Image Failed to manipulate")
             entry = @user.entries.create!(params.except(:image, :remote_image_url).merge(body: @body, original_email_body: @raw_body))
-            Sentry.capture_message("Error processing image via email", level: :error, extra: { reason: "Image Failed to manipulate", error: error, image: best_attachment, remote_image_url: best_attachment_url, subject: @subject, entry_id: entry&.id })
+            Sentry.capture_message("Error processing image via email", level: :error, extra: { reason: "Image Failed to manipulate", error: error, entry_id: entry&.id })
           else
-            Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "ActiveRecord::RecordInvalid", error: error, subject: @subject })
+            Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "ActiveRecord::RecordInvalid", error: error })
           end
         rescue ActiveRecord::RecordNotUnique
           # The same race, caught by the database's one-entry-a-day index.
@@ -207,7 +207,7 @@ class EmailProcessor
           raise if entry&.persisted? && NETWORK_ERRORS.any? { |type| error.is_a?(type) }
 
           @error = error
-          Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error, subject: @subject })
+          Sentry.capture_message("Error processing entry via email", level: :error, extra: { error: error })
           @body = repair_encoding(@body)
           @raw_body = repair_encoding(@raw_body)
           # The entry may already be saved (a photo step failed after it): don't make a second one.
@@ -224,7 +224,7 @@ class EmailProcessor
           end
           Sentry.capture_message("Error processing entry via email", level: :error, extra: { reason: "Could not save new entry (failed_entry email sent to hello@dabble.me)", errors: entry&.errors&.full_messages, rescue_error: @error, date: date })
           tell_writer_entry_failed(record_errors) unless entry&.persisted? # only its photo failed
-          UserMailer.failed_entry(@user, record_errors, @subject).deliver_now # not queued: job arguments would hold the subject in Redis
+          UserMailer.failed_entry(@user, record_errors).deliver_now
           raise "Failed entry" # for mailgun to retry
         end
       end

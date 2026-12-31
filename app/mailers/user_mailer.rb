@@ -120,11 +120,11 @@ class UserMailer < ActionMailer::Base
     mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: '[REFUND REQUIRED] Lifetime bought in the app and on the web')
   end
 
-  # Tells support that an emailed entry did not save. Never pass it the entry text.
-  def failed_entry(user, errors, subject)
+  # Tells support that an emailed entry did not save. Never pass it the entry's text or the
+  # email's subject, which can hold the writer's words.
+  def failed_entry(user, errors)
     @user = user
     @errors = errors
-    @subject = subject.presence || "(no subject)"
     email = mail(to: "hello@#{ENV['MAIN_DOMAIN']}", subject: "Error saving entry for user #{user.id}")
     email.mailgun_options = {tag: 'EntryError'}
   end

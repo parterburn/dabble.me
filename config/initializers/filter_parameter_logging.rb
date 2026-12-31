@@ -32,6 +32,7 @@ Rails.application.config.filter_parameters += [
   "stripped-text",
   "stripped-signature",
   "message-headers",
+  /\Asubject\z/i,
   :entry_template,
   # Settings → Entry templates: the list (app), and a template's name (web form).
   :entry_templates,

@@ -346,7 +346,8 @@ describe EmailProcessor do
         notice = ActionMailer::Base.deliveries.last
         expect(notice.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
         [notice.html_part, notice.text_part].each do |part|
-          expect(part.body.decoded).to include(user.email, "Entry was refused", "Re: How was your day?")
+          expect(part.body.decoded).to include(user.email, "Entry was refused")
+          expect(part.body.decoded).not_to include("How was your day?")
         end
         expect(ActionMailer::Base.deliveries.last(2).map(&:to)).to eq([[user.email], notice.to])
         expect(ActionMailer::Base.deliveries.last(2).map(&:to_s).join).not_to include("7b2e")
