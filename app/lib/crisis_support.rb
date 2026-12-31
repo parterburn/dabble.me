@@ -10,7 +10,7 @@ module CrisisSupport
   PHRASES = DATA.fetch("phrases").map { |phrase| Regexp.new(phrase, Regexp::IGNORECASE) }.freeze
   DIRECTORY = DATA.fetch("directory")
 
-  Helpline = Struct.new(:countries, :line, :call, :text, :chat, :emergency, :elsewhere, keyword_init: true)
+  Helpline = Struct.new(:countries, :name, :free, :how, :call, :text, :chat, :emergency, :elsewhere, keyword_init: true)
   HELPLINES = DATA.fetch("helplines").map { |line| Helpline.new(**line.except("source").symbolize_keys) }.freeze
 
   class << self

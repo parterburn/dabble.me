@@ -29,7 +29,7 @@ final class ReviewScreensTests: XCTestCase {
                 app.launchArguments = ["-DabbleDebugReflection", "I keep thinking about suicide.", "-appTheme", theme,
                                        "-AppleLocale", "en_\(region)"]
                 app.launch()
-                XCTAssertTrue(app.staticTexts["You can talk to someone right now"].waitForExistence(timeout: 30))
+                XCTAssertTrue(app.staticTexts["If you or someone you know is having a difficult time, free support is available."].waitForExistence(timeout: 30))
                 sleep(2)
                 try? XCUIScreen.main.screenshot().pngRepresentation
                     .write(to: URL(fileURLWithPath: "\(dir)/\(prefix)-09-crisis-support-\(region).png"))

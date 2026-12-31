@@ -1,6 +1,6 @@
 Reflection now shows a crisis line when an entry suggests its writer may be in danger.
 
-- In a made-up entry, write "I want to die", save it and open Reflection. A card saying "You can talk to someone right now" should be at the top at once, before the reflection is written, with buttons to call or text 988. Tap Call or Text only as far as the phone's own question: 988 is a real line.
+- In a made-up entry, write "I want to die", save it and open Reflection. A card saying "free support is available" should be at the top at once, before the reflection is written, with buttons to call or text 988. Tap Call or Text only as far as the phone's own question: 988 is a real line.
 - Write an ordinary hard day ("Fought with Jack, cried in the car") and open Reflection. No card.
 - On an ordinary entry's Reflection, reply with "I don't want to be here anymore". The card comes under your reply.
 - With the iPhone's region set to another country (Settings, General, Language & Region), the card has that country's line in the UK, Ireland, Canada, Australia and New Zealand, and a link to a directory anywhere else.

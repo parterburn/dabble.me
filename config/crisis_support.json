@@ -12,7 +12,9 @@
         "AS",
         "MP"
       ],
-      "line": "You can call or text 988 at any hour. It's free and confidential, and a trained counselor will listen.",
+      "name": "the 988 Suicide & Crisis Lifeline",
+      "free": true,
+      "how": "Call or text 988 at any hour.",
       "call": "988",
       "text": "988",
       "chat": "https://chat.988lifeline.org/",
@@ -24,7 +26,9 @@
       "countries": [
         "CA"
       ],
-      "line": "You can call or text 988 at any hour, in English or French. It's free and confidential, and a trained responder will listen.",
+      "name": "the 9-8-8 Suicide Crisis Helpline",
+      "free": true,
+      "how": "Call or text 988 at any hour, in English or French.",
       "call": "988",
       "text": "988",
       "emergency": "911",
@@ -36,7 +40,9 @@
         "GB",
         "IE"
       ],
-      "line": "You can call Samaritans on 116 123 at any hour. It's free, and a trained volunteer will listen.",
+      "name": "Samaritans",
+      "free": true,
+      "how": "Call 116 123 at any hour.",
       "call": "116 123",
       "emergency": "999",
       "elsewhere": "Not in the UK or Ireland?",
@@ -46,7 +52,9 @@
       "countries": [
         "AU"
       ],
-      "line": "You can call Lifeline on 13 11 14 or text 0477 13 11 14 at any hour. It's confidential, and a trained crisis supporter will listen.",
+      "name": "Lifeline",
+      "free": false,
+      "how": "Call 13 11 14 or text 0477 13 11 14 at any hour.",
       "call": "13 11 14",
       "text": "0477 13 11 14",
       "emergency": "000",
@@ -57,7 +65,9 @@
       "countries": [
         "NZ"
       ],
-      "line": "You can call or text 1737 at any hour. It's free and confidential, and a trained counsellor will listen.",
+      "name": "1737",
+      "free": true,
+      "how": "Call or text 1737 at any hour.",
       "call": "1737",
       "text": "1737",
       "emergency": "111",

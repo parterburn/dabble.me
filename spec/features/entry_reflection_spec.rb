@@ -98,7 +98,7 @@ RSpec.describe "Reflecting on an entry", type: :feature, js: true do
     open_reflection
     expect(page).to have_no_css(".s-crisis-support")
     click_button "Agree & Generate Reflection"
-    expect(page).to have_css(".s-crisis-support", text: "You can talk to someone right now")
+    expect(page).to have_css(".s-crisis-support", text: "If you or someone you know is having a difficult time, free support is available.")
     find("dialog.s-reflection-dialog .close").click
 
     find("button[aria-label='Actions for June 10, 2026']").click

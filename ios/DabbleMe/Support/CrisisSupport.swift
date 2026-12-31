@@ -8,7 +8,9 @@ import SwiftUI
 struct CrisisSupport: Decodable {
     struct Helpline: Decodable, Equatable {
         let countries: [String]
-        let line: String
+        let name: String
+        let free: Bool
+        let how: String
         let call: String
         let text: String?
         let chat: URL?
@@ -54,10 +56,10 @@ struct CrisisSupportCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("You can talk to someone right now")
+            Text("If you or someone you know is having a difficult time, \(helpline?.free == false ? "support" : "free support") is available.")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("If you're thinking about suicide or hurting yourself, you don't have to handle it alone. \(helpline?.line ?? "Free, confidential helplines are there to listen in many countries.")")
+            Text(helpline?.how ?? "Many countries have a helpline you can call, text or chat with.")
                 .font(.subheadline)
             // Side by side, or one over the other when the words are large.
             ViewThatFits(in: .horizontal) {
@@ -66,11 +68,11 @@ struct CrisisSupportCard: View {
             }
             .buttonBorderShape(.capsule)
             VStack(alignment: .leading, spacing: 6) {
-                Text("If you're in immediate danger, call \(helpline?.emergency ?? "your local emergency number").")
+                Text("In immediate danger, call \(helpline?.emergency ?? "your local emergency number").")
                 if let helpline {
                     Text(.init("\(helpline.elsewhere) [Find a helpline in your country](\(CrisisSupport.shared.directory.absoluteString))."))
                 }
-                Text("Dabble Me keeps no record of showing you this.")
+                Text("Support comes from \(helpline?.name ?? "independent helplines"), not Dabble Me. We keep no record of showing you this.")
             }
             .font(.footnote)
             .foregroundStyle(.wellText)
