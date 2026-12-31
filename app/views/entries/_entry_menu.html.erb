@@ -14,7 +14,12 @@
   <ul class="absolute top-full right-0 z-3 rounded-xl border border-default bg-surface p-1 shadow-lg data-up:top-auto data-up:bottom-full" id="entry-menu-<%= entry.id %>" hidden>
     <% if current_user.can_ai? && entry.body.present? && Entry::AiAssistant.configured? %>
       <li>
-        <%= button_tag type: "button", class: "#{item} j-reflect", data: { url: entry_reflection_path(entry), date: entry.date_format_long, agreed: current_user.agreed_to_reflections? } do %>
+        <%# editor: where "Answer in Entry" goes. Write on the entry's day opens the entry, with the
+            keyboard up on an iPhone (write_in_place.js). %>
+        <% day = entry.date.to_date.iso8601 %>
+        <%= button_tag type: "button", class: "#{item} j-reflect",
+              data: { url: entry_reflection_path(entry), date: entry.date_format_long, agreed: current_user.agreed_to_reflections?,
+                      day: day, editor: (new_entry_path(day: day) if current_user.is_pro?) } do %>
           <span class="slab-icon slab-icon--sparkles text-primary" aria-hidden="true"></span> Reflect on Entry
         <% end %>
       </li>

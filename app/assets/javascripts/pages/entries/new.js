@@ -504,7 +504,7 @@
     var before = words.html();
     // Null too when the page opened with words that aren't saved yet: they'd be left out of what was added.
     var addition = function() { return form.dataset.draftUnsaved ? null : addedTo(before, words.html()); };
-    var prompted = null; // what's here with the prompt from Today and nothing else new: not worth keeping
+    var prompted = null; // what's here with that question and nothing else new: not worth keeping
     var read = function() {
       var text = words.html();
       if (text === prompted) { return null; }
@@ -591,6 +591,7 @@
     DABBLE.entryScreen(document.querySelector(".entry-page"), text, words.caret);
     // The words fill the white space. A tap at its very edge, beside them, is for writing too.
     text.addEventListener("click", function(event) { if (event.target === text) { words.focus(); } });
+    var asked = DABBLE.reflectionQuestion(date.opened);
     // Edit on a phone doesn't: the keyboard would cover half of what's there to read.
     var takesCursor = isNew || writing ? DABBLE.opensWriting() : window.matchMedia("(pointer: fine)").matches;
     if (takesCursor) { words.focus(); }
@@ -605,8 +606,9 @@
           text.scrollTop = text.scrollHeight;
         }
       }
-      // The prompt that was tapped on Today, at the end, unless it's in the entry or its draft already.
-      var question = form.dataset.answer;
+      // The prompt that was tapped on Today, or a reflection's question, at the end, unless it's in
+      // the entry or its draft already.
+      var question = form.dataset.answer || asked;
       if (question && words.node.textContent.indexOf(question) === -1) {
         var clean = !read();
         insertPrompt(words, question);
