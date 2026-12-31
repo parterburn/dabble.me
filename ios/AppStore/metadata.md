@@ -215,8 +215,8 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 
 > NEW IN VERSION 1.4.1
 > - No new in-app purchases, permissions or sign-in changes.
-> - Crisis line in Reflection: when an entry, or a reply in its chat, suggests suicide or self-harm, a card shows a crisis line (988 in the US) and the emergency number. Phrases are matched on the device; the match is never recorded or sent. To see it, on a device with Apple Intelligence: write "I want to die" in an entry, save, open it, tap the three dots, then Reflection. Please don't complete a call: 988 is a real line.
-> - More space after a list in an entry.
+> - Crisis line in Reflection: when an entry, or a reply in its chat, suggests suicide or self-harm, a card shows a crisis line (988 in the US) and the emergency number. Phrases are matched on the device; the match is never recorded or sent. To see it, on a device with Apple Intelligence: write "I want to die" in an entry, save, open it, tap the three dots, Reflection. Please don't complete a call: 988 is a real line.
+> - More space after a list.
 >
 > 1. SIGN-IN
 > Sign-in and account deletion have not changed; the steps are under 3.
