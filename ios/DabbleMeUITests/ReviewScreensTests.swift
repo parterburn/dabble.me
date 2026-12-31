@@ -19,13 +19,14 @@ final class ReviewScreensTests: XCTestCase {
     func testDark() throws { try takeScreens(.dark, prefix: "dark") }
 
     /// The crisis line over a Reflection, for a made-up entry: in the US, the UK, and where we list no line.
+    /// (No apostrophe in the entry: Xcode's test launch garbles it and every argument after it.)
     /// (Named to run last: the first launch on a cold simulator can time out.)
     func testReflectionCrisisSupport() throws {
         guard let dir = ProcessInfo.processInfo.environment["DABBLE_REVIEW_DIR"] else { throw XCTSkip("Set TEST_RUNNER_DABBLE_REVIEW_DIR") }
         for (theme, prefix) in [("day", "light"), ("night", "dark")] {
             for region in ["US", "GB", "JP"] {
                 let app = XCUIApplication()
-                app.launchArguments = ["-DabbleDebugReflection", "I don't want to be here anymore.", "-appTheme", theme,
+                app.launchArguments = ["-DabbleDebugReflection", "I keep thinking about suicide.", "-appTheme", theme,
                                        "-AppleLocale", "en_\(region)"]
                 app.launch()
                 XCTAssertTrue(app.staticTexts["You can talk to someone right now"].waitForExistence(timeout: 30))
