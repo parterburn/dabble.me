@@ -34,6 +34,14 @@ RSpec.describe EncryptionCheck do
     config.primary_key = original
   end
 
+  it 'fails when only some of the second keys are set' do
+    with_env('ACTIVE_RECORD_ENCRYPTION_SECOND_PRIMARY_KEY' => 'something') do
+      expect { described_class.verify! }.to raise_error(
+        described_class::Failed, /SECOND_DETERMINISTIC_KEY, ACTIVE_RECORD_ENCRYPTION_SECOND_KEY_DERIVATION_SALT/
+      )
+    end
+  end
+
   it 'cannot hold a second row' do
     described_class.verify!
     expect { described_class.create!(value: 'another', lookup: 'another') }.to raise_error(ActiveRecord::RecordNotUnique)

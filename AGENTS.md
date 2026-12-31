@@ -93,7 +93,7 @@ If Redis loses cron keys while Sidekiq stays up, reload from disk without restar
 
 ### Encryption at rest
 
-Journal text and account secrets are encrypted with Active Record Encryption: `entries.body`, `original_email_body` and `original_email`; `users.user_key` and `image_key` (deterministic, so exact lookups work), `first_name`, `last_name`, `past_filter`, `otp_auth_secret` and `otp_recovery_secret`; `hashtags.tag`; `exports.search_term`.
+Journal text and account secrets are encrypted with Active Record Encryption: `entries.body`, `original_email_body` and `original_email`; `users.user_key` and `image_key` (deterministic, so exact lookups work), `first_name`, `last_name`, `past_filter`, `otp_auth_secret` and `otp_recovery_secret`; `hashtags.tag`; `exports.search_term`; `push_reminders.endpoint`, `p256dh_key` and `auth_key`.
 
 - Never read these columns in SQL (`LIKE`, regex, `ORDER BY`, `= ''`). Match entry text with `Entry::Matcher`; compare and sort the others in Ruby. `pluck` decrypts.
 - Development and test use fixed, insecure fallback keys, so no setup is needed. Production needs the three key variables; `EncryptionCheck.verify!` stops a web or worker process that lacks them or holds different keys from the process that started first.
@@ -101,9 +101,24 @@ Journal text and account secrets are encrypted with Active Record Encryption: `e
 
 | Variable | Purpose |
 |----------|---------|
-| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `_DETERMINISTIC_KEY`, `_KEY_DERIVATION_SALT` | The keys. Losing them loses every encrypted row; changing them does the same. |
+| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `_DETERMINISTIC_KEY`, `_KEY_DERIVATION_SALT` | The keys. Losing them loses every encrypted row; so does changing them any other way than below. |
+| `ACTIVE_RECORD_ENCRYPTION_SECOND_PRIMARY_KEY`, `_SECOND_DETERMINISTIC_KEY`, `_SECOND_KEY_DERIVATION_SALT` | Only while replacing the keys. The app also reads what these wrote, and never writes with them. All three or none. |
 
 A plaintext value in an encrypted column raises. There is no setting or task that reads or writes one.
+
+#### Replacing the encryption keys
+
+The site stays up throughout. Finish each step on every service (web, worker, cron) before the next one: a server on step 1 can read what a server on step 2 writes, but a server from before step 1 can't.
+
+1. **Add the new keys as the second set** and deploy. Everything is still written with the old ones.
+2. **Exchange the two sets**, in one change, and deploy. New writing uses the new keys, and both are read. `rake encryption:status` prints a short code for each key, which must match on web and worker.
+3. **Re-encrypt**: `rake encryption:reencrypt` starts `EncryptionKeySwapWorker`, which goes through every encrypted model in batches (`EncryptionKeySwap`). It can be started again at any time. `rake encryption:status` counts what each set still holds.
+4. **Finish**: `rake encryption:finish` reads everything again and refuses if anything still needs the old keys. Then it moves the `EncryptionCheck` row.
+5. **Remove the second set** and deploy. If step 4 was skipped, `EncryptionCheck` won't let the server start.
+
+Until step 5, exchanging the two sets again goes back (then run steps 3 and 4 the other way). Keep the old keys for as long as any database backup from before step 4 exists.
+
+A new deterministic column needs `deterministic: { fixed: false }`; with plain `true`, Rails keeps writing it with the old keys. A new encrypted model is picked up by itself.
 
 ### Admin access
 
