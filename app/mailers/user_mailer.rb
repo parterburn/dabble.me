@@ -121,7 +121,7 @@ class UserMailer < ActionMailer::Base
   end
 
   # Tells support that an emailed entry did not save. Never pass it the entry's text or the
-  # email's subject, which can hold the writer's words: the privacy policy says nobody reads entries.
+  # email's subject, which can hold the writer's words.
   def failed_entry(user, errors)
     @user = user
     @errors = errors

@@ -104,7 +104,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 
 - A new column holding something a writer wrote uses `encrypts`. Then nothing can match it in SQL; use `Entry::Matcher`.
 - A new parameter carrying such text goes in both `filter_parameter_logging.rb` and `SentrySensitiveScrubber`. One list doesn't cover the other.
-- Nothing sent to support or Sentry may hold an entry's words, its email's subject, or its photo's address. The privacy policy promises that nobody reads entries, not even for support or debugging, so don't add an admin page that shows them.
+- Nothing sent to support or Sentry may hold an entry's words, its email's subject, or its photo's address.
 - Pass jobs an ID, never the text. Job arguments sit in Redis in the clear.
 - Deleting an account deletes its files too. If you store something new for a user, add it to `DeleteUserJob`.
 
