@@ -47,8 +47,9 @@ class User < ActiveRecord::Base
 
   # Encrypted in the database. user_key and image_key are looked up by exact
   # value, so they use deterministic encryption; nothing can match them (or
-  # the other columns) by substring in SQL.
-  encrypts :user_key, :image_key, deterministic: true
+  # the other columns) by substring in SQL. fixed: false writes them with the
+  # current keys while the keys are being replaced; Rails would use the old ones.
+  encrypts :user_key, :image_key, deterministic: { fixed: false }
   encrypts :first_name, :last_name, :past_filter, :otp_auth_secret, :otp_recovery_secret, :app_settings
   # Names are optional: a cleared field is stored as nil, never "".
   normalizes :first_name, :last_name, with: ->(name) { name.strip.presence }

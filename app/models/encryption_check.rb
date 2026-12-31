@@ -3,6 +3,9 @@
 # verify! runs when a web or worker process starts. A missing key, or a row
 # that does not decrypt to the expected value, stops the process before it
 # can serve entries.
+#
+# While the keys are being replaced, this row is the last to move to the new ones
+# (EncryptionKeySwap.finish!), so a server that lost the old keys too early won't start.
 class EncryptionCheck < ActiveRecord::Base
   class Failed < StandardError; end
 
@@ -12,16 +15,12 @@ class EncryptionCheck < ActiveRecord::Base
   # `value` proves the primary key and salt. `lookup` is deterministic, so it
   # proves the deterministic key that posting and photo key lookups depend on.
   encrypts :value
-  encrypts :lookup, deterministic: true
+  encrypts :lookup, deterministic: { fixed: false }
 
   CHECKED = %i[value lookup].freeze
 
   def self.verify!
-    missing = KEY_SETTINGS.reject { |setting| key_set?(setting) }
-    if missing.any?
-      names = missing.map { |setting| "ACTIVE_RECORD_ENCRYPTION_#{setting.to_s.upcase}" }
-      raise Failed, "Encryption keys are not set: #{names.join(', ')}"
-    end
+    require_keys!
 
     check = first || create_check
     unless CHECKED.all? { |column| reads_expected?(check, column) }
@@ -30,6 +29,18 @@ class EncryptionCheck < ActiveRecord::Base
     end
     true
   end
+
+  def self.require_keys!
+    missing = KEY_SETTINGS.reject { |setting| key_set?(setting) }
+    if missing.any?
+      names = missing.map { |setting| "ACTIVE_RECORD_ENCRYPTION_#{setting.to_s.upcase}" }
+      raise Failed, "Encryption keys are not set: #{names.join(', ')}"
+    end
+    return unless SecondEncryptionKeys.partly_set?
+
+    raise Failed, "Set all of the second encryption keys or none. Not set: #{SecondEncryptionKeys.missing.join(', ')}"
+  end
+  private_class_method :require_keys!
 
   def self.reads_expected?(check, column)
     check.encrypted_attribute?(column) && check.public_send(column) == EXPECTED

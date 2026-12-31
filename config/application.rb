@@ -20,6 +20,8 @@ end
 # Bundler.require(:default, Rails.env)
 Bundler.require(*Rails.groups)
 
+require_relative "../lib/second_encryption_keys"
+
 module Dabbleme
   class Application < Rails::Application
     # Settings in config/environments/* take precedence over those specified here.
@@ -49,8 +51,9 @@ module Dabbleme
     # process without them. Development and test fall back to fixed keys that
     # protect nothing.
     #
-    # Never change hash_digest_class or the keys of an environment that already
-    # holds encrypted rows: its data would stop decrypting.
+    # Never change hash_digest_class, or swap the keys of an environment that already
+    # holds encrypted rows: its data would stop decrypting. AGENTS.md ("Replacing the
+    # encryption keys") has the way to replace them.
     encryption_setting = lambda do |name|
       ENV["ACTIVE_RECORD_ENCRYPTION_#{name}"].presence ||
         (Rails.env.production? ? nil : "insecure-#{Rails.env}-#{name.downcase}-0123456789abcdef")
@@ -59,8 +62,14 @@ module Dabbleme
     config.active_record.encryption.deterministic_key = encryption_setting.call("DETERMINISTIC_KEY")
     config.active_record.encryption.key_derivation_salt = encryption_setting.call("KEY_DERIVATION_SALT")
     config.active_record.encryption.hash_digest_class = OpenSSL::Digest::SHA256
-    # support_unencrypted_data and extend_queries stay at Rails' defaults
-    # (both false). A plaintext value in an encrypted column raises.
+    # Only while the keys are being replaced: also read what a second set of keys wrote, and look up
+    # posting and photo keys under both (extend_queries). Everything is written with the first set.
+    if SecondEncryptionKeys.set?
+      config.active_record.encryption.previous = SecondEncryptionKeys.previous_schemes(OpenSSL::Digest::SHA256)
+      config.active_record.encryption.extend_queries = true
+    end
+    # support_unencrypted_data stays at Rails' default (false). A plaintext value in an
+    # encrypted column raises.
 
     # dotenv-rails loads .env from the before_configuration hook registered
     # when the gem is required. `inherited` runs that hook before this class
