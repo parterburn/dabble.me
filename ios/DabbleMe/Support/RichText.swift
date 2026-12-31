@@ -176,7 +176,7 @@ enum RichText {
 
     /// Hangs list items: wrapped lines of a "• " or "1. " item line up with its text, not the marker.
     /// Also spaces paragraphs apart (a little under a line), and list items a little less, so each
-    /// Return reads as a new paragraph.
+    /// Return reads as a new paragraph. A list's last item has a paragraph's room under it.
     /// `lineSpacing`: the room between a paragraph's own lines, set with the rest.
     static func applyListIndents(to text: NSMutableAttributedString, font: PlatformFont, lineSpacing: CGFloat = 0) {
         let string = text.string as NSString
@@ -186,7 +186,11 @@ enum RichText {
             let indent = prefix.map {
                 (string.substring(with: NSRange(location: range.location, length: $0.length)) as NSString).size(withAttributes: [.font: font]).width
             } ?? 0
-            let spacing = paragraphSpacing(fontSize: font.pointSize, inList: prefix != nil)
+            // Between two items only: whatever else comes next, even a line still empty, is a paragraph.
+            let next = NSMaxRange(enclosing)
+            let endsList = next > NSMaxRange(range)
+                && listPrefix(in: string.substring(with: string.paragraphRange(for: NSRange(location: next, length: 0)))) == nil
+            let spacing = paragraphSpacing(fontSize: font.pointSize, inList: prefix != nil && !endsList)
             let current = text.attribute(.paragraphStyle, at: enclosing.location, effectiveRange: nil) as? NSParagraphStyle
             guard enclosing.length > 0,
                   abs((current?.headIndent ?? 0) - indent) > 0.5 || abs((current?.paragraphSpacing ?? 0) - spacing) > 0.5
