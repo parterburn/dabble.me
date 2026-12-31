@@ -165,7 +165,7 @@ Only What's New changes. The rest of the listing carries over.
 **What's New (4,000)**: what changed since 1.4 (build 331). Each iPhone change people will notice adds its line here, in the pull request that makes it.
 
 > • An entry with a list is easier to read: what follows the list has more room above it
-> • Reflection: when an entry suggests you may be in danger, you'll see a crisis line you can call or text
+> • Reflection: when an entry suggests you may be in danger, you'll see how to reach a crisis line
 
 ## App Privacy ("nutrition label")
 
@@ -213,11 +213,10 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 - **Demo video:** made for 1.2's review; an update doesn't need a new one unless App Review asks. If it does, record it on a physical iPhone with the TestFlight build (TestFlight purchases are sandbox). A simulator recording buys against the local `.storekit` file, so the server never verifies the purchase. Show, in one take: password sign-in, adding a passkey, passkey sign-in, email-code sign-in, writing an entry, then a new account (sign-up by code), Restore Purchases (before buying: the button goes once the account is PRO), buying PRO Monthly, PRO unlocking, and Settings → Account → Delete Account. One clean take only: afterwards that Apple Account's subscription belongs to the deleted account.
 - **Notes for the reviewer** (the answers App Review asked for under guideline 2.1, led by what's new in this version):
 
-> NEW IN VERSION 1.4
+> NEW IN VERSION 1.4.1
 > - No new in-app purchases, permissions or sign-in changes.
-> - Offline: an entry written without a connection is kept on the device and saved when the connection returns. The last month of entries can be read offline. To try it: sign in, turn on Airplane Mode, tap +, write, Save, then reconnect.
-> - Entry templates (Settings > Entry Templates) are now part of PRO. A Free account can look through the library.
-> - Journal has a new layout: Entries, Calendar, Photos, Songs and Stats in a row at the top. An open entry's actions are under its three dots.
+> - Crisis line in Reflection: when an entry, or a reply in its chat, suggests suicide or self-harm, a card shows a crisis line (988 in the US) and the emergency number. Phrases are matched on the device; the match is never recorded or sent. To see it, on a device with Apple Intelligence: write "I want to die" in an entry, save, open it, tap the three dots, Reflection. Please don't complete a call: 988 is a real line.
+> - More space after a list.
 >
 > 1. SIGN-IN
 > Sign-in and account deletion have not changed; the steps are under 3.
@@ -250,7 +249,7 @@ Subscription group **Dabble Me PRO**. Display names and descriptions are what th
 > No analytics, advertising or tracking SDKs.
 >
 > 5. REGIONAL DIFFERENCES
-> The same everywhere, except Apple Intelligence features (only where Apple supports them).
+> The same everywhere, except Apple Intelligence features (only where Apple supports them) and the crisis line: by the device's region in the US, Canada, UK, Ireland, Australia and New Zealand, a directory link elsewhere.
 >
 > 6. REGULATED CONTENT
 > Not applicable. All content is the account holder's own, for their own use; there is no user-to-user content.
