@@ -112,7 +112,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 
 These are choices, not oversights:
 
-- **We could read journals.** The policy promises that we don't, but nothing technical enforces it: entries are encrypted in the database, and the servers hold the keys. Emailing past entries, searching, and saving replies all depend on that. The privacy policy says so.
+- **We can read journals.** Entries are encrypted in the database, but the servers hold the keys. Emailing past entries, searching, and saving replies all depend on that. The privacy policy says so.
 - **Email isn't sealed.** Prompts and replies pass through mail providers. A writer who needs end-to-end encryption needs a different app.
 - **An unlocked phone in the wrong hands.** The Face ID lock helps when it's on. We can't protect a device its owner doesn't control.
 - **What a connected AI app does with entries it was allowed to read.** That's between the writer and that company.
