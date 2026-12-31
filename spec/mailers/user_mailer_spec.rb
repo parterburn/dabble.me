@@ -181,21 +181,16 @@ RSpec.describe UserMailer do
   end
 
   describe "#failed_entry" do
-    it "goes to support with the user, the save error and the email's subject" do
-      email = described_class.failed_entry(user, "Date has already been taken", "Re: It's Sunday, Nov 15. How was your day?")
+    it "goes to support with the user and the save error, and nothing the writer wrote" do
+      email = described_class.failed_entry(user, "Date has already been taken")
 
       expect(email.to).to eq(["hello@#{ENV['MAIN_DOMAIN']}"])
       expect(email.subject).to eq("Error saving entry for user #{user.id}")
       [email.html_part, email.text_part].each do |part|
         body = CGI.unescapeHTML(part.body.decoded)
-        expect(body).to include(user.email, "Date has already been taken", "Re: It's Sunday, Nov 15. How was your day?")
+        expect(body).to include(user.email, "Date has already been taken")
+        expect(body).not_to include("Subject")
       end
-    end
-
-    it "says so when the email had no subject" do
-      email = described_class.failed_entry(user, "Date has already been taken", nil)
-
-      expect(email.text_part.body.decoded).to include("(no subject)")
     end
   end
 

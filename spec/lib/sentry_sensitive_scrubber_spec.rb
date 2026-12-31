@@ -8,6 +8,11 @@ RSpec.describe SentrySensitiveScrubber do
       expect(described_class.scrub_string("https://updates.push.services.mozilla.com/wpush/v2/abc")).to eq("https://updates.push.services.mozilla.com/#{described_class::FILTERED}")
     end
 
+    it "redacts where a photo is stored, as a link or a storage key" do
+      expect(described_class.scrub_string("GET https://photos.example.com/uploads/abc/2026-01-02.jpg?Expires=1")).to eq("GET https://photos.example.com/uploads/#{described_class::FILTERED}")
+      expect(described_class.scrub_string("uploads/abc/2026-01-02.jpg")).to eq("uploads/#{described_class::FILTERED}")
+    end
+
     it "redacts Bearer header values" do
       expect(described_class.scrub_string("Authorization: Bearer oauth_secret_123")).to include(described_class::FILTERED)
       expect(described_class.scrub_string("Authorization: Bearer oauth_secret_123")).not_to include("oauth_secret")
@@ -45,7 +50,7 @@ RSpec.describe SentrySensitiveScrubber do
     end
 
     it "filters every part of an inbound email, in Sentry and in the logs" do
-      parts = %w[body-plain body-html stripped-html stripped-text stripped-signature message-headers]
+      parts = %w[subject body-plain body-html stripped-html stripped-text stripped-signature message-headers]
       input = parts.index_with("private journal text")
       log_filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 

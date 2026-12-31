@@ -104,6 +104,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 
 - A new column holding something a writer wrote uses `encrypts`. Then nothing can match it in SQL; use `Entry::Matcher`.
 - A new parameter carrying such text goes in both `filter_parameter_logging.rb` and `SentrySensitiveScrubber`. One list doesn't cover the other.
+- Nothing sent to support or Sentry may hold an entry's words, its email's subject, or its photo's address. The privacy policy promises that nobody reads entries, not even for support or debugging, so don't add an admin page that shows them.
 - Pass jobs an ID, never the text. Job arguments sit in Redis in the clear.
 - Deleting an account deletes its files too. If you store something new for a user, add it to `DeleteUserJob`.
 
@@ -111,7 +112,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 
 These are choices, not oversights:
 
-- **We can read journals.** Entries are encrypted in the database, but the servers hold the keys. Emailing past entries, searching, and saving replies all depend on that. The privacy policy says so.
+- **We could read journals.** The policy promises that we don't, but nothing technical enforces it: entries are encrypted in the database, and the servers hold the keys. Emailing past entries, searching, and saving replies all depend on that. The privacy policy says so.
 - **Email isn't sealed.** Prompts and replies pass through mail providers. A writer who needs end-to-end encryption needs a different app.
 - **An unlocked phone in the wrong hands.** The Face ID lock helps when it's on. We can't protect a device its owner doesn't control.
 - **What a connected AI app does with entries it was allowed to read.** That's between the writer and that company.

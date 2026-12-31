@@ -37,6 +37,7 @@ module SentrySensitiveScrubber
     stripped-text
     stripped-signature
     message-headers
+    subject
     entry
     added
     entry_template
@@ -56,6 +57,9 @@ module SentrySensitiveScrubber
 
   # Where a phone gets its daily reminder (PushReminder), as sentry-ruby records each request we make.
   PUSH_ADDRESS = %r{(https://(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com)/)[^\s"']+}i
+
+  # Where a stored photo lives, as a link or a storage key. A photo's address is the photo.
+  PHOTO_ADDRESS = %r{\buploads/[^\s"']+}i
 
   module_function
 
@@ -162,6 +166,7 @@ module SentrySensitiveScrubber
     out.gsub!(/([?&]access_token=)[^&\s"']+/i, "\\1#{FILTERED}")
     out.gsub!(SEARCH_IN_URL, "\\1#{FILTERED}")
     out.gsub!(PUSH_ADDRESS, "\\1#{FILTERED}")
+    out.gsub!(PHOTO_ADDRESS, "uploads/#{FILTERED}")
     out.gsub!(%r{(https?://)[^/@\s]+@}i, "\\1#{FILTERED}@")
     out
   end

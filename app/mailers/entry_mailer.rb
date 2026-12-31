@@ -52,7 +52,6 @@ class EntryMailer < ActionMailer::Base
     set_reply_headers(entry)
     email = mail  from: "Dabble me. <#{user.user_key}@#{ENV['SMTP_DOMAIN']}>",
                   to: "#{user.cleaned_to_address}",
-                  bcc: ["hello@#{ENV['MAIN_DOMAIN']}"],
                   subject: "#{type.capitalize} Image Error Re: #{subject(entry)}",
                   html: render_to_string('entry_mailer/image_error', formats: [:html]).to_str
     email.mailgun_options = { tag: "Entry Image Error" }
