@@ -794,9 +794,13 @@ RSpec.describe EntriesController, type: :controller do
       link = page.at_css('a.last-five-days')
 
       expect(button.text.squish).to eq('Month and year: you wrote on 2 of the last 5 days')
-      expect(page.at_css("##{button['aria-controls']}").text.squish).to match(/#{today.strftime('%B')}.*#{today.year} Rewind \d entr/)
+      panel = page.at_css("##{button['aria-controls']}").text.squish
+      expect(panel).to match(/#{today.strftime('%B')}/)
+      # Early in a new year the last five days can all fall in the year before, so the year card is absent until this year has an entry.
+      expect(panel).to match(/#{today.year} Rewind \d entr|Stats for \d+ entr/)
       expect([link.text.squish, link['title']]).to eq(['Stats', 'You wrote on 2 of the last 5 days'])
-      expect(link['href']).to eq(rewind_path(today.year))
+      years = pro.entries.pluck(:date).map(&:year).uniq
+      expect(link['href']).to eq(rewind_path(years.one? ? years.first : 'all'))
       [button, link].each do |days|
         expect(days.css('.last-five-days__day').map { |day| day['class'].include?('is-written') }).to eq([false, true, false, true, false])
       end
