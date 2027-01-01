@@ -23,7 +23,7 @@ RSpec.describe "Caching on the journal's pages", type: :request do
     sign_in user
     day = { year: entry.date.year, month: entry.date.month, day: entry.date.day }
 
-    [entries_path, day_entry_path(day), search_path(search: { term: "only" }), entries_calendar_path(day.except(:day))].each do |path|
+    [entries_path, day_entry_path(day), search_path(search: { term: "only" }), entries_calendar_path(day: entry.date.to_date.strftime("%Y-%m"))].each do |path|
       get path
       expect(response.body).to include("nly for me").or(include("Only</mark> for me")), path
     end

@@ -23,7 +23,7 @@ RSpec.describe "Keyboard shortcuts", :js, type: :feature do
   end
 
   it "opens Write, Search, the tabs and the pages under Journal" do
-    FactoryBot.create(:entry, user: user, date: 1.year.ago.to_date) # two years, so Stats has all of them
+    FactoryBot.create(:entry, user: user, date: Date.new(entry.date.year - 1, 6, 1)) # two years, so Stats has all of them
     { ["n"] => new_entry_path, ["/"] => search_path, %w[g t] => today_path, %w[g j] => entries_path, %w[g e] => edit_user_registration_path,
       %w[g c] => entries_calendar_path, %w[g p] => group_entries_path("photos"), %w[g o] => spotify_path, %w[g s] => rewind_path("all") }.each do |keys, path|
       visit entry_path(entry)

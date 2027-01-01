@@ -87,6 +87,7 @@ RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
   before do
     page.current_window.resize_to(390, 844)
     FactoryBot.create(:entry, user: user, date: today - 1)
+    FactoryBot.create(:entry, user: user, date: today) # the year card is only shown once this year has an entry
     sign_in user
     visit today_path
   end
@@ -94,7 +95,7 @@ RSpec.describe "The last five days on Today, on a phone", :js, type: :feature do
   after { page.current_window.resize_to(1400, 1400) }
 
   it "open the month and year above today, and close them again" do
-    days = find(".site-header button", text: "you wrote on 1 of the last 5 days")
+    days = find(".site-header button", text: "you wrote on 2 of the last 5 days")
     expect(page).to have_no_css("#this-month").and have_no_css("#year-so-far")
     top = -> { find("h1").evaluate_script("this.getBoundingClientRect().top") }
     closed = top.call
