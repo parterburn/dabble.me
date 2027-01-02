@@ -105,8 +105,10 @@
     </section>
 
     <%= render "signed_in_devices" %>
-    <%= render "oauth_connected_apps" %>
   <% end %>
+
+  <%# Outside the form above, because it has a form of its own. %>
+  <div class="mt-6"><%= render "oauth_connected_apps" %></div>
 
   <% unless current_user.admin? %>
     <p class="mt-8 text-center text-sm text-muted">

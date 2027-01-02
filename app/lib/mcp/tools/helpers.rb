@@ -38,7 +38,7 @@ module Mcp
           duration_ms: elapsed_ms(started)
         )
         response
-      rescue StandardError
+      rescue StandardError => e
         Mcp::InvocationLogger.record(
           user_id: server_context && server_context[:user_id],
           tool_name: tool_name,
@@ -47,7 +47,9 @@ module Mcp
           duration_ms: elapsed_ms(started),
           oauth_application_id: server_context && server_context[:oauth_application_id]
         )
-        raise
+        raise unless e.is_a?(Mcp::EntrySearch::InvalidDate)
+
+        MCP::Tool::Response.new([{ type: "text", text: e.message }], error: true)
       end
 
       def elapsed_ms(started)

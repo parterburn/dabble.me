@@ -226,8 +226,6 @@ RSpec.describe "Admin account protection", type: :request do
     end
 
     it "gets back into the two-factor settings with an emailed code, as it has no password to type" do
-      admin.generate_otp_secret
-      admin.update!(otp_enabled: true, otp_enabled_on: 1.day.ago)
       sign_in admin
       verify_passkey
       get user_otp_token_path

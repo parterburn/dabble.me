@@ -2,14 +2,15 @@
     doesn't look like one, so on computers there's Go once there's something to look for (a phone's
     keyboard has its own search key). Its border stays the same
     in use, over a soft shadow (and an outline where the reader's own colors take shadows away). %>
+<% assistant = webmcp_catalog.journal_tools? %>
 <search>
   <%= form_with model: search, scope: :search, url: search_path, method: :get, class: "relative flex items-center rounded-full border-2 border-brand bg-surface transition-shadow focus-within:shadow-md focus-within:shadow-accent/40 focus-within:outline-2 focus-within:outline-transparent",
-                html: { toolname: "search_journal", tooldescription: "Search the signed-in user's private Dabble Me journal. Fill the query and leave the form for the user to submit." } do |f| %>
+                html: { toolname: ("search_journal" if assistant), tooldescription: ("Search the signed-in user's private Dabble Me journal. Fill the query and leave the form for the user to submit." if assistant) } do |f| %>
     <button type="submit" class="flex size-12 flex-none cursor-pointer items-center justify-center rounded-full text-lg text-primary" aria-label="Search">
       <span class="slab-icon slab-icon--search" aria-hidden="true"></span>
     </button>
     <%= f.search_field :term, autofocus: autofocus, placeholder: "Search your entries", "aria-label": "Search your entries", enterkeyhint: "search", autocorrect: "off", autocapitalize: "none", spellcheck: false, autocomplete: "off",
-                       toolparamdescription: "Keyword, topic, or quoted phrase to find in journal entries.",
+                       toolparamdescription: ("Keyword, topic, or quoted phrase to find in journal entries." if assistant),
                        class: "peer s-search-field -ml-1 min-h-12 min-w-0 flex-1 border-0 bg-transparent pr-4 pl-0 font-sans text-base text-primary outline-none placeholder:text-olive-600" %>
     <% if search.term.present? %>
       <%= link_to search_path, class: "flex size-12 flex-none items-center justify-center rounded-full text-primary", rel: "tooltip", title: "Clear search", "aria-label": "Clear search" do %>

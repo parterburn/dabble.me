@@ -57,7 +57,7 @@ module EmailSignIn
   # (User#clear_credentials_for_email_claim!).
   #
   # Never one with 2FA on: its authenticator code is always asked for, and nothing is wiped.
-  # An account has to prove its address before it can turn 2FA on (ProvenEmailForOtp).
+  # An account has to prove its address before it can turn 2FA on (SessionsController#validate_otp).
   def unclaimed?(user)
     unproven?(user) && !user.otp_enabled?
   end

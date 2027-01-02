@@ -18,7 +18,8 @@ module Mcp
 
     def initialize(base_url:, user: nil)
       @base_url = base_url.to_s.chomp('/')
-      @user = user
+      # Only someone who turned browser AI assistants on gets the journal tools.
+      @user = user if user&.browser_ai_allowed?
     end
 
     def domain
@@ -161,10 +162,10 @@ module Mcp
 
         ## Remote MCP (journal access)
 
-        Authenticated journal tools on the remote Streamable HTTP server still use OAuth. In a signed-in browser tab, WebMCP can also use the current session.
+        Authenticated journal tools on the remote Streamable HTTP server still use OAuth. In a signed-in browser tab, WebMCP can also use the current session once the user has turned on browser AI assistants in Account security.
 
         - Remote MCP: `#{mcp_url}` (OAuth, PRO)
-        - In-page WebMCP: register tools after sign-in; search/analyze/draft need PRO
+        - In-page WebMCP: register tools after sign-in, for users who opted in at /security; search/analyze/draft need PRO
         - Docs: #{developer_docs_url}
         - Server card: #{server_card_url}
 
@@ -182,11 +183,14 @@ module Mcp
       MD
     end
 
+    def journal_tools?
+      user.present?
+    end
+
     def page_config
       {
         'signedIn' => user.present?,
         'isPro' => user&.is_pro? == true,
-        'firstName' => user&.first_name,
         'today' => user_today.iso8601,
         'paths' => {
           'write' => '/entries/new',
@@ -233,7 +237,7 @@ module Mcp
 
     def page_tool_configs
       public_tools.map { |tool| page_tool_config(tool, kind: 'static') } +
-        session_tools.map { |tool| page_tool_config(tool, kind: tool[:kind]) }
+        (journal_tools? ? session_tools : []).map { |tool| page_tool_config(tool, kind: tool[:kind]) }
     end
 
     def page_tool_config(tool, kind:)
@@ -245,7 +249,7 @@ module Mcp
         'kind' => kind,
         'action' => tool[:action],
         'requirePro' => tool[:require_pro] == true,
-        'requireSignedIn' => tool[:require_signed_in] != false,
+        'requireSignedIn' => true,
         'result' => tool[:result]
       }.compact
     end
@@ -269,8 +273,7 @@ module Mcp
           name: 'get_journal_session',
           kind: 'session',
           action: 'session',
-          require_signed_in: false,
-          description: 'Describe whether this browser tab is signed in, whether the account is PRO, and which in-page journal tools are available.',
+          description: 'Describe whether the signed-in account is PRO and which in-page journal tools are available.',
           input_schema: empty_object_schema,
           annotations: read_only_annotations
         },
@@ -328,7 +331,6 @@ module Mcp
         {
           name: 'open_journal_day',
           kind: 'navigate',
-          require_signed_in: true,
           description: 'Open one journal day in this tab so the user can read it. Month and day are unpadded (example: /entries/2026/4/21).',
           input_schema: {
             'type' => 'object',
@@ -446,7 +448,7 @@ module Mcp
         },
         {
           name: 'list_remote_mcp_tools',
-          description: 'List the remote OAuth MCP journal tools. In a signed-in browser tab, prefer the session WebMCP tools instead.',
+          description: 'List the remote OAuth MCP journal tools. When a signed-in browser tab offers the session WebMCP tools, prefer those.',
           input_schema: empty_object_schema,
           annotations: read_only_annotations,
           result: remote_tools_text

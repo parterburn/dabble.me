@@ -39,9 +39,45 @@ RSpec.describe SentrySensitiveScrubber do
       end
       expect(described_class.scrub_string("/search?search%5Bterm%5D=burnout#entry-7")).to end_with("#{described_class::FILTERED}#entry-7")
     end
+
+    it "redacts tokens, codes and keys in any address" do
+      %w[reset_password_token token code gift_code user_key client_secret X-Amz-Signature all%5B%5D all[] query tag].each do |name|
+        expect(described_class.scrub_string("/page?page=2&#{name}=hush")).to eq("/page?page=2&#{name}=#{described_class::FILTERED}")
+        expect(described_class.scrub_query_string("#{name}=hush&page=2")).to eq("#{name}=#{described_class::FILTERED}&page=2")
+      end
+      expect(described_class.scrub_string("/go?next=/settings?token=hush")).not_to include("hush")
+      expect(described_class.scrub_string("/go?%zz=hush")).not_to include("hush")
+    end
+
+    it "redacts secrets that sit in a path" do
+      %w[gift exports settings].each do |prefix|
+        expect(described_class.scrub_string("https://example.com/#{prefix}/hush/download")).to eq("https://example.com/#{prefix}/#{described_class::FILTERED}/download")
+      end
+      %w[/settings /settings/templates/3/edit /settings/delete-account /settings?page=2].each do |path|
+        expect(described_class.scrub_string(path)).to eq(path)
+      end
+    end
+
+    it "copes with invalid bytes" do
+      expect(described_class.scrub_string("/x?token=hush \xFF".dup.force_encoding("UTF-8"))).not_to include("hush")
+    end
   end
 
   describe ".scrub_value" do
+    it "drops whole sets of request parameters and job arguments" do
+      input = { params: { "a" => 1 }, "args" => [1], :arguments => [2], :request => "{}", "jobstr" => "{}", "cache.key" => ["k"], "ok" => 1 }
+      expect(described_class.scrub_value(input)).to eq("ok" => 1)
+    end
+
+    it "filters app entries, searches, tags and posting addresses, in Sentry and in the logs" do
+      input = %w[document all query image_base64 image_url past_filter tag hashtag recipient user_key code email_code reset_password_token].index_with("hush")
+      log_filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+      expect(described_class.scrub_value(input).values.uniq).to eq([described_class::FILTERED])
+      expect(log_filter.filter(input).values.uniq).to eq(["[FILTERED]"])
+      expect(log_filter.filter("all%5B%5D" => "hush", "all[]" => "hush").values.uniq).to eq(["[FILTERED]"])
+    end
+
     it "filters sensitive hash keys" do
       input = { "access_token" => "secret123", "ok" => "plain" }
       out = described_class.scrub_value(input)
@@ -81,7 +117,7 @@ RSpec.describe SentrySensitiveScrubber do
         "entry_templates" => [{ "name" => "private name" }],
         "template_name" => "private name",
         "subject" => "Sunday journal",
-        "params" => {
+        "nested" => {
           "entry" => {
             "body" => "nested private",
             "entry" => "web form journal body",
@@ -102,10 +138,10 @@ RSpec.describe SentrySensitiveScrubber do
       expect(out["entry_templates"]).to eq(described_class::FILTERED)
       expect(out["template_name"]).to eq(described_class::FILTERED)
       expect(out["subject"]).to eq(described_class::FILTERED)
-      expect(out["params"]["entry"]["body"]).to eq(described_class::FILTERED)
-      expect(out["params"]["entry"]["entry"]).to eq(described_class::FILTERED)
-      expect(out["params"]["entry"]["added"]).to eq(described_class::FILTERED)
-      expect(out["params"]["entry"]["date"]).to eq("2026-07-15")
+      expect(out["nested"]["entry"]["body"]).to eq(described_class::FILTERED)
+      expect(out["nested"]["entry"]["entry"]).to eq(described_class::FILTERED)
+      expect(out["nested"]["entry"]["added"]).to eq(described_class::FILTERED)
+      expect(out["nested"]["entry"]["date"]).to eq("2026-07-15")
     end
   end
 end

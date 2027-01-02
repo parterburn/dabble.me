@@ -18,7 +18,7 @@ class ConfirmationCodesController < ApplicationController
   end
 
   # POST /users/confirmation_code/verify {user: {email_code}}: proves the account's address,
-  # which the two-factor page needs before 2FA can be turned on (ProvenEmailForOtp).
+  # which the two-factor page needs before 2FA can be turned on (EmailSignIn.unproven?).
   def verify
     if EmailSignIn.prove_address!(current_user, params.dig(:user, :email_code))
       flash[:notice] = 'Your email is confirmed.'

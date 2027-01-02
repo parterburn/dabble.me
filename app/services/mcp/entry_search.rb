@@ -2,6 +2,9 @@ module Mcp
   class EntrySearch
     MAX_LIMIT = 50
 
+    # A date the caller got wrong. Tools answer with its message.
+    class InvalidDate < ArgumentError; end
+
     def initialize(user:)
       @user = user
     end
@@ -110,7 +113,7 @@ module Mcp
     def parse_date!(value)
       Date.iso8601(value.to_s)
     rescue ArgumentError
-      raise ArgumentError, "Invalid date #{value.inspect}. Use YYYY-MM-DD."
+      raise InvalidDate, "Invalid date #{value.inspect}. Use YYYY-MM-DD."
     end
 
     def serialize_entry(entry)

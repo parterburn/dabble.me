@@ -298,6 +298,16 @@ RSpec.describe 'Rack::Attack', type: :request do
     expect(statuses.last).to eq(429)
   end
 
+  it "throttles guesses at the two-factor settings' re-check" do
+    statuses = Array.new(11) do
+      put "/users/otp/credentials/refresh", params: { user: { otp_code: "000000" } }, env: { "REMOTE_ADDR" => "203.0.113.91" }
+      response.status
+    end
+
+    expect(statuses.first(10)).to all(be < 429)
+    expect(statuses.last).to eq(429)
+  end
+
   it 'reads no email from a malformed JSON body instead of raising' do
     env = Rack::MockRequest.env_for('/users/sign_in', method: 'POST', input: '{not json',
                                                       'CONTENT_TYPE' => 'application/json')

@@ -191,6 +191,21 @@ class User < ActiveRecord::Base
     end
   end
 
+  # Whether they let AI assistants in their browser read the journal through WebMCP
+  # (BrowserAiSettingsController). Off until they turn it on.
+  def browser_ai_allowed?
+    app_settings_hash["browser_ai_allowed_at"].present?
+  end
+
+  def allow_browser_ai!(allowed)
+    with_lock do
+      settings = app_settings_hash.except("browser_ai_allowed_at")
+      settings["browser_ai_allowed_at"] = Time.current.iso8601 if allowed
+      self.app_settings_hash = settings
+      save!
+    end
+  end
+
   def full_name
     [first_name, last_name].filter_map(&:presence).join(' ').presence
   end

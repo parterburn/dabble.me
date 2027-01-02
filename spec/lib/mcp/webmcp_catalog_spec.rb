@@ -22,12 +22,21 @@ RSpec.describe Mcp::WebmcpCatalog do
 
   it 'exposes session tool config only as metadata, not journal contents' do
     user = create(:user, plan: 'PRO Monthly PayHere', first_name: 'Ada')
+    user.allow_browser_ai!(true)
     signed_in = described_class.new(base_url: 'https://dabble.me', user: user)
 
     expect(signed_in.page_config['signedIn']).to eq(true)
     expect(signed_in.page_config['isPro']).to eq(true)
-    expect(signed_in.page_config['firstName']).to eq('Ada')
     expect(signed_in.page_config['tools'].map { |tool| tool['name'] }).to include('draft_journal_entry')
+  end
+
+  it "offers no journal tools until the writer turns them on" do
+    user = create(:user, plan: "PRO Monthly PayHere", first_name: "Ada")
+    config = described_class.new(base_url: "https://example.com", user: user).page_config
+
+    expect(config["tools"].map { |tool| tool["name"] }).to eq(catalog.public_tool_names)
+    expect(config).to include("signedIn" => false, "isPro" => false)
+    expect(config.to_json).not_to include("Ada")
   end
 
   it 'builds RFC 8288 Link values for HTML discovery' do

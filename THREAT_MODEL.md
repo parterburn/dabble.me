@@ -41,7 +41,7 @@ Everything that arrives here is untrusted until the check in the last column has
 | Website | Everything in one journal | Devise session backed by a `UserSession` row (`WebSessions`), CSRF tokens |
 | iOS API, `/api/v1` | Everything in one journal | Doorkeeper token with the `app:journal` scope, issued to the iPhone app's own client (`Api::V1::BaseController`) |
 | MCP, `/mcp` | Read, search, and add entries | Doorkeeper token with the `mcp:access` scope, PRO, and an `Origin` check (`McpController`) |
-| WebMCP, `/webmcp/journal` | Read and search entries | The website's session (`Webmcp::JournalController`) |
+| WebMCP, `/webmcp/journal` | Read and search entries | The website's session, and only after the writer turned it on (`Webmcp::JournalController`) |
 | Inbound email, `/email_processor` | Add to one journal | Mailgun's signature (`InboundEmailsController`), then `EmailProcessor` matches the account by its current posting address, never by the sender alone |
 | Imports | Add many entries and photos | Session, then `ImportUploadStore` and `SafeZipExtractor` |
 | OAuth client registration | Add a name to a consent screen | Open to anyone by design: `OauthClientNames`, redirect URI rules, rate limits |
@@ -60,6 +60,7 @@ These are the places a journal is meant to go. Adding a row is a product decisio
 | Photo storage (S3 and a CDN) | An entry has a photo | Photos are served by link, without a sign-in. Treat a photo's URL as the photo |
 | Private storage | Exports, and imports waiting to run | Never under `uploads/`. Links expire within minutes, and the files are deleted |
 | A connected AI app | The writer approved it and it asks | We can revoke its access. We can't take back what it has read |
+| An AI assistant in the writer's browser (WebMCP) | The writer turned it on under Account security (`User#browser_ai_allowed?`). The server refuses without it, and pages offer no journal tools | Excerpts, dates and photo links. We don't know which assistant it is |
 | Anthropic | The writer has PRO (or an admin turned it on for them), agreed once to what is sent (the server refuses without it), and asked for a reflection | That entry, its photo, and short excerpts of a few others. The reflection isn't saved |
 | The writer's browser | They wrote something on the website and haven't saved it | A draft in local storage, encrypted with a key that only their signed-in pages carry (`DraftKey`). Saving deletes it, and so does logging out (`forget_browser_storage`) |
 | The writer's browser | They chose "Answer in Entry" on a reflection | The reflection's question, unencrypted in that tab's session storage while the editor opens, which deletes it (`reflection.js`). It stays out of the address, which servers and browser histories keep |
@@ -81,6 +82,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 
 - Every new way to sign in or prove identity needs a rate limit in `rack_attack.rb`, an expiry, and an answer that doesn't reveal whether the account exists.
 - Adding a passkey, changing the email or password, and deleting the account all ask for proof again. Only adding a passkey may skip it, minutes after signing in (`FreshSignIn`).
+- The two-factor settings open only after a recent authenticator or recovery code (`OtpSettingsAccess`). A session restored from a remember-me cookie proves nothing recent.
 - `app:journal` is the iPhone app's alone. No client gets it at `/oauth/authorize`, and `/api/v1` refuses any other client's token.
 - A password reset removes passkeys when nothing shows who added them (`User#reset_password`).
 - A new admin controller uses `authenticate_admin!`, and its routes go inside the `CloudflareAccess` constraint.
@@ -104,7 +106,7 @@ Neither must the fact that an entry brought up a crisis line beside its reflecti
 **Keeping text private**
 
 - A new column holding something a writer wrote uses `encrypts`. Then nothing can match it in SQL; use `Entry::Matcher`.
-- A new parameter carrying such text goes in both `filter_parameter_logging.rb` and `SentrySensitiveScrubber`. One list doesn't cover the other.
+- A new parameter carrying such text goes in both `filter_parameter_logging.rb` and `SentrySensitiveScrubber`. One list doesn't cover the other. `SentrySensitiveScrubber` also drops whole sets of request parameters and job arguments, so don't send those to Sentry under another name.
 - Nothing sent to support or Sentry may hold an entry's words, its email's subject, or its photo's address.
 - Pass jobs an ID, never the text. Job arguments sit in Redis in the clear.
 - Deleting an account deletes its files too. If you store something new for a user, add it to `DeleteUserJob`.

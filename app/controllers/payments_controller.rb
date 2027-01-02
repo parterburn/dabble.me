@@ -130,7 +130,7 @@ class PaymentsController < ApplicationController
     elsif processed_params && params[:event] != "subscription.cancelled"
       UserMailer.no_user_here(params.permit!.to_h, provider: @provider, reason: @refund_reason, user_id: @refund_user&.id).deliver_later
     else
-      Sentry.capture_message("Payment notification not processed", level: :info, extra: { params: params })
+      Sentry.capture_message("Payment notification not processed", level: :info, extra: { provider: @provider, event: params[:event].to_s.first(100) })
     end
     head :ok, content_type: 'text/html'
   end
@@ -390,7 +390,7 @@ class PaymentsController < ApplicationController
     end
 
     if params[:event] == "payment.failed"
-      # Sentry.capture_message("Failed payment", level: :info, extra: { params: params })
+      # Sentry.capture_message("Failed payment", level: :info, extra: { provider: @provider, event: params[:event].to_s.first(100) })
       { payhere_id: params[:customer][:id] }
     elsif params[:event] == "payment.success"
       if @user.present? && @user.payments.last&.date&.to_date != Date.today

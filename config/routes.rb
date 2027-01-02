@@ -137,6 +137,8 @@ Rails.application.routes.draw do
   post 'security/email'          => 'email_changes#update'
   post 'security/email/resend'   => 'email_changes#resend', as: 'resend_email_change'
   delete 'security/email'        => 'email_changes#destroy'
+  # Whether AI assistants in the browser may use the journal tools (BrowserAiSettingsController).
+  resource :browser_ai_setting, path: "security/browser-ai", only: %i[create destroy]
   delete 'security/sessions'     => 'signed_in_devices#destroy_all', as: 'signed_in_devices'
   delete 'security/sessions/:id' => 'signed_in_devices#destroy', as: 'signed_in_device'
 

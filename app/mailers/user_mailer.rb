@@ -223,6 +223,13 @@ class UserMailer < ActionMailer::Base
     email.mailgun_options = { tag: "Security" }
   end
 
+  def two_factor_disabled(user)
+    @user = user
+    @user.increment!(:emails_sent)
+    email = mail(to: user.cleaned_to_address, subject: "Two-factor authentication was turned off on your Dabble Me account")
+    email.mailgun_options = { tag: "Security" }
+  end
+
   # Sent when the user approves a new third-party OAuth app (Claude, ChatGPT, other MCP
   # clients), so a consent-phishing approval doesn't go unnoticed.
   def oauth_app_connected(user, app_name, redirect_host: nil, verified: false)

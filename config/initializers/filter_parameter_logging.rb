@@ -12,6 +12,7 @@ Rails.application.config.filter_parameters += [
   :client_secret,
   :code_verifier,
   /\Atoken\z/,
+  :reset_password_token,
   :authorization,
   :otp_attempt,
   :otp_code,
@@ -56,5 +57,18 @@ Rails.application.config.filter_parameters += [
   :push_reminder,
   /\Aentry\z/i,
   # Write's append-only fragment, posted as entry[added] when the day already has an entry.
-  :added
+  :added,
+  # An entry as the iPhone app sends it (EntryDocument).
+  /\Adocument\z/i,
+  # More search words: all[] in the app's API, query over MCP and WebMCP.
+  /\Aall(?:\[|%5B|\z)/i,
+  /\Aquery\z/i,
+  # Photos sent over MCP, and the filters and tags kept encrypted.
+  :image_base64,
+  :image_url,
+  :past_filter,
+  /\A(hash)?tag\z/i,
+  # Posting addresses: an inbound email's recipient, the admin search and old settings links.
+  /\Arecipient\z/i,
+  :user_key
 ]

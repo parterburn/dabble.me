@@ -4,6 +4,7 @@ module Webmcp
   class JournalController < ApplicationController
     before_action :require_signed_in_json
     before_action :reject_pending_deletion
+    before_action :require_opt_in
 
     def session_info
       invoke_journal { journal.session_data }
@@ -67,6 +68,12 @@ module Webmcp
       return unless current_user&.deletion_pending?
 
       render_tool_error('This Dabble Me account is pending deletion.', :forbidden)
+    end
+
+    def require_opt_in
+      return if current_user.browser_ai_allowed?
+
+      render_tool_error("Journal tools are off. The user can turn on browser AI assistants at /security#connected-apps.", :forbidden)
     end
 
     def invoke_journal(tool_name = nil)

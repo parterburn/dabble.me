@@ -179,24 +179,6 @@
     return 'Agent used a Dabble Me journal tool.';
   }
 
-  function sessionFromConfig(cfg) {
-    return {
-      signed_in: !!cfg.signedIn,
-      first_name: cfg.firstName || null,
-      is_pro: !!cfg.isPro,
-      can_search: !!cfg.isPro,
-      can_write: !!cfg.isPro,
-      today: cfg.today,
-      write_path: cfg.paths && cfg.paths.write,
-      search_path: cfg.paths && cfg.paths.search,
-      note: cfg.signedIn
-        ? (cfg.isPro
-          ? 'This tab is signed in with PRO. Search, list, analyze, and draft are available. Do not submit the write form for the user.'
-          : 'This tab is signed in. Listing and opening days work; search and drafts need PRO.')
-        : 'This tab is signed out. Use the log_in form, then reload so journal tools appear.'
-    };
-  }
-
   function canRegister(tool, cfg) {
     if (tool.requireSignedIn && !cfg.signedIn) {
       return false;
@@ -212,15 +194,6 @@
       var result = tool.result || '';
       return async function () {
         return toolResult(result, false);
-      };
-    }
-
-    if (tool.name === 'get_journal_session') {
-      return async function () {
-        if (!cfg.signedIn) {
-          return toolResult(JSON.stringify(sessionFromConfig(cfg), null, 2), false);
-        }
-        return callJournal('session', {});
       };
     }
 
@@ -313,18 +286,20 @@
   }
 
   async function registerTools() {
+    var cfg = config();
     // After the page's own scripts, which wait for jQuery's ready, have set up the form.
-    if (window.jQuery) {
-      window.jQuery(applyPendingDraft);
-    } else {
-      applyPendingDraft();
+    if (cfg.signedIn) {
+      if (window.jQuery) {
+        window.jQuery(applyPendingDraft);
+      } else {
+        applyPendingDraft();
+      }
     }
     var context = modelContext();
     if (!context) {
       return;
     }
 
-    var cfg = config();
     var declared = formToolNames();
     var tools = cfg.tools || [];
     for (var i = 0; i < tools.length; i += 1) {
