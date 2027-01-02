@@ -19,16 +19,9 @@ if ENV["SENTRY_DSN"].present?
     # Load stackprof when profiling is enabled so Sentry can attach profiles (avoids WARN).
     require "stackprof" if config.profiles_sample_rate.to_f.positive?
 
-    config.traces_sample_rate = 0.1
-
-    # Remove the traces_sampler block entirely, or replace with:
-    config.traces_sampler = lambda do |context|
-      # Ignore health checks entirely
-      return 0.0 if context[:transaction_context][:name]&.include?("/health")
-      # Browsers' reports come with the page's full address as their Referer (CspReport).
-      return 0.0 if context[:transaction_context][:name]&.include?("/csp_reports")
-      0.1
-    end
+    # Performance tracing is off. nil turns it off fully; 0.0 would still follow
+    # the sampling decision of an incoming trace.
+    config.traces_sample_rate = nil
 
     config.before_send = lambda do |event, _hint|
       SentrySensitiveScrubber.scrub_event!(event)
