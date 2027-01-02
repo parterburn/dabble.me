@@ -1,0 +1,18 @@
+<%#
+  Sign-ups by source or landing page (Admin::Dashboard#sources, #landing_pages).
+  locals: dashboard:, label:, name:, rows:, mrr: (whether to add Current MRR)
+%>
+<% columns = [name, "Signups (90d)", "90d before", "Wrote an entry", "Activation", "Paying now", "Conversion"] %>
+<% columns << "Current MRR" if mrr %>
+<%= stats_table label, columns, rows.map { |row|
+      cells = [
+        row[:name],
+        stats_count(row[:signups]),
+        stats_count(row[:previous_signups]),
+        stats_count(row[:first_entries]),
+        dashboard.format_rate(row[:activation_rate]),
+        stats_count(row[:paying]),
+        dashboard.format_rate(row[:conversion_rate]),
+      ]
+      mrr ? cells << dashboard.format_cents(row[:mrr_cents]) : cells
+    }, wide: true, empty: "No sign-ups in the last 180 days." %>

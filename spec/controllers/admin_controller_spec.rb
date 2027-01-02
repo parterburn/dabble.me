@@ -338,8 +338,8 @@ RSpec.describe AdminController, type: :controller do
       create(:user, referrer: 'hackernews', signup_landing_page: '/day-one-alternative')
       sign_in_admin superuser
       get :stats
-      expect(response.body).to have_css('td', text: 'hackernews')
-      expect(response.body).to have_css('td', text: '/day-one-alternative')
+      expect(response.body).to have_css('th', text: 'hackernews')
+      expect(response.body).to have_css('th', text: '/day-one-alternative')
     end
 
     it 'does not call Mailgun while rendering the page' do
