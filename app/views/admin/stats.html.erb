@@ -3,522 +3,309 @@
 <% d = @dashboard %>
 <% r = d.revenue %>
 <% inv = d.inventory %>
-<%# Full class names, so Tailwind sees them (delta_direction is up/down/flat). %>
-<% delta_class = { "up" => "text-green-700", "down" => "text-red-700" } %>
-<% note = "border-t border-subtle px-5 py-3 text-sm text-muted" %>
-<% subhead = "border-t border-subtle px-5 pt-5 font-sans font-medium text-primary" %>
-<% chart_title = "mb-2 font-sans font-medium text-primary" %>
-<% meta = "ml-2 text-xs text-muted" %>
+<% snapshot = d.latest_snapshot %> <%# pragma: allowlist secret %>
+<% snapshot_day = snapshot&.captured_on&.strftime("%b %-d, %Y") %>
+<% pair = "grid items-stretch gap-6 lg:grid-cols-2" %>
+<% group = "scroll-mt-6 space-y-6" %>
+<% subhead_box = "px-5 pt-4 pb-2" %>
 <%= javascript_include_tag "https://www.gstatic.com/charts/loader.js", "chartkick" %>
+<script nonce="<%= content_security_policy_nonce %>">
+  // Google's charts take their colors as values, so read them from the page's light or dark theme.
+  (function () {
+    if (!window.Chartkick) return;
+    var theme = getComputedStyle(document.documentElement);
+    var color = function (name) { return theme.getPropertyValue(name).trim(); };
+    var text = { color: color("--muted"), fontSize: 12 };
+    Chartkick.setDefaultOptions({
+      colors: [color("--accent")],
+      library: {
+        hAxis: { textStyle: text, baselineColor: color("--card-border") },
+        vAxis: { textStyle: text, baselineColor: color("--card-border"), gridlines: { color: color("--line") } },
+        tooltip: { textStyle: { color: "#2b2b22", fontSize: 12 } }
+      }
+    });
+    window.statsFlowColors = [color("--success"), color("--danger")];
+  })();
+</script>
 
 <% content_for :admin_actions do %>
-  <span class="text-sm text-muted">
-    <% if d.latest_snapshot %>
-      Latest snapshot <%= d.latest_snapshot.captured_on.strftime("%b %-d, %Y") %>
-    <% else %>
-      No snapshots yet
-    <% end %>
-  </span>
+  <span class="text-sm text-muted"><%= snapshot ? "Latest snapshot #{snapshot_day}" : "No snapshots yet" %></span> <%# pragma: allowlist secret %>
   <%= button_to "Snapshot now", capture_admin_stats_path, method: :post, class: "button-secondary", form_class: "contents" %>
 <% end %>
 
-<div class="tw mx-auto max-w-6xl pt-4 pb-16 sm:pt-8">
-  <%= render "admin/header", title: "Stats", intro: "Live numbers for a five-minute check. A 00:05 UTC job snapshots yesterday before 00:30 UTC expired-plan downgrades, so cash, email, and MRR share one calendar day. Snapshot now captures today. Weekly digest emails go to admin accounts on Monday." %>
+<% content_for :admin_details do %>
+  <details class="group mt-1 max-w-3xl text-sm text-muted">
+    <summary class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 font-medium text-accent hover:text-primary pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+      How snapshots work
+      <span class="slab-icon slab-icon--angle-down size-3 group-open:rotate-180" aria-hidden="true"></span>
+    </summary>
+    <p class="mt-1">A 00:05 UTC job snapshots yesterday before 00:30 UTC expired-plan downgrades, so cash, email, and MRR share one calendar day. Snapshot now captures today. Weekly digest emails go to admin accounts on Monday.</p>
+  </details>
+<% end %>
+
+<div class="tw stats-page mx-auto max-w-6xl pt-4 pb-16 sm:pt-8">
+  <%= render "admin/header", title: "Stats", intro: "Live numbers for a five-minute check." %>
+
+  <nav class="-mt-4 mb-6 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm" aria-label="On this page">
+    <span class="mr-2 text-subtle">Jump to</span>
+    <% { "Revenue" => "revenue", "Growth" => "growth", "Email" => "email", "MCP" => "mcp", "Inventory" => "inventory", "Trends" => "trends" }.each do |label, id| %>
+      <%= link_to label, "##{id}", class: "inline-flex min-h-8 items-center rounded-lg px-2 font-medium text-muted hover:bg-surface-elevated hover:text-primary pointer-coarse:min-h-11" %>
+    <% end %>
+  </nav>
 
   <div class="space-y-6">
-    <% if d.attention_items.any? %>
-      <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
-        <h2 class="font-sans font-semibold">Needs attention</h2>
+    <% attention = d.attention_items %>
+    <% if attention.any? %>
+      <section class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-900" aria-labelledby="needs-attention">
+        <h2 id="needs-attention" class="font-sans text-sm font-semibold">Needs attention</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm marker:text-amber-700">
-          <% d.attention_items.each do |item| %>
+          <% attention.each do |item| %>
             <li><%= item %></li>
           <% end %>
         </ul>
-      </div>
+      </section>
     <% end %>
 
-    <section>
-      <h2 class="font-serif text-2xl text-primary">Decision bar</h2>
-      <% kpis = [
-        { label: "ARR", value: d.format_cents(r.arr_cents),
-          note: "#{d.format_delta(d.arr_delta_week_cents)} vs last week", direction: d.delta_direction(d.arr_delta_week_cents) },
-        { label: "Toward $20k", value: "#{d.arr_progress_percent}%",
-          note: "#{d.format_cents([RevenueMetrics::TARGET_ARR_CENTS - r.arr_cents, 0].max)} to go" },
-        { label: "MRR", value: d.format_cents(r.mrr_cents),
-          note: "#{d.format_delta(d.mrr_delta_cents)} vs yesterday", direction: d.delta_direction(d.mrr_delta_cents) },
-        { label: "Recurring subs", value: number_with_delimiter(r.recurring_subscriber_count),
-          note: "#{number_with_delimiter(r.monthly_count)} monthly · #{number_with_delimiter(r.yearly_count)} yearly" },
-        { label: "New MRR", value: d.latest_snapshot ? d.format_cents(d.latest_snapshot.gross_new_mrr_cents) : "—",
-          note: "Latest snapshot" },
-        { label: "Churned MRR", value: d.latest_snapshot ? d.format_cents(d.latest_snapshot.churned_mrr_cents) : "—",
-          note: "Latest snapshot" },
-        { label: "Net MRR", value: d.net_new_mrr_cents ? d.format_cents(d.net_new_mrr_cents) : "—",
-          note: "New minus churned", direction: d.delta_direction(d.net_new_mrr_cents) },
-        { label: "This month ≈ $40/yr", value: d.month_annual_equivalent.nil? ? "—" : d.month_annual_equivalent,
-          note: "#{d.format_delta(d.month_net_arr_cents)} ARR this month" }
-      ] %>
-      <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <% kpis.each do |kpi| %>
-          <div class="card p-4">
-            <div class="text-xs font-medium uppercase tracking-wide text-muted"><%= kpi[:label] %></div>
-            <div class="mt-1 text-2xl font-semibold tabular-nums text-primary"><%= kpi[:value] %></div>
-            <div class="mt-1 text-xs <%= delta_class.fetch(kpi[:direction], "text-muted") %>"><%= kpi[:note] %></div>
+    <div id="revenue" class="<%= group %>">
+      <%= render layout: "admin/section", locals: { title: "Decision bar" } do %>
+        <div class="px-5 pt-2 pb-3">
+          <div class="grid gap-x-4 gap-y-6 lg:grid-cols-2">
+            <div class="min-w-0 lg:pr-8">
+              <dl>
+                <%= stats_metric "ARR", d.format_cents(r.arr_cents), size: :large,
+                      note: stats_delta(d, d.arr_delta_week_cents, "vs last week", missing: "No snapshot from last week to compare") %>
+              </dl>
+              <div class="mt-4">
+                <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+                  <span id="arr-target" class="text-muted">Toward $20k <span class="ml-1 font-semibold tabular-nums text-primary"><%= d.arr_progress_percent %>%</span></span>
+                  <span class="text-xs text-subtle tabular-nums"><%= d.format_cents([RevenueMetrics::TARGET_ARR_CENTS - r.arr_cents, 0].max) %> to go</span>
+                </div>
+                <progress class="stats-progress" max="100" value="<%= d.arr_progress_percent.clamp(0, 100) %>" aria-labelledby="arr-target"></progress>
+              </div>
+            </div>
+            <dl class="grid grid-cols-2 content-start gap-4">
+              <%= stats_metric "MRR", d.format_cents(r.mrr_cents),
+                    note: stats_delta(d, d.mrr_delta_cents, "vs yesterday", missing: "No snapshot from yesterday to compare") %>
+              <%= stats_metric "Recurring subs", stats_count(r.recurring_subscriber_count),
+                    note: "#{stats_count(r.monthly_count)} monthly · #{stats_count(r.yearly_count)} yearly" %>
+            </dl>
           </div>
+        </div>
+
+        <div class="stats-footer">
+          <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <%= stats_metric "New MRR", snapshot ? d.format_cents(snapshot.gross_new_mrr_cents) : "—", note: snapshot ? "Snapshot for #{snapshot_day}" : "No snapshot yet" %>
+            <%= stats_metric "Churned MRR", snapshot ? d.format_cents(snapshot.churned_mrr_cents) : "—", note: snapshot ? "Snapshot for #{snapshot_day}" : "No snapshot yet" %>
+            <%= stats_metric "Net MRR", snapshot ? d.format_delta(d.net_new_mrr_cents) : "—",
+                  tone: d.delta_direction(d.net_new_mrr_cents), note: "New minus churned" %>
+            <%= stats_metric "This month ≈ $40/yr", d.month_annual_equivalent.nil? ? "—" : d.month_annual_equivalent,
+                  note: stats_delta(d, d.month_net_arr_cents, "ARR this month", missing: "No snapshot from the start of the month") %>
+          </dl>
+        </div>
+      <% end %>
+
+      <div class="<%= pair %>">
+        <%= render layout: "admin/section", locals: { title: "Pricing cohorts", intro: "Legacy $3 / $30 plans stay grandfathered. New subscribers are $4 / $40. Lifetime is excluded from MRR." } do %>
+          <%= stats_table "Pricing cohorts", ["Cohort", "Count", "MRR", "ARR"], d.pricing_cohorts.map { |cohort|
+                [cohort[:label], stats_count(cohort[:count]), d.format_cents(cohort[:mrr_cents]), d.format_cents(cohort[:arr_cents])]
+              } %>
+        <% end %>
+
+        <%= render layout: "admin/section", locals: { title: "Cash vs recurring", intro: "Payments by month are cash collected, not MRR. Recurring run rate is the decision-bar ARR above." } do %>
+          <% at_risk = d.at_risk %>
+          <% overdue = at_risk[:monthly_count].positive? || at_risk[:yearly_count].positive? %>
+          <%= stats_table "Cash vs recurring", ["Measure", "Amount"], [
+                ["Cash this month", d.format_cents(d.cash_collected_month_cents)],
+                ["Cash this year", d.format_cents(d.cash_collected_year_cents)],
+                ["Cash all time", stats_with_meta(d.format_cents(d.cash_collected_all_time_cents), link_to("#{stats_count(d.payment_count)} payments", payments_path, class: "text-link"))],
+                ["Annual renewals in next 30 days", stats_count(d.upcoming_renewals_count)],
+                [safe_join(["At-risk renewals", tag.span("More than 15 days past the expected renewal", class: "block text-xs/4 text-subtle")]),
+                 safe_join([tag.span("#{stats_count(at_risk[:monthly_count])} monthly · #{stats_count(at_risk[:yearly_count])} yearly", class: ("font-medium text-amber-700" if overdue)),
+                            tag.span("#{d.format_cents(at_risk[:mrr_cents])} MRR", class: "block text-xs/4 text-subtle")])],
+              ] %>
         <% end %>
       </div>
-    </section>
+    </div>
 
-    <%= render layout: "admin/section", locals: { title: "Pricing cohorts", intro: "Legacy $3 / $30 plans stay grandfathered. New subscribers are $4 / $40. Lifetime is excluded from MRR." } do %>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Cohort</th>
-            <th>Count</th>
-            <th>MRR</th>
-            <th>ARR</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% d.pricing_cohorts.each do |cohort| %>
-            <tr>
-              <td><%= cohort[:label] %></td>
-              <td><%= number_with_delimiter(cohort[:count]) %></td>
-              <td><%= d.format_cents(cohort[:mrr_cents]) %></td>
-              <td><%= d.format_cents(cohort[:arr_cents]) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% end %>
+    <div id="growth" class="<%= group %>">
+      <div class="<%= pair %>">
+        <%= render layout: "admin/section", locals: { title: "Acquisition funnel", intro: "Last 30 days of signups. 72-hour and 14-day rates use mature cohorts so they are not inflated by brand-new accounts." } do %>
+          <%= stats_table "Acquisition funnel", ["Step", "Count", "Of signups", "Of previous step"], d.funnel_rows.map { |row|
+                [stats_bar_label(row[:label], row[:of_signups]), stats_count(row[:count]), d.format_rate(row[:of_signups]), d.format_rate(row[:of_previous])]
+              } %>
+          <dl class="stats-footer grid grid-cols-2 gap-4">
+            <%= stats_metric "72h first-entry activation", d.format_rate(d.first_entry_activation_rate), size: :small %>
+            <%= stats_metric "3 entries in 14 days", d.format_rate(d.three_entry_activation_rate), size: :small %>
+          </dl>
+        <% end %>
 
-    <%= render layout: "admin/section", locals: { title: "Acquisition funnel", intro: "Last 30 days of signups. 72-hour and 14-day rates use mature cohorts so they are not inflated by brand-new accounts." } do %>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Step</th>
-            <th>Count</th>
-            <th>Of signups</th>
-            <th>Of previous step</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% d.funnel_rows.each do |row| %>
-            <tr>
-              <td><%= row[:label] %></td>
-              <td><%= number_with_delimiter(row[:count]) %></td>
-              <td><%= d.format_rate(row[:of_signups]) %></td>
-              <td><%= row[:of_previous] ? d.format_rate(row[:of_previous]) : "—" %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-      <p class="<%= note %>">
-        72h first-entry activation: <%= d.format_rate(d.first_entry_activation_rate) %>.
-        3 entries in 14 days: <%= d.format_rate(d.three_entry_activation_rate) %>.
-      </p>
-    <% end %>
+        <% retention = d.retention %>
+        <%= render layout: "admin/section", locals: { title: "Retention", intro: "Wrote at least one entry in the window. This is standard WAU/MAU-style activity, not a full-year streak." } do %>
+          <%= stats_table "Retention", ["Window", "PRO", "Free"], [7, 30, 90, 365].map { |days|
+                ["#{days} days", stats_count(retention[:"pro_#{days}d"]), stats_count(retention[:"free_#{days}d"])]
+              } %>
+          <dl class="stats-footer grid grid-cols-2 gap-4">
+            <%= stats_metric "PRO with no entry in 30 days", stats_count(d.paid_inactive_30d), size: :small %>
+            <%= stats_metric "PRO with no entry in 90 days", stats_count(d.paid_inactive_90d), size: :small %>
+          </dl>
+        <% end %>
+      </div>
 
-    <%= render layout: "admin/section", locals: { title: "Retention", intro: "Wrote at least one entry in the window. This is standard WAU/MAU-style activity, not a full-year streak." } do %>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Window</th>
-            <th>PRO</th>
-            <th>Free</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% [["7 days", "7d"], ["30 days", "30d"], ["90 days", "90d"], ["365 days", "365d"]].each do |label, window| %>
-            <tr>
-              <td><%= label %></td>
-              <td><%= number_with_delimiter(d.retention[:"pro_#{window}"]) %></td>
-              <td><%= number_with_delimiter(d.retention[:"free_#{window}"]) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-      <p class="<%= note %>">
-        PRO with no entry in 30 days: <%= number_with_delimiter(d.paid_inactive_30d) %>.
-        In 90 days: <%= number_with_delimiter(d.paid_inactive_90d) %>.
-      </p>
-
-      <h3 class="<%= subhead %>">Loyalty milestones (past year)</h3>
-      <p class="px-5 pt-1 text-sm text-muted">
-        These require writing in almost every month / week / day of the year. Useful as a super-user count, not as a retention rate.
-      </p>
-      <% loyalty = d.loyalty %>
-      <table class="data-table mt-3">
-        <thead>
-          <tr>
-            <th>Milestone</th>
-            <th>All</th>
-            <th>PRO</th>
-            <th>Free</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>≥1 entry</td>
-            <td><%= number_with_delimiter(loyalty[:all][:yearly_count]) %></td>
-            <td>
-              <%= number_with_delimiter(loyalty[:pro][:yearly_count]) %>
-              <span class="<%= meta %>"><%= d.format_rate(d.share_rate(loyalty[:pro][:yearly_count], inv[:pro])) %></span>
-            </td>
-            <td><%= number_with_delimiter(loyalty[:free][:yearly_count]) %></td>
-          </tr>
-          <% [["≥11 months with an entry", :monthly_count], ["≥51 weeks with an entry", :weekly_count], ["≥364 days with an entry", :daily_count]].each do |label, key| %>
-            <tr>
-              <td><%= label %></td>
-              <td><%= number_with_delimiter(loyalty[:all][key]) %></td>
-              <td><%= number_with_delimiter(loyalty[:pro][key]) %></td>
-              <td><%= number_with_delimiter(loyalty[:free][key]) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% end %>
-
-    <%= render layout: "admin/section", locals: { title: "Sign-up sources", intro: "The site or tagged link that first brought each person here. “direct” means the browser named no site. The App Store doesn’t say where app sign-ups came from. Current MRR covers everyone from that source, whenever they joined." } do %>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Source</th>
-            <th>Signups (90d)</th>
-            <th>90d before</th>
-            <th>Wrote an entry</th>
-            <th>Activation</th>
-            <th>Paying now</th>
-            <th>Conversion</th>
-            <th>Current MRR</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% d.sources.each do |row| %>
-            <tr>
-              <td><%= row[:name] %></td>
-              <td><%= number_with_delimiter(row[:signups]) %></td>
-              <td><%= number_with_delimiter(row[:previous_signups]) %></td>
-              <td><%= number_with_delimiter(row[:first_entries]) %></td>
-              <td><%= d.format_rate(row[:activation_rate]) %></td>
-              <td><%= number_with_delimiter(row[:paying]) %></td>
-              <td><%= d.format_rate(row[:conversion_rate]) %></td>
-              <td><%= d.format_cents(row[:mrr_cents]) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% end %>
-
-    <% if d.landing_pages.any? %>
-      <%= render layout: "admin/section", locals: { title: "Landing pages", intro: "The first page web sign-ups opened." } do %>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Page</th>
-              <th>Signups (90d)</th>
-              <th>90d before</th>
-              <th>Wrote an entry</th>
-              <th>Activation</th>
-              <th>Paying now</th>
-              <th>Conversion</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% d.landing_pages.each do |row| %>
-              <tr>
-                <td><%= row[:name] %></td>
-                <td><%= number_with_delimiter(row[:signups]) %></td>
-                <td><%= number_with_delimiter(row[:previous_signups]) %></td>
-                <td><%= number_with_delimiter(row[:first_entries]) %></td>
-                <td><%= d.format_rate(row[:activation_rate]) %></td>
-                <td><%= number_with_delimiter(row[:paying]) %></td>
-                <td><%= d.format_rate(row[:conversion_rate]) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
+      <%= render layout: "admin/section", locals: { title: "Loyalty milestones (past year)", intro: "These require writing in almost every month / week / day of the year. Useful as a super-user count, not as a retention rate." } do %>
+        <% loyalty = d.loyalty %>
+        <% milestones = [["≥1 entry", :yearly_count], ["≥11 months with an entry", :monthly_count], ["≥51 weeks with an entry", :weekly_count], ["≥364 days with an entry", :daily_count]] %>
+        <%= stats_table "Loyalty milestones", ["Milestone", "All", "PRO", "Free"], milestones.map { |label, key|
+              if key == :yearly_count
+                share = "#{d.format_rate(d.share_rate(loyalty[:pro][key], inv[:pro]))} of PRO"
+                label = safe_join([label, tag.span(share, class: "block text-xs/4 text-subtle")])
+              end
+              [label, stats_count(loyalty[:all][key]), stats_count(loyalty[:pro][key]), stats_count(loyalty[:free][key])]
+            } %>
       <% end %>
-    <% end %>
 
-    <%= render layout: "admin/section", locals: { title: "Sign-up platform", intro: "Where the account was made: the web sign-up form or the app's own. Accounts from before this was recorded show as Unknown." } do %>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Platform</th>
-            <th>Signups (30d)</th>
-            <th>Share (30d)</th>
-            <th>First entry (30d)</th>
-            <th>Activation</th>
-            <th>PRO (30d)</th>
-            <th>All time</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% d.signup_platforms.each do |row| %>
-            <tr>
-              <td><%= row[:platform] %></td>
-              <td><%= number_with_delimiter(row[:signups_30d]) %></td>
-              <td><%= d.format_rate(row[:share_30d]) %></td>
-              <td><%= number_with_delimiter(row[:first_entries_30d]) %></td>
-              <td><%= d.format_rate(row[:activation_rate]) %></td>
-              <td><%= number_with_delimiter(row[:upgrades_30d]) %></td>
-              <td><%= number_with_delimiter(row[:all_time]) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% end %>
+      <%= render layout: "admin/section", locals: { title: "Sign-up sources", intro: "The site or tagged link that first brought each person here. “direct” means the browser named no site. The App Store doesn’t say where app sign-ups came from. Current MRR covers everyone from that source, whenever they joined." } do %>
+        <%= render "admin/stats_sign_ups", dashboard: d, label: "Sign-up sources", name: "Source", rows: d.sources, mrr: true %>
+      <% end %>
 
-    <%= render layout: "admin/section", locals: { title: "Email health", intro: "Daily send/fail/reply figures come from the snapshot (Mailgun + inbound entries). Lifetime totals are live." } do %>
-      <table class="data-table">
-        <tbody>
-          <tr>
-            <th>Latest snapshot sent</th>
-            <td><%= d.email_health[:sent] ? number_with_delimiter(d.email_health[:sent]) : "—" %></td>
-          </tr>
-          <tr>
-            <th>Failed</th>
-            <td><%= d.email_health[:failed] ? number_with_delimiter(d.email_health[:failed]) : "—" %></td>
-          </tr>
-          <tr>
-            <th>Inbound replies that day</th>
-            <td><%= d.email_health[:replies] ? number_with_delimiter(d.email_health[:replies]) : "—" %></td>
-          </tr>
-          <tr>
-            <th>Delivery rate</th>
-            <td><%= d.format_rate(d.email_health[:delivery_rate]) %></td>
-          </tr>
-          <tr>
-            <th>Reply rate that day</th>
-            <td><%= d.format_rate(d.email_health[:reply_rate]) %></td>
-          </tr>
-          <tr>
-            <th>Lifetime sent / received</th>
-            <td>
-              <%= number_with_delimiter(d.email_health[:lifetime_sent]) %>
-              /
-              <%= number_with_delimiter(d.email_health[:lifetime_received]) %>
-              <span class="<%= meta %>"><%= d.format_rate(d.lifetime_reply_rate) %></span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    <% end %>
+      <% if d.landing_pages.any? %>
+        <%= render layout: "admin/section", locals: { title: "Landing pages", intro: "The first page web sign-ups opened." } do %>
+          <%= render "admin/stats_sign_ups", dashboard: d, label: "Landing pages", name: "Page", rows: d.landing_pages, mrr: false %>
+        <% end %>
+      <% end %>
+
+      <%= render layout: "admin/section", locals: { title: "Sign-up platform", intro: "Where the account was made: the web sign-up form or the app's own. Accounts from before this was recorded show as Unknown." } do %>
+        <%= stats_table "Sign-up platform", ["Platform", "Signups (30d)", "Share (30d)", "First entry (30d)", "Activation", "PRO (30d)", "All time"], d.signup_platforms.map { |row|
+              [
+                row[:platform], stats_count(row[:signups_30d]), d.format_rate(row[:share_30d]), stats_count(row[:first_entries_30d]),
+                d.format_rate(row[:activation_rate]), stats_count(row[:upgrades_30d]), stats_count(row[:all_time]),
+              ]
+            }, wide: true %>
+      <% end %>
+    </div>
+
+    <% email = d.email_health %>
+    <div id="email" class="<%= group %>">
+      <%= render layout: "admin/section", locals: { title: "Email health", intro: "Daily send/fail/reply figures come from the snapshot (Mailgun + inbound entries). Lifetime totals are live." } do %>
+        <div class="grid gap-6 px-5 pt-2 pb-3 xl:grid-cols-[5fr_3fr] xl:gap-0">
+          <div class="xl:pr-6">
+            <h3 class="stats-subhead mb-3"><%= snapshot ? "Snapshot for #{snapshot_day}" : "Latest snapshot" %></h3> <%# pragma: allowlist secret %>
+            <% if snapshot %>
+              <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+                <%= stats_metric "Sent", stats_count(email[:sent]), size: :small %>
+                <%= stats_metric "Failed", stats_count(email[:failed]), size: :small %>
+                <%= stats_metric "Delivery rate", d.format_rate(email[:delivery_rate]), size: :small %>
+                <%= stats_metric "Inbound replies", stats_count(email[:replies]), size: :small %>
+                <%= stats_metric "Reply rate", d.format_rate(email[:reply_rate]), size: :small %>
+              </dl>
+            <% else %>
+              <p class="text-sm text-subtle">Daily figures appear after the first snapshot.</p>
+            <% end %>
+          </div>
+          <div class="xl:border-l xl:border-subtle xl:pl-6">
+            <h3 class="stats-subhead mb-3">Lifetime</h3>
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-3">
+              <%= stats_metric "Sent", stats_count(email[:lifetime_sent]), size: :small %>
+              <%= stats_metric "Received", stats_count(email[:lifetime_received]), size: :small %>
+              <%= stats_metric "Reply rate", d.format_rate(d.lifetime_reply_rate), size: :small %>
+            </dl>
+          </div>
+        </div>
+      <% end %>
+    </div>
 
     <% mcp = d.mcp %>
-    <%= render layout: "admin/section", locals: { title: "MCP", intro: "Connected is a live OAuth token with mcp:access that is not revoked or expired. Usage is tool calls (search, list, analyze, create, image upload) from the remote connector and in-browser WebMCP. Query text is not stored." } do %>
-      <table class="data-table">
-        <tbody>
-          <tr>
-            <th>Connected now</th>
-            <td>
-              <%= number_with_delimiter(mcp[:connected_now]) %>
-              <span class="<%= meta %>"><%= number_with_delimiter(mcp[:connected_ever]) %> ever authorized</span>
-            </td>
-          </tr>
-          <tr>
-            <th>Active users</th>
-            <td>
-              <%= number_with_delimiter(mcp[:active_users_7d]) %> in 7 days /
-              <%= number_with_delimiter(mcp[:active_users_30d]) %> in 30 days
-            </td>
-          </tr>
-          <tr>
-            <th>Tool calls</th>
-            <td>
-              <%= number_with_delimiter(mcp[:calls_today]) %> today /
-              <%= number_with_delimiter(mcp[:calls_7d]) %> in 7 days /
-              <%= number_with_delimiter(mcp[:calls_30d]) %> in 30 days
-            </td>
-          </tr>
-          <tr>
-            <th>OAuth / WebMCP (30d)</th>
-            <td>
-              <%= number_with_delimiter(mcp[:oauth_calls_30d]) %>
-              /
-              <%= number_with_delimiter(mcp[:webmcp_calls_30d]) %>
-            </td>
-          </tr>
-          <tr>
-            <th>Calls per active user (30d)</th>
-            <td><%= d.mcp_calls_per_active_30d || "—" %></td>
-          </tr>
-          <tr>
-            <th>Success rate (30d)</th>
-            <td><%= d.format_rate(mcp[:success_rate_30d]) %></td>
-          </tr>
-        </tbody>
-      </table>
-      <% if mcp[:tools].any? %>
-        <h3 class="<%= subhead %>">Tools (30 days)</h3>
-        <table class="data-table mt-3">
-          <thead>
-            <tr>
-              <th>Tool</th>
-              <th>Calls</th>
-              <th>Users</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% mcp[:tools].each do |row| %>
-              <tr>
-                <td><%= row[:name] %></td>
-                <td><%= number_with_delimiter(row[:calls]) %></td>
-                <td><%= number_with_delimiter(row[:users]) %></td>
-              </tr>
+    <div id="mcp" class="<%= group %>">
+      <%= render layout: "admin/section", locals: { title: "MCP", intro: "Connected is a live OAuth token with mcp:access that is not revoked or expired. Usage is tool calls (search, list, analyze, create, image upload) from the remote connector and in-browser WebMCP. Query text is not stored." } do %>
+        <dl class="grid grid-cols-2 gap-4 px-5 pt-2 pb-3 lg:grid-cols-4">
+          <%= stats_metric "Connected now", stats_count(mcp[:connected_now]), size: :small, note: "#{stats_count(mcp[:connected_ever])} ever authorized" %>
+          <%= stats_metric "Active users (30d)", stats_count(mcp[:active_users_30d]), size: :small, note: "#{stats_count(mcp[:active_users_7d])} in 7 days" %>
+          <%= stats_metric "Tool calls (30d)", stats_count(mcp[:calls_30d]), size: :small,
+                note: safe_join(["#{stats_count(mcp[:calls_today])} today · #{stats_count(mcp[:calls_7d])} in 7 days", "#{stats_count(mcp[:oauth_calls_30d])} OAuth · #{stats_count(mcp[:webmcp_calls_30d])} WebMCP"], tag.br) %>
+          <%= stats_metric "Success rate (30d)", d.format_rate(mcp[:success_rate_30d]), size: :small,
+                note: "#{stats_count(d.mcp_calls_per_active_30d)} calls per active user" %>
+        </dl>
+        <% if mcp[:tools].any? || mcp[:clients].any? %>
+          <div class="mt-2 grid gap-x-6 border-t border-subtle lg:grid-cols-2">
+            <% if mcp[:tools].any? %>
+              <div class="min-w-0">
+                <h3 class="stats-subhead <%= subhead_box %>">Tools (30 days)</h3>
+                <%= stats_table "MCP tools", ["Tool", "Calls", "Users"], mcp[:tools].map { |row| [row[:name], stats_count(row[:calls]), stats_count(row[:users])] } %>
+              </div>
             <% end %>
-          </tbody>
-        </table>
-      <% end %>
-      <% if mcp[:clients].any? %>
-        <h3 class="<%= subhead %>">Connected clients</h3>
-        <table class="data-table mt-3">
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Users</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% mcp[:clients].each do |row| %>
-              <tr>
-                <td><%= row[:name] %></td>
-                <td><%= number_with_delimiter(row[:users]) %></td>
-              </tr>
+            <% if mcp[:clients].any? %>
+              <div class="min-w-0">
+                <h3 class="stats-subhead <%= subhead_box %>">Connected clients</h3>
+                <%= stats_table "Connected clients", ["Client", "Users"], mcp[:clients].map { |row| [row[:name], stats_count(row[:users])] } %>
+              </div>
             <% end %>
-          </tbody>
-        </table>
-      <% end %>
-    <% end %>
-
-    <%= render layout: "admin/section", locals: { title: "Cash vs recurring", intro: "Payments by month are cash collected, not MRR. Recurring run rate is the decision-bar ARR above." } do %>
-      <table class="data-table">
-        <tbody>
-          <tr>
-            <th>Cash this month</th>
-            <td><%= d.format_cents(d.cash_collected_month_cents) %></td>
-          </tr>
-          <tr>
-            <th>Cash this year</th>
-            <td><%= d.format_cents(d.cash_collected_year_cents) %></td>
-          </tr>
-          <tr>
-            <th>Cash all time</th>
-            <td>
-              <%= d.format_cents(d.cash_collected_all_time_cents) %>
-              <span class="<%= meta %>"><%= link_to "#{number_with_delimiter(d.payment_count)} payments", payments_path, class: "text-link" %></span>
-            </td>
-          </tr>
-          <tr>
-            <th>Annual renewals in next 30 days</th>
-            <td><%= number_with_delimiter(d.upcoming_renewals_count) %></td>
-          </tr>
-          <tr>
-            <th>At-risk renewals</th>
-            <td>
-              <%= number_with_delimiter(d.at_risk[:monthly_count]) %> monthly /
-              <%= number_with_delimiter(d.at_risk[:yearly_count]) %> yearly
-              <span class="<%= meta %>"><%= d.format_cents(d.at_risk[:mrr_cents]) %> · more than 15 days past the expected renewal</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    <% end %>
-
-    <%= render layout: "admin/section", locals: { title: "Inventory", intro: "PRO % is of registered users, not of entries." } do %>
-      <table class="data-table">
-        <tbody>
-          <tr>
-            <th>Entries</th>
-            <td><%= number_with_delimiter(inv[:entries]) %></td>
-          </tr>
-          <tr>
-            <th>Entries with photos</th>
-            <td>
-              <%= number_with_delimiter(inv[:photos]) %>
-              <span class="<%= meta %>"><%= d.format_rate(d.share_rate(inv[:photos], inv[:entries])) %></span>
-            </td>
-          </tr>
-          <tr>
-            <th>Users</th>
-            <td><%= number_with_delimiter(inv[:users]) %></td>
-          </tr>
-          <tr>
-            <th>PRO / Free</th>
-            <td>
-              <%= number_with_delimiter(inv[:pro]) %> / <%= number_with_delimiter(inv[:free]) %>
-              <span class="<%= meta %>"><%= d.format_rate(d.pro_share_of_users) %></span>
-            </td>
-          </tr>
-          <tr>
-            <th>Monthly / Yearly / Lifetime</th>
-            <td>
-              <%= number_with_delimiter(inv[:monthly]) %> / <%= number_with_delimiter(inv[:yearly]) %> / <%= number_with_delimiter(inv[:forever]) %>
-              <span class="<%= meta %>"><%= d.format_rate(d.yearly_share_of_pro) %></span>
-            </td>
-          </tr>
-          <tr>
-            <th>Stripe / Gumroad / PayPal / App Store</th>
-            <td>
-              <%= number_with_delimiter(inv[:stripe]) %> / <%= number_with_delimiter(inv[:gumroad]) %> / <%= number_with_delimiter(inv[:paypal]) %> / <%= number_with_delimiter(inv[:apple]) %>
-            </td>
-          </tr>
-          <tr>
-            <th>On trial / Trials that paid / Gifted</th>
-            <td>
-              <%= number_with_delimiter(inv[:trialing]) %> / <%= number_with_delimiter(inv[:trial_converted]) %> / <%= number_with_delimiter(inv[:gifted]) %>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    <% end %>
-
-    <%= render layout: "admin/section", locals: { title: "Trends" } do %>
-      <div class="space-y-8 px-5 pb-3">
-        <% if d.snapshot_count.zero? %>
-          <p class="text-sm text-muted">
-            MRR / activation history starts after the first snapshot. Signups, entries, upgrades, and cash still use live records.
-          </p>
-        <% else %>
-          <div>
-            <h3 class="<%= chart_title %>">MRR</h3>
-            <%= line_chart d.chart_mrr, discrete: true, prefix: "$" %>
-          </div>
-          <div>
-            <h3 class="<%= chart_title %>">New vs churned MRR</h3>
-            <%= line_chart d.chart_net_mrr, discrete: true, prefix: "$" %>
-          </div>
-          <div>
-            <h3 class="<%= chart_title %>">72-hour first-entry activation</h3>
-            <%= line_chart d.chart_activation, discrete: true, suffix: "%" %>
-          </div>
-          <div>
-            <h3 class="<%= chart_title %>">Email reply rate</h3>
-            <%= line_chart d.chart_reply_rate, discrete: true, suffix: "%" %>
           </div>
         <% end %>
-        <div>
-          <h3 class="<%= chart_title %>">Signups over the last 90 days</h3>
-          <%= line_chart d.chart_signups, discrete: true %>
+      <% end %>
+    </div>
+
+    <div id="inventory" class="<%= group %>">
+      <%= render layout: "admin/section", locals: { title: "Inventory", intro: "PRO % is of registered users, not of entries." } do %>
+        <dl class="grid grid-cols-2 gap-4 px-5 pt-2 pb-3 lg:grid-cols-4">
+          <%= stats_metric "Entries", stats_count(inv[:entries]), size: :small %>
+          <%= stats_metric "Entries with photos", stats_count(inv[:photos]), size: :small, note: "#{d.format_rate(d.share_rate(inv[:photos], inv[:entries]))} of entries" %>
+          <%= stats_metric "Users", stats_count(inv[:users]), size: :small %>
+          <%= stats_metric "PRO / Free", "#{stats_count(inv[:pro])} / #{stats_count(inv[:free])}", size: :small, note: "#{d.format_rate(d.pro_share_of_users)} PRO" %>
+        </dl>
+        <div class="stats-footer grid gap-x-10 gap-y-6 md:grid-cols-3">
+          <% {
+               "PRO plans" => [
+                 ["Monthly", inv[:monthly]],
+                 ["Yearly", stats_with_meta(stats_count(inv[:yearly]), "#{d.format_rate(d.yearly_share_of_pro)} of PRO")],
+                 ["Lifetime", inv[:forever]],
+               ],
+               "Billed through" => [["Stripe", inv[:stripe]], ["Gumroad", inv[:gumroad]], ["PayPal", inv[:paypal]], ["App Store", inv[:apple]]],
+               "Trials and gifts" => [["On trial", inv[:trialing]], ["Trials that paid", inv[:trial_converted]], ["Gifted", inv[:gifted]]],
+             }.each do |heading, rows| %>
+            <div>
+              <h3 class="stats-subhead mb-2"><%= heading %></h3>
+              <dl class="divide-y divide-subtle text-sm">
+                <% rows.each do |label, value| %>
+                  <div class="flex items-baseline justify-between gap-4 py-2">
+                    <dt class="font-normal text-muted"><%= label %></dt>
+                    <dd class="font-medium tabular-nums text-primary"><%= value.is_a?(Integer) ? stats_count(value) : value %></dd>
+                  </div>
+                <% end %>
+              </dl>
+            </div>
+          <% end %>
         </div>
-        <div>
-          <h3 class="<%= chart_title %>">Entries over the last 90 days</h3>
-          <%= line_chart d.chart_entries, discrete: true %>
-        </div>
-        <div>
-          <h3 class="font-sans font-medium text-primary">First upgrades over the last 90 days</h3>
-          <p class="mb-2 text-sm text-muted">Includes people who later canceled. Renewals are not counted.</p>
-          <%= line_chart d.chart_upgrades, discrete: true %>
-        </div>
-        <div>
-          <h3 class="<%= chart_title %>">MCP tool calls over the last 90 days</h3>
-          <%= line_chart d.chart_mcp_calls, discrete: true %>
-        </div>
-        <div>
-          <h3 class="<%= chart_title %>">Cash collected by month</h3>
-          <%= column_chart d.chart_cash, discrete: true, prefix: "$" %>
-        </div>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
+
+    <div id="trends" class="<%= group %>">
+      <%= render layout: "admin/section", locals: { title: "Trends" } do %>
+        <%= render "admin/stats_trends", dashboard: d %>
+      <% end %>
   </div>
 </div>
+
+<script nonce="<%= content_security_policy_nonce %>">
+  (function () {
+    var fail = function (box) {
+      if (box.querySelector("svg")) return;
+      box.setAttribute("data-failed", "");
+      box.textContent = "This chart couldn't load. Reload the page to try again.";
+    };
+    var boxes = document.querySelectorAll(".stats-chart");
+    if (!window.Chartkick || !window.google || !window.google.charts) {
+      boxes.forEach(fail);
+      return;
+    }
+    boxes.forEach(function (box) {
+      var chart = Chartkick.charts[box.id];
+      if (!chart) return;
+      var options = Object.assign({}, chart.getOptions());
+      // About one date for every 80 pixels, so they never run into each other.
+      var room = Math.max(2, Math.floor((box.clientWidth - 72) / 80));
+      options.library.hAxis.showTextEvery = Math.ceil(Number(box.dataset.points) / room);
+      if (box.closest("[data-flow-chart]")) options.colors = window.statsFlowColors;
+      chart.setOptions(options);
+    });
+    setTimeout(function () { boxes.forEach(fail); }, 15000);
+  })();
+</script>

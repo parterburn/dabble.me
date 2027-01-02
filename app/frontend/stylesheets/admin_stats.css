@@ -1,0 +1,209 @@
+/*
+ * Admin Stats (admin/stats, AdminStatsHelper). In the utilities' layer and important, as the
+ * utilities are, so these win over `data-table` by being the more specific rules.
+ */
+@layer utilities {
+  .stats-page :where(a, summary):focus-visible {
+    outline: 2px solid var(--color-accent) !important;
+    outline-offset: 2px !important;
+    border-radius: 0.25rem !important;
+  }
+
+  .stats-subhead {
+    font-family: var(--font-sans) !important;
+    font-size: var(--text-sm) !important;
+    line-height: var(--text-sm--line-height) !important;
+    font-weight: 600 !important;
+    color: var(--color-primary) !important;
+  }
+
+  /* A group of metrics set under a table, in the same card. */
+  .stats-footer {
+    margin-top: calc(var(--spacing) * 2) !important;
+    padding: calc(var(--spacing) * 4) calc(var(--spacing) * 5) calc(var(--spacing) * 3) !important;
+    border-top: 1px solid var(--color-cream-300) !important;
+  }
+
+  .stats-table-wrap {
+    container-type: inline-size;
+    overflow-x: auto;
+  }
+  .stats-table :is(th, td):not(:first-child) {
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+  .stats-table thead th {
+    vertical-align: bottom !important;
+  }
+  .stats-table tbody th {
+    font-weight: 400 !important;
+    overflow-wrap: anywhere;
+  }
+  .stats-table:not(.stats-table-wide) thead th:first-child:nth-last-child(n + 3) {
+    width: 40% !important;
+  }
+  @container (width < 480px) {
+    .stats-table:not(.stats-table-wide) :is(th, td) {
+      padding-inline: calc(var(--spacing) * 1.5) !important;
+    }
+    .stats-table:not(.stats-table-wide) :is(th, td):first-child {
+      padding-left: calc(var(--spacing) * 5) !important;
+    }
+    .stats-table:not(.stats-table-wide) :is(th, td):last-child {
+      padding-right: calc(var(--spacing) * 5) !important;
+    }
+    .stats-table:not(.stats-table-wide) thead th {
+      white-space: normal !important;
+    }
+  }
+
+  @container (width < 320px) {
+    .stats-table:not(.stats-table-wide) :is(th, td) {
+      padding-inline: var(--spacing) !important;
+    }
+    .stats-table:not(.stats-table-wide) :is(th, td):first-child {
+      padding-left: calc(var(--spacing) * 3) !important;
+    }
+    .stats-table:not(.stats-table-wide) :is(th, td):last-child {
+      padding-right: calc(var(--spacing) * 3) !important;
+    }
+  }
+
+  /* The same column widths in each, so the wide tables line up from the right. */
+  @container (width >= 760px) {
+    .stats-table-wide thead th:not(:first-child) {
+      white-space: normal !important;
+    }
+  }
+  @container (width >= 1000px) {
+    .stats-table-wide {
+      table-layout: fixed !important;
+    }
+    .stats-table-wide thead th {
+      width: 10% !important;
+    }
+    .stats-table-wide thead th:first-child {
+      width: auto !important;
+    }
+  }
+
+  /* Wide tables on a phone: each row's name and first number, then the rest in a grid under their
+     own labels. */
+  @container (width < 760px) {
+    .stats-table-wide,
+    .stats-table-wide tbody {
+      display: block !important;
+    }
+    .stats-table-wide thead {
+      display: none !important;
+    }
+    .stats-table-wide tbody tr {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: calc(var(--spacing) * 2) calc(var(--spacing) * 3) !important;
+      padding: calc(var(--spacing) * 3) calc(var(--spacing) * 5) !important;
+      border-top: 1px solid var(--color-cream-300) !important;
+    }
+    .stats-table.stats-table-wide tbody :is(th, td):nth-child(n) {
+      display: block !important;
+      padding: 0 !important;
+      text-align: left !important;
+    }
+    .stats-table.stats-table-wide tbody th:first-child {
+      grid-column: span 2 !important;
+      align-self: end !important;
+      font-weight: 600 !important;
+    }
+    .stats-table.stats-table-wide tbody td:nth-child(2) {
+      text-align: right !important;
+      font-weight: 600 !important;
+    }
+    .stats-table-wide tbody td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--text-xs);
+      font-weight: 400;
+      line-height: var(--text-xs--line-height);
+      white-space: normal;
+      color: var(--color-olive-600);
+    }
+  }
+
+  @container (480px <= width < 760px) {
+    .stats-table-wide tbody tr {
+      grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+    .stats-table.stats-table-wide tbody th:first-child {
+      grid-column: span 4 !important;
+    }
+    .stats-table.stats-table-wide tbody td:nth-child(2) {
+      grid-column: span 2 !important;
+    }
+  }
+
+  .stats-bar {
+    display: block !important;
+    height: 0.25rem !important;
+    margin-top: calc(var(--spacing) * 1.5) !important;
+    overflow: hidden !important;
+    border-radius: 9999px !important;
+    background-color: var(--color-cream-300) !important;
+  }
+  .stats-bar > span {
+    display: block !important;
+    height: 100% !important;
+    border-radius: 9999px !important;
+    background-color: var(--color-accent) !important;
+  }
+
+  .stats-progress {
+    display: block !important;
+    width: 100% !important;
+    height: 0.5rem !important;
+    appearance: none !important;
+    border: 0 solid !important;
+    border-radius: 9999px !important;
+    overflow: clip !important;
+    background: var(--color-cream-300) !important;
+  }
+  .stats-progress::-webkit-progress-bar {
+    background: transparent !important;
+  }
+  .stats-progress::-webkit-progress-value {
+    border-radius: 9999px !important;
+    background: var(--color-accent) !important;
+  }
+  .stats-progress::-moz-progress-bar {
+    border-radius: 9999px !important;
+    background: var(--color-accent) !important;
+  }
+
+  .stats-swatch {
+    width: 0.625rem !important;
+    height: 0.625rem !important;
+    border-radius: 2px !important;
+  }
+  .stats-swatch-0 {
+    background-color: var(--success) !important;
+  }
+  .stats-swatch-1 {
+    background-color: var(--danger) !important;
+  }
+
+  /* Loading and error text sits in the middle; a drawn chart fills the box. */
+  .stats-chart,
+  .stats-chart-empty {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    font-size: var(--text-sm) !important;
+    color: var(--color-olive-600) !important;
+  }
+  .stats-chart-empty {
+    height: 240px !important;
+  }
+  .stats-chart[data-failed] {
+    color: var(--color-red-700) !important;
+  }
+}

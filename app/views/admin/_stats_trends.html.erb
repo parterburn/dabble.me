@@ -1,0 +1,57 @@
+<%#
+  Admin Stats' trend charts, two to a row on wide screens. `wide` gives one the whole row, so none
+  is left alone at the end. locals: dashboard:
+%>
+<% no_snapshots = dashboard.snapshot_count.zero? %>
+<% charts = [] %>
+<% unless no_snapshots %>
+  <% charts += [
+       { title: "MRR", note: "Dollars, from each daily snapshot", data: dashboard.chart_mrr, series: "MRR", unit: :money, wide: true },
+       { title: "New vs churned MRR", note: "Dollars per daily snapshot", data: dashboard.chart_net_mrr, series: "MRR movement", kind: :column, unit: :money },
+       { title: "72-hour first-entry activation", note: "Share of signups, from each daily snapshot", data: dashboard.chart_activation,
+         series: "Activation", unit: :percent, empty: "No snapshot has an activation rate yet." },
+       { title: "Email reply rate", note: "Replies per email sent, from each daily snapshot", data: dashboard.chart_reply_rate,
+         series: "Reply rate", unit: :percent, empty: "No snapshot has a reply rate yet." }
+     ] %>
+<% end %>
+<% charts += [
+     { title: "Signups over the last 90 days", note: "Signups per week", data: dashboard.chart_signups, series: "Signups" },
+     { title: "Entries over the last 90 days", note: "Entries per week", data: dashboard.chart_entries, series: "Entries",
+       empty: "No entries in the last 90 days." },
+     { title: "First upgrades over the last 90 days", data: dashboard.chart_upgrades, series: "First upgrades", kind: :column,
+       note: "Upgrades in weeks that had any. Includes people who later canceled. Renewals are not counted.",
+       empty: "No first upgrades in the last 90 days." },
+     { title: "MCP tool calls over the last 90 days", note: "Tool calls per day", data: dashboard.chart_mcp_calls,
+       series: "Tool calls", empty: "No tool calls in the last 90 days." },
+     { title: "Cash collected by month", note: "Dollars per month, over the past year", data: dashboard.chart_cash,
+       series: "Cash collected", kind: :column, unit: :money, empty: "No payments in the past year.", wide: no_snapshots }
+   ] %>
+
+<div class="px-5 pt-2 pb-3">
+  <% if no_snapshots %>
+    <p class="mb-6 text-sm text-muted">
+      MRR / activation history starts after the first snapshot. Signups, entries, upgrades, and cash still use live records.
+    </p>
+  <% end %>
+  <div class="grid gap-8 lg:grid-cols-2">
+    <% charts.each do |chart| %>
+      <% flow = chart[:data].is_a?(Array) %>
+      <figure class="min-w-0 <%= 'lg:col-span-2' if chart[:wide] %>" <%= "data-flow-chart" if flow %>>
+        <figcaption class="mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h3 class="stats-subhead"><%= chart[:title] %></h3>
+            <% if flow %>
+              <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                <% chart[:data].each_with_index do |line, index| %>
+                  <li class="flex items-center gap-1.5"><span class="stats-swatch stats-swatch-<%= index %>" aria-hidden="true"></span><%= line[:name] %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </div>
+          <p class="mt-0.5 text-xs/4 text-subtle"><%= chart[:note] %></p>
+        </figcaption>
+        <%= stats_chart chart[:data], **chart.slice(:series, :kind, :unit, :empty) %>
+      </figure>
+    <% end %>
+  </div>
+</div>

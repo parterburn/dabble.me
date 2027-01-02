@@ -27,6 +27,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) important source(none);
 @import "./entry_editor.css";
 @import "./template_editor.css";
+@import "./admin_stats.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -55,6 +56,7 @@
 @source "../../helpers/entry_dates_helper.rb";
 @source "../../helpers/entry_editor_helper.rb";
 @source "../../helpers/stats_helper.rb";
+@source "../../helpers/admin_stats_helper.rb";
 @source "../../views/entries/_editor.html.erb";
 @source "../../views/entries/_entry_content.html.erb";
 @source "../../views/entries/_entry_menu.html.erb";

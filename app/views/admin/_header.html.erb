@@ -2,7 +2,8 @@
   Top of every admin page: title, optional intro, and tabs for the admin
   sections (NavigationHelper#admin_links, also listed under Settings).
   locals: title:, intro: (optional)
-  Page buttons go in `content_for :admin_actions` before rendering this.
+  Page buttons go in `content_for :admin_actions` before rendering this, and anything
+  more under the intro in `content_for :admin_details`.
 %>
 <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div class="min-w-0">
@@ -11,13 +12,14 @@
     <% if local_assigns[:intro] %>
       <p class="mt-2 max-w-3xl text-sm text-muted"><%= intro %></p>
     <% end %>
+    <%= yield :admin_details %>
   </div>
   <% if content_for?(:admin_actions) %>
     <div class="flex shrink-0 flex-wrap items-center gap-3"><%= yield :admin_actions %></div>
   <% end %>
 </header>
 
-<nav class="mb-8 flex overflow-x-auto border-b border-subtle text-sm sm:gap-1" aria-label="Admin sections">
+<nav class="mb-8 flex flex-wrap border-b border-subtle text-sm sm:flex-nowrap sm:gap-1 sm:overflow-x-auto" aria-label="Admin sections">
   <% admin_links.each do |label, path, active| %>
     <%= link_to label, path,
           "aria-current": (active ? "page" : nil),
