@@ -58,6 +58,10 @@ RSpec.describe SentrySensitiveScrubber do
       end
     end
 
+    it "copes with many addresses inside one another" do
+      expect(described_class.scrub_string("#{"?a=" * 5000}?token=hush")).to eq("?a=?a=?a=?a=#{described_class::FILTERED}")
+    end
+
     it "copes with invalid bytes" do
       expect(described_class.scrub_string("/x?token=hush \xFF".dup.force_encoding("UTF-8"))).not_to include("hush")
     end

@@ -33,7 +33,7 @@
       <span class="ml-1 text-sm font-normal text-muted">· <%= current_user.browser_ai_allowed? ? "On" : "Off" %></span>
     </h3>
     <p class="mt-1 text-sm text-muted">
-      Some browsers let an AI assistant work with the page you have open (WebMCP). When this is on, that assistant can read excerpts of your entries, with their dates and photos, while you're signed in to Dabble Me.
+      Some browsers let an AI assistant work with the page you have open (WebMCP). When this is on and you're signed in to Dabble Me, that assistant can read excerpts of your entries, with their dates and photos, along with your first name and whether you have PRO.
       <% if current_user.is_pro? %>It can also search and summarize your journal and fill in a draft for you to save.<% end %>
       What it reads is covered by that assistant's own privacy policy.
     </p>

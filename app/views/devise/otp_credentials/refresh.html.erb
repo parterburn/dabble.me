@@ -4,7 +4,7 @@
 <div class="tw mx-auto max-w-lg pt-4 pb-16 sm:pt-8">
   <header class="mb-8 text-center">
     <h1 class="font-serif text-3xl tracking-tight text-primary sm:text-4xl">Confirm it's you</h1>
-    <p class="mt-2 text-muted"><%= I18n.t('explain', scope: 'devise.otp.credentials_refresh') %></p>
+    <p class="mt-2 text-muted"><%= current_user.otp_enabled? ? "Enter a code to open your two-factor settings." : I18n.t('explain', scope: 'devise.otp.credentials_refresh') %></p>
   </header>
 
   <div class="card p-6 sm:p-8">

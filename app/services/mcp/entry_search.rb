@@ -113,7 +113,7 @@ module Mcp
     def parse_date!(value)
       Date.iso8601(value.to_s)
     rescue ArgumentError
-      raise InvalidDate, "Invalid date #{value.inspect}. Use YYYY-MM-DD."
+      raise InvalidDate, "Invalid date #{value.to_s.truncate(40).inspect}. Use YYYY-MM-DD."
     end
 
     def serialize_entry(entry)

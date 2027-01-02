@@ -79,6 +79,7 @@ module SentrySensitiveScrubber
 
   # One name=value pair in an address (a request's, its Referer, or a redirect's).
   QUERY_PAIR = /([?&;])([^=?&#;\s"']{1,100})=([^&#\s"']+)/
+  MAX_NESTED_QUERIES = 3
   SECRET_IN_NAME = /token|secret|code|key|passw|signature|auth/i
 
   # Secrets that sit in a path: a gift's code, an export's token, and the posting address in
@@ -187,10 +188,7 @@ module SentrySensitiveScrubber
 
     out = str.valid_encoding? ? str.dup : str.scrub
     out.gsub!(/Bearer\s+\S+/i, "Bearer #{FILTERED}")
-    out.gsub!(QUERY_PAIR) do
-      lead, name, value = Regexp.last_match.captures
-      "#{lead}#{name}=#{sensitive_query_name?(name) ? FILTERED : scrub_nested_query(value)}"
-    end
+    out = scrub_query_pairs(out)
     out.gsub!(SECRET_IN_PATH, "\\1#{FILTERED}")
     out.gsub!(PUSH_ADDRESS, "\\1#{FILTERED}")
     out.gsub!(PHOTO_ADDRESS, "uploads/#{FILTERED}")
@@ -198,8 +196,19 @@ module SentrySensitiveScrubber
     out
   end
 
-  def scrub_nested_query(value)
-    value.include?("?") ? scrub_string(value) : value
+  def scrub_query_pairs(str, depth = 0)
+    str.gsub(QUERY_PAIR) do
+      lead, name, value = Regexp.last_match.captures
+      "#{lead}#{name}=#{sensitive_query_name?(name) ? FILTERED : scrub_nested_query(value, depth)}"
+    end
+  end
+
+  # An address inside a value (`?next=/page?token=…`). Past a few levels the rest is left out.
+  def scrub_nested_query(value, depth)
+    return value unless value.include?("?")
+    return FILTERED if depth >= MAX_NESTED_QUERIES
+
+    scrub_query_pairs(value, depth + 1)
   end
 
   def scrub_query_string(qs)
