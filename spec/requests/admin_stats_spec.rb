@@ -52,6 +52,17 @@ RSpec.describe "Admin Stats", type: :request do
     expect(row("Cash vs recurring", "Cash all time")).to have_text("$40.00")
   end
 
+  it "shows Lifetime revenue with its purchase count and what it leaves out" do
+    create(:payment, amount: 99, comments: "Stripe Lifetime from buyer@example.com", stripe_invoice_id: "in_1")
+    create(:payment, amount: 0, comments: "Stripe Lifetime from other@example.com (refunded or disputed)", stripe_invoice_id: "in_2")
+    create(:payment, amount: 0, comments: "Apple Lifetime (EUR 99.00)", apple_transaction_id: "a1")
+    get admin_stats_path
+
+    expect(metric("Total revenue")).to have_text("$99.00").and have_text("1 purchase")
+    expect(metric("Refunded or disputed")).to have_css("dd", exact_text: "1")
+    expect(metric("Other currencies")).to have_text("EUR 99.00")
+  end
+
   it "draws each trend with its unit and name" do
     create(:entry, user: subscriber)
     create(:mcp_tool_invocation)
