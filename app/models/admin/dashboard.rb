@@ -286,6 +286,10 @@ module Admin
       (BigDecimal(Payment.sum(:amount).to_s) * 100).round
     end
 
+    def lifetime_revenue
+      @lifetime_revenue ||= Admin::LifetimeRevenue.new
+    end
+
     def payment_count
       Payment.count
     end
