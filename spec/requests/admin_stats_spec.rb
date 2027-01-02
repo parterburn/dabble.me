@@ -53,8 +53,8 @@ RSpec.describe "Admin Stats", type: :request do
   end
 
   it "shows Lifetime revenue with its purchase count and what it leaves out" do
-    create(:payment, amount: 99, comments: "Stripe Lifetime from buyer@example.com")
-    create(:payment, amount: 0, comments: "Stripe Lifetime from other@example.com (refunded or disputed)")
+    create(:payment, amount: 99, comments: "Stripe Lifetime from buyer@example.com", stripe_invoice_id: "in_1")
+    create(:payment, amount: 0, comments: "Stripe Lifetime from other@example.com (refunded or disputed)", stripe_invoice_id: "in_2")
     create(:payment, amount: 0, comments: "Apple Lifetime (EUR 99.00)", apple_transaction_id: "a1")
     get admin_stats_path
 

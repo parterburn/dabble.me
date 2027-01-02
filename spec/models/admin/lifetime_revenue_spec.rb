@@ -67,7 +67,7 @@ RSpec.describe Admin::LifetimeRevenue do
   it "leaves out comps and counts the accounts that have no purchase" do
     buy_on_web(cents: 0)
     create(:user, plan: Gift::LIFETIME_PLAN)
-    create(:payment, user: create(:user, plan: "PRO Forever"), amount: 100, comments: "Paid in cash")
+    create(:payment, user: create(:user, plan: "PRO Forever"), amount: 100, comments: "Stripe Lifetime from cash")
     record_apple(create(:user, plan: "Free"), "sandbox", environment: "Sandbox")
     record_apple(create(:user, plan: "Free"), "free", price: 0)
     buy_on_web

@@ -128,21 +128,25 @@
 
       <% lifetime = d.lifetime_revenue %>
       <% purchases = ->(count) { "#{stats_count(count)} #{'purchase'.pluralize(count)}" } %>
-      <%= render layout: "admin/section", locals: { title: "Lifetime revenue", intro: "One-time PRO Lifetime purchases through Stripe and the App Store, all time, before fees. Partial refunds aren't recorded, so those count in full. Gifts and payments entered by hand are left out." } do %>
-        <dl class="grid grid-cols-2 gap-4 px-5 pt-2 pb-3 md:grid-cols-3">
-          <%= stats_metric "Total revenue", d.format_cents(lifetime.total_cents), note: purchases.call(lifetime.count) %>
-          <% lifetime.providers.each do |provider| %>
-            <%= stats_metric provider[:label], d.format_cents(provider[:cents]), note: purchases.call(provider[:count]) %>
-          <% end %>
-        </dl>
+      <%= render layout: "admin/section", locals: { title: "Lifetime revenue", intro: "All-time PRO Lifetime sales through Stripe and the App Store, before fees. Excludes gifts and payments entered by hand." } do %>
+        <div class="grid gap-x-4 gap-y-6 px-5 pt-2 pb-3 lg:grid-cols-2">
+          <dl>
+            <%= stats_metric "Total revenue", d.format_cents(lifetime.total_cents), size: :large, note: purchases.call(lifetime.count) %>
+          </dl>
+          <dl class="grid grid-cols-2 content-start gap-4">
+            <% lifetime.providers.each do |provider| %>
+              <%= stats_metric provider[:label], d.format_cents(provider[:cents]), note: purchases.call(provider[:count]) %>
+            <% end %>
+          </dl>
+        </div>
         <div class="stats-footer">
           <h3 class="stats-subhead mb-3">Not in the total</h3>
           <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <%= stats_metric "Refunded or disputed", stats_count(lifetime.returned_count), size: :small, note: "Full refunds and chargebacks" %>
+            <%= stats_metric "Refunded or disputed", stats_count(lifetime.returned_count), size: :small, note: "Partial refunds aren't tracked" %>
             <%= stats_metric "Other currencies", stats_count(lifetime.foreign_count), size: :small,
                   note: lifetime.foreign_totals.map { |currency, amount| "#{currency} #{number_with_precision(amount, precision: 2, delimiter: ',')}" }.join(" · ").presence || "App Store purchases outside USD" %>
             <%= stats_metric "No price recorded", stats_count(lifetime.unpriced_count), size: :small, note: "App Store purchases, free or unclaimed" %>
-            <%= stats_metric "No purchase found", stats_count(lifetime.unpaid_account_count), size: :small, note: "Lifetime accounts, such as plans set by hand" %>
+            <%= stats_metric "No paid purchase", stats_count(lifetime.unpaid_account_count), size: :small, note: "Lifetime accounts, such as plans set by hand" %>
           </dl>
         </div>
       <% end %>

@@ -58,14 +58,14 @@ module Admin
     end
 
     def stripe_purchases
-      payments = Payment.where("comments LIKE ?", "#{StripeLifetime::Ledger::COMMENT}%").select(:user_id, :amount, :comments)
+      payments = Payment.where.not(stripe_invoice_id: nil).where("comments LIKE ?", "#{StripeLifetime::Ledger::COMMENT}%").select(:user_id, :amount, :comments)
       payments.map do |payment|
         Purchase.new(provider: :stripe, user_id: payment.user_id, cents: cents(payment), foreign: nil,
                      returned: StripeLifetime::Ledger.noted?(payment))
       end
     end
 
-    # Apple's refunds are on the AppleSubscription; the Payment keeps its amount.
+    # Apple's refunds are on the AppleSubscription, which is never deleted; the Payment keeps its amount.
     def apple_purchases
       apple_payments.map do |payment|
         subscription = subscriptions_by_transaction[payment.apple_transaction_id]
