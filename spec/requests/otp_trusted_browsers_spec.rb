@@ -11,6 +11,7 @@ RSpec.describe "OTP trusted browsers", type: :request do
     user.generate_otp_secret
     user.update!(otp_enabled: true, otp_enabled_on: 1.day.ago)
     sign_in user
+    put refresh_user_otp_credential_path, params: { user: { otp_code: ROTP::TOTP.new(user.otp_auth_secret).now } }
   end
 
   it "renders trusted-browser controls that point at the persistence routes" do

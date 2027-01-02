@@ -40,6 +40,11 @@ class Rack::Attack
     req.ip if auth_path(req) == OTP_CREDENTIALS_PATH && !req.get?
   end
 
+  # The same limit on the re-check before the two-factor settings (OtpSettingsRefresh).
+  throttle("otp/refresh/ip", limit: 10, period: 10.minutes) do |req|
+    req.ip if auth_path(req) == "#{OTP_CREDENTIALS_PATH}/refresh" && !req.get?
+  end
+
   # Throttle login attempts by IP address
   throttle('logins/ip', limit: 5, period: 20.seconds) do |req|
     req.ip if auth_path(req) == '/users/sign_in' && req.post?

@@ -8,11 +8,13 @@
 <% templates = editing ? [] : editor_templates %>
 <%# Write, on a day that has an entry: its date is the day to write about, where Edit's moves the entry. %>
 <% writing = editing && (action_name == "new" || @keep_writing) %>
+<%# Offered to AI assistants in the browser only when the writer turned that on. %>
+<% assistant = webmcp_catalog.journal_tools? %>
 <% prompts = editing && !writing ? [] : editor_prompts %>
 
 <main class="tw entry-page">
   <%= form_for :entry, url: url, method: method,
-        html: { class: "entry-editor", id: "entry-editor", autocomplete: "off", toolname: toolname, tooldescription: tooldescription,
+        html: { class: "entry-editor", id: "entry-editor", autocomplete: "off", toolname: (toolname if assistant), tooldescription: (tooldescription if assistant),
                 data: { today: @user_today.iso8601, date: date.iso8601, tags_url: entry_editor_tags_path, day_url: entry_editor_day_path,
                         day_chosen: params[:day].present?, writing: writing || nil, answer: (prompt_to_answer unless editing && !writing), **(can_write ? draft_data(entry&.persisted? ? entry : nil) : {}) } } do |f| %>
     <% if writing %>
@@ -33,7 +35,7 @@
       </div>
       <div class="entry-editor__date">
         <%= f.label :date, "Entry date", class: "sr-only" %>
-        <%= f.text_field :date, value: date.strftime("%B %-d, %Y"), placeholder: "October 11 2014", class: "pickadate", toolparamdescription: "Entry date, such as July 17, 2026." %>
+        <%= f.text_field :date, value: date.strftime("%B %-d, %Y"), placeholder: "October 11 2014", class: "pickadate", toolparamdescription: ("Entry date, such as July 17, 2026." if assistant) %>
         <span class="max-md:hidden j-date-long" aria-hidden="true"><%= date.strftime("%A, %B %-d, %Y") %></span>
         <span class="md:hidden j-date-short" aria-hidden="true"><%= date.strftime("%b %-d, %Y") %></span>
       </div>
@@ -102,7 +104,7 @@
       <% if can_write %>
         <%= render "entries/draft_restored" %>
         <%= f.label :entry, class: "sr-only" %>
-        <%= f.text_area :entry, value: format_body(entry&.formatted_body)&.to_str, rows: 15, class: "summernote", toolparamdescription: (editing ? "Updated journal entry body, in plain text." : "Journal entry body to save for the selected date, in plain text.") %>
+        <%= f.text_area :entry, value: format_body(entry&.formatted_body)&.to_str, rows: 15, class: "summernote", toolparamdescription: ((editing ? "Updated journal entry body, in plain text." : "Journal entry body to save for the selected date, in plain text.") if assistant) %>
       <% else %>
         <%= render "shared/pro_card", title: "Edit this entry", body: "PRO lets you change the words and photos in anything you've written." %>
         <div class="s-journal-text mt-6"><%= format_body(entry.formatted_body) %></div>

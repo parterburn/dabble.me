@@ -4,7 +4,7 @@
 <div class="tw mx-auto max-w-lg pt-4 pb-16 sm:pt-8">
   <header class="mb-8 text-center">
     <h1 class="font-serif text-3xl tracking-tight text-primary sm:text-4xl">Confirm it's you</h1>
-    <p class="mt-2 text-muted"><%= I18n.t('explain', scope: 'devise.otp.credentials_refresh') %></p>
+    <p class="mt-2 text-muted"><%= current_user.otp_enabled? ? "Enter a code to open your two-factor settings." : I18n.t('explain', scope: 'devise.otp.credentials_refresh') %></p>
   </header>
 
   <div class="card p-6 sm:p-8">
@@ -14,11 +14,16 @@
       <%= f.hidden_field :email %>
 
       <div>
-        <% if current_user.has_password? %>
+        <% if current_user.otp_enabled? %>
+          <%# OtpSettingsRefresh: with two-factor on, only a second factor opens its settings. %>
+          <%= f.label :otp_code, "Code from your authenticator app", class: "field-label" %>
+          <%= f.text_field :otp_code, value: "", autocomplete: "one-time-code", inputmode: "numeric", autofocus: true, required: true, class: "field-input" %>
+          <p class="mt-2 text-sm text-muted">Don't have your device? Enter your next recovery code here.</p>
+        <% elsif current_user.has_password? %>
           <%= f.label :refresh_password, "Password", class: "field-label" %>
           <%= f.password_field :refresh_password, autocomplete: "current-password", autofocus: true, class: "field-input" %>
         <% else %>
-          <%# OtpRefreshByEmailCode: an account with no password confirms with an emailed code. %>
+          <%# OtpSettingsRefresh: an account with no password confirms with an emailed code. %>
           <%= render "devise/shared/password_or_code", f: f, label: "Password" %>
         <% end %>
       </div>

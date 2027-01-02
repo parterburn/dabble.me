@@ -786,6 +786,7 @@ RSpec.describe "The entry editor", :js, type: :feature do
 
   # webmcp.js, which leaves what an assistant drafted on another page for this one to pick up.
   it "takes an AI assistant's draft as text, with its day" do
+    user.allow_browser_ai!(true)
     written = write(today - 3, "Pancakes")
     visit today_path
     body = "Snow <img src=x onerror='window.ran = true'>\n\nThen soup"

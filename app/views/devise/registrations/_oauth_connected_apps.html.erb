@@ -25,4 +25,22 @@
       Connect to apps like Claude or ChatGPT using the <%= link_to "Dabble Me MCP server", mcp_server_docs_path, class: "text-link font-medium" %>.
     </p>
   <% end %>
+
+  <%# BrowserAiSettingsController %>
+  <div id="browser-ai" class="mt-6 border-t border-subtle pt-6">
+    <h3 class="font-sans text-base font-medium text-primary">
+      Browser AI assistants
+      <span class="ml-1 text-sm font-normal text-muted">· <%= current_user.browser_ai_allowed? ? "On" : "Off" %></span>
+    </h3>
+    <p class="mt-1 text-sm text-muted">
+      Some browsers let an AI assistant work with the page you have open (WebMCP). When this is on and you're signed in to Dabble Me, that assistant can read excerpts of your entries, with their dates and photos, along with your first name and whether you have PRO.
+      <% if current_user.is_pro? %>It can also search and summarize your journal and fill in a draft for you to save.<% end %>
+      What it reads is covered by that assistant's own privacy policy.
+    </p>
+    <% if current_user.browser_ai_allowed? %>
+      <%= button_to "Turn off", browser_ai_setting_path, method: :delete, class: "button-secondary", form_class: "mt-4", form: { data: { turbo: false } } %>
+    <% else %>
+      <%= button_to "Turn on", browser_ai_setting_path, method: :post, class: "button-secondary", form_class: "mt-4", form: { data: { turbo: false } } %>
+    <% end %>
+  </div>
 </section>

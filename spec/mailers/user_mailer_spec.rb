@@ -271,6 +271,7 @@ RSpec.describe UserMailer do
         "Remove the app" => described_class.oauth_app_connected(user, "Claude"),
         "Remove any app you don't recognize" => described_class.oauth_refresh_token_reused(user, "Claude"),
         nil => described_class.posting_address_changed(user),
+        "two-factor" => described_class.two_factor_disabled(user),
         "export" => described_class.export_ready(export)
       }
     end

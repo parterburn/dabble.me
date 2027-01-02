@@ -5,6 +5,8 @@ require 'rails_helper'
 RSpec.describe 'WebMCP journal session tools', type: :request do
   include_context 'has all objects'
 
+  before { [user, paid_user].each { |account| account.allow_browser_ai!(true) } }
+
   it 'rejects anonymous journal tool calls without leaking another user' do
     post '/webmcp/journal/search', params: { query: 'burnout' }.to_json, headers: { 'CONTENT_TYPE' => 'application/json' }
 

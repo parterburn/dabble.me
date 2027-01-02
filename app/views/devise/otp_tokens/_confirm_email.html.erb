@@ -1,5 +1,5 @@
 <%# Before two-factor can be turned on: a code emailed to an account that hasn't proven its
-    address (ProvenEmailForOtp). "Email me a code" belongs to its own form
+    address (EmailSignIn.unproven?). "Email me a code" belongs to its own form
     (ConfirmationCodesController#create sends one and comes back here), so pressing Enter in the
     code field confirms rather than sending another. %>
 <section class="card p-6 sm:p-8">

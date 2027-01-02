@@ -1,0 +1,14 @@
+<p>Hey <%= @user.first_name_or_fallback %>,</p>
+
+<p>
+  Two-factor authentication was turned off on your Dabble Me account
+  (<%= @user.email %>). If this was you, you can ignore this message.
+</p>
+
+<p>
+  If you did not turn it off, go to
+  <%= link_to "Account Security", security_url %>
+  right away. <%= secure_account_steps(@user) %> Then turn two-factor authentication back on.
+</p>
+
+<%= render "shared/email_sign_off" %>
